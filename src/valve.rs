@@ -165,6 +165,11 @@ fn device(tap: &str) -> PathBuf {
     Path::new("/sys/class/net").join(tap)
 }
 
+/// Whether this is the worker that has the tap.
+pub fn is_here(tap: &str) -> bool {
+    device(tap).exists()
+}
+
 fn number(tap: &str, file: &str) -> Result<u64> {
     let path = device(tap).join(file);
     let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
@@ -394,7 +399,14 @@ pub fn forget(cut: u32) -> Result<()> {
 
 /// Every connection, its owner, and what the valve saw, times in milliseconds
 /// before now.
-pub fn show(now: u64) -> Result<()> {
+pub fn show() -> Result<()> {
+    let mut now = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: there is room for the time.
+    unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
+    let now = u64::try_from(now.tv_sec * 1_000_000_000 + now.tv_nsec)?;
     let flows = table::<FlowKey, u32>(FLOWS)?;
     for (cut, value) in table::<u32, CutValue>(CUTS)?.iter().filter_map(Result::ok) {
         let owner = match value.owner {

@@ -4,14 +4,12 @@
 //! it there: before it, everything is undone and the original goes on; after
 //! it, the rest is done.
 
-use std::fmt::Write as _;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::Args;
-use object::{Object, ObjectSymbol};
 use serde::{Deserialize, Serialize};
 
 use crate::cut::{self, Clock, Cut, Work, step};
@@ -19,6 +17,7 @@ use crate::valve::{self, Flow, Owner};
 use crate::vx::{self, Machine};
 
 const SHORT: Duration = Duration::from_millis(5);
+const LONG: Duration = Duration::from_secs(60);
 
 #[derive(Args)]
 pub struct Order {
@@ -58,13 +57,6 @@ struct Session {
     data: String,
 }
 
-/// Where PostgreSQL keeps what no view shows, in the backend's memory.
-struct Memory {
-    read_only: u64,
-    default_read_only: u64,
-    reload: u64,
-}
-
 fn sql(machine: &str, user: &str, statement: &str) -> Result<String> {
     vx::run(&[
         "machine",
@@ -82,9 +74,19 @@ fn sql(machine: &str, user: &str, statement: &str) -> Result<String> {
     ])
 }
 
-/// One byte of a process's memory, as a shell reads it.
-fn byte(pid: u32, at: u64) -> String {
-    format!("$(dd if=/proc/{pid}/mem bs=1 skip={at} count=1 2>/dev/null | od -An -tu1 | tr -d ' ')")
+/// Where this program is, inside the machine and its copy.
+fn place(pid: u32) -> String {
+    format!("/var/lib/cleave/session-{pid}")
+}
+
+/// Sends the program on an errand inside a machine.
+fn errand(machine: &str, pid: u32, patience: Duration, words: &[&str]) -> Result<String> {
+    let program = format!("{}/cleave", place(pid));
+    let patience = format!("{}s", patience.as_secs() + 1);
+    let mut all = vec!["machine", "exec", "--no-terminal", "--timeout", &patience];
+    all.extend([machine, "--", &program, "backend"]);
+    all.extend(words);
+    vx::run(&all)
 }
 
 fn find(order: &Order, machine: &str, address: Ipv4Addr) -> Result<Session> {
@@ -147,39 +149,12 @@ fn find(order: &Order, machine: &str, address: Ipv4Addr) -> Result<Session> {
     })
 }
 
-/// The session's one TCP connection, from the machine's side; more than one
-/// is refused, the copy could not go on with the others.
-fn connection(machine: &str, session: &mut Session) -> Result<()> {
-    let pid = session.pid;
-    let table = vx::inside(
-        machine,
-        &format!(
-            "for s in $(ls -l /proc/{pid}/fd | sed -n 's/.*socket:\\[\\([0-9]*\\)\\].*/\\1/p' | sort -u); do \
-             awk -v s=$s '$10 == s && $4 != \"0A\" {{print $2, $3}}' /proc/net/tcp /proc/net/tcp6; done"
-        ),
-    )?;
-    let lines: Vec<&str> = table.lines().collect();
-    ensure!(
-        lines.len() == 1,
-        "the session has {} TCP connections, and only one can go with it",
-        lines.len()
-    );
-    let (own, peer) = lines[0].split_once(' ').context("an odd /proc/net/tcp")?;
-    let end = |text: &str| -> Result<SocketAddrV4> {
-        let (address, port) = text.split_once(':').context("an odd address")?;
-        ensure!(
-            address.len() == 8,
-            "the session's connection is not over IPv4"
-        );
-        Ok(SocketAddrV4::new(
-            Ipv4Addr::from(u32::from_str_radix(address, 16)?.to_le_bytes()),
-            u16::from_str_radix(port, 16)?,
-        ))
-    };
-    let flow = Flow {
-        machine: end(own)?,
-        peer: end(peer)?,
-    };
+/// Brings the program into the machine, and has it look at the session: which
+/// connection it has, and whether it may only read.
+fn look(machine: &str, session: &mut Session) -> Result<()> {
+    let pid = session.pid.to_string();
+    vx::bring(machine, &place(session.pid), "")?;
+    let flow: Flow = errand(machine, session.pid, LONG, &["look", &pid])?.parse()?;
     ensure!(
         flow.peer == session.flow.peer && flow.machine.ip() == session.flow.machine.ip(),
         "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
@@ -189,51 +164,31 @@ fn connection(machine: &str, session: &mut Session) -> Result<()> {
     Ok(())
 }
 
-fn memory(machine: &str, pid: u32) -> Result<Memory> {
-    let binary = vx::bytes(&[
-        "machine",
-        "exec",
-        "--no-terminal",
-        machine,
-        "--",
-        "cat",
-        &format!("/proc/{pid}/exe"),
-    ])?;
-    let file = object::File::parse(&*binary).context("reading PostgreSQL's program")?;
-    let maps = vx::inside(
-        machine,
-        &format!("grep -m1 \" $(readlink /proc/{pid}/exe)\" /proc/{pid}/maps"),
-    )?;
-    let base = match file.kind() {
-        object::ObjectKind::Dynamic => {
-            u64::from_str_radix(maps.split('-').next().unwrap_or_default(), 16)?
-        }
-        _ => 0,
-    };
-    let at = |name: &str| {
-        file.dynamic_symbols()
-            .find(|symbol| symbol.name() == Ok(name) && symbol.is_definition())
-            .map(|symbol| base + symbol.address())
-            .with_context(|| format!("PostgreSQL's program does not name {name}"))
-    };
-    Ok(Memory {
-        read_only: at("XactReadOnly")?,
-        default_read_only: at("DefaultXactReadOnly")?,
-        reload: at("ConfigReloadPending")?,
-    })
+/// Takes the program out of the machine again.
+fn leave(machine: &str, pid: u32) -> Result<()> {
+    vx::inside(machine, &format!("rm -rf '{}'", place(pid)))?;
+    Ok(())
 }
 
 pub fn lift(order: &Order) -> Result<()> {
     let clock = Clock::start();
+    // SAFETY: geteuid has no conditions.
+    ensure!(
+        unsafe { libc::geteuid() } == 0,
+        "lift works on the worker's network, and has to run as root"
+    );
     let machine = Machine::running(&order.machine)?;
     let id = &*machine.id;
-    let mut session = find(order, id, machine.address)?;
-    connection(id, &mut session)?;
-    let memory = memory(id, session.pid)?;
     ensure!(
-        vx::inside(id, &format!("echo {}", byte(session.pid, memory.read_only)))? == "1",
-        "the session's transaction is not READ ONLY"
+        valve::is_here(&valve::tap_name("virtax-x", id, &machine.net)),
+        "the machine runs on {}, and lift has to run there",
+        machine.worker
     );
+    let mut session = find(order, id, machine.address)?;
+    if let Err(error) = look(id, &mut session) {
+        leave(id, session.pid)?;
+        return Err(error);
+    }
     clock.say(format_args!(
         "backend {}, {}: read only, and may leave",
         session.pid, session.flow
@@ -249,7 +204,7 @@ pub fn lift(order: &Order) -> Result<()> {
         unreachable!("it was just written")
     };
     step("journal");
-    if let Err(error) = cross(order, &clock, &cut, &machine, &session, &memory) {
+    if let Err(error) = cross(order, &clock, &cut, &machine, &session) {
         drop(own); // the one who comes after undoes it
         cut::settle(Some(cut.number))?;
         return Err(error.context("nothing has changed: the session stays where it was"));
@@ -267,7 +222,6 @@ fn cross(
     cut: &Cut,
     machine: &Machine,
     session: &Session,
-    memory: &Memory,
 ) -> Result<()> {
     let (id, name) = (&*cut.machine, &*cut.name);
     let tap = &valve::tap_name("virtax-x", id, &machine.net);
@@ -276,14 +230,8 @@ fn cross(
     valve::guard_original(tap)?;
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connection with it.
-    vx::inside(
-        id,
-        &format!(
-            "ip addr add {address}/32 dev lo 2>/dev/null; \
-             echo 2 >/proc/sys/net/ipv4/conf/all/arp_announce && ip -4 addr show dev lo | grep -q {address}/"
-        ),
-    )
-    .context("giving the machine its address a second time, on lo (this needs ip in the machine)")?;
+    let keep = ["keep", &address.to_string()];
+    errand(id, session.pid, LONG, &keep).context("giving the machine its address a second time")?;
     let nowhere = vx::make(&["network", "create", "--name", name])?;
     // One capture while everything runs, so that the next has little to save.
     let first = vx::make(&["machine", "capture", id, "--name", name])?;
@@ -316,40 +264,22 @@ fn cross(
     let (copy, new) = (copy.id, copy.address);
     step("fenced");
 
-    // In the copy: its net is set, the session is there and still read only,
-    // and from its next transaction on it can neither write by default nor
-    // have a write confirmed.
-    let (pid, data) = (session.pid, &session.data);
-    let mut script = String::new();
-    write!(
-        script,
-        "until grep -q '{new}$' /proc/net/fib_trie; do sleep 0.01; done; \
-         [ {read_only} = 1 ] || {{ echo 'the session is no longer read only'; exit 0; }}; \
-         printf '%s\\n' \"default_transaction_read_only = on\" \"synchronous_standby_names = '*'\" \
-         >>'{data}/postgresql.auto.conf'; \
-         kill -HUP $(head -1 '{data}/postmaster.pid'); \
-         until [ {default} = 1 ] || [ {reload} = 1 ]; do sleep 0.01; done; echo ready",
-        read_only = byte(pid, memory.read_only),
-        default = byte(pid, memory.default_read_only),
-        reload = byte(pid, memory.reload),
-    )?;
-    let words = [
-        "machine",
-        "exec",
-        "--no-terminal",
-        "--timeout",
-        &format!("{}s", order.patience.max(1)),
-        &copy,
-        "--",
-        "sh",
-        "-c",
-        &script,
-    ];
-    let answer = vx::until(patience.saturating_sub(held.elapsed()), SHORT, || {
-        vx::run(&words)
+    // In the copy: it has its address, the session is there and still read only,
+    // and from its next statement on it can neither write by default nor have a
+    // write confirmed.
+    let pid = session.pid.to_string();
+    let seconds = order.patience.to_string();
+    let receive = ["receive", &pid, &new.to_string(), &session.data, &seconds];
+    vx::until(patience.saturating_sub(held.elapsed()), SHORT, || {
+        // What the machine says of the session is an answer; that it does not
+        // take the order yet is none.
+        let answer = errand(&copy, session.pid, patience, &receive);
+        match answer {
+            Err(error) if error.to_string().contains("Error: ") => Ok(Err(error)),
+            answer => answer.map(Ok),
+        }
     })
-    .context("the copy does not answer")?;
-    ensure!(answer == "ready", "{answer}");
+    .context("the copy does not answer")??;
     step("checked");
     ensure!(
         held.elapsed() < patience,
@@ -398,36 +328,15 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     Ok(())
 }
 
-/// Whether a machine still has the connection.
-fn has(machine: &str, flow: &Flow) -> Result<bool> {
-    let end = |end: SocketAddrV4| {
-        format!(
-            "{:08X}:{:04X}",
-            u32::from_le_bytes(end.ip().octets()),
-            end.port()
-        )
-    };
-    let count = vx::inside(
-        machine,
-        &format!(
-            "awk '$2 == \"{}\" && $3 == \"{}\" && $4 != \"06\"' /proc/net/tcp | wc -l",
-            end(flow.machine),
-            end(flow.peer)
-        ),
-    )?;
-    Ok(count != "0")
-}
-
 /// After the decision: until the client has hung up and nothing is left.
 fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
-    let flow: Flow = away.flow.parse()?;
     after(cut, away, clock)?;
     for copy in vx::called("machine", &cut.name)? {
         // Gone is gone only when the copy itself says so, or no longer runs.
         loop {
-            match has(&copy, &flow) {
-                Ok(true) => {}
-                Ok(false) => break,
+            match errand(&copy, away.pid, LONG, &["has", &away.flow]).as_deref() {
+                Ok("true") => {}
+                Ok(_) => break,
                 Err(_) if vx::json(&["machine", "get", &copy])?["phase"] != "running" => break,
                 Err(_) => {}
             }
@@ -439,19 +348,22 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     }
     // The original may still say goodbye. From here on it may: there is no
     // connection any more that it could disturb, and the answer ends it.
-    clean(cut)?;
+    clean(cut, away)?;
     if let Some(clock) = clock {
         clock.say("the copy is removed");
     }
     Ok(())
 }
 
-fn clean(cut: &Cut) -> Result<()> {
+fn clean(cut: &Cut, away: &Away) -> Result<()> {
     cut.clean()?;
     if valve::owner(cut.number).is_some() {
         valve::forget(cut.number)?;
     }
     valve::sweep();
+    if let Err(error) = leave(&cut.machine, away.pid) {
+        eprintln!("the program is left in the machine: {error:#}");
+    }
     cut.end()
 }
 
@@ -461,8 +373,8 @@ pub fn settle(cut: &Cut, away: &Away) -> Result<()> {
         Some(Owner::Copy) => finish(cut, away, None),
         Some(Owner::Nobody) => {
             valve::home(cut.number)?;
-            clean(cut)
+            clean(cut, away)
         }
-        Some(Owner::Original) | None => clean(cut),
+        Some(Owner::Original) | None => clean(cut, away),
     }
 }

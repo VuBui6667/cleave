@@ -20,9 +20,9 @@ cat /tmp/err
 S
 WANT=$(run "$CLIENT" sh /tmp/stream 0); GOOD=0
 for n in $(seq "$COUNT"); do
-    run "$CLIENT" sh /tmp/stream 0.02 >"$R/got" 2>&1 & STREAM=$!
-    run "$CLIENT" sh -c "(for i in \$(seq 300); do echo 'select 1;'; sleep 0.02; done) | psql -h db -U postgres -XAtq | awk '$GAP'" >"$R/other" 2>&1 & OTHER=$!
-    sleep "0.$((RANDOM % 9 + 1))"
+    run "$CLIENT" sh /tmp/stream 0.06 >"$R/got" 2>&1 & STREAM=$!
+    run "$CLIENT" sh -c "(for i in \$(seq 600); do echo 'select 1;'; sleep 0.02; done) | psql -h db -U postgres -XAtq | awk '$GAP'" >"$R/other" 2>&1 & OTHER=$!
+    sleep "$((RANDOM % 3)).$((RANDOM % 9 + 1))"
     cleave lift db --app many >"$R/lift" 2>&1; CODE=$?
     timeout 30 tail --pid=$STREAM -f /dev/null; wait $OTHER
     HELD=$(sed -n 's/.*held for \([0-9]*\) ms.*/\1/p' "$R/lift")
@@ -30,7 +30,7 @@ for n in $(seq "$COUNT"); do
     if [ $CODE = 0 ] && [ -n "$HELD" ] && [ "$(cat "$R/got")" = "$WANT" ]; then
         GOOD=$((GOOD + 1)); echo "$HELD $SILENCE $(cat "$R/other")" >>"$R/numbers"
     else
-        echo "$NAME-$n: BAD: ended with $CODE, $(tail -n 2 "$R/lift" | paste -sd' '), $(head -c 200 "$R/got")"
+        cp "$R/lift" "$R/lift-$n"; echo "$NAME-$n: BAD: ended with $CODE, $(tail -n 2 "$R/lift" | paste -sd' '), $(head -c 200 "$R/got")"
     fi
 done
 LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')

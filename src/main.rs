@@ -1,6 +1,7 @@
 //! Hands an open connection, and the work behind it, from a running Virtax
 //! machine to its copy.
 
+mod backend;
 mod cut;
 mod half;
 mod lift;
@@ -43,6 +44,9 @@ enum Command {
     /// What runs inside the machine during an off
     #[command(hide = true)]
     Half { place: PathBuf, order: String },
+    /// What runs inside the machine during a lift
+    #[command(hide = true, subcommand)]
+    Backend(backend::Errand),
     /// The name of a machine's tap on its worker
     Tap {
         machine: String,
@@ -84,30 +88,6 @@ enum Command {
     Show,
 }
 
-/// CLOCK_MONOTONIC in nanoseconds, the clock of the valve's own times.
-fn monotonic() -> Result<u64> {
-    let uptime = std::fs::read_to_string("/proc/timer_list").ok();
-    if let Some(now) = uptime.as_deref().and_then(|text| {
-        text.lines()
-            .find_map(|line| line.strip_prefix("now at "))
-            .and_then(|rest| rest.split_whitespace().next()?.parse().ok())
-    }) {
-        return Ok(now);
-    }
-    let uptime = std::fs::read_to_string("/proc/uptime")?;
-    let seconds: f64 = uptime
-        .split_whitespace()
-        .next()
-        .unwrap_or_default()
-        .parse()?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "an uptime"
-    )]
-    Ok((seconds * 1e9) as u64)
-}
-
 fn main() -> Result<()> {
     match Arguments::parse().command {
         Command::Lift(order) => lift::lift(&order)?,
@@ -118,6 +98,7 @@ fn main() -> Result<()> {
             "serve" => half::serve(&place)?,
             order => println!("{}", half::ask(&place, order)?),
         },
+        Command::Backend(errand) => println!("{}", backend::run(&errand)?),
         Command::Tap {
             machine,
             net,
@@ -137,7 +118,7 @@ fn main() -> Result<()> {
         Command::Give { cut, tap, copy } => valve::give(cut, &tap, None, copy)?,
         Command::Home { cut } => valve::home(cut)?,
         Command::Forget { cut } => valve::forget(cut)?,
-        Command::Show => valve::show(monotonic()?)?,
+        Command::Show => valve::show()?,
     }
     Ok(())
 }

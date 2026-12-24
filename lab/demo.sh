@@ -8,7 +8,7 @@ note() { while IFS= read -r line; do printf '%s\t%s\t%s\n' "$EPOCHREALTIME" "$1"
 run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
 give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 say() { echo "$*" | note scene; }
-shell() { echo "\$ $*" | note shell; "$@" 2>&1 | note shell; }
+shell() { echo "\$ $1" | note shell; shift; "$@" 2>&1 | note shell; } # what one types, and what is run
 export CLEAVE_VX; CLEAVE_VX=$(command -v vx)
 root() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX /usr/local/bin/cleave "$@"; }
 
@@ -22,6 +22,9 @@ PGAPPNAME=$1 pg_dump -h db -U postgres -t orders --snapshot="$2" --restrict-key=
         n=$((n + 1)); echo "$n MB" >&2; cat /tmp/$1.part; [ "$3" = 0 ] || sleep "$3"; done; } | grep -v setval | md5sum | cut -d' ' -f1 >/tmp/$1.md5
 echo "pg_dump ended with $?"; cat /tmp/$1.err; echo "md5 $(cat /tmp/$1.md5)"
 S
+    # What earlier trials left: columns that nobody wants to see.
+    run "$DB" psql -U postgres -Xqc "do \$\$ declare c text; begin for c in select attname from pg_attribute where attrelid = 'orders'::regclass
+        and attnum > 2 and not attisdropped loop execute 'alter table orders drop column ' || quote_ident(c); end loop; end \$\$"
     run "$CLIENT" sh -c "echo \"insert into orders(note) values ('shop')\" >/tmp/shop"
     run "$DB" sh -c 'psql -U postgres -XAtq -c "begin isolation level repeatable read" -c "select pg_export_snapshot()" -c "select pg_sleep(600)"' >"$R/snapshot" 2>&1 &
     for _ in $(seq 50); do SNAPSHOT=$(head -1 "$R/snapshot"); [ -z "$SNAPSHOT" ] || break; sleep 0.1; done
@@ -39,7 +42,7 @@ S
     (sleep 4; run "$DB" psql -U postgres -XAtqc "$WHO" | sed 's/^/after: /' | note original
         COPY=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-")) | .id')
         run "$COPY" psql -U postgres -XAtqc "$WHO" | note copy) &
-    shell root lift db --app pg_dump
+    shell 'cleave lift db --app pg_dump' root lift db --app pg_dump
     wait $BACKUP; say end; sleep 3
     run "$CLIENT" pkill pgbench; run "$DB" psql -U postgres -Xqc 'alter table orders drop column paid'
     wait
@@ -51,14 +54,14 @@ off() {
     HERE=$(vx machine get "$HOST" --json | jq -r .on); [ "$HERE" = worker-0 ] && THERE=worker-1 || THERE=worker-0
     run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 75 2>&1 | note app & APP=$!
     run "$GUEST" sh -c "(for i in \$(seq 700); do echo 'select pg_backend_pid(), (select count(*) from pgbench_history);'; sleep 0.1; done) | psql -h $ADDRESS -p 5433 -U postgres -XAtq" 2>&1 | note outside &
-    show() { shell sh -c 'vx machine list | grep -E "NAME|Name|host"'; }
+    show() { shell 'vx machine list' sh -c 'vx machine list | grep -E "NAME|host" | cut -c28-'; }
     sleep 6; show; sleep 1; say off
-    shell cleave off host db
+    shell 'cleave off host db' cleave off host db
     COPY=$(called host-db); show
     run "$HOST" docker ps -a --format '{{.Names}}  {{.Status}}' | note original
     run "$COPY" docker ps -a --format '{{.Names}}  {{.Status}}' | note copy
     sleep 4; say move
-    shell vx machine move host-db --to "$THERE" --wait; show
+    shell "vx machine move host-db --to $THERE --wait" vx machine move host-db --to "$THERE" --wait; show
     say moved; wait $APP; say end
     money "$COPY"; echo "$SUMS" | note money
     wait; nothing_left

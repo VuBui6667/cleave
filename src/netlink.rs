@@ -319,6 +319,18 @@ impl Netlink {
         }))
     }
 
+    /// Gives a link an address, for itself alone.
+    pub fn add_address(&mut self, index: u32, address: Ipv4Addr) -> Result<()> {
+        let mut body = [2, 32, 0, 0, 0, 0, 0, 0]; // family, prefix, flags, scope, link
+        body[4..].copy_from_slice(&index.to_ne_bytes());
+        let flags = libc::NLM_F_ACK | libc::NLM_F_CREATE | libc::NLM_F_EXCL;
+        self.order(
+            Message::new(libc::RTM_NEWADDR, flags, &body)
+                .with(1, &address.octets())
+                .with(2, &address.octets()),
+        )
+    }
+
     pub fn remove_addresses(&mut self, index: u32) -> Result<()> {
         for body in self.addresses(index)? {
             let mut message = Message::new(libc::RTM_DELADDR, libc::NLM_F_ACK, &body[..8]);

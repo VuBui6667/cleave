@@ -72,7 +72,7 @@ def machine(name, address, others):
     ns, tap = f"{TAG}-{name}", f"{TAG}{name[:2]}"
     ip("netns", "add", ns)
     ip("link", "add", tap, "type", "veth", "peer", "name", "eth0", "netns", ns)
-    ip("link", "set", tap, "master", TAG, "up")
+    ip("link", "set", tap, "master", TAG)
     ip("-n", ns, "link", "set", "lo", "up")
     ip("-n", ns, "link", "set", "eth0", "address", hardware(address), "up")
     ip("-n", ns, "addr", "add", f"{address}/24", "dev", "eth0")
@@ -292,6 +292,8 @@ def world(fenced=True):
     cleave("guard", taps["original"])
     if fenced:
         cleave("fence", taps["copy"])
+    for tap in taps.values():  # and not a frame before the fence
+        ip("link", "set", tap, "up")
     return taps, places
 
 
