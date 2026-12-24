@@ -252,6 +252,11 @@ fn tell(cut: &Cut, machine: &str, patience: Duration, order: &str) -> Result<Str
 
 pub fn off(order: &Order) -> Result<()> {
     let clock = Clock::start();
+    if let Some(worker) = &order.to {
+        let node = vx::json(&["node", "get", worker])
+            .with_context(|| format!("there is no worker {worker}"))?;
+        ensure!(node["kind"] == "worker", "{worker} is not a worker");
+    }
     let machine = Machine::running(&order.machine)?;
     let parts = part(&machine.id, &order.services)?;
     let what = order.services.join(" and ");

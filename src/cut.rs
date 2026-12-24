@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::{lift, off, valve, vx};
@@ -167,18 +167,26 @@ pub fn settle(only: Option<u32>) -> Result<()> {
             })
             .collect(),
     };
+    let mut open = 0;
     for number in numbers {
-        let _own = hold(number)?;
-        let Ok(text) = fs::read(path(number)) else {
-            continue; // it came to its end by itself
-        };
-        let cut: Cut = serde_json::from_slice(&text)?;
-        match &cut.work {
-            Work::Lift(away) => lift::settle(&cut, away)?,
-            Work::Off(away) => {
-                off::settle(&cut, away)?;
-            }
+        // One whose machine does not answer is not in the way of the others.
+        if let Err(error) = settle_one(number) {
+            eprintln!("cut {number}: {error:#}");
+            open += 1;
         }
     }
+    ensure!(open == 0, "{open} could not be settled");
     Ok(())
+}
+
+fn settle_one(number: u32) -> Result<()> {
+    let _own = hold(number)?;
+    let Ok(text) = fs::read(path(number)) else {
+        return Ok(()); // it came to its end by itself
+    };
+    let cut: Cut = serde_json::from_slice(&text)?;
+    match &cut.work {
+        Work::Lift(away) => lift::settle(&cut, away),
+        Work::Off(away) => off::settle(&cut, away).map(drop),
+    }
 }

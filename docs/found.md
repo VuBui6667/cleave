@@ -13,6 +13,8 @@ With Virtax 0.1.19. None of it stands in the way; all of it took us some time, a
   documentation points out.
 - **A point costs as much as was written since the last one.** Under load we capture several times while everything
   runs, until a capture gets no shorter, and only then stop anything.
+- **A copy on another worker starts late.** It first brings the point's memory from the pool, all of it. If somebody
+  waits for the copy, it is better made beside the original and then moved, live.
 - **The extra addresses of a copy are gone.** Its init gives the network card the new address only. What is on the
   loopback stays, and connections live on through it.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
@@ -29,6 +31,9 @@ With Virtax 0.1.19. None of it stands in the way; all of it took us some time, a
   `mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup`.
 - A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
+- `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine".
+- While a machine moves, its memory is there twice. On a small host that is easily more than there is.
+- A pool in a file on the worker's disk only grows. What is removed is used again, but the file does not shrink.
 
 **For several workers on one host**
 

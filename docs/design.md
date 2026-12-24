@@ -99,7 +99,9 @@ connections, the same processes.
    comes back in one place only.
 
 The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the
-tunnel goes along, because it is a connection between two addresses that Virtax keeps.
+tunnel goes along, because it is a connection between two addresses that Virtax keeps. `--to WORKER` does that at the
+end. The copy could also be started over there in the first place, but there it has to bring all of its memory before
+it runs, and everybody would stand still for as long.
 
 ### Who decides, when the one who decides is copied
 
@@ -162,10 +164,13 @@ worker.
 - The link between the two machines lives as long as both run. After a restart of either, each container comes back in
   its own half, but they no longer find each other by the old name: then the app has to be told the new machine's
   address. Until then the original carries the traffic, also that of published ports.
+- Compose does not know that something has left, and Docker keeps the memory of the paused containers. Before the next
+  `docker compose up` the services that left have to come out of the compose file, or it may start the old half of them
+  once more, on the old data. `docker rm -f` frees the memory, and with it goes the name.
 - Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the
   outside (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the
   original.
-- Should the copy die in the one or two seconds between waking them and setting the restart policies, Docker may start
+- Should the copy die in the first seconds, after waking them and before the restart policies are set, Docker may start
   the others there once more, cut off from everybody.
 - On aarch64 Virtax puts the page with the count elsewhere. There the original does not go on by itself, but only when
   it is told to.
