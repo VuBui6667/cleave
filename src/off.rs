@@ -29,9 +29,9 @@ pub struct Order {
     /// What leaves: compose services or containers, by name, together
     #[arg(required = true)]
     services: Vec<String>,
-    /// Start the copy on this worker, and not beside the original
+    /// Then move the copy to this worker, live
     #[arg(long)]
-    on: Option<String>,
+    to: Option<String>,
     /// What the copy is called; MACHINE-SERVICE unless given
     #[arg(long)]
     name: Option<String>,
@@ -270,18 +270,31 @@ pub fn off(order: &Order) -> Result<()> {
         unreachable!("it was just written")
     };
     step("journal");
-    match cross(order, &clock, &cut, &machine, &parts) {
-        Ok(()) => finish(&cut, away, Some(&clock)),
+    let copy = match cross(order, &clock, &cut, &machine, &parts) {
+        Ok(()) => finish(&cut, away, Some(&clock))?,
         // What the original has decided stands, whatever went wrong here.
         Err(error) => match settle(&cut, away)? {
-            true => {
+            Some(copy) => {
                 eprintln!("after the decision: {error:#}");
-                clock.say(format_args!("{what} runs in {}", away.to_be));
-                Ok(())
+                copy
             }
-            false => Err(error.context("nothing has changed: everything runs where it was")),
+            None => {
+                return Err(error.context("nothing has changed: everything runs where it was"));
+            }
         },
+    };
+    clock.say(format_args!(
+        "{} is a machine of its own: {copy}",
+        away.to_be
+    ));
+    // Started there, it would first have to bring all of its memory over, and
+    // what left would stand still meanwhile.
+    if let Some(worker) = &order.to {
+        vx::run(&["machine", "move", &copy, "--to", worker, "--wait"])
+            .context("it stays beside the original")?;
+        clock.say(format_args!("it runs on {worker}"));
     }
+    Ok(())
 }
 
 /// Up to the decision, and the decision.
@@ -343,8 +356,7 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, parts: &Par
     step("captured");
     let copy = thread::scope(|scope| -> Result<Machine> {
         let rest = scope.spawn(|| tell(cut, id, patience, "thaw"));
-        let worker = order.on.as_ref().unwrap_or(&machine.worker);
-        let copy = machine.copy(&point, &cut.name, &machine.network, worker);
+        let copy = machine.copy(&point, &cut.name, &machine.network);
         rest.join().expect("no panic")?;
         copy
     })?;
@@ -382,8 +394,9 @@ fn copy(cut: &Cut, away: &Away) -> Result<Option<String>> {
     Ok(found.pop())
 }
 
-/// After the decision. Every step may have been done before.
-fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
+/// After the decision: the copy becomes a machine of its own, whose id this
+/// gives. Every step may have been done before.
+fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<String> {
     let long = Duration::from_secs(60);
     let copy = copy(cut, away)?.context("the copy is gone")?;
     // It has heard it from the original. Should that one have died between the
@@ -393,14 +406,11 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     // They have been away, and their memory comes to the copy as they ask for
     // it: for a moment nobody else is to keep the two machines busy.
     thread::sleep(BREATH);
-    let say = |what: &str| {
-        if let Some(clock) = clock {
-            clock.say(what);
-        }
-    };
     tell(cut, &copy, long, "part")?;
     tell(cut, &cut.machine, long, "part")?;
-    say("each half keeps the other's containers as names, paused");
+    if let Some(clock) = clock {
+        clock.say("each half keeps the other's containers as names, paused");
+    }
     // From here on it is a machine of its own, that no tidying up removes.
     let disks = vx::called("disk", &cut.name)?;
     vx::run(&["machine", "update", &copy, "--name", &away.to_be])?;
@@ -413,8 +423,7 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         over(cut, machine)?;
     }
     cut.end()?;
-    say(&format!("{} is a machine of its own", away.to_be));
-    Ok(())
+    Ok(copy)
 }
 
 /// Ends a half, if there is one.
@@ -428,8 +437,8 @@ fn over(cut: &Cut, machine: &str) -> Result<()> {
 }
 
 /// Finishes or undoes what is left of an off, as the original has decided or
-/// now decides. Says whether they left.
-pub fn settle(cut: &Cut, away: &Away) -> Result<bool> {
+/// now decides. Gives the copy, if they left.
+pub fn settle(cut: &Cut, away: &Away) -> Result<Option<String>> {
     let long = Duration::from_secs(120);
     let place = place(cut);
     let ask =
@@ -441,11 +450,10 @@ pub fn settle(cut: &Cut, away: &Away) -> Result<bool> {
         "the original does not answer, and what it has decided is not known. When it runs again: cleave settle",
     )?;
     if stands.starts_with("moved") {
-        finish(cut, away, None)?;
-        return Ok(true);
+        return finish(cut, away, None).map(Some);
     }
     cut.clean()?;
     over(cut, &cut.machine)?;
     cut.end()?;
-    Ok(false)
+    Ok(None)
 }

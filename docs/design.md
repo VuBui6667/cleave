@@ -38,7 +38,8 @@ end notices no more than the pause.
 For each connection they look up its owner: the original, nobody, or the copy. The decision is one write into that map.
 Nobody sees half of it, and it survives the command that made it.
 
-1. **Check** that the session may leave (below). Nothing has been touched yet.
+1. **Check** that the session may leave (below). For this the program itself goes into the machine, one static binary,
+   so that nothing has to be installed there.
 2. **Give the machine its own address a second time**, on its loopback. Virtax's init takes the old address off the
    copy's network card; the connection lives on through the second one.
 3. **Capture once while everything runs**, so that the next capture has little to save.

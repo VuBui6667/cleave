@@ -41,7 +41,7 @@ AWAY=$(sed -n 's/.*away for \([0-9]*\) ms.*/\1/p' "$R/off"); WHEN=$(awk '/away f
 [ -z "$WHEN" ] || [ "$WHEN" -lt $((LAST - 12)) ] || { echo "$NAME: NO TRIAL: it left when the app had ended"; BAD=1; }
 if [ "$KILL" = both ]; then sleep 12; [ -n "$(journals)" ] || fail "somebody has helped"; fi
 if [ -n "${MOVE:-}" ]; then
-    vx machine move host-db --to "$MOVE" --wait >"$R/move" 2>&1 || fail "the move: $(cat "$R/move")"
+    vx machine move "$(copy)" --to "$MOVE" --wait >"$R/move" 2>&1 || fail "the move: $(cat "$R/move")"
     [ $((SECONDS - BEGUN)) -lt $((LAST - 5)) ] || fail "it moved when the app had ended"
     say "after $((SECONDS - BEGUN)) s the copy runs on $(vx machine get "$(copy)" --json | jq -r .on)"
 fi

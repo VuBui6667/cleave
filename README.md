@@ -60,10 +60,10 @@ cargo build --release     # one static program, target/x86_64-unknown-linux-musl
 
 **`cleave lift MACHINE --app NAME`** (or `--pid PID`) runs as root on the machine's worker. The session has to be on a
 PostgreSQL server, in a `READ ONLY` transaction, over TCP and IPv4, such as every `pg_dump`. Anything else is refused
-before anything is touched. The machine needs `ip` inside.
+before anything is touched. The machine needs `sh` and `psql`, which every image of PostgreSQL has.
 
 **`cleave off MACHINE SERVICE...`** runs wherever `vx` does. The services are those of a compose project, or containers
-by name, and leave together. `--on WORKER` makes the copy there at once. The machine needs Docker with cgroup v2.
+by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs Docker with cgroup v2.
 
 **`cleave settle`** finishes or undoes what is left, should a command and the one who watches over it both have been
 killed.
@@ -96,9 +96,10 @@ The whole list is in [docs/design.md](docs/design.md#limits).
 cargo test --release           # the rules of the two halves, through everything that can happen
 sudo tests/halves.sh           # two halves in network namespaces: moving, giving up, dying
 sudo tests/valve.py 500        # 500 real TCP connections, cut at random moments
+sudo tests/backend.sh          # what lift asks of a PostgreSQL backend, with a real server
 ```
 
-They need no Virtax, only Linux 6.6 or later and root for the last two. The last one also leaves out one safeguard
+They need no Virtax, only Linux 6.6 or later, and root for all but the first. `valve.py` also leaves out one safeguard
 after the other, and has to notice. The trials with Virtax are in `lab/`.
 
 ## What was made during the hackathon

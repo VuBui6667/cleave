@@ -61,7 +61,7 @@ off() {
     run "$HOST" docker ps -a --format '{{.Names}}  {{.Status}}' | note original
     run "$COPY" docker ps -a --format '{{.Names}}  {{.Status}}' | note copy
     sleep 4; say move
-    shell "vx machine move host-db --to $THERE --wait" vx machine move host-db --to "$THERE" --wait; show
+    shell "vx machine move $COPY --to $THERE --wait" vx machine move "$COPY" --to "$THERE" --wait; show
     say moved; wait $APP; say end
     money "$COPY"; echo "$SUMS" | note money
     wait; nothing_left

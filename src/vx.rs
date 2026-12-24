@@ -144,9 +144,9 @@ impl Machine {
         Self::read(&machine)
     }
 
-    /// Starts a copy from a point that is ready, on copies of its disks. It
-    /// may send nothing to the outside.
-    pub fn copy(&self, point: &str, name: &str, network: &str, worker: &str) -> Result<Self> {
+    /// Starts a copy beside the machine, from a point that is ready, on copies
+    /// of its disks. It may send nothing to the outside.
+    pub fn copy(&self, point: &str, name: &str, network: &str) -> Result<Self> {
         let disks = &json(&["point", "get", point])?["disks"];
         let mut boot = None;
         let mut words = vec![];
@@ -164,7 +164,7 @@ impl Machine {
         let net = format!("{}={network}", self.net);
         let sends = format!("{}=none", self.net);
         let mut all = vec!["machine", "create", &boot, "--point", point];
-        all.extend(["--name", name, "--on", worker]);
+        all.extend(["--name", name, "--on", &self.worker]);
         all.extend(["--net", &net, "--egress", &sends]);
         all.extend(words.iter().map(String::as_str));
         let id = make(&all)?;

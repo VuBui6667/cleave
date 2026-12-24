@@ -249,7 +249,7 @@ fn cross(
     step("captured");
     let mut made = None;
     for _ in 0..3 {
-        let copy = machine.copy(&point, name, &nowhere, &machine.worker)?;
+        let copy = machine.copy(&point, name, &nowhere)?;
         step("created");
         let copy_tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
         let fence = valve::fence(&copy_tap, patience.saturating_sub(held.elapsed()))?;
