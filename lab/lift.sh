@@ -2,11 +2,13 @@
 # `cleave lift` from end to end, against a twin. lab/lift.sh NAME [STEP]: with a
 # STEP the command is killed there, and what comes after it has to put things
 # right: before the decision the dump stays at home, after it the copy ends it.
+# KILL=both kills the one who comes after as well, before the command: then
+# nothing happens for five seconds, until somebody says `cleave settle`.
 # COPY_DIES=1 stops the copy two seconds after it was given the connection: the
 # dump has to be told, and not wait for ever.
 set -uo pipefail
 . "$HOME/virtax/env"; . "$HOME/world/ids"
-NAME=$1 DIE=${2:-} PAUSE=${PAUSE:-0.03} # LIFT: more words for the command; GIVE_UP=1: it has to give up
+NAME=$1 DIE=${2:-} KILL=${KILL:-one} PAUSE=${PAUSE:-0.03} # LIFT: more words for the command; GIVE_UP=1: it has to give up
 R=$HOME/world/$NAME; rm -rf "$R"; mkdir -p "$R"
 run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
 sql() { local m=$1; shift; run "$m" psql -U postgres -XAtqc "$*"; }
@@ -41,7 +43,12 @@ if [ "${COPY_DIES:-0}" = 1 ]; then
     (until COPY=$(sed -n 's/.*given to the copy \(mch_[0-9a-f]*\).*/\1/p' "$R/lift" 2>/dev/null) && [ -n "$COPY" ]; do sleep 0.1; done
         sleep 2; date +%s.%N >"$R/died"; vx machine stop "$COPY" >/dev/null) &
 fi
+if [ "$KILL" = both ]; then (until sudo pkill -9 -f 'cleave settl[e]'; do sleep 0.02; done) & fi
 cleave lift db --app lifted ${LIFT:-} >"$R/lift" 2>&1; CODE=$?
+if [ "$KILL" = both ]; then
+    sleep 5; sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "somebody has helped"
+    CLEAVE_DIE_AT="" cleave settle
+fi
 timeout 60 tail --pid=$DUMP -f /dev/null || fail "the dump did not end"
 timeout 20 tail --pid=$ALTER -f /dev/null || fail "the ALTER did not end"
 sed 's/^/    /' "$R/lift"
@@ -59,4 +66,4 @@ LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c
 [ -z "$(cleave show | grep '^cut')" ] || fail "a cut is left in the valve"
 [ "$(sql "$DB" "select count(*) from orders where note = 'shop' and id > (select max(id) - 5 from orders)")" -gt 0 ] || fail "the shop"
 sleep 1; run "$DB" true; kill $SHOP 2>/dev/null; run "$CLIENT" pkill pgbench
-echo "$NAME${DIE:+ killed at $DIE}: ${BAD:+BAD }${BAD:-OK} silence $s2 s, ALTER through $(echo "$(cat "$R/altered") - $BEFORE" | bc | cut -c1-5) s after the command, longest shop pause $(grep -c ' 0.0 tps' "$R/shop") s"
+echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} silence $s2 s, ALTER through $(echo "$(cat "$R/altered") - $BEFORE" | bc | cut -c1-5) s after the command, longest shop pause $(grep -c ' 0.0 tps' "$R/shop") s"

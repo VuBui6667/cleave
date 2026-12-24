@@ -24,11 +24,12 @@ host.
 | `up.sh` | installs Virtax for one worker, or two with `LAB_WORKERS=2` |
 | `world.sh` | the machines for `lift`: a database, a client |
 | `lift.sh NAME [STEP]` | one lift against a twin, with the command killed at STEP |
-| `lift-all.sh` | whole, killed at each step, given up, refused |
+| `lift-all.sh` | whole, killed at each step, with nobody left, given up, with a copy that dies, refused |
 | `lift-many.sh COUNT` | one after the other at random moments, with a client beside it |
 | `refuse.sh` | sessions that must not leave |
 | `town.sh` | the machines for `off`: a compose project with app, database and report; a client outside |
 | `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after |
 | `off-all.sh` | whole, killed at each step, with nobody left, given up |
-| `more.sh WHICH` | the app leaves; two leave together; one after the other; what must not leave |
+| `more.sh WHICH` | the app leaves; two leave together; one after the other; both machines started anew; what must not leave |
+| `queue.sh` | runs what is written into `~/queue`, line after line, so that the lab is never idle |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down |

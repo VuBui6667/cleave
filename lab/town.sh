@@ -2,6 +2,8 @@
 # The world for `off`: one machine with Docker (Virtax's init mounts no
 # cgroups, so the machine does it first), an app and its database in a
 # compose project, and a machine for a client from outside. Once a lab.
+# MEMORY=1G for a live move: it needs room for the machine three times, and a
+# runner has 7 GiB.
 set -euo pipefail
 . "$HOME/virtax/env"
 T=$HOME/town; mkdir -p "$T"; [ ! -f "$T/ids" ] || { cat "$T/ids"; exit 0; }
@@ -13,7 +15,7 @@ make() { # name, image, size..., -- command
     vx machine create "$disk" --name "$name" --net "eth0=$NET" --known-as "eth0=$name" --json "$@" | id
 }
 make guest postgres:17-alpine --memory 256M -- sleep 1000000 >"$T/guest" &
-HOST=$(make host docker:28-dind --cpus 2 --memory 2G --env DOCKER_TLS_CERTDIR= -- sh -c 'mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup
+HOST=$(make host docker:28-dind --cpus 2 --memory "${MEMORY:-2G}" --env DOCKER_TLS_CERTDIR= -- sh -c 'mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup
     dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000'); wait
 vx machine wait "$HOST" running; run() { vx machine exec --no-terminal "$HOST" -- "$@"; }
 for _ in $(seq 60); do run docker info >/dev/null 2>&1 && break; sleep 1; done

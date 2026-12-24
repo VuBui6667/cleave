@@ -4,6 +4,8 @@
 # app      the app leaves, and the database stays
 # two      the database and the report leave together
 # twice    the database leaves, and then the report leaves too
+# restart  the database leaves, and then both machines are started anew: from
+#          here on they are two, and the app is told the new address
 # refused  what must not leave
 #
 # The clients run inside their containers and write there: whoever leaves takes
@@ -52,6 +54,22 @@ twice)
     [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$OUT" ] || fail "at home: $(states "$HOST")"
     [ "$(states "$DB")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "in the first copy: $(states "$DB")"
     [ "$(states "$REPORT")" = "/shop-app-1$OUT,/shop-db-1$OUT,/shop-report-1$UP" ] || fail "in the second copy: $(states "$REPORT")"
+    ;;
+restart)
+    anew; load 15; sleep 2; off host db
+    COPY=$(called host-db); loaded "$HOST" "$COPY"; WAS=$SUMS
+    for machine in "$COPY" "$HOST"; do
+        vx machine stop "$machine"; vx machine wait "$machine" stopped
+        vx machine start "$machine"; vx machine wait "$machine" running
+        for _ in $(seq 90); do run "$machine" docker info >/dev/null 2>&1 && break; sleep 1; done
+    done >/dev/null 2>&1
+    sleep 5; UP=" running unless-stopped" OUT=" exited no"
+    [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$UP" ] || fail "at home: $(states "$HOST")"
+    [ "$(states "$COPY")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "in the copy: $(states "$COPY")"
+    money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"
+    say "the new address, from outside: $(run "$GUEST" psql -h "$(address "$COPY")" -p 5433 -U postgres -XAtc 'select count(*) from pgbench_history' 2>&1)"
+    THERE=$(run "$HOST" docker exec -e PGHOST="$(address "$COPY")" -e PGPORT=5433 shop-app-1 psql -XAtc 'select count(*) from pgbench_history' 2>&1)
+    [ "$THERE" = "$TRANSFERS" ] || fail "the app does not reach it there: $THERE"
     ;;
 refused)
     anew

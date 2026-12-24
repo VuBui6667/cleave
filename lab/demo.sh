@@ -52,9 +52,9 @@ off() {
     NAME=demo R=$HOME/town/demo; . "$(dirname "$0")/common.sh"; OUT=$HOME/demo/off.tsv
     anew; ADDRESS=$(address "$HOST"); say start
     HERE=$(vx machine get "$HOST" --json | jq -r .on); [ "$HERE" = worker-0 ] && THERE=worker-1 || THERE=worker-0
-    run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 75 2>&1 | note app & APP=$!
-    run "$GUEST" sh -c "(for i in \$(seq 700); do echo 'select pg_backend_pid(), (select count(*) from pgbench_history);'; sleep 0.1; done) | psql -h $ADDRESS -p 5433 -U postgres -XAtq" 2>&1 | note outside &
-    show() { shell 'vx machine list' sh -c 'vx machine list | grep -E "NAME|host" | cut -c28-'; }
+    run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 130 2>&1 | note app & APP=$!
+    run "$GUEST" sh -c "(for i in \$(seq 1150); do echo 'select pg_backend_pid(), (select count(*) from pgbench_history);'; sleep 0.1; done) | psql -h $ADDRESS -p 5433 -U postgres -XAtq" 2>&1 | note outside &
+    show() { shell 'vx machine list' sh -c 'vx machine list | grep -E "NAME|host" | cut -c27-'; }
     sleep 6; show; sleep 1; say off
     shell 'cleave off host db' cleave off host db
     COPY=$(called host-db); show

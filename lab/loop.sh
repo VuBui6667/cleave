@@ -13,6 +13,9 @@ git init -q "$OUT"
 git -C "$OUT" config user.name lab
 git -C "$OUT" config user.email lab@users.noreply.github.com
 
+# Should the memory run out, a machine goes, and not the lab.
+echo -900 | sudo tee /proc/$$/oom_score_adj >/dev/null
+
 answer() { # id, exit code; the text is in $OUT/answer.log
     # Whatever an order printed, the cluster's key does not leave the host.
     [ ! -f "$HOME/virtax/.virtax-state/api-key" ] || sed -i "s/$(cat "$HOME/virtax/.virtax-state/api-key")/(the key)/g" "$OUT/answer.log"
