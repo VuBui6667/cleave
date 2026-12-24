@@ -295,8 +295,10 @@ pub fn off(order: &Order) -> Result<()> {
     // Started there, it would first have to bring all of its memory over, and
     // what left would stand still meanwhile.
     if let Some(worker) = &order.to {
-        vx::run(&["machine", "move", &copy, "--to", worker, "--wait"])
-            .context("it stays beside the original")?;
+        if *worker != machine.worker {
+            vx::run(&["machine", "move", &copy, "--to", worker, "--wait"])
+                .context("it stays beside the original")?;
+        }
         clock.say(format_args!("it runs on {worker}"));
     }
     Ok(())
