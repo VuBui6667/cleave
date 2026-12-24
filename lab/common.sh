@@ -18,7 +18,7 @@ anew() {
         vx machine stop "$old"; vx machine wait "$old" stopped; vx machine remove "$old" --disks all
     done >/dev/null 2>&1
     run "$HOST" sh -c 'cd /shop; for t in $(ls /sys/class/net | grep ^cleave-); do ip link del $t; done
-        docker rm -f $(docker ps -aq); docker compose up -d --force-recreate -t 1
+        docker rm -fv $(docker ps -aq); docker compose up -d --force-recreate -t 1
         until docker exec shop-app-1 psql -XAtc "select 1"; do sleep 0.3; done; sleep 1; docker exec shop-app-1 pgbench -q -i -s 5' >"$R/anew" 2>&1 || { fail "the shop does not open"; exit 1; }
     # With less than 20 GiB free Virtax keeps every write waiting: that is no
     # trial. The lab's workers are on this very host.

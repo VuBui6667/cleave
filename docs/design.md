@@ -164,9 +164,10 @@ worker.
 - The link between the two machines lives as long as both run. After a restart of either, each container comes back in
   its own half, but they no longer find each other by the old name: then the app has to be told the new machine's
   address. Until then the original carries the traffic, also that of published ports.
-- Compose does not know that something has left, and Docker keeps the memory of the paused containers. Before the next
-  `docker compose up` the services that left have to come out of the compose file, or it may start the old half of them
-  once more, on the old data. `docker rm -f` frees the memory, and with it goes the name.
+- Compose does not know that something has left. As long as its old half is paused, `docker compose up` refuses to start it,
+  with an error. After a restart of the machine the old half is stopped instead, and `up` would start it, on the old
+  data: before that the services that left have to come out of the compose file.
+- Docker keeps the memory of the paused containers. `docker rm -f` frees it, and with it goes the name.
 - Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the
   outside (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the
   original.

@@ -29,15 +29,51 @@ move takes between 3 and 8 s, and nobody noticed more of it than another 0.4 s o
 
 ## Killed at every step
 
-`SIGKILL` for the command. In the first column of results the second process is there to put things right. In the last
-one it was killed as well, and the two halves were alone for twelve seconds; the tidying up came later, by
-`cleave settle`.
+`SIGKILL` for the command. In the middle column the second process is there to put things right. In the last one it was
+killed as well, and the two halves were alone for twelve seconds; the tidying up came later, by `cleave settle`. Each of
+these trials had to pass as the others do.
 
-@KILLS@
+| Killed when | The second process is there | Nobody is there |
+| --- | --- | --- |
+| the journal was written | at home, 0.2 s | |
+| the program was in the machine | at home, 0.1 s | |
+| the copies beforehand were made | at home, 1.0 s | |
+| everything stood still | at home, 0.8 s | at home, 10.3 s |
+| the point was ready | at home, 2.0 s | at home, 11.4 s |
+| the copy was made | in the copy, 2.5 s | in the copy, 1.3 s |
+| the halves had decided | in the copy, 1.4 s | in the copy, 1.6 s |
+| the database ran in the copy | in the copy, 2.1 s | in the copy, 1.6 s |
+| the copy had its own name | in the copy, 4.3 s | |
+
+Where the database was in the end, and the app's longest silence. The 10 and 11 s are the patience of an original that
+hears nothing from anybody.
 
 ## Other ways to part
 
-@MORE@
+`lab/more.sh`. Here too the app transfers money all the while, and every sum has to be right at the end.
+
+| What leaves | Away |
+| --- | --- |
+| The app; the database stays | 1.04 s |
+| The database and the report, together | 1.13 s |
+| The database, and then the report as well: three machines | 1.09 s, 1.21 s |
+| The database, and then both machines are stopped and started anew | 0.88 s |
+
+After the restart each container was back in one place only, the sums were what they had been, and the app and the client
+from outside reached the database by its new address.
+
+Refused, before anything was touched:
+
+| What was asked to leave | The answer |
+| --- | --- |
+| a container on two networks | what leaves has to be on one network, and is on 2: other, shop_default |
+| one that uses the app's network; the app without it | … share a network, processes or memory: they can only leave together |
+| one on the machine's own network | open shares the machine's network |
+| one with the database's volume | shared and shop-db-1 share files, …: they can only leave together |
+| one that is paused | asleep is paused |
+| one that is not there | no container is called nobody |
+| the database, `--to` a worker that is not there | there is no worker nowhere |
+| the database, `--to` a control node | ctl-0 is not a worker |
 
 ## Learned on the way
 
