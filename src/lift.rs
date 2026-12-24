@@ -79,14 +79,11 @@ fn place(pid: u32) -> String {
     format!("/var/lib/cleave/session-{pid}")
 }
 
-/// Sends the program on an errand inside a machine.
-fn errand(machine: &str, pid: u32, patience: Duration, words: &[&str]) -> Result<String> {
-    let program = format!("{}/cleave", place(pid));
-    let patience = format!("{}s", patience.as_secs() + 1);
-    let mut all = vec!["machine", "exec", "--no-terminal", "--timeout", &patience];
-    all.extend([machine, "--", &program, "backend"]);
-    all.extend(words);
-    vx::run(&all)
+/// Sends the program on an errand inside a machine: whether it got there, and
+/// what it says.
+fn errand(machine: &str, pid: u32, patience: Duration, words: &[&str]) -> Result<Result<String>> {
+    let words = [&["backend"], words].concat();
+    vx::ask(machine, &place(pid), patience, &words)
 }
 
 fn find(order: &Order, machine: &str, address: Ipv4Addr) -> Result<Session> {
@@ -137,7 +134,7 @@ fn find(order: &Order, machine: &str, address: Ipv4Addr) -> Result<Session> {
     );
     ensure!(
         locks == "0",
-        "the session has {locks} locks above ACCESS SHARE"
+        "the session holds locks above ACCESS SHARE, {locks} of them"
     );
     Ok(Session {
         pid: pid.parse()?,
@@ -154,7 +151,7 @@ fn find(order: &Order, machine: &str, address: Ipv4Addr) -> Result<Session> {
 fn look(machine: &str, session: &mut Session) -> Result<()> {
     let pid = session.pid.to_string();
     vx::bring(machine, &place(session.pid), "")?;
-    let flow: Flow = errand(machine, session.pid, LONG, &["look", &pid])?.parse()?;
+    let flow: Flow = errand(machine, session.pid, LONG, &["look", &pid])??.parse()?;
     ensure!(
         flow.peer == session.flow.peer && flow.machine.ip() == session.flow.machine.ip(),
         "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
@@ -231,7 +228,9 @@ fn cross(
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connection with it.
     let keep = ["keep", &address.to_string()];
-    errand(id, session.pid, LONG, &keep).context("giving the machine its address a second time")?;
+    errand(id, session.pid, LONG, &keep)
+        .flatten()
+        .context("giving the machine its address a second time")?;
     let nowhere = vx::make(&["network", "create", "--name", name])?;
     // One capture while everything runs, so that the next has little to save.
     let first = vx::make(&["machine", "capture", id, "--name", name])?;
@@ -252,7 +251,8 @@ fn cross(
         let copy = machine.copy(&point, name, &nowhere)?;
         step("created");
         let copy_tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
-        let fence = valve::fence(&copy_tap, patience.saturating_sub(held.elapsed()))?;
+        let fence = valve::fence(&copy_tap, patience.saturating_sub(held.elapsed()))
+            .context("the copy did not come in time")?;
         if fence.before == 0 {
             made = Some((copy, copy_tap, fence.index));
             break;
@@ -271,13 +271,7 @@ fn cross(
     let seconds = order.patience.to_string();
     let receive = ["receive", &pid, &new.to_string(), &session.data, &seconds];
     vx::until(patience.saturating_sub(held.elapsed()), SHORT, || {
-        // What the machine says of the session is an answer; that it does not
-        // take the order yet is none.
-        let answer = errand(&copy, session.pid, patience, &receive);
-        match answer {
-            Err(error) if error.to_string().contains("Error: ") => Ok(Err(error)),
-            answer => answer.map(Ok),
-        }
+        errand(&copy, session.pid, patience, &receive)
     })
     .context("the copy does not answer")??;
     step("checked");
@@ -334,8 +328,8 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     for copy in vx::called("machine", &cut.name)? {
         // Gone is gone only when the copy itself says so, or no longer runs.
         loop {
-            match errand(&copy, away.pid, LONG, &["has", &away.flow]).as_deref() {
-                Ok("true") => {}
+            match errand(&copy, away.pid, LONG, &["has", &away.flow]).flatten() {
+                Ok(has) if has == "true" => {}
                 Ok(_) => break,
                 Err(_) if vx::json(&["machine", "get", &copy])?["phase"] != "running" => break,
                 Err(_) => {}

@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::Value;
 
 fn command(words: &[&str]) -> Command {
@@ -61,6 +61,29 @@ pub fn bring(machine: &str, place: &str, facts: &str) -> Result<()> {
         String::from_utf8_lossy(&output.stderr).trim()
     );
     Ok(())
+}
+
+/// Runs this very program inside a machine, from where `bring` has put it. The
+/// outer result says whether it ran there, the inner one is what it says.
+pub fn ask(
+    machine: &str,
+    place: &str,
+    patience: Duration,
+    words: &[&str],
+) -> Result<Result<String>> {
+    let program = format!("{place}/cleave");
+    let patience = format!("{}s", patience.as_secs() + 1);
+    let mut all = vec!["machine", "exec", "--no-terminal", "--timeout", &patience];
+    all.extend([machine, "--", &program]);
+    all.extend(words);
+    match run(&all) {
+        Ok(answer) => Ok(Ok(answer)),
+        // Those of vx itself begin with a small letter.
+        Err(error) => match error.to_string().split_once("Error: ") {
+            Some((_, said)) => Ok(Err(anyhow!("{said}"))),
+            None => Err(error),
+        },
+    }
 }
 
 pub fn run(words: &[&str]) -> Result<String> {

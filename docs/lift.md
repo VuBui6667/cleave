@@ -19,14 +19,37 @@ A trial passes if
 
 ## What came out
 
-@LIFTS@
+| `lab/lift.sh` | Held | Longest silence of the dump | The `ALTER` was through |
+| --- | --- | --- | --- |
+| whole | 897 ms | 1.0 s | after 2.6 s |
+| whole | 687 ms | 0.9 s | after 2.9 s |
+| whole | 952 ms | 1.9 s | after 2.1 s |
+| `--detach`: the command comes back at once | 956 ms | 1.8 s | after 2.3 s |
+| `--patience 0`: gives up, and the dump ends at home | | 0.4 s | with the dump's end |
+
+The last column counts from the command. The shop takes orders again at that moment, and works off those that had
+waited.
 
 ## Killed at every step
 
 `SIGKILL` for the command. The second process, which it had started for this, puts things right. Before the decision the
 backup ends at home and the `ALTER` has to wait for it; after the decision it ends in the copy.
 
-@LIFTKILLS@
+| Killed when | The dump ended | Its longest silence |
+| --- | --- | --- |
+| the journal was written | at home | 0.2 s |
+| the first capture was made | at home | 0.2 s |
+| the connection was held | at home | 0.2 s |
+| the second capture was made | at home | 0.4 s |
+| the copy was started | at home | 0.5 s |
+| the fence was up | at home | 0.5 s |
+| the copy had answered | at home | 1.7 s |
+| the connection was given | in the copy | 1.0 s |
+| the original had ended its run | in the copy | 1.0 s |
+| the connection was held, and the second process as well | at home | 6.7 s |
+| the connection was given, and the second process as well | in the copy | 1.8 s |
+
+In the last two nothing happened for five seconds, until somebody said `cleave settle`.
 
 ## Again and again
 
@@ -40,13 +63,21 @@ one. That takes some seconds longer, but at that point nothing is held yet.
 
 ## The copy dies
 
-Two seconds after the hand-over the copy is stopped. The dump must not wait for ever, and it does not: @DIES@
+Two seconds after the hand-over the copy is stopped. The dump must not wait for ever, and it does not: it was told
+within 2.4 s, `pg_dump: error: Dumping the contents of table "orders" failed: PQgetResult() failed.`
 
 ## Refused
 
-Six sessions that must not leave were refused, and nothing was left behind:
+Six sessions that must not leave, and nothing was left behind:
 
-@REFUSED@
+| The session | The answer |
+| --- | --- |
+| is in a transaction that may write | the session's transaction is not READ ONLY |
+| has written | the session has written: it has a transaction id |
+| holds an advisory lock | the session holds locks above ACCESS SHARE, 1 of them |
+| runs a statement outside of a transaction block | the session's transaction is not READ ONLY |
+| comes from inside the machine | the session comes from inside the machine |
+| is not there | no such session |
 
 ## What went wrong
 

@@ -243,11 +243,7 @@ fn place(cut: &Cut) -> String {
 /// Tells a half something, and gives its answer.
 fn tell(cut: &Cut, machine: &str, patience: Duration, order: &str) -> Result<String> {
     let place = place(cut);
-    let program = format!("{place}/cleave");
-    let patience = format!("{}s", patience.as_secs() + 1);
-    let mut words = vec!["machine", "exec", "--no-terminal", "--timeout", &patience];
-    words.extend([machine, "--", &program, "half", &place, order]);
-    vx::run(&words)
+    vx::ask(machine, &place, patience, &["half", &place, order])?
 }
 
 pub fn off(order: &Order) -> Result<()> {
