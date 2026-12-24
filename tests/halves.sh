@@ -66,7 +66,7 @@ pid() { until head -1 "$GROUPS_/$1/$2/cgroup.procs" | grep .; do sleep 0.05; don
 prepare() { # half, patience
     mkdir "$T/$1"
     local one='{"id":"%s","process":%s,"policy":"%s"}'
-    printf '{"word":"w","address":"10.9.0.2","card":"eth0","tunnel":4711,"patience":%s,"leave":['"$one"'],"stay":['"$one"']}' \
+    printf '{"word":"w","address":"10.9.0.2","card":"eth0","tunnel":4711,"patience":%s,"leave":['"$one"'],"stay":['"$one"'],"asleep":[]}' \
         "$2" "$DB" "$(pid "$1" "$DB")" always "$APP" "$(pid "$1" "$APP")" no >"$T/$1/facts"
     half "$1" prepare
 }
@@ -111,7 +111,8 @@ is "the machine itself reaches it" "$(ask a 1 0.5)" "b:0 "
 is "it stands" "$(half a home | cut -d' ' -f1)" moved-10.9.0.3
 die a; is "another half knows it" "$(half a home | cut -d' ' -f1)" moved-10.9.0.3
 half a part >/dev/null; is "Docker is told" "$(tail -1 "$T/docker")" "pause $DB"
-half b part >/dev/null; is "the policy is back" "$(tail -1 "$T/docker")" "update --restart=always $DB"
+half b part >/dev/null; is "the policy is back" "$(tail -2 "$T/docker" | head -1)" "update --restart=always $DB"
+is "the app is asleep in the copy" "$(tail -1 "$T/docker") $(still b)" "pause $APP 01"
 half a end >/dev/null; half b end >/dev/null; is "nothing is left" "$(ls -d "$T"/[ab] 2>/dev/null)" ""
 
 world "nobody comes, and nobody is there to say so"

@@ -20,6 +20,7 @@ use crate::half::{self, Facts};
 use crate::vx::{self, Machine};
 
 const SHORT: Duration = Duration::from_millis(5);
+const BREATH: Duration = Duration::from_secs(3);
 
 #[derive(Args)]
 pub struct Order {
@@ -50,6 +51,8 @@ pub struct Away {
 struct Container {
     id: String,
     name: String,
+    /// It stands still, and will in both halves.
+    asleep: bool,
     service: Option<String>,
     pid: u32,
     policy: String,
@@ -66,7 +69,10 @@ impl Container {
         let name = text("/Name").context("a container without a name")?;
         let name = name.trim_start_matches('/').to_owned();
         let status = text("/State/Status").unwrap_or_default();
-        ensure!(status == "running", "container {name} is {status}");
+        ensure!(
+            ["running", "paused"].contains(&status),
+            "container {name} is {status}"
+        );
         let retries = value["HostConfig"]["RestartPolicy"]["MaximumRetryCount"].as_u64();
         let policy = match text("/HostConfig/RestartPolicy/Name") {
             None | Some("") => "no".to_owned(),
@@ -78,6 +84,7 @@ impl Container {
         let networks = all("/NetworkSettings/Networks");
         Ok(Self {
             id: vx::text(value, "Id")?,
+            asleep: status == "paused",
             service: value["Config"]["Labels"]["com.docker.compose.service"]
                 .as_str()
                 .map(str::to_owned),
@@ -131,8 +138,15 @@ fn overlap(one: &str, other: &str) -> bool {
     within(one, other) || within(other, one)
 }
 
-/// The containers that leave and those that stay, if they can be parted.
-fn part(machine: &str, services: &[String]) -> Result<(Vec<Container>, Vec<Container>)> {
+/// The containers of a machine.
+struct Parts {
+    leave: Vec<Container>,
+    stay: Vec<Container>,
+    asleep: Vec<String>,
+}
+
+/// Who leaves and who stays, if they can be parted.
+fn part(machine: &str, services: &[String]) -> Result<Parts> {
     let running = vx::inside(
         machine,
         "all=$(docker ps -q --no-trunc) && [ -z \"$all\" ] || docker inspect $all",
@@ -140,16 +154,18 @@ fn part(machine: &str, services: &[String]) -> Result<(Vec<Container>, Vec<Conta
     .context("asking the machine's Docker for its containers")?;
     ensure!(!running.is_empty(), "no container runs in the machine");
     let running: Vec<Value> = serde_json::from_str(&running).context("reading docker inspect")?;
-    let mut stay = running
-        .iter()
-        .map(Container::read)
-        .collect::<Result<Vec<_>>>()?;
+    let running = running.iter().map(Container::read);
+    let (asleep, mut stay): (Vec<_>, Vec<_>) = running
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .partition(|one| one.asleep);
     let mut leave: Vec<Container> = vec![];
     for service in services {
         let is = |one: &Container| one.name == *service || one.service.as_ref() == Some(service);
         let found: Vec<usize> = (0..stay.len()).filter(|at| is(&stay[*at])).collect();
         match found[..] {
             [at] => leave.push(stay.swap_remove(at)),
+            [] if asleep.iter().any(is) => bail!("{service} is paused"),
             [] => bail!("no container is called {service}"),
             _ => bail!(
                 "{service} has {} containers; say which, by name: {}",
@@ -212,7 +228,11 @@ fn part(machine: &str, services: &[String]) -> Result<(Vec<Container>, Vec<Conta
         driver == "bridge",
         "the network {network} is not a bridge but {driver}"
     );
-    Ok((leave, stay))
+    Ok(Parts {
+        leave,
+        stay,
+        asleep: asleep.into_iter().map(|one| one.id).collect(),
+    })
 }
 
 /// Where the halves keep what is theirs.
@@ -233,11 +253,11 @@ fn tell(cut: &Cut, machine: &str, patience: Duration, order: &str) -> Result<Str
 pub fn off(order: &Order) -> Result<()> {
     let clock = Clock::start();
     let machine = Machine::running(&order.machine)?;
-    let (leave, stay) = part(&machine.id, &order.services)?;
+    let parts = part(&machine.id, &order.services)?;
     let what = order.services.join(" and ");
     clock.say(format_args!(
         "{what} may leave; {} containers stay",
-        stay.len()
+        parts.stay.len()
     ));
     let away = Away {
         to_be: order
@@ -250,7 +270,7 @@ pub fn off(order: &Order) -> Result<()> {
         unreachable!("it was just written")
     };
     step("journal");
-    match cross(order, &clock, &cut, &machine, &leave, &stay) {
+    match cross(order, &clock, &cut, &machine, &parts) {
         Ok(()) => finish(&cut, away, Some(&clock)),
         // What the original has decided stands, whatever went wrong here.
         Err(error) => match settle(&cut, away)? {
@@ -265,14 +285,7 @@ pub fn off(order: &Order) -> Result<()> {
 }
 
 /// Up to the decision, and the decision.
-fn cross(
-    order: &Order,
-    clock: &Clock,
-    cut: &Cut,
-    machine: &Machine,
-    leave: &[Container],
-    stay: &[Container],
-) -> Result<()> {
+fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, parts: &Parts) -> Result<()> {
     let id = &*machine.id;
     let long = Duration::from_secs(60);
     let mut word = [0; 16];
@@ -284,8 +297,9 @@ fn cross(
         card: machine.net.clone(),
         tunnel: u32::from_be_bytes([0, word[0], word[1], word[2]]) | 1,
         patience: order.patience,
-        leave: facts(leave),
-        stay: facts(stay),
+        leave: facts(&parts.leave),
+        stay: facts(&parts.stay),
+        asleep: parts.asleep.clone(),
     };
     vx::bring(id, &place(cut), &serde_json::to_string(&facts)?)?;
     tell(cut, id, long, "prepare")?;
@@ -376,8 +390,17 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     // decision and the word, it hears it from here.
     vx::until(long, SHORT, || tell(cut, &copy, long, "wake"))?;
     step("awake");
+    // They have been away, and their memory comes to the copy as they ask for
+    // it: for a moment nobody else is to keep the two machines busy.
+    thread::sleep(BREATH);
+    let say = |what: &str| {
+        if let Some(clock) = clock {
+            clock.say(what);
+        }
+    };
     tell(cut, &copy, long, "part")?;
     tell(cut, &cut.machine, long, "part")?;
+    say("each half keeps the other's containers as names, paused");
     // From here on it is a machine of its own, that no tidying up removes.
     let disks = vx::called("disk", &cut.name)?;
     vx::run(&["machine", "update", &copy, "--name", &away.to_be])?;
@@ -390,9 +413,7 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         over(cut, machine)?;
     }
     cut.end()?;
-    if let Some(clock) = clock {
-        clock.say(format_args!("{} is a machine of its own", away.to_be));
-    }
+    say(&format!("{} is a machine of its own", away.to_be));
     Ok(())
 }
 

@@ -41,6 +41,8 @@ pub struct Facts {
     pub patience: u64,
     pub leave: Vec<Container>,
     pub stay: Vec<Container>,
+    /// The ids of those that are paused, and stay so in both halves.
+    pub asleep: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -664,20 +666,8 @@ impl Half {
                 self.happens(Event::Wake);
                 Ok("awake".into())
             }
-            ("part", Phase::Decided(Decision::Moved(_))) => {
-                self.leave()?;
-                Ok("parted".into())
-            }
-            ("part", Phase::Awake) => {
-                let there = Command::new("docker")
-                    .args(["ps", "-aq", "--no-trunc"])
-                    .output()?;
-                let there = String::from_utf8_lossy(&there.stdout).into_owned();
-                let mut stay = self.facts.stay.clone();
-                stay.retain(|one| there.contains(&one.id));
-                docker(&["update", "--restart=no"], &stay)?;
-                docker(&["rm", "-f"], &stay)?;
-                policies(&self.facts.leave, true)?;
+            ("part", Phase::Decided(Decision::Moved(_)) | Phase::Awake) => {
+                self.part()?;
                 Ok("parted".into())
             }
             ("end", _) => {
@@ -799,25 +789,16 @@ impl Half {
 
     /// A container that came after `prepare` would run in both halves.
     fn nobody_else(&self) -> Result<()> {
-        let known: Vec<_> = self
-            .places
-            .leaving
-            .iter()
-            .chain(&self.places.staying)
-            .collect();
-        for parent in known.iter().filter_map(|path| path.parent()) {
-            for entry in fs::read_dir(parent)? {
-                let path = entry?.path();
-                let name = path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned();
-                let id = name
-                    .split(|c: char| !c.is_ascii_hexdigit())
-                    .any(|part| part.len() == 64);
+        let known = || self.places.leaving.iter().chain(&self.places.staying);
+        for parent in known().filter_map(|path| path.parent()) {
+            for entry in fs::read_dir(parent)?.flatten() {
+                let path = entry.path();
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let mut words = name.split(|c: char| !c.is_ascii_hexdigit());
+                let new = words
+                    .any(|id| id.len() == 64 && !self.facts.asleep.iter().any(|one| one == id));
                 ensure!(
-                    !id || !path.is_dir() || known.contains(&&path),
+                    !new || !path.is_dir() || known().any(|one| *one == path),
                     "a container has come meanwhile: {name}"
                 );
             }
@@ -842,21 +823,36 @@ impl Half {
         Ok(())
     }
 
-    /// In the original, when it is over: Docker shall know that they stand
-    /// still. It can pause only what runs, so they are stopped first, and run
-    /// no instruction in between.
-    fn leave(&mut self) -> Result<()> {
-        if self.restarted()? {
-            return Ok(()); // they have not been started again
+    /// When it is over: what lives in the other half stays here asleep, with
+    /// its cable pulled, so that Docker still knows its name and its address.
+    fn part(&mut self) -> Result<()> {
+        let copy = self.phase == Phase::Awake;
+        if copy {
+            policies(&self.facts.leave, true)?;
+            policies(&self.facts.stay, false)?;
         }
-        for group in &self.places.leaving {
+        let restarted = self.restarted()?;
+        let (groups, paths, containers) = if copy {
+            (&mut self.staying, &self.places.staying, &self.facts.stay)
+        } else {
+            (&mut self.leaving, &self.places.leaving, &self.facts.leave)
+        };
+        if restarted {
+            // Docker has started those that had a policy.
+            return docker(&["kill"], containers).or_else(|error| match copy {
+                true => Err(error),
+                false => Ok(()), // they had none
+            });
+        }
+        // Docker can pause only what runs. So they are stopped first, and run
+        // no instruction in between.
+        for group in paths {
             stop_all(group)?;
         }
-        freeze(&mut self.leaving, false)?;
-        let paused = docker(&["pause"], &self.facts.leave);
-        match paused {
+        freeze(groups, false)?;
+        match docker(&["pause"], containers) {
             Err(error) if !error.to_string().contains("already paused") => Err(error),
-            _ => freeze(&mut self.leaving, true),
+            _ => freeze(groups, true),
         }
     }
 }

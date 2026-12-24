@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""The valve, with real TCP connections and without Virtax.
+
+Three network namespaces are the client, the original and the copy; their
+devices are on one bridge, where the machines' taps carry the valve. The
+original sends numbered records as fast as it can. At a random moment the
+connection is held; at another its state is taken out of the kernel (as
+checkpoint tools do) and set up in the copy; at a third it is given. The
+original does not know and goes on, but marks what it says from then on as
+wrong. The client has to get every byte once, from the right half.
+
+    sudo tests/valve.py [CUTS] [--program PATH]
+
+It uses /sys/fs/bpf/cleave: not for a worker where the valve is in use. After
+the cuts it leaves out one safeguard after the other, and has to notice.
+"""
+
+import argparse, ctypes, fcntl, os, random, socket, struct, subprocess, sys, time
+
+REPAIR, QUEUE, SEQUENCE, OPTIONS, TIMESTAMP, WINDOW = 19, 20, 21, 22, 24, 29
+RECEIVED, SENT = 1, 2
+TCP = socket.IPPROTO_TCP
+CLIENT, ORIGINAL, COPY = "10.8.0.1", "10.8.0.2", "10.8.0.3"
+RECORD = 16
+CHUNK = 4096
+
+arguments = argparse.ArgumentParser()
+arguments.add_argument("cuts", nargs="?", type=int, default=200)
+arguments.add_argument("--program", default="target/x86_64-unknown-linux-musl/release/cleave")
+arguments.add_argument("--seed", type=int, default=None)
+arguments = arguments.parse_args()
+PROGRAM = os.path.abspath(arguments.program)
+TAG = f"v{os.getpid()}"
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def run(*words, quiet=False):
+    done = subprocess.run(words, capture_output=True, text=True)
+    if done.returncode and not quiet:
+        raise RuntimeError(f"{' '.join(words)}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def cleave(*words):
+    return run(PROGRAM, *map(str, words))
+
+
+def ip(*words, quiet=False):
+    return run("ip", *words, quiet=quiet)
+
+
+class Inside:
+    """Sockets made in here belong to that namespace."""
+
+    home = os.open("/proc/self/ns/net", os.O_RDONLY)
+
+    def __init__(self, name):
+        self.there = os.open(f"/run/netns/{TAG}-{name}", os.O_RDONLY)
+
+    def __enter__(self):
+        assert libc.setns(self.there, 0) == 0, os.strerror(ctypes.get_errno())
+
+    def __exit__(self, *_):
+        assert libc.setns(self.home, 0) == 0
+
+
+def hardware(address):
+    return "02:00:" + ":".join(f"{int(part):02x}" for part in address.split("."))
+
+
+def machine(name, address, others):
+    ns, tap = f"{TAG}-{name}", f"{TAG}{name[:2]}"
+    ip("netns", "add", ns)
+    ip("link", "add", tap, "type", "veth", "peer", "name", "eth0", "netns", ns)
+    ip("link", "set", tap, "master", TAG, "up")
+    ip("-n", ns, "link", "set", "lo", "up")
+    ip("-n", ns, "link", "set", "eth0", "address", hardware(address), "up")
+    ip("-n", ns, "addr", "add", f"{address}/24", "dev", "eth0")
+    for other in others:
+        ip("-n", ns, "neigh", "add", other, "lladdr", hardware(other), "dev", "eth0")
+    return tap, Inside(name)
+
+
+def tidy():
+    for name in ("client", "original", "copy"):
+        ip("link", "del", f"{TAG}{name[:2]}", quiet=True)
+        ip("netns", "del", f"{TAG}-{name}", quiet=True)
+    ip("link", "del", TAG, quiet=True)
+    for pin in os.listdir("/sys/fs/bpf/cleave") if os.path.isdir("/sys/fs/bpf/cleave") else []:
+        if pin.startswith(TAG):
+            os.unlink(f"/sys/fs/bpf/cleave/{pin}")
+
+
+def count(sock, which):
+    return struct.unpack("i", fcntl.ioctl(sock, which, b"\0" * 4))[0]
+
+
+def take(sock):
+    """The state of a connection, which goes on as if nothing had been."""
+    sock.setsockopt(TCP, REPAIR, 1)
+    state = {"unread": count(sock, 0x541B), "unacked": count(sock, 0x5411), "unsent": count(sock, 0x894B)}
+    for queue, length in ((RECEIVED, state["unread"]), (SENT, state["unacked"])):
+        sock.setsockopt(TCP, QUEUE, queue)
+        end = sock.getsockopt(TCP, SEQUENCE) & 0xFFFFFFFF
+        data = sock.recv(length, socket.MSG_PEEK) if length else b""
+        assert len(data) == length
+        state[queue] = ((end - length) & 0xFFFFFFFF, data)
+    sock.setsockopt(TCP, QUEUE, 0)
+    info = sock.getsockopt(TCP, socket.TCP_INFO, 104)
+    state["options"], scales = info[5], info[6]
+    state["scales"] = (scales & 15) | (scales >> 4) << 16
+    state["mss"] = sock.getsockopt(TCP, socket.TCP_MAXSEG)
+    state["time"] = sock.getsockopt(TCP, TIMESTAMP)
+    state["window"] = sock.getsockopt(TCP, WINDOW, 20)
+    state["ends"] = (sock.getsockname(), sock.getpeername())
+    sock.setsockopt(TCP, REPAIR, -1)
+    return state
+
+
+def segments_in(sock):
+    return struct.unpack_from("I", sock.getsockopt(TCP, socket.TCP_INFO, 144), 140)[0]
+
+
+def set_up(state):
+    sock = socket.socket()
+    sock.setsockopt(TCP, REPAIR, 1)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.setsockopt(socket.SOL_SOCKET, 32, 16 << 20)  # SO_SNDBUFFORCE
+    sock.setsockopt(socket.SOL_SOCKET, 33, 16 << 20)  # SO_RCVBUFFORCE
+    sock.bind(state["ends"][0])
+    for queue in (RECEIVED, SENT):
+        sock.setsockopt(TCP, QUEUE, queue)
+        sock.setsockopt(TCP, SEQUENCE, struct.pack("I", state[queue][0]))
+    sock.connect(state["ends"][1])
+    options = [(2, state["mss"])]
+    if state["options"] & 4:
+        options.append((3, state["scales"]))
+    if state["options"] & 2:
+        options.append((4, 0))
+    if state["options"] & 1:
+        options.append((8, 0))
+    sock.setsockopt(TCP, OPTIONS, b"".join(struct.pack("II", *option) for option in options))
+    if state["options"] & 1:
+        sock.setsockopt(TCP, TIMESTAMP, state["time"])
+    sock.setsockopt(TCP, QUEUE, RECEIVED)
+    if state["unread"]:
+        sock.sendall(state[RECEIVED][1])
+    sock.setsockopt(TCP, QUEUE, SENT)
+    was_sent = len(state[SENT][1]) - state["unsent"]
+    if was_sent:
+        sock.sendall(state[SENT][1][:was_sent])
+    sock.setsockopt(TCP, QUEUE, 0)
+    sock.setsockopt(TCP, WINDOW, state["window"])
+    sock.setsockopt(TCP, REPAIR, 0)  # and says something: the fence has work
+    return sock, state[SENT][1][was_sent:]
+
+
+def records(kind, position, length):
+    """What a stream holds at a position: numbered records that say by whom."""
+    first, last = position // RECORD, (position + length) // RECORD + 1
+    text = b"".join(b"%b%015d" % (kind, number) for number in range(first, last))
+    return text[position - first * RECORD :][:length]
+
+
+class Side:
+    """One end: writes records of its kind as fast as they go, and reads."""
+
+    def __init__(self, sock, kind, wrote=0, ahead=b""):
+        self.sock, self.kind, self.wrote, self.ahead = sock, kind, wrote, ahead
+        self.read = bytearray()
+        sock.setblocking(False)
+
+    def more(self):
+        self.wrote += CHUNK
+        return records(self.kind, self.wrote - CHUNK, CHUNK)
+
+    def go(self):
+        try:
+            while data := self.sock.recv(1 << 18):
+                self.read += data
+        except BlockingIOError:
+            pass
+        try:
+            for _ in range(16):
+                self.ahead = self.ahead or self.more()
+                self.ahead = self.ahead[self.sock.send(self.ahead) :]
+        except BlockingIOError:
+            pass
+
+
+class Wrong(Exception):
+    pass
+
+
+def check(what, got, want):
+    if got != want:
+        at = next(at for at, (one, other) in enumerate(zip(got, want)) if one != other) // RECORD * RECORD
+        raise Wrong(f"{what} {got[at:][:32]!r} at {at}, and not {want[at:][:32]!r}")
+
+
+def cut(number, taps, places, leave_out=None):
+    """One connection, one cut: does something, and yields for how long to wait."""
+    with places["original"]:
+        door = socket.create_server((ORIGINAL, number % 50000 + 5432), reuse_port=True)
+    port = door.getsockname()[1]
+    with places["client"]:
+        sock = socket.create_connection((ORIGINAL, port))
+    served, _ = door.accept()
+    door.close()
+    client, original, copy = Side(sock, b"P"), Side(served, b"O"), None
+    sides = SIDES[number] = [client, original]
+    flow = f"{ORIGINAL}:{port}={CLIENT}:{sock.getsockname()[1]}"
+    try:
+        yield random.uniform(0.001, 0.02)
+        if leave_out != "the hold":
+            cleave("hold", number, taps["original"], flow)
+        yield random.uniform(0.002, 0.01)
+        heard, segments = len(client.read), segments_in(sock)
+        state = take(served)
+        # From here on there are two of it, and the original is the wrong one.
+        said = original.wrote - len(original.ahead)
+        read, unsaid = len(original.read), original.ahead
+        original.kind, original.wrote = b"X", said // RECORD * RECORD
+        original.ahead = original.more()[said % RECORD :]
+        yield random.uniform(0, 0.005)
+        with places["copy"]:
+            made, unsent = set_up(state)
+        # What the kernel had not sent, what the program had not said, and on.
+        copy = Side(made, b"C", said + len(unsaid), unsent + unsaid)
+        sides.append(copy)
+        # Until its clock tells the copy to say again what was not answered.
+        yield random.uniform(0, 0.01) if leave_out != "the fence" else 1.5
+        if spoke := segments_in(sock) - segments:
+            raise Wrong(f"the client has heard {spoke} segments while nobody had the connection")
+        if leave_out == "the hold":
+            cleave("hold", number, taps["original"], flow)
+        cleave("give", number, taps["copy"], COPY)
+        deadline = time.monotonic() + 5
+        while b"C" not in client.read[heard:] or len(copy.read) < RECORD:
+            yield 0.005
+            if time.monotonic() > deadline:
+                raise Wrong("the client and the copy do not hear each other")
+        yield random.uniform(0.005, 0.05)
+
+        got = bytes(client.read)
+        by_original = min(said + len(unsaid), len(got))
+        by_copy = records(b"C", by_original, len(got) - by_original)
+        check("the client got", got, records(b"O", 0, by_original) + by_copy)
+        kept = bytes(original.read[:read] + copy.read)
+        check("the copy has read on with", kept, records(b"P", 0, len(kept)))
+        return len(got) + len(kept)
+    finally:
+        del SIDES[number]
+        for side in sides:
+            side.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            side.sock.close()
+        subprocess.run([PROGRAM, "forget", str(number)], capture_output=True)
+
+
+SIDES = {}
+
+
+def many(cuts, at_once=16):
+    """Runs them, some at a time, and gives what each came to."""
+    ahead, running, results = list(cuts), {}, []
+    while ahead or running:
+        while ahead and len(running) < at_once:
+            running[ahead.pop()] = 0
+        for sides in SIDES.values():
+            for side in sides:
+                side.go()
+        for one in [one for one, until in running.items() if time.monotonic() >= until]:
+            try:
+                running[one] = time.monotonic() + next(one)
+            except (StopIteration, Wrong) as end:
+                del running[one]
+                results.append(end if isinstance(end, Wrong) else end.value)
+    return results
+
+
+def world(fenced=True):
+    ip("link", "add", TAG, "type", "bridge")
+    ip("link", "set", TAG, "up")
+    taps, places = {}, {}
+    everyone = {"client": CLIENT, "original": ORIGINAL, "copy": COPY}
+    for name, address in everyone.items():
+        others = [other for other in everyone.values() if other != address]
+        taps[name], places[name] = machine(name, address, others)
+    # The copy has the original's address too, where nobody asks for it.
+    ip("-n", f"{TAG}-copy", "addr", "add", f"{ORIGINAL}/32", "dev", "lo")
+    ip("-n", f"{TAG}-copy", "neigh", "del", ORIGINAL, "dev", "eth0")
+    cleave("guard", taps["original"])
+    if fenced:
+        cleave("fence", taps["copy"])
+    return taps, places
+
+
+def main():
+    seed = arguments.seed if arguments.seed is not None else random.randrange(1 << 32)
+    random.seed(seed)
+    first = 1_000_000 + os.getpid() % 1000 * 1000
+    bad = False
+    try:
+        taps, places = world()
+        begun = time.monotonic()
+        results = many(cut(first + number, taps, places) for number in range(arguments.cuts))
+        wrong = [one for one in results if isinstance(one, Wrong)]
+        print(
+            f"{arguments.cuts} cuts, {sum(set(results) - set(wrong)) / 1e6:.0f} MB, {time.monotonic() - begun:.0f} s: "
+            + (f"{len(wrong)} wrong (seed {seed}), such as: {wrong[0]}" if wrong else "every byte once, from the right half")
+        )
+        bad |= bool(wrong)
+        for leave_out in ("the hold", "the fence"):
+            if leave_out == "the fence":
+                tidy()
+                taps, places = world(fenced=False)
+            first += arguments.cuts
+            results = many(cut(first + number, taps, places, leave_out) for number in range(10))
+            wrong = [one for one in results if isinstance(one, Wrong)]
+            print(f"10 without {leave_out}: {len(wrong)} wrong" + (f", such as: {wrong[0]}" if wrong else ""))
+            bad |= len(wrong) < 10
+    finally:
+        tidy()
+    sys.exit(bad)
+
+
+main()

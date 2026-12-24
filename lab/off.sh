@@ -72,7 +72,7 @@ states() { run "$1" docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig
 UP=" running unless-stopped"; ALL="/shop-app-1$UP,/shop-db-1$UP,/shop-report-1$UP"
 [ $END = home ] && [ "$(states "$HOST")" != "$ALL" ] && fail "at home: $(states "$HOST")"
 [ $END = moved ] && [ "$(states "$HOST")" != "${ALL/db-1$UP/db-1 paused no}" ] && fail "at home: $(states "$HOST")"
-[ $END = moved ] && [ "$(states "$COPY")" != "/shop-db-1$UP" ] && fail "in the copy: $(states "$COPY")"
+[ $END = moved ] && [ "$(states "$COPY")" != "/shop-app-1 paused no,/shop-db-1$UP,/shop-report-1 paused no" ] && fail "in the copy: $(states "$COPY")"
 
 grep progress "$R/app" | awk '{printf "%s:%d ", int($2), $4} END {print ""}' | sed 's/^/    tps /'; grep -E 'error|FATAL|aborted' "$R/app"
 SLOW=$(run "$HOST" docker exec shop-app-1 sh -c 'cat /tmp/each*' | sort -n -k5 -k6 | awk '{t = $5 + $6 / 1e6; if (NR > 1 && t - l > m) m = t - l; l = t} END {print m}')
