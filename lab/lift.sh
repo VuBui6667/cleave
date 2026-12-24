@@ -2,6 +2,8 @@
 # `cleave lift` from end to end, against a twin. lab/lift.sh NAME [STEP]: with a
 # STEP the command is killed there, and what comes after it has to put things
 # right: before the decision the dump stays at home, after it the copy ends it.
+# COPY_DIES=1 stops the copy two seconds after it was given the connection: the
+# dump has to be told, and not wait for ever.
 set -uo pipefail
 . "$HOME/virtax/env"; . "$HOME/world/ids"
 NAME=$1 DIE=${2:-} PAUSE=${PAUSE:-0.03} # LIFT: more words for the command; GIVE_UP=1: it has to give up
@@ -11,6 +13,7 @@ sql() { local m=$1; shift; run "$m" psql -U postgres -XAtqc "$*"; }
 export CLEAVE_DIE_AT=$DIE CLEAVE_VX; CLEAVE_VX=$(command -v vx)
 cleave() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT /usr/local/bin/cleave "$@"; }
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
+say() { echo "    $*"; }
 BAD=
 
 vx machine exec --no-terminal --input "$CLIENT" -- sh -c 'cat >/tmp/dump' <<'DUMP'
@@ -34,12 +37,21 @@ sleep 1.5; sql "$DB" "select pg_terminate_backend(pid) from pg_stat_activity whe
 (run "$DB" psql -U postgres -XAtqc "alter table orders add column c_$RANDOM$RANDOM int"; date +%s.%N >"$R/altered") & ALTER=$!
 sleep "${WAIT:-1}"
 BEFORE=$(date +%s.%N)
+if [ "${COPY_DIES:-0}" = 1 ]; then
+    (until COPY=$(sed -n 's/.*given to the copy \(mch_[0-9a-f]*\).*/\1/p' "$R/lift" 2>/dev/null) && [ -n "$COPY" ]; do sleep 0.1; done
+        sleep 2; date +%s.%N >"$R/died"; vx machine stop "$COPY" >/dev/null) &
+fi
 cleave lift db --app lifted ${LIFT:-} >"$R/lift" 2>&1; CODE=$?
 timeout 60 tail --pid=$DUMP -f /dev/null || fail "the dump did not end"
 timeout 20 tail --pid=$ALTER -f /dev/null || fail "the ALTER did not end"
 sed 's/^/    /' "$R/lift"
 read -r _ a _ m1 _ s1 < <(tail -n 1 "$R/twin"); read -r _ b _ m2 _ s2 < <(tail -n 1 "$R/lifted")
-[ "$a$b" = 00 ] && [ "$m1" = "$m2" ] || fail "the file: $(tail -n 1 "$R/twin") / $(tail -n 3 "$R/lifted")"
+if [ "${COPY_DIES:-0}" = 1 ]; then
+    [ "$b" != 0 ] || fail "the dump has noticed nothing"
+    say "the dump was told within $(bc <<<"$(date +%s.%N) - $(cat "$R/died")" | cut -c1-5) s: $(grep -m1 error "$R/lifted")"
+else
+    [ "$a$b" = 00 ] && [ "$m1" = "$m2" ] || fail "the file: $(tail -n 1 "$R/twin") / $(tail -n 3 "$R/lifted")"
+fi
 [ -n "$DIE" ] || [ $((CODE != 0)) = "${GIVE_UP:-0}" ] || fail "lift ended with $CODE"
 for _ in $(seq 40); do [ -z "$(sudo sh -c 'ls /var/lib/cleave/*.json' 2>/dev/null)" ] && break; sleep 0.5; done
 LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')

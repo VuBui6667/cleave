@@ -1,0 +1,34 @@
+# The lab
+
+Virtax needs a host with KVM and root, and has no uninstall. So the lab is a runner of GitHub Actions that is thrown
+away afterwards, and is driven from here.
+
+```
+lab/start 2                       # a runner with Virtax and two workers; about five minutes
+echo 'vx worker list' | lab/do    # runs there, in a checkout of the work tree as it is here
+echo stop | lab/do                # the runner goes; without this after 25 minutes of silence, or two hours
+```
+
+`lab/do` sends what it reads as a commit to the branch `lab-in`, and the runner answers on `lab-out`. Both branches are
+overwritten each time. Cleave is built there with `cargo build --release` and put into `/usr/local/bin`. It costs the
+runner's minutes, which are free for a public repository.
+
+**What it is not.** The machines run in nested KVM, on two processors for everything (four if the repository is public).
+The second worker is a container on the same host and kernel, with its own network, disk and processes and its own copy
+of Virtax's kernel module; the pool is one device that both reach over NVMe/TCP. So a machine that moves from one to the
+other does leave its host as far as Virtax is concerned, but not the building. Timings are those of a small and busy
+host.
+
+| Script | What it does |
+| --- | --- |
+| `up.sh` | installs Virtax for one worker, or two with `LAB_WORKERS=2` |
+| `world.sh` | the machines for `lift`: a database, a client |
+| `lift.sh NAME [STEP]` | one lift against a twin, with the command killed at STEP |
+| `lift-all.sh` | whole, killed at each step, given up, refused |
+| `lift-many.sh COUNT` | one after the other at random moments, with a client beside it |
+| `refuse.sh` | sessions that must not leave |
+| `town.sh` | the machines for `off`: a compose project with app, database and report; a client outside |
+| `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after |
+| `off-all.sh` | whole, killed at each step, with nobody left, given up |
+| `more.sh WHICH` | the app leaves; two leave together; one after the other; what must not leave |
+| `demo.sh lift` or `off` | one of each, with everything that anybody saw written down |

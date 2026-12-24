@@ -1,0 +1,36 @@
+# What we learned about Virtax on the way
+
+With Virtax 0.1.19. None of it stands in the way; all of it took us some time, and may save somebody else's.
+
+**For copies**
+
+- **The answer to `vx machine capture` comes before the machine is captured.** Only `vx point wait` says that the point
+  is behind you. A container that we let go on right after the answer was running in the copy as well, in 1 of 5 trials.
+- **A copy can know that it is one before its first instruction.** Virtax writes a page into its memory that counts how
+  often the machine was carried on, at physical address `0xd0000` on x86-64. `/sys/kernel/virtax/restored` says the same,
+  but a program that reads it early in the copy can still see the old count. Without this page two halves of a machine
+  that nobody watches could not agree safely; this may be the most useful thing in Virtax that no page of the
+  documentation points out.
+- **A point costs as much as was written since the last one.** Under load we capture several times while everything
+  runs, until a capture gets no shorter, and only then stop anything.
+- **The extra addresses of a copy are gone.** Its init gives the network card the new address only. What is on the
+  loopback stays, and connections live on through it.
+- **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
+  tap is needed to carry an old connection.
+- `--egress eth0=none` leaves the machines of the same network reachable. That is what a copy needs that must do
+  nothing twice in the outside world, and still has to talk to its original.
+
+**For machines**
+
+- With less than 20 GiB free on the worker every write of every machine waits. On a small host it looks like a machine
+  that hangs at boot, "init did not answer". Make room first.
+- `vx machine create --wait` came back at once for machines that never began their command.
+- Virtax's init mounts no cgroups, and Docker does not start without. The machine's own command can mount them:
+  `mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup`.
+- A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit.
+- `--timeout` takes whole units: `30s`, not `0.5s`.
+
+**For several workers on one host**
+
+- The second worker of our lab is a container with its own copy of Virtax's kernel module, under another name, because
+  a module serves one worker. `lab/up.sh` shows how.

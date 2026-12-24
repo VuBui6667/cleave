@@ -8,6 +8,7 @@ for round in $(seq "${1:-1}"); do
         ./lift.sh "$step-$round" $step
     done
     GIVE_UP=1 LIFT="--patience 0" ./lift.sh "patience-$round"
+    COPY_DIES=1 PAUSE=0.1 ./lift.sh "dies-$round"
 done
 ./refuse.sh
 echo "all done"
