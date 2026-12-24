@@ -16,9 +16,13 @@ grep -m1 'model name' /proc/cpuinfo; grep -m1 -oE 'vmx|svm' /proc/cpuinfo || ech
 df -h / | tail -1
 ls -l /dev/kvm
 
-# On the runners with an AMD processor a machine's processor halts at boot and
-# is never woken (24 December 2026, Virtax 0.1.19). Push again for another host.
-grep -qw vmx /proc/cpuinfo || { echo "not an Intel host: this lab is of no use"; exit 1; }
+# Virtax keeps 20 GiB of a worker's disk free and lets every write of a machine
+# wait below that: a machine then never gets past its boot. A runner starts with
+# 13 GiB, so what it brings for other people's builds goes.
+step "room on the disk"
+sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+    /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google
+df -h / | tail -1
 
 step "packages"
 if ! dpkg -s dkms "linux-headers-$(uname -r)" jq clang libbpf-dev >/dev/null 2>&1; then
