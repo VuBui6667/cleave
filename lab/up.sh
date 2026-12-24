@@ -6,6 +6,7 @@
 # system of its own, and a copy of its own of Virtax's kernel module, so that no
 # byte of a machine's memory gets from one worker to the other but by the pool
 # or the network. The pool is one for both, which the host serves over NVMe/TCP.
+# One more container is the ingress node, by which clients from outside come in.
 # For a throwaway host only: Virtax has no uninstall.
 set -euo pipefail
 
@@ -98,13 +99,18 @@ IMAGE
     docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 lab >/dev/null
     sudo ip addr add 192.168.77.2/24 dev lab0 # the control node; the first worker and the pool are at .1
     wait $IMAGE
-    docker run -d --name worker-1 --hostname worker-1 --privileged --cgroupns private --network lab --ip 192.168.77.3 \
-        --tmpfs /run --tmpfs /run/lock --stop-signal SIGRTMIN+3 -v worker-1:/var/lib/virtax lab-worker sh -c '
-            rm -f /dev/virtax*
-            for one in control memory storage; do mknod -m 600 /dev/virtax-$one c $(tr : " " </sys/class/misc/virtax1-$one/dev); done
-            mount -t bpf bpf /sys/fs/bpf
-            exec /sbin/init' >/dev/null
-    known virtax-lab-1 192.168.77.3 lab
+    host() { # name, address, and what comes before its init
+        docker run -d --name "$1" --hostname "$1" --privileged --cgroupns private --network lab --ip "$2" \
+            --tmpfs /run --tmpfs /run/lock --stop-signal SIGRTMIN+3 -v "$1:/var/lib/virtax" lab-worker sh -c "
+                rm -f /dev/virtax*; $3
+                tr -d - </proc/sys/kernel/random/uuid >/etc/machine-id # the image's is the same for all
+                mount -t bpf bpf /sys/fs/bpf
+                exec /sbin/init" >/dev/null
+        known "virtax-$1" "$2" lab
+    }
+    host worker-1 192.168.77.3 'for one in control memory storage; do mknod -m 600 /dev/virtax-$one c $(tr : " " </sys/class/misc/virtax1-$one/dev); done'
+    # Virtax wants the ingress node apart from the workers.
+    host ingress-0 192.168.77.4 ""
 
     step "a pool for both, over NVMe/TCP"
     # By a loop device: straight from a file, the kernel's target fails a read
@@ -121,9 +127,11 @@ IMAGE
         cd /sys/kernel/config/nvmet/ports/1; echo tcp >addr_trtype; echo ipv4 >addr_adrfam; echo 192.168.77.1 >addr_traddr; echo 4420 >addr_trsvcid
         ln -s /sys/kernel/config/nvmet/subsystems/$SUBSYSTEM subsystems/$SUBSYSTEM"
 
-    step "the second host answers"
-    for _ in $(seq 60); do ssh -o ConnectTimeout=2 virtax-lab-1 'sudo -n true' 2>/dev/null && break; sleep 1; done
-    ssh virtax-lab-1 'hostname; systemctl is-system-running; ls -l /dev/kvm /dev/virtax*; findmnt -n /sys/fs/bpf /var/lib/virtax; ip -br -4 addr'
+    step "the other hosts answer"
+    for one in worker-1 ingress-0; do
+        for _ in $(seq 60); do ssh -o ConnectTimeout=2 virtax-$one 'sudo -n true' 2>/dev/null && break; sleep 1; done
+        ssh virtax-$one 'hostname; systemctl is-system-running; ls -l /dev/kvm /dev/virtax* 2>/dev/null; findmnt -n /sys/fs/bpf /var/lib/virtax; ip -br -4 addr' || true
+    done
 fi
 
 step "virtax-install"
@@ -178,15 +186,15 @@ TOML
 [[cluster.ranges]]
 name = "ports"
 use = "ports"
-blocks = ["192.168.77.1/32"]
+blocks = ["192.168.77.4/32"]
 only = [{ from = 30000, to = 32767 }]
 
 [[ingress]]
 name = "ingress-0"
-ssh = "virtax-lab"
-at = "192.168.77.1"
-addresses = ["192.168.77.1"]
-edge = ["lab0"]
+ssh = "virtax-ingress-0"
+at = "192.168.77.4"
+addresses = ["192.168.77.4"]
+edge = ["eth0"]
 
 [cluster.worker.storage.target]
 paths = ["192.168.77.1:4420"]
@@ -201,7 +209,7 @@ ssh = "virtax-lab"
 at = "192.168.77.2"
 TOML
     [ "$WORKERS" = 1 ] || for n in 0 1; do
-        [ $n = 0 ] && ssh=virtax-lab at=192.168.77.1 card=$CARD || ssh=virtax-lab-1 at=192.168.77.3 card=eth0
+        [ $n = 0 ] && ssh=virtax-lab at=192.168.77.1 card=$CARD || ssh=virtax-worker-1 at=192.168.77.3 card=eth0
         id=$(cat /proc/sys/kernel/random/uuid)
         cat <<TOML
 

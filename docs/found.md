@@ -39,3 +39,5 @@ With Virtax 0.1.19. None of it stands in the way; all of it took us some time, a
 
 - The second worker of our lab is a container with its own copy of Virtax's kernel module, under another name, because
   a module serves one worker. `lab/up.sh` shows how.
+- With more than one worker the ingress node may not be on a worker's host, and the installer says so before it changes
+  anything. It tells hosts apart by `/etc/machine-id`, which containers of one image have in common.
