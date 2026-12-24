@@ -5,13 +5,16 @@ away afterwards, and is driven from here.
 
 ```
 lab/start 2                       # a runner with Virtax and two workers; about five minutes
-echo 'vx worker list' | lab/do    # runs there, in a checkout of the work tree as it is here
+lab/do 600 <<'X'                  # runs there, in a checkout of the work tree as it is here, for up to 600 seconds
+cargo build --release && sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
+lab/world.sh && lab/lift.sh first
+lab/town.sh && lab/off.sh first
+X
 echo stop | lab/do                # the runner goes; without this after 25 minutes of silence, or two hours
 ```
 
 `lab/do` sends what it reads as a commit to the branch `lab-in`, and the runner answers on `lab-out`. Both branches are
-overwritten each time. Cleave is built there with `cargo build --release` and put into `/usr/local/bin`. It costs the
-runner's minutes, which are free for a public repository.
+overwritten each time. It costs the runner's minutes, which are free for a public repository.
 
 **What it is not.** The machines run in nested KVM, on two processors for everything (four if the repository is public).
 The second worker is a container on the same host and kernel, with its own network, disk and processes and its own copy

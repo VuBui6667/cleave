@@ -34,7 +34,7 @@ pub struct Order {
     user: String,
     /// Give up, and leave everything as it was, when the connection has been
     /// held for this many seconds
-    #[arg(long, default_value_t = 10)]
+    #[arg(long, value_name = "SECONDS", default_value_t = 10)]
     patience: u64,
     /// Come back once the session has left; its copy is still removed when the
     /// client hangs up

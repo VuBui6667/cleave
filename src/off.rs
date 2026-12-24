@@ -30,14 +30,14 @@ pub struct Order {
     #[arg(required = true)]
     services: Vec<String>,
     /// Then move the copy to this worker, live
-    #[arg(long)]
+    #[arg(long, value_name = "WORKER")]
     to: Option<String>,
     /// What the copy is called; MACHINE-SERVICE unless given
     #[arg(long)]
     name: Option<String>,
     /// Give up, and leave everything as it was, when what leaves has stood
     /// still for this many seconds
-    #[arg(long, default_value_t = 10)]
+    #[arg(long, value_name = "SECONDS", default_value_t = 10)]
     patience: u64,
 }
 

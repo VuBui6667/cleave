@@ -1,8 +1,8 @@
 # `cleave off`, tried
 
 On Virtax 0.1.19 with two workers, in the lab of [lab/README.md](../lab/README.md): a GitHub runner with 2 processors
-and nested KVM, where everything shares one disk. `lab/town.sh` makes a machine with 2 processors and 2 GiB, and in it a
-compose project: PostgreSQL 17, an app, a report. A second machine, on the other worker, is the client from outside.
+and nested KVM, where everything shares one disk. `lab/town.sh` makes a machine with 2 processors and 1 or 2 GiB, and in
+it a compose project: PostgreSQL 17, an app, a report. A second machine, on the other worker, is the client from outside.
 
 ## What a trial is
 
@@ -24,7 +24,8 @@ be in, in both machines, and no disk, point, network, journal or file of Cleave 
 
 "Away" is the time from the order to stand still until the database runs again in the copy. The silences are the longest
 that each client has seen, counted from answer to answer. For some ten seconds afterwards the app gets fewer transfers
-through than before, while the copy's memory arrives and Docker is told who lives where; then it catches up.
+through than before, while the copy's memory arrives and Docker is told who lives where; then it catches up. The live
+move takes between 3 and 8 s, and nobody noticed more of it than another 0.4 s of silence.
 
 ## Killed at every step
 
