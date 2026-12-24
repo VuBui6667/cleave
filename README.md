@@ -27,3 +27,4 @@ goes on where it was; one that is killed after it is finished. A second process 
 
 In work. The design is in [docs/design.md](docs/design.md), what has been tried in
 [docs/first-crossing.md](docs/first-crossing.md) and [docs/lift.md](docs/lift.md).
+Moving a whole database out of its machine, `off`, has been tried by hand: [docs/off.md](docs/off.md).

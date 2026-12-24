@@ -21,7 +21,8 @@ ls -l /dev/kvm
 # 13 GiB, so what it brings for other people's builds goes.
 step "room on the disk"
 sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
-    /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google
+    /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/local/share/chromium /opt/microsoft /opt/google \
+    /usr/local/julia* /usr/lib/jvm /usr/lib/google-cloud-sdk /usr/share/miniconda /usr/lib/llvm-16 /usr/lib/llvm-17 /usr/share/az_*
 df -h / | tail -1
 
 step "packages"
@@ -89,7 +90,7 @@ name = "ctl-0"
 name = "worker-0"
 [worker.storage.pools.local]
 file = "/var/lib/virtax/pool.img"
-size = "${VIRTAX_POOL:-30GiB}"
+size = "${VIRTAX_POOL:-60GiB}"
 
 [[ingress]]
 name = "ingress-0"
