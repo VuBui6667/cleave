@@ -3,38 +3,18 @@
 //! In the original it pulls the cables of the containers that leave, stops
 //! everything for the instant of the copy, and lets the rest go on. In the
 //! copy it wakes those that left, at the far end of a tunnel that takes the
-//! place of their cables. Neither half needs anybody to tell it so:
-//!
-//! ```text
-//!     copy                              original
-//!      | hello ------------------------->|  the network carries both ways
-//!      |<------------------------- hello |
-//!      | arrived ----------------------->|  decides, once: moved
-//!      |                                 |  opens its end of the tunnel
-//!      |<------------------------- yours |
-//!      | wakes them                      |
-//! ```
-//!
-//! The decision is a symbolic link in the original, which can be made only
-//! once: `moved-ADDRESS`, or `home` if the copy has not come in time, says no,
-//! or somebody outside has given up. The copy wakes nobody before it hears
-//! `yours`; every message is repeated until it is answered.
-//!
-//! The copy begins as the original in every bit, waiting for itself to come.
-//! It may not take itself for the original, however late it wakes, and go on
-//! by itself: that is only for who can prove to be the original.
+//! place of their cables. Which half does what is decided in protocol.rs; here
+//! is how it is done.
 
-use std::fmt::{self, Display};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::{FileExt, symlink};
+use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::str::FromStr;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -42,6 +22,7 @@ use anyhow::{Context, Error, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::netlink::{self, Link, Neighbour, Netlink};
+use crate::protocol::{Act, Decision, Event, Phase, Word};
 
 const TICK: Duration = Duration::from_millis(10);
 /// The bridge's own address in the copy: its old one is the original's.
@@ -79,32 +60,6 @@ struct Places {
     cables: Vec<String>,
     leaving: Vec<PathBuf>,
     staying: Vec<PathBuf>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Decision {
-    Home,
-    Moved(Ipv4Addr),
-}
-
-impl Display for Decision {
-    fn fmt(&self, to: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Self::Home => write!(to, "home"),
-            Self::Moved(address) => write!(to, "moved-{address}"),
-        }
-    }
-}
-
-impl FromStr for Decision {
-    type Err = Error;
-    fn from_str(text: &str) -> Result<Self> {
-        match text.strip_prefix("moved-") {
-            Some(address) => Ok(Self::Moved(address.parse()?)),
-            None if text == "home" => Ok(Self::Home),
-            None => bail!("no decision: {text}"),
-        }
-    }
 }
 
 /// The processes of a container, to be stopped together.
@@ -174,28 +129,6 @@ impl Known {
     }
 }
 
-enum Phase {
-    /// Everything runs.
-    Whole,
-    /// The original, until it is decided; and the copy, until it has its
-    /// address.
-    Still {
-        since: Instant,
-        /// How often the machine had been carried on.
-        carried: Option<u64>,
-        /// Whether somebody outside has said that this is the original.
-        original: bool,
-    },
-    /// The original, afterwards.
-    Decided(Decision),
-    /// The copy, and what it says until it is answered.
-    Asks(String),
-    /// The copy, with its containers.
-    Awake,
-    /// The copy, when they have gone on in the original.
-    Sleeps,
-}
-
 /// How often this machine was carried on from a saved state. Virtax writes it
 /// into the memory of a copy before the first instruction runs there, so that
 /// nobody in the copy can look too early.
@@ -211,14 +144,78 @@ fn carried() -> Option<u64> {
         .then(|| u64::from_ne_bytes(often))
 }
 
+/// Where the decision is written, once: a block of the disk that has been there
+/// since `prepare`, so that writing it needs nothing else to be written.
+struct Record {
+    file: File,
+    written: Option<Decision>,
+}
+
+#[repr(align(4096))]
+struct Block([u8; 4096]);
+
+impl Record {
+    fn make(place: &Path) -> Result<()> {
+        let file = File::create(place.join("decision"))?;
+        file.write_all_at(&[0; 4096], 0)?;
+        Ok(file.sync_all()?)
+    }
+
+    fn open(place: &Path) -> Result<Self> {
+        let path = place.join("decision");
+        let mut options = OpenOptions::new();
+        options.read(true).write(true);
+        let direct = options
+            .clone()
+            .custom_flags(libc::O_DSYNC | libc::O_DIRECT)
+            .open(&path);
+        // Not every file system can write past its cache.
+        let file = direct.or_else(|_| options.custom_flags(libc::O_DSYNC).open(&path))?;
+        let mut block = Block([0; 4096]);
+        file.read_exact_at(&mut block.0, 0)?;
+        let text = String::from_utf8_lossy(&block.0);
+        let written = text.trim_end_matches('\0').parse().ok();
+        Ok(Self { file, written })
+    }
+
+    /// Writes the decision, unless there is one, and gives the one that stands.
+    /// It is safe on the disk when this comes back.
+    fn write(&mut self, choice: Decision) -> Decision {
+        if let Some(stands) = self.written {
+            return stands;
+        }
+        let write = |decision: Decision| {
+            let mut block = Block([0; 4096]);
+            let text = decision.to_string();
+            block.0[..text.len()].copy_from_slice(text.as_bytes());
+            self.file.write_all_at(&block.0, 0)
+        };
+        let stands = match write(choice) {
+            Ok(()) => choice,
+            Err(error) => {
+                // Nobody has heard of it, so nobody has moved.
+                eprintln!("the decision cannot be written: {error}");
+                let _ = write(Decision::Home);
+                Decision::Home
+            }
+        };
+        self.written = Some(stands);
+        stands
+    }
+}
+
 pub struct Half {
     place: PathBuf,
     facts: Facts,
     places: Places,
     phase: Phase,
-    /// How long those that left stood still.
+    record: Record,
+    /// Since when they stand still, and how often the machine had been carried
+    /// on by then.
+    since: Option<(Instant, Option<u64>)>,
+    /// For how long those that left stood still.
     away: Duration,
-    /// Why the copy did not want them.
+    /// Why they have not left.
     why: String,
     here: Netlink,
     leaving: Vec<Group>,
@@ -229,6 +226,8 @@ pub struct Half {
     waiting: Vec<UnixStream>,
     /// The kernel asks for hardware addresses for longer than it would.
     patient: bool,
+    /// The copy has taken the containers' place in the network.
+    arrived: bool,
 }
 
 fn boot() -> Result<String> {
@@ -342,6 +341,7 @@ pub fn prepare(place: &Path) -> Result<()> {
     for path in places.leaving.iter().chain(&places.staying) {
         Group::open(path).context("no way to stop a container")?;
     }
+    Record::make(place)?;
     fs::write(place.join("places.new"), serde_json::to_vec(&places)?)?;
     fs::rename(place.join("places.new"), place.join("places"))?;
     policies(&facts.leave, false)?;
@@ -412,12 +412,12 @@ impl Half {
         let facts: Facts = serde_json::from_slice(&fs::read(place.join("facts"))?)?;
         let places: Places = serde_json::from_slice(&fs::read(place.join("places"))?)?;
         let open = |all: &[PathBuf]| all.iter().flat_map(|path| Group::open(path)).collect();
-        let phase = match fs::read_link(place.join("decision")) {
-            Ok(stands) => Phase::Decided(stands.to_string_lossy().parse()?),
-            Err(_) => Phase::Whole,
-        };
+        let record = Record::open(place)?;
+        let (phase, acts) = Phase::begin(record.written);
         let mut half = Self {
             phase,
+            record,
+            since: None,
             away: Duration::ZERO,
             why: String::new(),
             here: Netlink::open()?,
@@ -428,18 +428,22 @@ impl Half {
             copy: UdpSocket::bind((Ipv4Addr::UNSPECIFIED, places.port))?,
             waiting: vec![],
             patient: false,
+            arrived: false,
             place: place.to_owned(),
             facts,
             places,
         };
         half.copy.set_nonblocking(true)?;
-        if half.places.boot == boot()? {
+        if !half.restarted()? {
             half.meet()?;
         }
-        if let Phase::Decided(stands) = half.phase {
-            half.carry_out(stands); // who decided it may not have come to it
-        }
+        half.act(acts);
         Ok(half)
+    }
+
+    /// Whether the machine has started again since all was found.
+    fn restarted(&self) -> Result<bool> {
+        Ok(self.places.boot != boot()?)
     }
 
     /// Opens the networks of all containers.
@@ -530,36 +534,74 @@ impl Half {
         }
     }
 
+    /// Something happens, and what the protocol says is done.
+    fn happens(&mut self, event: Event) {
+        let acts = self.phase.on(event);
+        self.act(acts);
+    }
+
+    fn act(&mut self, acts: Vec<Act>) {
+        for act in acts {
+            let (what, done) = match act {
+                Act::Stop => {
+                    let stopped = self.stop();
+                    if let Err(error) = stopped {
+                        self.why = format!("{error:#}");
+                        self.happens(Event::GiveUp);
+                    }
+                    continue;
+                }
+                Act::Decide(choice) => {
+                    let stands = self.record.write(choice);
+                    if let Some((since, _)) = self.since {
+                        self.away = since.elapsed();
+                    }
+                    self.happens(Event::Stands(stands));
+                    let stands = self.stands();
+                    for mut one in self.waiting.drain(..) {
+                        let _ = write!(one, "{stands}");
+                    }
+                    continue;
+                }
+                Act::GoOn => ("going on", self.go_on()),
+                Act::LetGo(to) => ("letting go", self.let_go(to)),
+                Act::Take => ("taking them", self.take()),
+                Act::Say(word, to) => {
+                    let to = (to.unwrap_or(self.facts.address), self.places.port);
+                    let word = format!("{} {word}", self.facts.word);
+                    // It is said again until there is an answer.
+                    let _ = self.copy.send_to(word.as_bytes(), to);
+                    continue;
+                }
+            };
+            if let Err(error) = done {
+                eprintln!("{what}: {error:#}");
+            }
+        }
+    }
+
     /// What has changed by itself: the machine's address, or the time.
     fn look(&mut self) -> Result<()> {
-        match &self.phase {
-            Phase::Still {
-                since,
-                carried: before,
-                original,
-            } => {
-                let late = since.elapsed() >= Duration::from_secs(self.facts.patience);
-                let original = *original || before.is_some() && *before == carried();
-                let links = self.links()?;
-                let card = links.iter().find(|link| link.name == self.facts.card);
-                let address = match card {
-                    Some(card) => self.here.address(card.index)?,
-                    None => None,
-                };
-                if address.is_some_and(|own| own != self.facts.address) {
-                    let says = match self.arrive(&links) {
-                        Ok(()) => "hello".into(),
-                        Err(error) => format!("no {error:#}"),
-                    };
-                    self.say(&says);
-                    self.phase = Phase::Asks(says);
-                } else if late && original {
-                    self.decide(Decision::Home);
-                }
+        if matches!(self.phase, Phase::Still { .. }) {
+            let links = self.links()?;
+            let card = links.iter().find(|link| link.name == self.facts.card);
+            let address = match card {
+                Some(card) => self.here.address(card.index)?,
+                None => None,
+            };
+            if address.is_some_and(|own| own != self.facts.address) {
+                let taken = self.arrive(&links).map_err(|error| format!("{error:#}"));
+                self.happens(Event::Carried(taken));
+            } else if let Some((since, before)) = self.since
+                && since.elapsed() >= Duration::from_secs(self.facts.patience)
+            {
+                let original = before.is_some() && before == carried();
+                self.happens(Event::Late { original });
             }
-            Phase::Asks(what) => self.say(what),
-            _ if self.patient => self.ask_patiently(false)?,
-            _ => {}
+        }
+        self.happens(Event::Again);
+        if self.patient && matches!(self.phase, Phase::Decided(_)) {
+            self.ask_patiently(false)?;
         }
         Ok(())
     }
@@ -582,94 +624,46 @@ impl Half {
         Ok(())
     }
 
-    fn say(&self, what: &str) {
-        let to = (self.facts.address, self.places.port);
-        // It is said again until there is an answer.
-        let _ = self
-            .copy
-            .send_to(format!("{} {what}", self.facts.word).as_bytes(), to);
-    }
-
     /// What the other half says.
     fn listen(&mut self) {
         let mut buffer = [0; 1024];
         while let Ok((length, from)) = self.copy.recv_from(&mut buffer) {
             let said = String::from_utf8_lossy(&buffer[..length]).into_owned();
-            let (Some((word, said)), SocketAddr::V4(from)) = (said.split_once(' '), from) else {
-                continue;
-            };
-            if word != self.facts.word {
-                continue;
-            }
-            let mut answer = None;
-            match (said, &self.phase) {
-                // The original, to a copy.
-                ("hello", Phase::Still { .. }) => answer = Some("hello"),
-                ("arrived", Phase::Still { .. }) => {
-                    self.decide(Decision::Moved(*from.ip()));
+            if let (Some((secret, word)), SocketAddr::V4(from)) = (said.split_once(' '), from)
+                && secret == self.facts.word
+                && let Ok(word) = word.parse()
+            {
+                if let (Word::No(why), Phase::Still { .. }) = (&word, &self.phase) {
+                    self.why.clone_from(why);
                 }
-                (said, Phase::Still { .. }) if said.starts_with("no ") => {
-                    said["no ".len()..].clone_into(&mut self.why);
-                    self.decide(Decision::Home);
-                }
-                // The copy, to the original.
-                ("hello", Phase::Asks(what)) if what == "hello" => {
-                    self.say("arrived");
-                    self.phase = Phase::Asks("arrived".into());
-                }
-                ("yours", Phase::Asks(_)) => self.wake(),
-                ("home", Phase::Asks(_)) => self.phase = Phase::Sleeps,
-                _ => {}
-            }
-            if let Phase::Decided(stands) = self.phase {
-                answer = Some(match stands {
-                    Decision::Moved(to) if to == *from.ip() => "yours",
-                    _ => "home",
-                });
-            }
-            if let Some(answer) = answer {
-                let answer = format!("{word} {answer}");
-                let _ = self.copy.send_to(answer.as_bytes(), from);
+                self.happens(Event::Heard(word, *from.ip()));
             }
         }
     }
 
     /// Orders from outside the machine.
     fn obey(&mut self, order: &str) -> Result<String> {
-        match (order, &mut self.phase) {
+        match (order, &self.phase) {
             ("still", Phase::Whole) => {
-                if let Err(error) = self.still() {
-                    self.decide(Decision::Home);
-                    return Err(error);
-                }
+                self.happens(Event::Begin);
+                ensure!(matches!(self.phase, Phase::Still { .. }), "{}", self.why);
                 Ok("still".into())
             }
             // The rest goes on. Only the original is ever told so.
-            ("thaw", phase @ (Phase::Still { .. } | Phase::Decided(_))) => {
-                if let Phase::Still { original, .. } = phase {
-                    *original = true;
-                }
+            ("thaw", Phase::Still { .. } | Phase::Decided(_)) => {
+                self.happens(Event::Original);
                 freeze(&mut self.staying, false)?;
                 Ok("thawed".into())
             }
-            ("wait" | "home", Phase::Decided(_)) => Ok(self.stands()),
-            // Whoever asks gives up. After another start of the machine this
-            // half does not know whether it had decided: the copy may.
-            ("home", _) if self.places.boot != boot()? => Ok("restarted".into()),
             ("home", Phase::Whole | Phase::Still { .. }) => {
-                self.decide(Decision::Home);
+                self.happens(Event::GiveUp);
                 Ok(self.stands())
             }
-            // The copy has been asked.
-            (order, Phase::Whole) if order.starts_with("so: ") => {
-                self.decide(order["so: ".len()..].parse()?);
-                Ok(self.stands())
-            }
-            ("wake", Phase::Asks(_) | Phase::Awake) => {
-                self.wake();
+            ("wait" | "home", Phase::Decided(_)) => Ok(self.stands()),
+            ("wake", Phase::Asks(_) | Phase::Whole | Phase::Awake) => {
+                self.happens(Event::Wake);
                 Ok("awake".into())
             }
-            ("awake?", phase) => Ok(matches!(phase, Phase::Awake).to_string()),
             ("part", Phase::Decided(Decision::Moved(_))) => {
                 self.leave()?;
                 Ok("parted".into())
@@ -706,13 +700,9 @@ impl Half {
 
     /// Stops everything, with the cables of those that leave pulled first: a
     /// kernel answers for its programs even while they stand still.
-    fn still(&mut self) -> Result<()> {
+    fn stop(&mut self) -> Result<()> {
         self.ask_patiently(true)?;
-        self.phase = Phase::Still {
-            since: Instant::now(),
-            carried: carried(),
-            original: false,
-        };
+        self.since = Some((Instant::now(), carried()));
         self.plug(false)?;
         let known = self.known_to_staying.iter_mut();
         for one in known.chain(&mut self.known_to_leaving) {
@@ -749,41 +739,14 @@ impl Half {
         Ok(self.here.add_tunnel(&name, self.facts.tunnel, to, bridge)?)
     }
 
-    /// The one decision, and what follows from it.
-    fn decide(&mut self, choice: Decision) {
-        let link = self.place.join("decision");
-        let _ = symlink(choice.to_string(), &link);
-        // If it cannot even be written nobody has moved.
-        let stands = fs::read_link(&link).ok();
-        let stands = stands.and_then(|stands| stands.to_string_lossy().parse().ok());
-        let stands = stands.unwrap_or(Decision::Home);
-        if let Phase::Still { since, .. } = self.phase {
-            self.away = since.elapsed();
-        }
-        self.phase = Phase::Decided(stands);
-        self.carry_out(stands);
-        let stands = self.stands();
-        for mut one in self.waiting.drain(..) {
-            let _ = write!(one, "{stands}");
-        }
-    }
-
-    /// What follows from the decision; it may have been done before.
-    fn carry_out(&mut self, stands: Decision) {
-        let done = match stands {
-            Decision::Home => self.go_on(),
-            // There is a copy: it has long been made, and the rest may go on.
-            Decision::Moved(to) => {
-                let tunnel = self.tunnel(to);
-                freeze(&mut self.staying, false).and(tunnel)
-            }
-        };
-        if let Err(error) = done {
-            eprintln!("{stands}: {error:#}");
-        }
+    /// The rest goes on, with those that left at the far end of the tunnel.
+    fn let_go(&mut self, to: Ipv4Addr) -> Result<()> {
+        let tunnel = self.tunnel(to);
+        freeze(&mut self.staying, false)?;
         for one in &mut self.known_to_staying {
             one.remember();
         }
+        tunnel
     }
 
     /// Everything goes on where it was.
@@ -791,11 +754,12 @@ impl Half {
         let plugged = self.plug(true);
         freeze(&mut self.leaving, false)?;
         freeze(&mut self.staying, false)?;
-        for one in &mut self.known_to_leaving {
+        let all = self.known_to_staying.iter_mut();
+        for one in all.chain(&mut self.known_to_leaving) {
             one.remember();
         }
         policies(&self.facts.leave, true)?;
-        if self.places.boot != boot()? {
+        if self.restarted()? {
             docker(&["start"], &self.facts.leave)?;
         }
         plugged
@@ -828,7 +792,9 @@ impl Half {
             }
         }
         self.tunnel(self.facts.address)?;
-        self.plug(true)
+        self.plug(true)?;
+        self.arrived = true;
+        Ok(())
     }
 
     /// A container that came after `prepare` would run in both halves.
@@ -859,21 +825,28 @@ impl Half {
         Ok(())
     }
 
-    fn wake(&mut self) {
-        if let Err(error) = freeze(&mut self.leaving, false) {
-            eprintln!("waking: {error:#}");
+    /// In the copy: they run here from now on.
+    fn take(&mut self) -> Result<()> {
+        if self.restarted()? {
+            // They come back as after any crash, but nobody's connections.
+            return docker(&["start"], &self.facts.leave);
         }
-        self.phase = Phase::Awake;
+        if !self.arrived {
+            let links = self.links()?;
+            self.arrive(&links)?;
+        }
+        freeze(&mut self.leaving, false)?;
         for one in &mut self.known_to_leaving {
             one.remember();
         }
+        Ok(())
     }
 
     /// In the original, when it is over: Docker shall know that they stand
     /// still. It can pause only what runs, so they are stopped first, and run
     /// no instruction in between.
     fn leave(&mut self) -> Result<()> {
-        if self.places.boot != boot()? {
+        if self.restarted()? {
             return Ok(()); // they have not been started again
         }
         for group in &self.places.leaving {

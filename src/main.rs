@@ -6,6 +6,7 @@ mod half;
 mod lift;
 mod netlink;
 mod off;
+mod protocol;
 mod valve;
 mod vx;
 

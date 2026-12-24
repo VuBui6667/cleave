@@ -243,7 +243,7 @@ impl Netlink {
                         link.name = String::from_utf8_lossy(value).trim_end_matches('\0').into();
                     }
                     4 => link.mtu = number(value),
-                    5 => link.peer = Some(number(value)),
+                    5 => link.peer = Some(number(value)).filter(|peer| *peer != 0),
                     10 => link.master = Some(number(value)),
                     _ => {}
                 }

@@ -80,6 +80,7 @@ clean() {
     for g in "$GROUPS_"/*/*/; do echo 0 >"$g/cgroup.freeze"; xargs -r kill -9 <"$g/cgroup.procs"; done
     die a; die b
     find "$GROUPS_" -depth -type d -exec rmdir {} +
+    ip link del "wa$$"; ip link del "wb$$"
     ip netns | awk -v w="$W-" 'index($1, w) == 1 {print $1}' | xargs -rn1 ip netns del
     ip link del "$W"; rm -rf "$T"
 } 2>/dev/null
@@ -102,7 +103,7 @@ half a thaw >/dev/null; is "the rest goes on" "$(still a)" 10
 ask a-3 4 1.5 >"$T/kept" & KEPT=$!; sleep 0.5
 half a wait >"$T/stands" & WAIT=$!
 arrives; wait $WAIT; is "the decision" "$(cut -d' ' -f1 "$T/stands")" moved-10.9.0.3
-for _ in $(seq 100); do [ "$(half b 'awake?')" = true ] && break; sleep 0.02; done
+for _ in $(seq 100); do [ "$(still b)" = 01 ] && break; sleep 0.02; done
 is "awake in the copy alone" "$(still a)$(still b)" 1001
 wait $KEPT; is "what was said meanwhile has waited" "$(cat "$T/kept")" "b:0 b:1 b:2 b:3 "
 is "the copy answers" "$(ask a-3 1 0.5)" "b:0 "

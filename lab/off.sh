@@ -42,13 +42,15 @@ run "$HOST" docker cp /shop/report shop-report-1:/tmp/report >/dev/null 2>&1
 [ -s "$HOME/town/twin" ] || run "$HOST" docker exec shop-report-1 sh /tmp/report 0 >"$HOME/town/twin"
 
 ADDRESS=$(vx machine get "$HOST" --json | jq -r '.shape.devices[] | select(.kind == "net") | .address')
-run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 30 -l --log-prefix=/tmp/each >"$R/app" 2>&1 & APP=$!
-run "$HOST" docker exec shop-report-1 sh /tmp/report 0.1 >"$R/report" 2>&1 & REPORT=$!
-run "$GUEST" sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq 270); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $ADDRESS -p 5433 -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); if (NR > 1 && a[1] - l > m) m = a[1] - l; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m}'" >"$R/guest" 2>&1 & GUESTS=$!
+run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 40 -l --log-prefix=/tmp/each >"$R/app" 2>&1 & APP=$!
+run "$HOST" docker exec shop-report-1 sh /tmp/report 0.14 >"$R/report" 2>&1 & REPORT=$!
+run "$GUEST" sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq 370); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $ADDRESS -p 5433 -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); if (NR > 1 && a[1] - l > m) m = a[1] - l; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m}'" >"$R/guest" 2>&1 & GUESTS=$!
 sleep "${WAIT:-4}"
 if [ "$KILL" = both ]; then (until pkill -9 -f 'cleave settle'; do sleep 0.05; done) & fi
 CLEAVE_DIE_AT=$DIE cleave off host db ${OFF:-} >"$R/off" 2>&1; CODE=$?
 sed 's/^/    /' "$R/off"
+AWAY=$(sed -n 's/.*away for \([0-9]*\) ms.*/\1/p' "$R/off"); WHEN=$(awk '/away for/ {print int($1)}' "$R/off")
+[ -z "$WHEN" ] || [ "$WHEN" -lt 28 ] || { echo "$NAME: NO TRIAL: it left when the app had ended"; BAD=1; }
 if [ "$KILL" = both ]; then sleep 12; [ -n "$(journals)" ] || fail "somebody has helped"; fi
 if [ -n "${MOVE:-}" ]; then
     vx machine move host-db --to "$MOVE" --wait >"$R/move" 2>&1 || fail "the move: $(cat "$R/move")"
@@ -75,10 +77,10 @@ UP=" running unless-stopped"; ALL="/shop-app-1$UP,/shop-db-1$UP,/shop-report-1$U
 grep progress "$R/app" | awk '{printf "%s:%d ", int($2), $4} END {print ""}' | sed 's/^/    tps /'; grep -E 'error|FATAL|aborted' "$R/app"
 SLOW=$(run "$HOST" docker exec shop-app-1 sh -c 'cat /tmp/each*' | sort -n -k5 -k6 | awk '{t = $5 + $6 / 1e6; if (NR > 1 && t - l > m) m = t - l; l = t} END {print m}')
 [ "$(head -1 "$HOME/town/twin")" = "$(head -1 "$R/report")" ] || fail "the report differs: $(cat "$R/report")"
-[ "$(sed -n 1p "$R/guest")" = "$(sed -n 2p "$R/guest")" ] && [ "$(awk '/answers/ {print $2}' "$R/guest")" = 272 ] || fail "from outside: $(cat "$R/guest")"
+[ "$(sed -n 1p "$R/guest")" = "$(sed -n 2p "$R/guest")" ] && [ "$(awk '/answers/ {print $2}' "$R/guest")" = 372 ] || fail "from outside: $(cat "$R/guest")"
 SUMS=$(run "$THERE" docker exec shop-db-1 psql -U postgres -XAtqc "select (select sum(abalance) from pgbench_accounts), (select sum(tbalance) from pgbench_tellers), (select sum(bbalance) from pgbench_branches), (select sum(delta) from pgbench_history), (select count(*) from pgbench_history)")
 IFS='|' read -r a b c d n <<<"$SUMS"; [ -n "$a" ] && [ "$a" = "$b" ] && [ "$b" = "$c" ] && [ "$c" = "$d" ] || fail "the money does not add up: $SUMS"
 COUNT=$(sed -n 's/.*actually processed: \([0-9]*\).*/\1/p' "$R/app"); [ "$COUNT" = "$n" ] || fail "the app counts ${COUNT:-no} transactions, the database $n"
 [ "$(run "$HOST" docker exec shop-app-1 psql -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from the app"
 [ "$(run "$GUEST" psql -h "$ADDRESS" -p 5433 -U postgres -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from outside"
-echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} $END; silence: app $SLOW, report $(awk '/silence/ {print $2}' "$R/report"), outside $(awk '/silence/ {print $4}' "$R/guest") s; $n transactions"
+echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} $END${AWAY:+, away for $AWAY ms}; silence: app $SLOW, report $(awk '/silence/ {print $2}' "$R/report"), outside $(awk '/silence/ {print $4}' "$R/guest") s; $n transactions"

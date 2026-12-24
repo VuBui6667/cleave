@@ -411,31 +411,14 @@ fn over(cut: &Cut, machine: &str) -> Result<()> {
 pub fn settle(cut: &Cut, away: &Away) -> Result<bool> {
     let long = Duration::from_secs(120);
     let place = place(cut);
-    let ask = |order: &str| {
-        let ask = format!(
-            "[ ! -e '{place}/places' ] && echo home || '{place}/cleave' half '{place}' '{order}'"
-        );
-        let stands = vx::inside(&cut.machine, &ask)?;
-        Ok(stands.split(' ').next().unwrap_or_default().to_owned())
-    };
-    let mut stands = vx::until(long, Duration::from_secs(1), || ask("home")).context(
+    let ask =
+        format!("[ ! -e '{place}/places' ] && echo home || '{place}/cleave' half '{place}' home");
+    let stands = vx::until(long, Duration::from_secs(1), || {
+        vx::inside(&cut.machine, &ask)
+    })
+    .context(
         "the original does not answer, and what it has decided is not known. When it runs again: cleave settle",
     )?;
-    if stands == "restarted" {
-        // Nothing was written before the machine went down, or it was lost.
-        // The copy knows whether it ever heard of a decision; if not, it
-        // never will, and has to go before the original may go on.
-        stands = "home".to_owned();
-        for copy in vx::called("machine", &cut.name)? {
-            if tell(cut, &copy, long, "awake?")? == "true" {
-                stands = format!("moved-{}", Machine::running(&copy)?.address);
-            } else {
-                vx::run(&["machine", "stop", &copy])?;
-                vx::run(&["machine", "wait", &copy, "stopped"])?;
-            }
-        }
-        stands = ask(&format!("so: {stands}"))?;
-    }
     if stands.starts_with("moved") {
         finish(cut, away, None)?;
         return Ok(true);
