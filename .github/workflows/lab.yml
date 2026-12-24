@@ -1,0 +1,23 @@
+# A throwaway host with Virtax on it, driven from lab/do.
+name: lab
+on:
+  push:
+    branches: [lab-session]
+permissions:
+  contents: write
+concurrency:
+  group: lab
+  cancel-in-progress: true
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Virtax
+        run: lab/up.sh
+      - name: Take orders
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LAB_MINUTES: 120
+        run: lab/loop.sh
