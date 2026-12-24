@@ -14,6 +14,8 @@ git -C "$OUT" config user.name lab
 git -C "$OUT" config user.email lab@users.noreply.github.com
 
 answer() { # id, exit code; the text is in $OUT/answer.log
+    # Whatever an order printed, the cluster's key does not leave the host.
+    [ ! -f "$HOME/virtax/.virtax-state/api-key" ] || sed -i "s/$(cat "$HOME/virtax/.virtax-state/api-key")/(the key)/g" "$OUT/answer.log"
     echo "$1 $2" >"$OUT/answer.id"
     git -C "$OUT" add -A
     git -C "$OUT" commit -q --allow-empty -m "answer"

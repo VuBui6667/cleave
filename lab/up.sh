@@ -2,8 +2,10 @@
 # Installs Virtax on this one Linux host, over SSH to itself, as
 # https://docs.virtax.dev/setup/install/one-server describes.
 # With LAB_WORKERS=2 the host is the control node and the first worker, and a
-# virtual machine on it, with a kernel and a host module of its own, is the
-# second worker. Both use one pool, which the host serves over NVMe/TCP.
+# container on it is the second: with a network, disk, processes and BPF file
+# system of its own, and a copy of its own of Virtax's kernel module, so that no
+# byte of a machine's memory gets from one worker to the other but by the pool
+# or the network. The pool is one for both, which the host serves over NVMe/TCP.
 # For a throwaway host only: Virtax has no uninstall.
 set -euo pipefail
 
@@ -29,16 +31,8 @@ sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup 
     /usr/local/julia* /usr/lib/jvm /usr/lib/google-cloud-sdk /usr/share/miniconda /usr/lib/llvm-16 /usr/lib/llvm-17 /usr/share/az_*
 df -h / | tail -1
 
-VM="$HOME/worker-1"
-if [ "$WORKERS" = 2 ]; then
-    mkdir -p "$VM"
-    curl -fsSL -o "$VM/image" https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img &
-    IMAGE=$!
-fi
-
 step "packages"
 packages=(dkms "linux-headers-$(uname -r)" jq clang libbpf-dev)
-[ "$WORKERS" = 1 ] || packages+=("linux-modules-extra-$(uname -r)" qemu-system-x86 qemu-utils cloud-image-utils)
 if ! dpkg -s "${packages[@]}" >/dev/null 2>&1; then
     sudo apt-get update -qq
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${packages[@]}" >/dev/null
@@ -71,44 +65,40 @@ let_pass -s 10.64.0.0/10
 let_pass -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED
 
 if [ "$WORKERS" = 2 ]; then
-    step "a second host: a virtual machine"
-    sudo ip link add lab0 type bridge
-    sudo ip addr add 10.77.0.1/24 dev lab0 # the first worker, the pool, and the way out of the second
-    sudo ip addr add 10.77.0.2/24 dev lab0 # the control node
-    sudo ip link set lab0 up
-    sudo ip tuntap add lab1 mode tap
-    sudo ip link set lab1 master lab0 up
-    sudo sysctl -qw net.ipv4.ip_forward=1
-    let_pass -i lab0
-    let_pass -o lab0
-    sudo iptables -t nat -I POSTROUTING -s 10.77.0.0/24 -o "$CARD" -j MASQUERADE
-    cat >"$VM/user" <<USER
-#cloud-config
-hostname: worker-1
-users:
-  - {name: lab, sudo: "ALL=(ALL) NOPASSWD:ALL", shell: /bin/bash, ssh_authorized_keys: ["$(cat ~/.ssh/lab.pub)"]}
-package_update: false
-bootcmd:
-  - systemctl mask --now apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service
-USER
-    cat >"$VM/network" <<NETWORK
-version: 2
-ethernets:
-  card0:
-    match: {macaddress: "52:54:00:4d:00:03"}
-    set-name: card0
-    addresses: [10.77.0.3/24]
-    routes: [{to: default, via: 10.77.0.1}]
-    nameservers: {addresses: [1.1.1.1, 8.8.8.8]}
-NETWORK
+    step "a second host"
+    SECOND="$HOME/worker-1"
+    mkdir -p "$SECOND/image"
+    cp ~/.ssh/lab.pub "$SECOND/image/"
+    docker build -q -t lab-worker --build-arg "KERNEL=$(uname -r)" -f - "$SECOND/image" <<'IMAGE' >/dev/null &
+FROM ubuntu:24.04
+ARG KERNEL
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+    systemd systemd-sysv dbus openssh-server sudo iproute2 nftables kmod e2fsprogs curl ca-certificates jq dkms gcc make linux-headers-$KERNEL >/dev/null
+RUN useradd -m -s /bin/bash lab && echo 'lab ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/lab && install -d -o lab -m 700 /home/lab/.ssh && systemctl enable ssh
+COPY --chown=lab lab.pub /home/lab/.ssh/authorized_keys
+IMAGE
+    IMAGE=$!
+    # The kernel module again, under another name: a second host's own.
+    (
+        cd "$SECOND"
+        curl -fsSLO "$RELEASES/releases/$VERSION/virtax-host-dkms_${VERSION}_all.deb"
+        dpkg-deb -x "virtax-host-dkms_${VERSION}_all.deb" .
+        cd "usr/src/virtax-host-$VERSION"
+        sed -i 's/virtax_host/virtax_host1/g' Kbuild
+        sed -i 's/"virtax-\(control\|memory\|storage\)"/"virtax1-\1"/' c/*.c
+        make >"$SECOND/make.log" 2>&1
+        sudo insmod virtax_host1.ko
+    )
+    docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 lab >/dev/null
+    sudo ip addr add 192.168.77.2/24 dev lab0 # the control node; the first worker and the pool are at .1
     wait $IMAGE
-    cloud-localds --network-config="$VM/network" "$VM/seed" "$VM/user"
-    qemu-img create -q -f qcow2 -b "$VM/image" -F qcow2 "$VM/disk" 80G
-    sudo qemu-system-x86_64 -name worker-1 -machine q35,accel=kvm -cpu host -smp 2 -m "${LAB_SECOND_MEMORY:-3072}" \
-        -drive "file=$VM/disk,if=virtio,format=qcow2,cache=unsafe,discard=unmap" -drive "file=$VM/seed,if=virtio,format=raw,readonly=on" \
-        -netdev tap,id=card,ifname=lab1,script=no,downscript=no,vhost=on -device virtio-net-pci,netdev=card,mac=52:54:00:4d:00:03 \
-        -display none -serial "file:$VM/console" -daemonize -pidfile "$VM/pid"
-    known virtax-lab-1 10.77.0.3 lab
+    docker run -d --name worker-1 --hostname worker-1 --privileged --cgroupns private --network lab --ip 192.168.77.3 \
+        --tmpfs /run --tmpfs /run/lock --stop-signal SIGRTMIN+3 -v worker-1:/var/lib/virtax lab-worker sh -c '
+            rm -f /dev/virtax*
+            for one in control memory storage; do mknod -m 600 /dev/virtax-$one c $(tr : " " </sys/class/misc/virtax1-$one/dev); done
+            mount -t bpf bpf /sys/fs/bpf
+            exec /sbin/init' >/dev/null
+    known virtax-lab-1 192.168.77.3 lab
 
     step "a pool for both, over NVMe/TCP"
     sudo truncate -s 256G /var/lib/lab-pool
@@ -119,12 +109,12 @@ NETWORK
         mkdir -p subsystems/$SUBSYSTEM/namespaces/1 ports/1
         echo 1 >subsystems/$SUBSYSTEM/attr_allow_any_host
         cd subsystems/$SUBSYSTEM/namespaces/1; echo -n /var/lib/lab-pool >device_path; echo $NGUID >device_nguid; echo 1 >buffered_io; echo 1 >enable
-        cd /sys/kernel/config/nvmet/ports/1; echo tcp >addr_trtype; echo ipv4 >addr_adrfam; echo 10.77.0.1 >addr_traddr; echo 4420 >addr_trsvcid
+        cd /sys/kernel/config/nvmet/ports/1; echo tcp >addr_trtype; echo ipv4 >addr_adrfam; echo 192.168.77.1 >addr_traddr; echo 4420 >addr_trsvcid
         ln -s /sys/kernel/config/nvmet/subsystems/$SUBSYSTEM subsystems/$SUBSYSTEM"
 
     step "the second host answers"
-    for _ in $(seq 120); do ssh -o ConnectTimeout=2 virtax-lab-1 'cloud-init status --wait >/dev/null; sudo -n true' 2>/dev/null && break; sleep 1; done
-    ssh virtax-lab-1 'echo "$(. /etc/os-release && echo "$PRETTY_NAME"), kernel $(uname -r), $(nproc) processors, $(free -m | awk "/Mem:/{print \$2}") MiB of memory"; ls -l /dev/kvm; df -h / | tail -1'
+    for _ in $(seq 60); do ssh -o ConnectTimeout=2 virtax-lab-1 'sudo -n true' 2>/dev/null && break; sleep 1; done
+    ssh virtax-lab-1 'hostname; systemctl is-system-running; ls -l /dev/kvm /dev/virtax*; findmnt -n /sys/fs/bpf /var/lib/virtax; ip -br -4 addr'
 fi
 
 step "virtax-install"
@@ -134,7 +124,7 @@ curl -fsSLO "$RELEASES/latest/SHA256SUMS"
 grep ' virtax-install-linux-x86_64$' SHA256SUMS | sha256sum -c
 install -m 755 virtax-install-linux-x86_64 virtax-install
 API=$ADDRESS
-[ "$WORKERS" = 1 ] || API=10.77.0.2
+[ "$WORKERS" = 1 ] || API=192.168.77.2
 {
     cat <<TOML
 [release]
@@ -177,7 +167,7 @@ TOML
     [ "$WORKERS" = 1 ] || cat <<TOML
 
 [cluster.worker.storage.target]
-paths = ["10.77.0.1:4420"]
+paths = ["192.168.77.1:4420"]
 subsystem = "$SUBSYSTEM"
 
 [cluster.worker.storage.pools.shared]
@@ -186,10 +176,10 @@ nguid = "$NGUID"
 [[control]]
 name = "ctl-0"
 ssh = "virtax-lab"
-at = "10.77.0.2"
+at = "192.168.77.2"
 TOML
     [ "$WORKERS" = 1 ] || for n in 0 1; do
-        [ $n = 0 ] && ssh=virtax-lab at=10.77.0.1 card=$CARD || ssh=virtax-lab-1 at=10.77.0.3 card=card0
+        [ $n = 0 ] && ssh=virtax-lab at=192.168.77.1 card=$CARD || ssh=virtax-lab-1 at=192.168.77.3 card=eth0
         id=$(cat /proc/sys/kernel/random/uuid)
         cat <<TOML
 
