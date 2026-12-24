@@ -1,7 +1,9 @@
 //! Hands an open connection, and the work behind it, from a running Virtax
 //! machine to its copy.
 
+mod cut;
 mod lift;
+mod off;
 mod valve;
 mod vx;
 
@@ -25,7 +27,10 @@ enum Command {
     /// Hand a session of a PostgreSQL machine, on its open connection, to a
     /// copy of the machine. Runs as root on the machine's worker, with vx
     Lift(lift::Order),
-    /// Finish or undo lifts whose command was killed, whichever way they were
+    /// Hand containers of a machine, with everything they have open, to a copy
+    /// of the machine. Runs anywhere, with vx
+    Off(off::Order),
+    /// Finish or undo what a killed lift or off left, whichever way it was
     /// decided
     Settle {
         /// Only this one, once nobody else is at it
@@ -99,7 +104,8 @@ fn monotonic() -> Result<u64> {
 fn main() -> Result<()> {
     match Arguments::parse().command {
         Command::Lift(order) => lift::lift(&order)?,
-        Command::Settle { cut } => lift::settle(cut)?,
+        Command::Off(order) => off::off(&order)?,
+        Command::Settle { cut } => cut::settle(cut)?,
         Command::Tap {
             machine,
             net,

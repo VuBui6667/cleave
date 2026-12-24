@@ -2,27 +2,22 @@
 //!
 //! The decision is one write into the valve. Whoever comes after a crash reads
 //! it there: before it, everything is undone and the original goes on; after
-//! it, the rest is done. Everything made for a lift bears the lift's name, so
-//! it is found again without a list of what was made.
+//! it, the rest is done.
 
 use std::fmt::Write as _;
-use std::fs::{self, File, OpenOptions};
 use std::net::{Ipv4Addr, SocketAddrV4};
-use std::os::unix::process::CommandExt;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::Args;
 use object::{Object, ObjectSymbol};
 use serde::{Deserialize, Serialize};
 
+use crate::cut::{self, Clock, Cut, Work, step};
 use crate::valve::{self, Flow, Owner};
-use crate::vx;
+use crate::vx::{self, Machine};
 
-const JOURNALS: &str = "/var/lib/cleave";
 const SHORT: Duration = Duration::from_millis(5);
 
 #[derive(Args)]
@@ -48,13 +43,9 @@ pub struct Order {
     detach: bool,
 }
 
-/// What one who comes after a crash has to know.
+/// What one who comes after a crash has to know of a lift.
 #[derive(Serialize, Deserialize)]
-struct Journal {
-    cut: u32,
-    /// What everything made for this lift is called.
-    name: String,
-    machine: String,
+pub struct Away {
     user: String,
     pid: u32,
     flow: String,
@@ -72,23 +63,6 @@ struct Memory {
     read_only: u64,
     default_read_only: u64,
     reload: u64,
-}
-
-struct Clock(Instant);
-
-impl Clock {
-    fn say(&self, what: impl std::fmt::Display) {
-        println!("{:8.3} s  {what}", self.0.elapsed().as_secs_f64());
-    }
-}
-
-/// A place where the tests kill this program.
-fn step(name: &str) {
-    if std::env::var("CLEAVE_DIE_AT").is_ok_and(|at| at == name) {
-        eprintln!("killed at: {name}");
-        // SAFETY: kill and getpid have no conditions.
-        unsafe { libc::kill(libc::getpid(), libc::SIGKILL) };
-    }
 }
 
 fn sql(machine: &str, user: &str, statement: &str) -> Result<String> {
@@ -249,102 +223,15 @@ fn memory(machine: &str, pid: u32) -> Result<Memory> {
     })
 }
 
-fn journal_path(cut: u32) -> PathBuf {
-    Path::new(JOURNALS).join(format!("{cut}.json"))
-}
-
-/// Whoever has this works on the lift; it is let go of when its holder dies.
-fn lock(cut: u32) -> Result<File> {
-    let file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(Path::new(JOURNALS).join(format!("{cut}.lock")))?;
-    file.lock()?;
-    Ok(file)
-}
-
-fn begin(machine: &str, user: &str, session: &Session) -> Result<(Journal, File)> {
-    fs::create_dir_all(JOURNALS)?;
-    let gate = lock(0)?; // for choosing a number
-    let cut = (1..)
-        .find(|cut| !journal_path(*cut).exists() && valve::owner(*cut).is_none())
-        .context("no number left")?;
-    let own = lock(cut)?;
-    let journal = Journal {
-        cut,
-        name: format!(
-            "cleave-{cut}-{}",
-            SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis()
-        ),
-        machine: machine.to_owned(),
-        user: user.to_owned(),
-        pid: session.pid,
-        flow: session.flow.to_string(),
-    };
-    let path = journal_path(cut);
-    let new = path.with_extension("new");
-    let file = File::create(&new)?;
-    serde_json::to_writer(&file, &journal)?;
-    file.sync_all()?;
-    fs::rename(&new, &path)?;
-    drop(gate);
-    // The one who comes after: it waits for the lock, which it gets when this
-    // program ends, however it ends.
-    Command::new(std::env::current_exe()?)
-        .args(["settle", &cut.to_string()])
-        .env_remove("CLEAVE_DIE_AT")
-        .process_group(0)
-        .stdin(Stdio::null())
-        .stdout(File::create(path.with_extension("log"))?)
-        .stderr(
-            OpenOptions::new()
-                .append(true)
-                .open(path.with_extension("log"))?,
-        )
-        .spawn()
-        .context("starting the one who comes after")?;
-    Ok((journal, own))
-}
-
 pub fn lift(order: &Order) -> Result<()> {
-    let clock = Clock(Instant::now());
-    let machine =
-        vx::json(&["machine", "get", &order.machine]).or_else(|error| {
-            match vx::called("machine", &order.machine)?.as_slice() {
-                [one] => vx::json(&["machine", "get", one]),
-                [] => Err(error),
-                more => bail!("{} machines are called {}", more.len(), order.machine),
-            }
-        })?;
-    let id = vx::text(&machine, "id")?;
-    ensure!(machine["phase"] == "running", "the machine does not run");
-    let devices = machine["shape"]["devices"]
-        .as_array()
-        .context("no devices")?;
-    let nets: Vec<_> = devices.iter().filter(|one| one["kind"] == "net").collect();
-    let blocks = devices.len() - nets.len();
-    let [net] = nets[..] else {
-        bail!(
-            "the machine has {} nets, and only one is supported",
-            nets.len()
-        );
-    };
+    let clock = Clock::start();
+    let machine = Machine::running(&order.machine)?;
+    let id = &*machine.id;
+    let mut session = find(order, id, machine.address)?;
+    connection(id, &mut session)?;
+    let memory = memory(id, session.pid)?;
     ensure!(
-        blocks == 1,
-        "the machine has {blocks} disks, and only one is supported"
-    );
-    let net_name = vx::text(net, "name")?;
-    let address: Ipv4Addr = vx::text(net, "address")?.parse()?;
-    let tap = valve::tap_name("virtax-x", &id, &net_name);
-
-    let mut session = find(order, &id, address)?;
-    connection(&id, &mut session)?;
-    let memory = memory(&id, session.pid)?;
-    ensure!(
-        vx::inside(
-            &id,
-            &format!("echo {}", byte(session.pid, memory.read_only))
-        )? == "1",
+        vx::inside(id, &format!("echo {}", byte(session.pid, memory.read_only)))? == "1",
         "the session's transaction is not READ ONLY"
     );
     clock.say(format_args!(
@@ -352,34 +239,38 @@ pub fn lift(order: &Order) -> Result<()> {
         session.pid, session.flow
     ));
 
-    let (journal, own) = begin(&id, &order.user, &session)?;
+    let away = Away {
+        user: order.user.clone(),
+        pid: session.pid,
+        flow: session.flow.to_string(),
+    };
+    let (cut, own) = Cut::begin(id, Work::Lift(away))?;
+    let Work::Lift(away) = &cut.work else {
+        unreachable!("it was just written")
+    };
     step("journal");
-    let decided = cross(order, &clock, &journal, &session, &memory, &tap, &net_name);
-    if let Err(error) = decided {
+    if let Err(error) = cross(order, &clock, &cut, &machine, &session, &memory) {
         drop(own); // the one who comes after undoes it
-        settle(Some(journal.cut))?;
+        cut::settle(Some(cut.number))?;
         return Err(error.context("nothing has changed: the session stays where it was"));
     }
     if order.detach {
-        after(&journal, Some(&clock))?;
-        return Ok(());
+        return after(&cut, away, Some(&clock));
     }
-    finish(&journal, Some(&clock))?;
-    drop(own);
-    Ok(())
+    finish(&cut, away, Some(&clock))
 }
 
 /// Up to the decision, and the decision.
 fn cross(
     order: &Order,
     clock: &Clock,
-    journal: &Journal,
+    cut: &Cut,
+    machine: &Machine,
     session: &Session,
     memory: &Memory,
-    tap: &str,
-    net: &str,
 ) -> Result<()> {
-    let (id, name, cut) = (&*journal.machine, &*journal.name, journal.cut);
+    let (id, name) = (&*cut.machine, &*cut.name);
+    let tap = &valve::tap_name("virtax-x", id, &machine.net);
     let address = session.flow.machine.ip();
     valve::sweep();
     valve::guard_original(tap)?;
@@ -400,7 +291,7 @@ fn cross(
     clock.say("ready to hold");
     step("ready");
 
-    valve::hold(cut, tap, &[session.flow])?;
+    valve::hold(cut.number, tap, &[session.flow])?;
     let held = Instant::now();
     let patience = Duration::from_secs(order.patience);
     clock.say("held: nobody speaks on the connection");
@@ -408,46 +299,22 @@ fn cross(
     let point = vx::make(&["machine", "capture", id, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
     step("captured");
-    let boot = vx::json(&["point", "get", &point])?["disks"]
-        .as_array()
-        .and_then(|disks| disks.iter().find(|disk| disk["name"] == "boot"))
-        .and_then(|disk| Some(disk["disk"].as_str()?.to_owned()))
-        .context("the point has no boot disk")?;
     let mut made = None;
     for _ in 0..3 {
-        let disk = vx::make(&["disk", "copy", &boot, "--name", name])?;
-        vx::run(&["disk", "wait", &disk])?;
-        let copy = vx::make(&[
-            "machine",
-            "create",
-            &disk,
-            "--point",
-            &point,
-            "--name",
-            name,
-            "--net",
-            &format!("{net}={nowhere}"),
-            "--egress",
-            &format!("{net}=none"),
-        ])?;
+        let copy = machine.copy(&point, name, &nowhere, &machine.worker)?;
         step("created");
-        let copy_tap = valve::tap_name("virtax-x", &copy, net);
+        let copy_tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
         let fence = valve::fence(&copy_tap, patience.saturating_sub(held.elapsed()))?;
         if fence.before == 0 {
             made = Some((copy, copy_tap, fence.index));
             break;
         }
         clock.say("the fence was late: another copy");
-        let _ = vx::run(&["machine", "stop", &copy]);
+        let _ = vx::run(&["machine", "stop", &copy.id]);
     }
     let (copy, copy_tap, fenced) = made.context("the fence was late three times")?;
+    let (copy, new) = (copy.id, copy.address);
     step("fenced");
-    let shape = vx::json(&["machine", "get", &copy])?;
-    let new = shape["shape"]["devices"]
-        .as_array()
-        .and_then(|devices| devices.iter().find(|one| one["kind"] == "net"))
-        .context("the copy has no net")?;
-    let new: Ipv4Addr = vx::text(new, "address")?.parse()?;
 
     // In the copy: its net is set, the session is there and still read only,
     // and from its next transaction on it can neither write by default nor
@@ -488,7 +355,7 @@ fn cross(
         held.elapsed() < patience,
         "the connection was held for too long"
     );
-    valve::give(cut, &copy_tap, Some(fenced), new)?;
+    valve::give(cut.number, &copy_tap, Some(fenced), new)?;
     clock.say(format_args!(
         "given to the copy {copy}, held for {} ms",
         held.elapsed().as_millis()
@@ -499,11 +366,11 @@ fn cross(
 
 /// The original's run of the session ends, and so do the copy's other
 /// sessions. May be done twice.
-fn after(journal: &Journal, clock: Option<&Clock>) -> Result<()> {
-    let flow: Flow = journal.flow.parse()?;
-    let (pid, user) = (journal.pid, &journal.user);
+fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
+    let flow: Flow = away.flow.parse()?;
+    let (pid, user) = (away.pid, &away.user);
     let original = sql(
-        &journal.machine,
+        &cut.machine,
         user,
         &format!(
             "select count(pg_terminate_backend(pid, 5000)) from pg_stat_activity where pid = {pid} \
@@ -518,7 +385,7 @@ fn after(journal: &Journal, clock: Option<&Clock>) -> Result<()> {
         _ => {}
     }
     step("ended");
-    for copy in vx::called("machine", &journal.name)? {
+    for copy in vx::called("machine", &cut.name)? {
         let _ = sql(
             &copy,
             user,
@@ -552,10 +419,10 @@ fn has(machine: &str, flow: &Flow) -> Result<bool> {
 }
 
 /// After the decision: until the client has hung up and nothing is left.
-fn finish(journal: &Journal, clock: Option<&Clock>) -> Result<()> {
-    let flow: Flow = journal.flow.parse()?;
-    after(journal, clock)?;
-    for copy in vx::called("machine", &journal.name)? {
+fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
+    let flow: Flow = away.flow.parse()?;
+    after(cut, away, clock)?;
+    for copy in vx::called("machine", &cut.name)? {
         // Gone is gone only when the copy itself says so, or no longer runs.
         loop {
             match has(&copy, &flow) {
@@ -572,77 +439,30 @@ fn finish(journal: &Journal, clock: Option<&Clock>) -> Result<()> {
     }
     // The original may still say goodbye. From here on it may: there is no
     // connection any more that it could disturb, and the answer ends it.
-    clean(journal)?;
+    clean(cut)?;
     if let Some(clock) = clock {
         clock.say("the copy is removed");
     }
     Ok(())
 }
 
-/// Removes everything that was made for a lift, and then its journal.
-fn clean(journal: &Journal) -> Result<()> {
-    let name = &*journal.name;
-    let long = Duration::from_secs(30);
-    let pause = Duration::from_millis(300);
-    // Twice: an order of a killed lift may still have been on its way.
-    for round in 0..2 {
-        if round > 0 {
-            thread::sleep(Duration::from_secs(1));
-        }
-        for machine in vx::called("machine", name)? {
-            vx::until(long, pause, || {
-                let _ = vx::run(&["machine", "stop", &machine]);
-                vx::run(&["machine", "remove", &machine, "--disks", "all"])
-            })?;
-        }
-        for kind in ["disk", "point", "network"] {
-            for id in vx::called(kind, name)? {
-                vx::until(long, pause, || vx::run(&[kind, "remove", &id]))?;
-            }
-        }
-    }
-    if valve::owner(journal.cut).is_some() {
-        valve::forget(journal.cut)?;
+fn clean(cut: &Cut) -> Result<()> {
+    cut.clean()?;
+    if valve::owner(cut.number).is_some() {
+        valve::forget(cut.number)?;
     }
     valve::sweep();
-    let path = journal_path(journal.cut);
-    let _ = fs::remove_file(path.with_extension("log"));
-    fs::remove_file(path)?;
-    Ok(())
+    cut.end()
 }
 
-/// Finishes or undoes what killed lifts left.
-pub fn settle(only: Option<u32>) -> Result<()> {
-    let cuts: Vec<u32> = match only {
-        Some(cut) => vec![cut],
-        None => fs::read_dir(JOURNALS)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|entry| {
-                entry
-                    .file_name()
-                    .to_str()?
-                    .strip_suffix(".json")?
-                    .parse()
-                    .ok()
-            })
-            .collect(),
-    };
-    for cut in cuts {
-        let _own = lock(cut)?;
-        let Ok(text) = fs::read(journal_path(cut)) else {
-            continue; // it came to its end by itself
-        };
-        let journal: Journal = serde_json::from_slice(&text)?;
-        match valve::owner(cut) {
-            Some(Owner::Copy) => finish(&journal, None)?,
-            Some(Owner::Nobody) => {
-                valve::home(cut)?;
-                clean(&journal)?;
-            }
-            Some(Owner::Original) | None => clean(&journal)?,
+/// Finishes or undoes what a killed lift left.
+pub fn settle(cut: &Cut, away: &Away) -> Result<()> {
+    match valve::owner(cut.number) {
+        Some(Owner::Copy) => finish(cut, away, None),
+        Some(Owner::Nobody) => {
+            valve::home(cut.number)?;
+            clean(cut)
         }
+        Some(Owner::Original) | None => clean(cut),
     }
-    Ok(())
 }

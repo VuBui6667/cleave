@@ -106,14 +106,17 @@ IMAGE
     known virtax-lab-1 192.168.77.3 lab
 
     step "a pool for both, over NVMe/TCP"
+    # By a loop device: straight from a file, the kernel's target fails a read
+    # of which the page cache has only a part.
     sudo truncate -s 256G /var/lib/lab-pool
+    POOL=$(sudo losetup --sector-size 4096 --show -f /var/lib/lab-pool)
     sudo modprobe -a nvmet nvmet-tcp
     mountpoint -q /sys/kernel/config || sudo mount -t configfs none /sys/kernel/config
     SUBSYSTEM=nqn.2026-12.lab:pool NGUID=$(cat /proc/sys/kernel/random/uuid)
     sudo bash -euc "cd /sys/kernel/config/nvmet
         mkdir -p subsystems/$SUBSYSTEM/namespaces/1 ports/1
         echo 1 >subsystems/$SUBSYSTEM/attr_allow_any_host
-        cd subsystems/$SUBSYSTEM/namespaces/1; echo -n /var/lib/lab-pool >device_path; echo $NGUID >device_nguid; echo 1 >buffered_io; echo 1 >enable
+        cd subsystems/$SUBSYSTEM/namespaces/1; echo -n $POOL >device_path; echo $NGUID >device_nguid; echo 1 >enable
         cd /sys/kernel/config/nvmet/ports/1; echo tcp >addr_trtype; echo ipv4 >addr_adrfam; echo 192.168.77.1 >addr_traddr; echo 4420 >addr_trsvcid
         ln -s /sys/kernel/config/nvmet/subsystems/$SUBSYSTEM subsystems/$SUBSYSTEM"
 

@@ -1,11 +1,12 @@
 //! Virtax, by its own command line.
 
+use std::net::Ipv4Addr;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use serde_json::Value;
 
 fn command(words: &[&str]) -> Command {
@@ -68,6 +69,81 @@ pub fn inside(machine: &str, script: &str) -> Result<String> {
         "-c",
         script,
     ])
+}
+
+/// A machine, and its one net.
+pub struct Machine {
+    pub id: String,
+    pub name: String,
+    pub worker: String,
+    pub net: String,
+    pub network: String,
+    pub address: Ipv4Addr,
+}
+
+impl Machine {
+    fn read(value: &Value) -> Result<Self> {
+        let devices = value["shape"]["devices"].as_array();
+        let nets: Vec<_> = devices
+            .context("no devices")?
+            .iter()
+            .filter(|device| device["kind"] == "net")
+            .collect();
+        let [net] = nets[..] else {
+            bail!(
+                "the machine has {} nets, and only one is supported",
+                nets.len()
+            );
+        };
+        Ok(Self {
+            id: text(value, "id")?,
+            name: value["name"].as_str().unwrap_or_default().to_owned(),
+            worker: value["on"].as_str().unwrap_or_default().to_owned(),
+            net: text(net, "name")?,
+            network: text(net, "network")?,
+            address: text(net, "address")?.parse()?,
+        })
+    }
+
+    /// The running machine of that name or id.
+    pub fn running(which: &str) -> Result<Self> {
+        let machine = json(&["machine", "get", which]).or_else(|error| {
+            match called("machine", which)?.as_slice() {
+                [one] => json(&["machine", "get", one]),
+                [] => Err(error),
+                more => bail!("{} machines are called {which}", more.len()),
+            }
+        })?;
+        ensure!(machine["phase"] == "running", "the machine does not run");
+        Self::read(&machine)
+    }
+
+    /// Starts a copy from a point that is ready, on copies of its disks. It
+    /// may send nothing to the outside.
+    pub fn copy(&self, point: &str, name: &str, network: &str, worker: &str) -> Result<Self> {
+        let disks = &json(&["point", "get", point])?["disks"];
+        let mut boot = None;
+        let mut words = vec![];
+        for disk in disks.as_array().context("the point has no disks")? {
+            let (at, frozen) = (text(disk, "name")?, text(disk, "disk")?);
+            let copy = make(&["disk", "copy", &frozen, "--name", name])?;
+            run(&["disk", "wait", &copy])?;
+            if at == "boot" {
+                boot = Some(copy);
+            } else {
+                words.extend(["--block".to_owned(), format!("{at}={copy}")]);
+            }
+        }
+        let boot = boot.context("the point has no boot disk")?;
+        let net = format!("{}={network}", self.net);
+        let sends = format!("{}=none", self.net);
+        let mut all = vec!["machine", "create", &boot, "--point", point];
+        all.extend(["--name", name, "--on", worker]);
+        all.extend(["--net", &net, "--egress", &sends]);
+        all.extend(words.iter().map(String::as_str));
+        let id = make(&all)?;
+        Self::read(&json(&["machine", "get", &id])?)
+    }
 }
 
 /// The ids of what is called `name` among the machines, disks, points or
