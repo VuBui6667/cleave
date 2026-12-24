@@ -1,7 +1,9 @@
 //! Hands an open connection, and the work behind it, from a running Virtax
 //! machine to its copy.
 
+mod lift;
 mod valve;
+mod vx;
 
 use std::net::Ipv4Addr;
 use std::time::Duration;
@@ -20,6 +22,15 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Hand a session of a PostgreSQL machine, on its open connection, to a
+    /// copy of the machine. Runs as root on the machine's worker, with vx
+    Lift(lift::Order),
+    /// Finish or undo lifts whose command was killed, whichever way they were
+    /// decided
+    Settle {
+        /// Only this one, once nobody else is at it
+        cut: Option<u32>,
+    },
     /// The name of a machine's tap on its worker
     Tap {
         machine: String,
@@ -87,6 +98,8 @@ fn monotonic() -> Result<u64> {
 
 fn main() -> Result<()> {
     match Arguments::parse().command {
+        Command::Lift(order) => lift::lift(&order)?,
+        Command::Settle { cut } => lift::settle(cut)?,
         Command::Tap {
             machine,
             net,
@@ -103,7 +116,7 @@ fn main() -> Result<()> {
             anyhow::ensure!(fence.before == 0, "the fence was late: this copy has to go");
         }
         Command::Hold { cut, tap, flows } => valve::hold(cut, &tap, &flows)?,
-        Command::Give { cut, tap, copy } => valve::give(cut, &tap, copy)?,
+        Command::Give { cut, tap, copy } => valve::give(cut, &tap, None, copy)?,
         Command::Home { cut } => valve::home(cut)?,
         Command::Forget { cut } => valve::forget(cut)?,
         Command::Show => valve::show(monotonic()?)?,

@@ -229,6 +229,8 @@ pub struct Fence {
     /// Frames the copy had sent by then. Not zero: the fence was late, and the
     /// copy has to go.
     pub before: u64,
+    /// The tap it is on.
+    pub index: u32,
 }
 
 /// Puts a copy behind the fence as soon as its tap is there.
@@ -240,16 +242,19 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
         .try_into()?;
     program.load().context("the kernel refuses copy_out")?;
     let start = Instant::now();
-    while !device(tap).exists() {
-        if start.elapsed() > patience {
-            bail!("no tap {tap} after {patience:?}");
+    // The kernel makes a device's directory before the files in it, so the
+    // tap is there once its number can be read.
+    let index = loop {
+        match index(tap) {
+            Ok(index) if number(tap, "statistics/rx_packets").is_ok() => break index,
+            _ if start.elapsed() > patience => bail!("no tap {tap} after {patience:?}"),
+            _ => thread::sleep(Duration::from_micros(200)),
         }
-        thread::sleep(Duration::from_micros(200));
-    }
+    };
     let waited = start.elapsed();
     let id = program
         .attach(
-            index(tap)?,
+            index,
             TcAttach::Tcx {
                 attach_type: TcAttachType::Ingress,
                 order: LinkOrder::first(),
@@ -262,13 +267,39 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
     let _ = fs::remove_file(&pin);
     link.pin(&pin)
         .with_context(|| format!("pinning {}", pin.display()))?;
-    Ok(Fence { waited, before })
+    Ok(Fence {
+        waited,
+        before,
+        index,
+    })
 }
 
 fn table<K: Pod, V: Pod>(name: &str) -> Result<HashMap<MapData, K, V>> {
     let pin = Path::new(PINS).join(name);
     let data = MapData::from_pin(&pin).with_context(|| format!("opening {}", pin.display()))?;
     Ok(HashMap::try_from(aya::maps::Map::HashMap(data))?)
+}
+
+/// Who owns the connections of a cut, if the cut is there.
+pub fn owner(cut: u32) -> Option<Owner> {
+    let value = table::<u32, CutValue>(CUTS).ok()?.get(&cut, 0).ok()?;
+    Some(match value.owner {
+        0 => Owner::Original,
+        1 => Owner::Nobody,
+        _ => Owner::Copy,
+    })
+}
+
+/// Unpins the programs of taps that are gone.
+pub fn sweep() {
+    for entry in fs::read_dir(PINS).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        if let Some((tap, _)) = name.to_string_lossy().rsplit_once('-')
+            && !device(tap).exists()
+        {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }
 
 /// Holds connections: from now on nobody speaks on them.
@@ -291,6 +322,12 @@ pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
     cuts.insert(&cut, &value, 0)?;
     let mut table = table::<FlowKey, u32>(FLOWS)?;
     for flow in flows {
+        if let Ok(other) = table.get(&FlowKey::from(*flow), 0) {
+            cuts.remove(&cut)?;
+            bail!("{flow} belongs to cut {other} already");
+        }
+    }
+    for flow in flows {
         table.insert(&FlowKey::from(*flow), &cut, 0)?;
     }
     value.owner = Owner::Nobody as u32;
@@ -299,7 +336,10 @@ pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
 }
 
 /// The decision, one write: the held connections belong to the copy.
-pub fn give(cut: u32, tap: &str, copy: Ipv4Addr) -> Result<()> {
+///
+/// `fenced` is the tap the fence went up on, if the caller knows: a tap of the
+/// same name made since would stand open.
+pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<()> {
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     let mut value = cuts
         .get(&cut, 0)
@@ -307,8 +347,12 @@ pub fn give(cut: u32, tap: &str, copy: Ipv4Addr) -> Result<()> {
     if value.owner != Owner::Nobody as u32 {
         bail!("the connections of cut {cut} are not held");
     }
+    let copy_tap = index(tap)?;
+    if fenced.is_some_and(|fenced| fenced != copy_tap) {
+        bail!("{tap} is another device than the one the fence is on");
+    }
     value.owner = Owner::Copy as u32;
-    value.copy_tap = index(tap)?;
+    value.copy_tap = copy_tap;
     value.copy_mac = hardware(copy);
     cuts.insert(&cut, &value, 0)?;
     Ok(())

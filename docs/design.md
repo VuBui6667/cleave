@@ -1,6 +1,6 @@
 # Cleave: design after three rounds of review (24 December 2026)
 
-Entry idea for the Virtax Holiday Hackathon. Hand-in closes 3 January 2027, 05:59 Vietnam time. Nothing is built yet; everything below is on paper, checked against virtax 0.1.19's source and docs.
+Entry idea for the Virtax Holiday Hackathon. Hand-in closes 3 January 2027, 05:59 Vietnam time. `lift` is built for one worker (lift.md); the rest below is on paper, checked against virtax 0.1.19's source and docs.
 
 **In one sentence:** virtax copies a running machine in about 0.3 s, but every open connection stays with the original; Cleave gives each open connection exactly one owner and lets you hand it, with the program behind it, to the copy.
 
