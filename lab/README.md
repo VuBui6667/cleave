@@ -18,9 +18,9 @@ overwritten each time. It costs the runner's minutes, which are free for a publi
 
 **What it is not.** The machines run in nested KVM, on two processors for everything (four if the repository is public).
 The second worker is a container on the same host and kernel, with its own network, disk and processes and its own copy
-of Virtax's kernel module; the ingress node is another; the pool is one device that both workers reach over NVMe/TCP. So a machine that moves from one to the
-other does leave its host as far as Virtax is concerned, but not the building. Timings are those of a small and busy
-host.
+of Virtax's kernel module; the ingress node is another; the pool is one device that both workers reach over NVMe/TCP. So
+a machine that moves from one to the other does leave its host as far as Virtax is concerned, but not the building.
+Timings are those of a small and busy host.
 
 | Script | What it does |
 | --- | --- |
