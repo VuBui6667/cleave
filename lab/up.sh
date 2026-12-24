@@ -67,22 +67,27 @@ let_pass -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED
 if [ "$WORKERS" = 2 ]; then
     step "a second host"
     SECOND="$HOME/worker-1"
+    PACKAGE=virtax-host-dkms_${VERSION}_all.deb
     mkdir -p "$SECOND/image"
     cp ~/.ssh/lab.pub "$SECOND/image/"
+    curl -fsSL "$RELEASES/releases/$VERSION/$PACKAGE" -o "$SECOND/image/$PACKAGE"
+    # The package is in the image for the installer: it finds the first
+    # worker's module loaded, and leaves it alone only if it knows its source.
     docker build -q -t lab-worker --build-arg "KERNEL=$(uname -r)" -f - "$SECOND/image" <<'IMAGE' >/dev/null &
 FROM ubuntu:24.04
 ARG KERNEL
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
     systemd systemd-sysv dbus openssh-server sudo iproute2 nftables kmod e2fsprogs curl ca-certificates jq dkms gcc make linux-headers-$KERNEL >/dev/null
 RUN useradd -m -s /bin/bash lab && echo 'lab ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/lab && install -d -o lab -m 700 /home/lab/.ssh && systemctl enable ssh
+COPY *.deb /root/
+RUN dpkg -i /root/*.deb
 COPY --chown=lab lab.pub /home/lab/.ssh/authorized_keys
 IMAGE
     IMAGE=$!
     # The kernel module again, under another name: a second host's own.
     (
         cd "$SECOND"
-        curl -fsSLO "$RELEASES/releases/$VERSION/virtax-host-dkms_${VERSION}_all.deb"
-        dpkg-deb -x "virtax-host-dkms_${VERSION}_all.deb" .
+        dpkg-deb -x "image/$PACKAGE" .
         cd "usr/src/virtax-host-$VERSION"
         sed -i 's/virtax_host/virtax_host1/g' Kbuild
         sed -i 's/"virtax-\(control\|memory\|storage\)"/"virtax1-\1"/' c/*.c
