@@ -8,7 +8,8 @@
 # stays at home, after it the copy has it. KILL=both kills the one who comes
 # after as well, before the command: then the two halves have to do without
 # anybody. MOVE=WORKER moves the copy there when it is done. LAST: for how many
-# seconds the clients are busy.
+# seconds the clients are busy. OUTSIDE=1: the client from outside is on no
+# network of Virtax, and has come in by a public port.
 set -uo pipefail
 NAME=$1 R=$HOME/town/$1 DIE=${2:-} KILL=${KILL:-one} LAST=${LAST:-40} # OFF: more words for the command; GIVE_UP=1: it has to give up
 . "$(dirname "$0")/common.sh"
@@ -29,10 +30,15 @@ S
 run "$HOST" docker cp /shop/report shop-report-1:/tmp/report >/dev/null 2>&1
 [ -s "$HOME/town/twin" ] || run "$HOST" docker exec shop-report-1 sh /tmp/report 0 >"$HOME/town/twin"
 
-ADDRESS=$(address "$HOST")
+FRONT=$(address "$HOST") DOOR=5433
+guest() { run "$GUEST" "$@"; }
+[ "${OUTSIDE:-0}" = 0 ] || {
+    read -r FRONT DOOR < <("$(dirname "$0")/outside.sh" "$HOST" 5433)
+    guest() { docker exec outside "$@"; }
+}
 run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T "$LAST" -l --log-prefix=/tmp/each >"$R/app" 2>&1 & APP=$!
 run "$HOST" docker exec shop-report-1 sh /tmp/report "$(bc <<<"scale=3; $LAST * 0.0035")" >"$R/report" 2>&1 & REPORT=$!
-run "$GUEST" sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq $((LAST * 10 - 30))); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $ADDRESS -p 5433 -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); d = a[1] - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m, n}'" >"$R/guest" 2>&1 & GUESTS=$!
+guest sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq $((LAST * 10 - 30))); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $FRONT -p $DOOR -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); d = a[1] - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m, n}'" >"$R/guest" 2>&1 & GUESTS=$!
 BEGUN=$SECONDS; sleep "${WAIT:-4}"
 if [ "$KILL" = both ]; then (until pkill -9 -f 'cleave settle'; do sleep 0.05; done) & fi
 CLEAVE_DIE_AT=$DIE cleave off host db ${OFF:-} >"$R/off" 2>&1; CODE=$?
@@ -67,5 +73,5 @@ SLOW=$(run "$HOST" docker exec shop-app-1 sh -c 'cat /tmp/each*' | sort -n -k5 -
 money "$THERE"
 COUNT=$(sed -n 's/.*actually processed: \([0-9]*\).*/\1/p' "$R/app"); [ "$COUNT" = "$TRANSFERS" ] || fail "the app counts ${COUNT:-no} transactions, the database $TRANSFERS"
 [ "$(run "$HOST" docker exec shop-app-1 psql -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from the app"
-[ "$(run "$GUEST" psql -h "$ADDRESS" -p 5433 -U postgres -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from outside"
+[ "$(guest psql -h "$FRONT" -p "$DOOR" -U postgres -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from outside"
 echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} $END${AWAY:+, away for $AWAY ms}; silence: app $SLOW, report $(awk '/silence/ {print $2}' "$R/report"), outside $(awk '/silence/ {printf "%s (%s)", $4, $5}' "$R/guest") s; $TRANSFERS transactions"

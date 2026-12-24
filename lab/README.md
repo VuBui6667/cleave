@@ -34,5 +34,6 @@ host.
 | `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after |
 | `off-all.sh` | whole, killed at each step, with nobody left, given up |
 | `more.sh WHICH` | the app leaves; two leave together; one after the other; both machines started anew; what must not leave |
+| `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; `OUTSIDE=1` for `lift.sh` and `off.sh` |
 | `queue.sh` | runs what is written into `~/queue`, line after line, so that the lab is never idle |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down |

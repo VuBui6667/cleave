@@ -175,6 +175,19 @@ addresses = ["$ADDRESS"]
 TOML
     [ "$WORKERS" = 1 ] || cat <<TOML
 
+[[cluster.ranges]]
+name = "ports"
+use = "ports"
+blocks = ["192.168.77.1/32"]
+only = [{ from = 30000, to = 32767 }]
+
+[[ingress]]
+name = "ingress-0"
+ssh = "virtax-lab"
+at = "192.168.77.1"
+addresses = ["192.168.77.1"]
+edge = ["lab0"]
+
 [cluster.worker.storage.target]
 paths = ["192.168.77.1:4420"]
 subsystem = "$SUBSYSTEM"

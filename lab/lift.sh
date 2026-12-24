@@ -4,6 +4,8 @@
 # right: before the decision the dump stays at home, after it the copy ends it.
 # KILL=both kills the one who comes after as well, before the command: then
 # nothing happens for five seconds, until somebody says `cleave settle`.
+# OUTSIDE=1: the dump's client is on no network of Virtax, and has come in by a
+# public port.
 # COPY_DIES=1 stops the copy two seconds after it was given the connection: the
 # dump has to be told, and not wait for ever.
 set -uo pipefail
@@ -18,11 +20,16 @@ fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 say() { echo "    $*"; }
 BAD=
 
-vx machine exec --no-terminal --input "$CLIENT" -- sh -c 'cat >/tmp/dump' <<'DUMP'
+client() { run "$CLIENT" env PGHOST=db "$@"; } # where the dump goes
+[ "${OUTSIDE:-0}" = 0 ] || {
+    read -r FRONT DOOR < <("$(dirname "$0")/outside.sh" "$DB" 5432)
+    client() { docker exec -e PGHOST="$FRONT" -e PGPORT="$DOOR" outside "$@"; }
+}
+cat >"$R/dump" <<'DUMP'
 set -o pipefail
 name=$1 snapshot=$2 pause=$3
 : >/tmp/$name.times
-PGAPPNAME=$name pg_dump -h db -U postgres -t orders --snapshot="$snapshot" --restrict-key=cleave 2>/tmp/$name.err |
+PGAPPNAME=$name pg_dump -U postgres -t orders --snapshot="$snapshot" --restrict-key=cleave 2>/tmp/$name.err |
     while dd bs=64k count=32 iflag=fullblock of=/tmp/$name.part 2>/dev/null && [ -s /tmp/$name.part ]; do
         read -r up _ </proc/uptime; echo "$up" >>/tmp/$name.times
         cat /tmp/$name.part; [ "$pause" = 0 ] || sleep "$pause"
@@ -30,11 +37,12 @@ PGAPPNAME=$name pg_dump -h db -U postgres -t orders --snapshot="$snapshot" --res
 code=$?; cat /tmp/$name.err
 echo "ended $code md5 $(cut -d' ' -f1 /tmp/$name.md5) silence $(awk 'NR>1 && $1-l>m {m=$1-l} {l=$1} END {print m}' /tmp/$name.times)"
 DUMP
+client sh -c "echo $(base64 -w 0 "$R/dump") | base64 -d >/tmp/dump"
 run "$CLIENT" sh -c "echo \"insert into orders(note) values ('shop')\" >/tmp/shop; exec pgbench -h db -U postgres -n -c 2 -R 40 -P 1 -T 300 -f /tmp/shop postgres" >"$R/shop" 2>&1 & SHOP=$!
 run "$DB" sh -c 'psql -U postgres -XAtq -c "begin isolation level repeatable read" -c "select pg_export_snapshot()" -c "select pg_sleep(600)"' >"$R/snapshot" 2>&1 &
 for _ in $(seq 50); do SNAPSHOT=$(head -1 "$R/snapshot"); [ -z "$SNAPSHOT" ] || break; sleep 0.1; done
-run "$CLIENT" sh /tmp/dump twin "$SNAPSHOT" 0 >"$R/twin" 2>&1
-run "$CLIENT" sh /tmp/dump lifted "$SNAPSHOT" "$PAUSE" >"$R/lifted" 2>&1 & DUMP=$!
+client sh /tmp/dump twin "$SNAPSHOT" 0 >"$R/twin" 2>&1
+client sh /tmp/dump lifted "$SNAPSHOT" "$PAUSE" >"$R/lifted" 2>&1 & DUMP=$!
 sleep 1.5; sql "$DB" "select pg_terminate_backend(pid) from pg_stat_activity where query like '%pg_sleep(600)%' and pid <> pg_backend_pid()" >/dev/null
 (run "$DB" psql -U postgres -XAtqc "alter table orders add column c_$RANDOM$RANDOM int"; date +%s.%N >"$R/altered") & ALTER=$!
 sleep "${WAIT:-1}"
