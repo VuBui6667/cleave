@@ -156,7 +156,9 @@ pub fn tap_name(prefix: &str, machine: &str, net: &str) -> String {
         .fold(0x811c_9dc5_u32, |hash, byte| {
             (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
         });
-    format!("{prefix}{hash:08x}")
+    let mut name = format!("{prefix}{hash:08x}");
+    name.truncate(15); // the kernel's limit, which Virtax cuts at too
+    name
 }
 
 fn device(tap: &str) -> PathBuf {
@@ -194,7 +196,7 @@ fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Resu
         .with_context(|| format!("the kernel refuses {program}"))?;
     let id = classifier
         .attach(
-            tap,
+            index(tap)?,
             TcAttach::Tcx {
                 attach_type: kind,
                 order: LinkOrder::first(),
@@ -247,7 +249,7 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
     let waited = start.elapsed();
     let id = program
         .attach(
-            tap,
+            index(tap)?,
             TcAttach::Tcx {
                 attach_type: TcAttachType::Ingress,
                 order: LinkOrder::first(),

@@ -25,7 +25,7 @@ enum Command {
         machine: String,
         #[arg(default_value = "eth0")]
         net: String,
-        #[arg(long, default_value = "vx")]
+        #[arg(long, default_value = "virtax-x")]
         prefix: String,
     },
     /// Put the valve on the tap of a machine whose connections may leave

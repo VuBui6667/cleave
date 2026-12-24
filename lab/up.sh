@@ -16,6 +16,10 @@ grep -m1 'model name' /proc/cpuinfo; grep -m1 -oE 'vmx|svm' /proc/cpuinfo || ech
 df -h / | tail -1
 ls -l /dev/kvm
 
+# On the runners with an AMD processor a machine's processor halts at boot and
+# is never woken (24 December 2026, Virtax 0.1.19). Push again for another host.
+grep -qw vmx /proc/cpuinfo || { echo "not an Intel host: this lab is of no use"; exit 1; }
+
 step "packages"
 if ! dpkg -s dkms "linux-headers-$(uname -r)" jq clang libbpf-dev >/dev/null 2>&1; then
     sudo apt-get update -qq
