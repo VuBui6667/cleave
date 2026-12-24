@@ -28,8 +28,14 @@ An app, its database and a report run on one machine, in one Docker Compose proj
 
 ```
 $ cleave off host db
-@OFF@
-$ vx machine move host-db --to worker-1
+   0.106 s  db may leave; 2 containers stay
+   5.834 s  ready, after 2 copies beforehand
+   6.224 s  everything stands still
+   6.683 s  the rest goes on, and the copy mch_b7352f1280f40e8b5956 is made
+   7.015 s  what left runs in the copy; it was away for 794 ms
+  13.595 s  each half keeps the other's containers as names, paused
+  14.900 s  host-db is a machine of its own: mch_b7352f1280f40e8b5956
+$ vx machine move mch_b7352f1280f40e8b5956 --to worker-0
 ```
 
 Now the database is a machine of its own, and then on another server. The app still has the four connections that it
@@ -51,12 +57,15 @@ How it works, and why it is safe: [docs/design.md](docs/design.md).
 
 ## Run it
 
-It needs Virtax 0.1.19 or later with `vx` signed in, Rust, clang and the headers of libbpf:
+It needs Virtax 0.1.19 or later, and to be built Rust, clang and the headers of libbpf:
 
 ```
 sudo apt-get install clang libbpf-dev
-cargo build --release     # one static program, target/x86_64-unknown-linux-musl/release/cleave
+cargo build --release
+sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/     # one static program
 ```
+
+It works through `vx`, which has to be signed in, or to find `VIRTAX_API` and `VIRTAX_API_KEY`.
 
 **`cleave lift MACHINE --app NAME`** (or `--pid PID`) runs as root on the machine's worker. The session has to be on a
 PostgreSQL server, in a `READ ONLY` transaction, over TCP and IPv4, such as every `pg_dump`. Anything else is refused
@@ -68,8 +77,16 @@ by name, and leave together. `--to WORKER` then moves the copy there, live. The 
 **`cleave settle`** finishes or undoes what is left, should a command and the one who watches over it both have been
 killed.
 
-No Virtax at hand? `lab/start 2` rents one from GitHub Actions: two workers with nested KVM in about five minutes. See
-[lab/README.md](lab/README.md).
+**To see both happen** on a cluster of your own, with everything that was sent compared at the end (this needs `jq` and
+`bc`, and leaves its machines there):
+
+```
+lab/world.sh && lab/lift.sh first     # on a worker: a database, a client, and a pg_dump that leaves
+lab/town.sh && lab/off.sh first       # wherever vx runs: a compose project, and its database leaves
+```
+
+No Virtax at hand? `lab/start 2` borrows a runner of GitHub Actions and installs it there: two workers with nested KVM,
+in about five minutes. See [lab/README.md](lab/README.md).
 
 ## What has been tried
 
@@ -104,7 +121,7 @@ after the other, and has to notice. The trials with Virtax are in `lab/`.
 
 ## What was made during the hackathon
 
-All of it, from 24 December 2026 on; the first commit is the repository's beginning. Libraries by others: aya (eBPF),
-clap, anyhow, serde, object, libc.
+All of it, from the first commit on 24 December 2026. Libraries by others: aya (eBPF), clap, anyhow, serde, object,
+libc.
 
 Apache-2.0, except the eBPF programs in `bpf/`, which are GPL-2.0-only.

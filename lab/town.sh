@@ -5,7 +5,7 @@
 # MEMORY=1G for a live move: it needs room for the machine three times, and a
 # runner has 7 GiB.
 set -euo pipefail
-. "$HOME/virtax/env"
+[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
 T=$HOME/town; mkdir -p "$T"; [ ! -f "$T/ids" ] || { cat "$T/ids"; exit 0; }
 id() { jq -r .id; }
 NET=$(vx network create --name town --json | id)

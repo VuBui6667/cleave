@@ -3,7 +3,8 @@
 # every byte is known, while another client asks the same database all the time.
 # lab/lift-many.sh COUNT [NAME]
 set -uo pipefail
-. "$HOME/virtax/env"; . "$HOME/world/ids"
+[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
+. "$HOME/world/ids"
 COUNT=${1:-20} NAME=${2:-many} R=$HOME/world/${2:-many}; rm -rf "$R"; mkdir -p "$R"
 run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
 export CLEAVE_VX; CLEAVE_VX=$(command -v vx)

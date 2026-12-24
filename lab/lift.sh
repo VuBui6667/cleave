@@ -9,7 +9,8 @@
 # COPY_DIES=1 stops the copy two seconds after it was given the connection: the
 # dump has to be told, and not wait for ever.
 set -uo pipefail
-. "$HOME/virtax/env"; . "$HOME/world/ids"
+[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
+. "$HOME/world/ids"
 NAME=$1 DIE=${2:-} KILL=${KILL:-one} PAUSE=${PAUSE:-0.03} # LIFT: more words for the command; GIVE_UP=1: it has to give up
 R=$HOME/world/$NAME; rm -rf "$R"; mkdir -p "$R"
 run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }

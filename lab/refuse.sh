@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sessions that must not leave: each has to be refused, and nothing be left.
 set -uo pipefail
-. "$HOME/virtax/env"; . "$HOME/world/ids"
+[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
+. "$HOME/world/ids"
 export CLEAVE_VX; CLEAVE_VX=$(command -v vx)
 cleave() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX /usr/local/bin/cleave "$@"; }
 try() { # what, where from, host, statements

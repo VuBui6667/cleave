@@ -37,3 +37,7 @@ host.
 | `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; `OUTSIDE=1` for `lift.sh` and `off.sh` |
 | `queue.sh` | runs what is written into `~/queue`, line after line, so that the lab is never idle |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down |
+
+All but `up.sh`, `outside.sh` and `queue.sh` run on any cluster, with `cleave` in `/usr/local/bin`, `jq` and `bc`, and
+with `VIRTAX_API` and `VIRTAX_API_KEY` set: `world.sh` and the trials of `lift` on a worker, the others wherever `vx`
+runs.

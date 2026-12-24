@@ -2,7 +2,8 @@
 # The two acts, once each, with everything that anybody saw written down as it
 # came: time, who, what. lab/demo.sh lift|off; the record is in ~/demo.
 set -uo pipefail
-ACT=$1 R=$HOME/demo; mkdir -p "$R"; . "$HOME/virtax/env"
+ACT=$1 R=$HOME/demo; mkdir -p "$R"
+[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
 OUT=$R/$ACT.tsv; : >"$OUT"
 note() { while IFS= read -r line; do printf '%s\t%s\t%s\n' "$EPOCHREALTIME" "$1" "$line"; done >>"$OUT"; }
 run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }

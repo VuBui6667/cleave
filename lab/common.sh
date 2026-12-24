@@ -1,5 +1,6 @@
 # What the trials of off share. Source it with NAME and R set.
-. "$HOME/virtax/env"; . "$HOME/town/ids"
+[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
+. "$HOME/town/ids"
 rm -rf "$R"; mkdir -p "$R"
 BAD=
 say() { echo "    $*"; }
@@ -19,7 +20,9 @@ anew() {
     run "$HOST" sh -c 'cd /shop; for t in $(ls /sys/class/net | grep ^cleave-); do ip link del $t; done
         docker rm -f $(docker ps -aq); docker compose up -d --force-recreate -t 1
         until docker exec shop-app-1 psql -XAtc "select 1"; do sleep 0.3; done; sleep 1; docker exec shop-app-1 pgbench -q -i -s 5' >"$R/anew" 2>&1 || { fail "the shop does not open"; exit 1; }
-    # With less than 20 GiB free Virtax keeps every write waiting: that is no trial.
+    # With less than 20 GiB free Virtax keeps every write waiting: that is no
+    # trial. The lab's workers are on this very host.
+    [ -f "$HOME/virtax/env" ] || return 0
     FREE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9); [ "$FREE" -ge 24 ] || { echo "$NAME: NO TRIAL: $FREE GiB free"; exit 1; }
 }
 nothing_left() {

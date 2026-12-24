@@ -25,7 +25,9 @@ fn command(words: &[&str]) -> Command {
 }
 
 pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
-    let output = command(words).output().context("vx does not start")?;
+    let output = command(words)
+        .output()
+        .context("vx does not start: it has to be in the PATH, or CLEAVE_VX to say where it is")?;
     if !output.status.success() {
         bail!(
             "vx {}: {}",
