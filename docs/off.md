@@ -18,9 +18,9 @@ The design wants a client to be silent for 5 s at the most. The second row keeps
 longer ago the first capture, the more memory the second has to carry before the point is ready. So the command has to
 capture again right before the freeze. A slow transaction of the app took up to 7.1 s in the first row and 3.4 s in the second.
 
-Nine more trials were made while the script was being written. Three of them passed in full, before the wait described
+Eight more trials were made while the script was being written. Three of them passed in full, before the wait described
 below was put in. The others are not counted: in one the clients had finished before the move, one was the control, and
-the rest were stopped by faults of the script or by a full pool.
+the other three were stopped by a fault of the script, by a worker without memory left and by a full pool.
 
 ## What a trial is
 
