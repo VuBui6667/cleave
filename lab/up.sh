@@ -11,16 +11,15 @@ CLUSTER="${VIRTAX_CLUSTER:-$HOME/virtax}"
 step() { printf '\n== %s (at %s s)\n' "$*" "$SECONDS"; }
 
 step "this host"
-. /etc/os-release
-echo "$PRETTY_NAME, kernel $(uname -r), $(nproc) processors, $(free -m | awk '/Mem:/{print $2}') MiB of memory"
+echo "$(. /etc/os-release && echo "$PRETTY_NAME"), kernel $(uname -r), $(nproc) processors, $(free -m | awk '/Mem:/{print $2}') MiB of memory"
 grep -m1 'model name' /proc/cpuinfo; grep -m1 -oE 'vmx|svm' /proc/cpuinfo || echo "no vmx or svm"
 df -h / | tail -1
 ls -l /dev/kvm
 
 step "packages"
-if ! dpkg -s dkms "linux-headers-$(uname -r)" jq >/dev/null 2>&1; then
+if ! dpkg -s dkms "linux-headers-$(uname -r)" jq clang libbpf-dev >/dev/null 2>&1; then
     sudo apt-get update -qq
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dkms "linux-headers-$(uname -r)" jq >/dev/null
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dkms "linux-headers-$(uname -r)" jq clang libbpf-dev >/dev/null
 fi
 
 step "SSH to itself"

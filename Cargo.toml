@@ -1,0 +1,15 @@
+[package]
+name = "cleave"
+version = "0.1.0"
+edition = "2024"
+description = "Hand an open connection, and the work behind it, from a running Virtax machine to its copy"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+anyhow = "1"
+aya = "0.16"
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+debug = 1
