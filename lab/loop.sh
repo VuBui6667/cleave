@@ -21,7 +21,7 @@ answer() { # id, exit code; the text is in $OUT/answer.log
 }
 
 last=$(git -C "$IN" rev-parse HEAD)
-echo "the lab is ready" >"$OUT/answer.log"
+[ -f "$HOME/virtax/env" ] && echo "the lab is ready" >"$OUT/answer.log" || echo "the lab is ready, but Virtax is not up: see ~/up.log" >"$OUT/answer.log"
 answer "$last" 0
 echo "ready at order $last"
 idle=$SECONDS
