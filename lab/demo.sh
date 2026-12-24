@@ -50,6 +50,7 @@ S
 
 off() {
     NAME=demo R=$HOME/town/demo; . "$(dirname "$0")/common.sh"; OUT=$HOME/demo/off.tsv
+    say() { echo "$*" | note scene; }
     anew; ADDRESS=$(address "$HOST"); say start
     HERE=$(vx machine get "$HOST" --json | jq -r .on); [ "$HERE" = worker-0 ] && THERE=worker-1 || THERE=worker-0
     run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 130 2>&1 | note app & APP=$!
