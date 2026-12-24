@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The world a crossing happens in: a PostgreSQL machine, a machine for its
 # clients, an empty network for copies, and a table worth dumping. Once a lab.
+# The database is on the worker where the orders are given: `cleave lift` works
+# on the machine's own tap.
 set -euo pipefail
 . "$HOME/virtax/env"
 W=$HOME/world; mkdir -p "$W"; ROWS=${ROWS:-400000}
@@ -11,7 +13,7 @@ EMPTY=$(vx network create --name nowhere --json | id)
 for who in db client; do
     disk=$(vx disk from-image docker.io/library/postgres:17-alpine --name "$who-boot" --json | id)
     vx disk wait "$disk"
-    [ $who = db ] && command=() memory=1G || { command=(-- sleep 1000000); memory=512M; }
+    [ $who = db ] && command=(--on worker-0) memory=1G || { command=(-- sleep 1000000); memory=512M; }
     machine=$(vx machine create "$disk" --name $who --cpus 1 --memory $memory --net "eth0=$NET" --known-as "eth0=$who" \
         --env POSTGRES_HOST_AUTH_METHOD=trust --wait --json "${command[@]}" | id)
     declare "$who=$machine"

@@ -1,10 +1,12 @@
 //! `cleave off`: containers leave with a copy of their machine, and what they
 //! have open leaves with them.
 //!
-//! What happens inside the two halves is in half.sh, which runs in both. This
-//! side makes the copy and asks the original for its decision; whichever way
-//! that goes, the halves carry it out without being told.
+//! This side makes the copy, and tidies up. Who has the containers is decided
+//! by the two halves among themselves (half.rs), and carried out by them, with
+//! or without anybody here.
 
+use std::fs::File;
+use std::io::Read;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -14,9 +16,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cut::{Clock, Cut, Work, step};
+use crate::half::{self, Facts};
 use crate::vx::{self, Machine};
 
-const HALF: &str = include_str!("half.sh");
 const SHORT: Duration = Duration::from_millis(5);
 
 #[derive(Args)]
@@ -49,14 +51,13 @@ struct Container {
     id: String,
     name: String,
     service: Option<String>,
-    pid: u64,
+    pid: u32,
     policy: String,
     /// Whose network, processes and memory it uses.
     modes: [String; 3],
     /// Where from, and whether it may write.
     mounts: Vec<(String, bool)>,
-    /// Name and address.
-    networks: Vec<(String, String)>,
+    networks: Vec<String>,
 }
 
 impl Container {
@@ -80,7 +81,7 @@ impl Container {
             service: value["Config"]["Labels"]["com.docker.compose.service"]
                 .as_str()
                 .map(str::to_owned),
-            pid: value["State"]["Pid"].as_u64().context("no process")?,
+            pid: u32::try_from(value["State"]["Pid"].as_u64().context("no process")?)?,
             policy,
             modes: ["NetworkMode", "PidMode", "IpcMode"]
                 .map(|mode| value["HostConfig"][mode].as_str().unwrap_or("").to_owned()),
@@ -98,10 +99,7 @@ impl Container {
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(name, end)| {
-                    let address = end["IPAddress"].as_str().unwrap_or_default();
-                    (name.clone(), address.to_owned())
-                })
+                .map(|(name, _)| name.clone())
                 .collect(),
             name,
         })
@@ -114,8 +112,12 @@ impl Container {
         })
     }
 
-    fn fact(&self) -> String {
-        format!("{}:{}:{}", self.id, self.pid, self.policy)
+    fn fact(&self) -> half::Container {
+        half::Container {
+            id: self.id.clone(),
+            process: self.pid,
+            policy: self.policy.clone(),
+        }
     }
 }
 
@@ -191,7 +193,7 @@ fn part(machine: &str, services: &[String]) -> Result<(Vec<Container>, Vec<Conta
     }
     let mut networks: Vec<&str> = leave
         .iter()
-        .flat_map(|one| one.networks.iter().map(|(name, _)| &**name))
+        .flat_map(|one| one.networks.iter().map(String::as_str))
         .collect();
     networks.sort_unstable();
     networks.dedup();
@@ -218,14 +220,14 @@ fn place(cut: &Cut) -> String {
     format!("/var/lib/cleave/{}", cut.name)
 }
 
-/// Runs a function of half.sh.
-fn half(cut: &Cut, machine: &str, patience: Duration, words: &[&str]) -> Result<String> {
-    let script = format!("{}/half", place(cut));
+/// Tells a half something, and gives its answer.
+fn tell(cut: &Cut, machine: &str, patience: Duration, order: &str) -> Result<String> {
+    let place = place(cut);
+    let program = format!("{place}/cleave");
     let patience = format!("{}s", patience.as_secs() + 1);
-    let mut all = vec!["machine", "exec", "--no-terminal", "--timeout", &patience];
-    all.extend([machine, "--", "sh", &script]);
-    all.extend(words);
-    vx::run(&all)
+    let mut words = vec!["machine", "exec", "--no-terminal", "--timeout", &patience];
+    words.extend([machine, "--", &program, "half", &place, order]);
+    vx::run(&words)
 }
 
 pub fn off(order: &Order) -> Result<()> {
@@ -273,43 +275,20 @@ fn cross(
 ) -> Result<()> {
     let id = &*machine.id;
     let long = Duration::from_secs(60);
-    let list = |all: &[Container]| {
-        all.iter()
-            .map(Container::fact)
-            .collect::<Vec<_>>()
-            .join(" ")
+    let mut word = [0; 16];
+    File::open("/dev/urandom")?.read_exact(&mut word)?;
+    let facts = |all: &[Container]| all.iter().map(Container::fact).collect();
+    let facts = Facts {
+        word: word.iter().map(|byte| format!("{byte:02x}")).collect(),
+        address: machine.address,
+        card: machine.net.clone(),
+        tunnel: u32::from_be_bytes([0, word[0], word[1], word[2]]) | 1,
+        patience: order.patience,
+        leave: facts(leave),
+        stay: facts(stay),
     };
-    let number = cut.name.rsplit('-').next().unwrap_or_default();
-    let vni = number.parse::<u64>()? & 0xff_ffff | 1;
-    let first = leave
-        .iter()
-        .flat_map(|one| &one.networks)
-        .map(|(_, address)| &**address)
-        .next()
-        .unwrap_or_default();
-    let facts = format!(
-        "ADDRESS='{}' CARD='{}' TUNNEL='cleave-{vni:x}' VNI={vni} PATIENCE={} FIRST='{first}'\n\
-         LEAVE='{}'\nSTAY='{}'\n",
-        machine.address,
-        machine.net,
-        order.patience,
-        list(leave),
-        list(stay)
-    );
-    vx::run(&[
-        "machine",
-        "exec",
-        "--no-terminal",
-        id,
-        "--",
-        "sh",
-        "-c",
-        "mkdir -p \"$0\" && printf %s \"$1\" >\"$0/half\" && printf %s \"$2\" >\"$0/facts\"",
-        &place(cut),
-        HALF,
-        &facts,
-    ])?;
-    half(cut, id, long, &["prepare"])?;
+    vx::bring(id, &place(cut), &serde_json::to_string(&facts)?)?;
+    tell(cut, id, long, "prepare")?;
     step("prepared");
 
     // Copies while everything runs, until the last one has little to carry.
@@ -334,45 +313,47 @@ fn cross(
 
     let patience = Duration::from_secs(order.patience);
     let begun = Instant::now();
-    half(cut, id, patience, &["still"])?;
+    tell(cut, id, patience, "still")?;
     clock.say("everything stands still");
     step("still");
     // The answer to the order comes before the machine is captured. Only when
     // the point is ready is it behind us, and the rest may go on.
     let (point, _) = capture()?;
+    // An original that had given up by then runs everything, and so would its
+    // copy. Before its patience is over it cannot have.
+    ensure!(
+        begun.elapsed() < patience,
+        "making the copy took longer than {} s",
+        order.patience
+    );
     step("captured");
-    let left = || patience.saturating_sub(begun.elapsed());
     let copy = thread::scope(|scope| -> Result<Machine> {
-        let rest = scope.spawn(|| half(cut, id, patience, &["thaw"]).map(|_| begun.elapsed()));
+        let rest = scope.spawn(|| tell(cut, id, patience, "thaw"));
         let worker = order.on.as_ref().unwrap_or(&machine.worker);
         let copy = machine.copy(&point, &cut.name, &machine.network, worker);
-        let rest = rest.join().expect("no panic")?;
-        clock.say(format_args!(
-            "the rest goes on, after {} ms",
-            rest.as_millis()
-        ));
+        rest.join().expect("no panic")?;
         copy
     })?;
-    clock.say(format_args!("the copy {} is made", copy.id));
+    clock.say(format_args!(
+        "the rest goes on, and the copy {} is made",
+        copy.id
+    ));
     step("created");
-    // It arrives by itself; this waits until it has.
-    vx::until(left(), SHORT, || half(cut, &copy.id, left(), &["arrived"]))
-        .context("the copy is not ready")?;
-    step("arrived");
-    let stands = half(
-        cut,
-        id,
-        long,
-        &["decide", &format!("moved-{}", copy.address)],
-    )?;
+    let stands = tell(cut, id, long, "wait")?;
+    let mut stands = stands.splitn(3, ' ');
+    let decision = stands.next().unwrap_or_default();
+    let away = stands.next().unwrap_or("?");
     ensure!(
-        stands.starts_with("moved"),
-        "it took too long: the original has gone on by itself"
+        decision != "home",
+        "{}",
+        match stands.next() {
+            Some(why) => format!("the copy did not want them: {why}"),
+            None => format!("the copy did not come within {} s", order.patience),
+        }
     );
     step("decided");
     clock.say(format_args!(
-        "decided: they are the copy's, after {} ms",
-        begun.elapsed().as_millis()
+        "what left runs in the copy; it was away for {away} ms"
     ));
     Ok(())
 }
@@ -391,15 +372,12 @@ fn copy(cut: &Cut, away: &Away) -> Result<Option<String>> {
 fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     let long = Duration::from_secs(60);
     let copy = copy(cut, away)?.context("the copy is gone")?;
-    // It wakes when it hears the original. Should no frame have come yet, the
-    // decision is known here too.
-    vx::until(long, SHORT, || half(cut, &copy, long, &["wake"]))?;
-    if let Some(clock) = clock {
-        clock.say("they run in the copy");
-    }
+    // It has heard it from the original. Should that one have died between the
+    // decision and the word, it hears it from here.
+    vx::until(long, SHORT, || tell(cut, &copy, long, "wake"))?;
     step("awake");
-    half(cut, &copy, long, &["alone"])?;
-    half(cut, &cut.machine, long, &["left"])?;
+    tell(cut, &copy, long, "part")?;
+    tell(cut, &cut.machine, long, "part")?;
     // From here on it is a machine of its own, that no tidying up removes.
     let disks = vx::called("disk", &cut.name)?;
     vx::run(&["machine", "update", &copy, "--name", &away.to_be])?;
@@ -409,7 +387,7 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     step("named");
     cut.clean()?;
     for machine in [&copy, &cut.machine] {
-        vx::inside(machine, &format!("rm -rf '{}'", place(cut)))?;
+        over(cut, machine)?;
     }
     cut.end()?;
     if let Some(clock) = clock {
@@ -418,18 +396,29 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     Ok(())
 }
 
+/// Ends a half, if there is one.
+fn over(cut: &Cut, machine: &str) -> Result<()> {
+    let place = place(cut);
+    let end = format!(
+        "[ ! -e '{place}/places' ] || '{place}/cleave' half '{place}' end; rm -rf '{place}'"
+    );
+    vx::inside(machine, &end)?;
+    Ok(())
+}
+
 /// Finishes or undoes what is left of an off, as the original has decided or
 /// now decides. Says whether they left.
 pub fn settle(cut: &Cut, away: &Away) -> Result<bool> {
     let long = Duration::from_secs(120);
     let place = place(cut);
-    let ask = |words: &str| {
-        vx::inside(
-            &cut.machine,
-            &format!("[ ! -e '{place}/places' ] && echo home || sh '{place}/half' {words}"),
-        )
+    let ask = |order: &str| {
+        let ask = format!(
+            "[ ! -e '{place}/places' ] && echo home || '{place}/cleave' half '{place}' '{order}'"
+        );
+        let stands = vx::inside(&cut.machine, &ask)?;
+        Ok(stands.split(' ').next().unwrap_or_default().to_owned())
     };
-    let mut stands = vx::until(long, Duration::from_secs(1), || ask("decide home")).context(
+    let mut stands = vx::until(long, Duration::from_secs(1), || ask("home")).context(
         "the original does not answer, and what it has decided is not known. When it runs again: cleave settle",
     )?;
     if stands == "restarted" {
@@ -438,22 +427,21 @@ pub fn settle(cut: &Cut, away: &Away) -> Result<bool> {
         // never will, and has to go before the original may go on.
         stands = "home".to_owned();
         for copy in vx::called("machine", &cut.name)? {
-            if vx::inside(&copy, &format!("[ -e '{place}/awake' ] && echo awake || :"))? == "awake"
-            {
+            if tell(cut, &copy, long, "awake?")? == "true" {
                 stands = format!("moved-{}", Machine::running(&copy)?.address);
             } else {
                 vx::run(&["machine", "stop", &copy])?;
                 vx::run(&["machine", "wait", &copy, "stopped"])?;
             }
         }
-        stands = ask(&format!("obey {stands}"))?;
+        stands = ask(&format!("so: {stands}"))?;
     }
     if stands.starts_with("moved") {
         finish(cut, away, None)?;
         return Ok(true);
     }
     cut.clean()?;
-    vx::inside(&cut.machine, &format!("rm -rf '{place}'"))?;
+    over(cut, &cut.machine)?;
     cut.end()?;
     Ok(false)
 }

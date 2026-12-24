@@ -17,7 +17,6 @@ HOST=$(make host docker:28-dind --cpus 2 --memory 2G --env DOCKER_TLS_CERTDIR= -
     dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000'); wait
 vx machine wait "$HOST" running; run() { vx machine exec --no-terminal "$HOST" -- "$@"; }
 for _ in $(seq 60); do run docker info >/dev/null 2>&1 && break; sleep 1; done
-run apk add -q iproute2 iproute2-minimal >&2 || run apk add iproute2
 vx machine exec --no-terminal --input "$HOST" -- sh -c 'mkdir -p /shop; cat >/shop/compose.yaml' <<'Y'
 name: shop
 x-pg: &pg {image: "postgres:17-alpine", restart: unless-stopped, environment: {POSTGRES_HOST_AUTH_METHOD: trust, PGHOST: db, PGUSER: postgres}}

@@ -1,5 +1,6 @@
 //! Virtax, by its own command line.
 
+use std::fs::File;
 use std::net::Ipv4Addr;
 use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
@@ -33,6 +34,31 @@ pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
         );
     }
     Ok(output.stdout)
+}
+
+/// Puts this very program into a machine, and a file beside it.
+pub fn bring(machine: &str, place: &str, facts: &str) -> Result<()> {
+    let script = "mkdir -p \"$0\" && printf %s \"$1\" >\"$0/facts\" && cat >\"$0/cleave\" && chmod 700 \"$0/cleave\"";
+    let mut bring = command(&[
+        "machine",
+        "exec",
+        "--no-terminal",
+        "--input",
+        machine,
+        "--",
+        "sh",
+        "-c",
+        script,
+        place,
+        facts,
+    ]);
+    let output = bring.stdin(File::open("/proc/self/exe")?).output()?;
+    ensure!(
+        output.status.success(),
+        "bringing cleave into the machine: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(())
 }
 
 pub fn run(words: &[&str]) -> Result<String> {

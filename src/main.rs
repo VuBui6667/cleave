@@ -2,12 +2,15 @@
 //! machine to its copy.
 
 mod cut;
+mod half;
 mod lift;
+mod netlink;
 mod off;
 mod valve;
 mod vx;
 
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -36,6 +39,9 @@ enum Command {
         /// Only this one, once nobody else is at it
         cut: Option<u32>,
     },
+    /// What runs inside the machine during an off
+    #[command(hide = true)]
+    Half { place: PathBuf, order: String },
     /// The name of a machine's tap on its worker
     Tap {
         machine: String,
@@ -106,6 +112,11 @@ fn main() -> Result<()> {
         Command::Lift(order) => lift::lift(&order)?,
         Command::Off(order) => off::off(&order)?,
         Command::Settle { cut } => cut::settle(cut)?,
+        Command::Half { place, order } => match &*order {
+            "prepare" => half::prepare(&place)?,
+            "serve" => half::serve(&place)?,
+            order => println!("{}", half::ask(&place, order)?),
+        },
         Command::Tap {
             machine,
             net,

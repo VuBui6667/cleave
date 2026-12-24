@@ -6,7 +6,8 @@
 # lab/off.sh NAME [STEP]: with a STEP the command is killed there, and what
 # comes after it has to put things right. Before the decision the database
 # stays at home, after it the copy has it. KILL=both kills the one who comes
-# after as well: then the two halves have to do without anybody.
+# after as well, before the command: then the two halves have to do without
+# anybody. MOVE=WORKER moves the copy there when it is done.
 set -uo pipefail
 . "$HOME/virtax/env"; . "$HOME/town/ids"
 NAME=$1 DIE=${2:-} KILL=${KILL:-one} # OFF: more words for the command; GIVE_UP=1: it has to give up
@@ -18,12 +19,13 @@ run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
 give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 journals() { ls ~/.local/state/cleave/*.json 2>/dev/null; }
 copy() { vx machine list --json | jq -r '.machines[] | select(.name == "host-db") | .id'; }
-case $DIE in ''|decided|awake|named) END=moved;; *) END=home;; esac
+case $DIE in ''|decided|awake|named) END=moved;; created) END=either;; *) END=home;; esac
+[ "$DIE$KILL" != createdboth ] || END=moved # nobody is there to give up
 [ "${GIVE_UP:-0}" = 0 ] || END=home
 
 # Anew. The database of an earlier trial is paused here and runs elsewhere.
 for old in $(copy); do vx machine stop "$old"; vx machine wait "$old" stopped; vx machine remove "$old" --disks all; done >/dev/null 2>&1
-run "$HOST" sh -c 'cd /shop; for t in $(ip -o link show type geneve | sed "s/^[0-9]*: \([^:@]*\).*/\1/"); do ip link del $t; done
+run "$HOST" sh -c 'cd /shop; for t in $(ls /sys/class/net | grep ^cleave-); do ip link del $t; done
     docker rm -f shop-db-1; docker compose up -d --force-recreate -t 1
     until docker exec shop-app-1 psql -XAtc "select 1"; do sleep 0.3; done; sleep 1; docker exec shop-app-1 pgbench -q -i -s 5' >"$R/anew" 2>&1 || { fail "the shop does not open"; exit 1; }
 # With less than 20 GiB free Virtax keeps every write waiting: that is no trial.
@@ -44,17 +46,21 @@ run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 30 -l --log-pr
 run "$HOST" docker exec shop-report-1 sh /tmp/report 0.1 >"$R/report" 2>&1 & REPORT=$!
 run "$GUEST" sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq 270); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $ADDRESS -p 5433 -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); if (NR > 1 && a[1] - l > m) m = a[1] - l; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m}'" >"$R/guest" 2>&1 & GUESTS=$!
 sleep "${WAIT:-4}"
+if [ "$KILL" = both ]; then (until pkill -9 -f 'cleave settle'; do sleep 0.05; done) & fi
 CLEAVE_DIE_AT=$DIE cleave off host db ${OFF:-} >"$R/off" 2>&1; CODE=$?
-if [ "$KILL" = both ]; then # nobody is left to help
-    pkill -9 -f 'cleave settle'; pkill -9 -x vx; sleep 12; [ -n "$(journals)" ] || fail "somebody has helped"
-fi
 sed 's/^/    /' "$R/off"
+if [ "$KILL" = both ]; then sleep 12; [ -n "$(journals)" ] || fail "somebody has helped"; fi
+if [ -n "${MOVE:-}" ]; then
+    vx machine move host-db --to "$MOVE" --wait >"$R/move" 2>&1 || fail "the move: $(cat "$R/move")"
+    say "the copy runs on $(vx machine get "$(copy)" --json | jq -r .on), held still for $(vx machine moves "$(copy)" --json 2>/dev/null | jq -r '.moves[0].held_still // empty' 2>/dev/null)"
+fi
 [ -n "$DIE" ] || [ $((CODE != 0)) = "${GIVE_UP:-0}" ] || fail "off ended with $CODE"
 for one in $APP $REPORT $GUESTS; do timeout 60 tail --pid="$one" -f /dev/null || fail "a client hangs"; done
 [ "$KILL" = one ] || cleave settle
 for _ in $(seq 60); do [ -z "$(journals)" ] && break; sleep 0.5; done
 
-COPY=$(copy); [ $END = moved ] && THERE=$COPY || THERE=$HOST
+COPY=$(copy); [ $END != either ] || { [ -n "$COPY" ] && END=moved || END=home; }
+[ $END = moved ] && THERE=$COPY || THERE=$HOST
 [ $END = moved ] && [ -z "$COPY" ] && fail "there is no copy"
 [ $END = home ] && [ -n "$COPY" ] && fail "there is a copy"
 LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
