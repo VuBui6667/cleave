@@ -1,0 +1,23 @@
+# What can be shown without Virtax: the rules by which the halves decide, the
+# two halves in network namespaces, and the valve with real connections.
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev
+      - run: cargo fmt --check
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: sudo tests/halves.sh
+      - run: sudo tests/valve.py 300

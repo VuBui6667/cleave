@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Every way a lift can go: whole, killed at each step, given up, refused, and
+# with a copy that dies. lab/lift-all.sh [ROUNDS]
+cd "$(dirname "$0")" || exit
+for round in $(seq "${1:-1}"); do
+    for n in 1 2 3; do WAIT=0.$((RANDOM % 9)) ./lift.sh "whole-$round-$n"; done
+    for step in journal ready held captured created fenced checked given ended; do
+        ./lift.sh "$step-$round" $step
+    done
+    GIVE_UP=1 LIFT="--patience 0" ./lift.sh "patience-$round"
+done
+./refuse.sh
+echo "all done"

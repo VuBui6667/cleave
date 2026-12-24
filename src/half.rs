@@ -839,10 +839,7 @@ impl Half {
         };
         if restarted {
             // Docker has started those that had a policy.
-            return docker(&["kill"], containers).or_else(|error| match copy {
-                true => Err(error),
-                false => Ok(()), // they had none
-            });
+            return docker(&["stop", "-t", "0"], containers);
         }
         // Docker can pause only what runs. So they are stopped first, and run
         // no instruction in between.

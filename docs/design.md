@@ -1,85 +1,178 @@
-# Cleave: design after three rounds of review (24 December 2026)
+# How Cleave works
 
-Entry idea for the Virtax Holiday Hackathon. Hand-in closes 3 January 2027, 05:59 Vietnam time. `lift` is built for one worker (lift.md); the rest below is on paper, checked against virtax 0.1.19's source and docs.
+A copy of a running machine has everything the machine has, except its place in the network. The copy gets an address
+of its own, Virtax drops what it sends from any other, and the other end of a connection does not know that there are
+now two candidates for this end. TCP can have only one.
 
-**In one sentence:** virtax copies a running machine in about 0.3 s, but every open connection stays with the original; Cleave gives each open connection exactly one owner and lets you hand it, with the program behind it, to the copy.
+So a hand-over is three things:
 
-## What it shows
+1. **Nobody speaks on the connection while the copy is made.** Otherwise the original has said something that its copy
+   does not know of, and the copy will say something else at the same place in the stream.
+2. **One place decides who goes on, once.** The memory of a machine cannot be that place: it is copied too, and the
+   decision with it.
+3. **The network follows the decision**, and with it the packets of both sides.
 
-**Act 1, `cleave lift db --app pg_dump`.** A shop on PostgreSQL takes orders. A backup (pg_dump) that has hours left holds a lock. Tonight's fix, one ALTER TABLE, waits for that lock, and every query on the table waits behind it: 0 orders a second. One command, and the backup leaves with a copy of the machine, on its old connection, at the byte where it was. The lock goes, the fix goes through, the shop is back. The backup's file is identical to that of a twin taken from the same snapshot.
+TCP does the rest. It repeats what was not answered, so a pause of a second loses nothing, and the program at the other
+end notices no more than the pause.
 
-**Act 2, `cleave off shop db --on worker-2`.** App and database run on one machine with docker compose, money transfers all the time. The database gets a machine of its own, then moves to another server. Same connection, same backend pid.
+`lift` and `off` answer the three differently, because they take different things along.
 
-## How `lift` works
+|  | `lift`: one connection | `off`: containers, with all they have open |
+| --- | --- | --- |
+| Silence | the worker drops the connection's frames | the containers stand still, their cables are pulled |
+| Who decides | an entry in a map in the worker's kernel | the original, on its disk |
+| The way to the copy | the worker turns the frames around | a tunnel between the two machines |
+| Where the command runs | as root on the machine's worker | anywhere `vx` does |
+| Can the copy change its worker? | no | yes, live |
 
-1. Checks: the session is in a READ ONLY transaction (no view shows it: read `XactReadOnly` from `/proc/PID/mem`), has no transaction id, no lock above ACCESS SHARE, no outgoing connection.
-2. In the original: add its address to `lo` and set `arp_announce=2`, so the copy has the old address from the start (init wipes extra addresses from eth0).
-3. Two TCX programs, first in the chain, on the original's tap (both directions) and the copy's tap (ingress); return `TCX_NEXT`; links and maps pinned.
-4. Hold: drop the connection's frames in both directions. TCP repairs it. (A queue for the client's frames only shortens the silence; later.)
-5. Two captures, the first while everything runs, so that the second has little to save.
-6. Start the copy on an empty network with `--egress eth0=none`, behind our program on its tap. If the program was not up before the copy's first frame, throw the copy away and make it again: nothing is decided yet.
-7. In the copy: end the ALTER and all other client sessions with SIGTERM (never SIGKILL: the postmaster would restart everything); set `default_transaction_read_only=on` and `synchronous_standby_names='*'`.
-8. The decision: one compare-and-swap in a map outside both copies. Before it the original goes on as if nothing had happened; after it the copy owns the connection.
-9. The copy's frames get the original's MAC and re-enter at the original's tap (`bpf_redirect` with `BPF_F_INGRESS`, marked with `skb->mark`), so virtax's NAT, published ports and rules apply unchanged.
-10. The original ends its own run of the session; lock and snapshot are free; what it still says to the client is dropped until two minutes after the end.
-11. The client hangs up: the copy and its disks are deleted (each capture keeps 64 MiB of pool per disk until then, virtax #1936).
+## `lift`
 
-Limits: TCP only; read-only sessions only; the original has to stay on its worker while a connection is away, otherwise that client gets a reset, never wrong data; the daemon is root on the workers. A copy on another worker needs our own Geneve device between workers.
+```
+                         worker
+ client ──── tap of the original ──[valve]── original
+                                      │
+             tap of the copy ─────[fence]── copy
+```
 
-## How `off` works
+**The valve** is three small eBPF programs on the taps of the two machines (`bpf/valve.bpf.c`), ahead of Virtax's own.
+For each connection they look up its owner: the original, nobody, or the copy. The decision is one write into that map.
+Nobody sees half of it, and it survives the command that made it.
 
-1. Freeze every container and pull the database's cable (bridge port down); capture; thaw the original's other containers. Both halves are born with the database frozen and unplugged.
-2. Start the copy on the same network with `--egress eth0=none`, on the same worker; move it with `vx machine move` afterwards (starting it elsewhere at once would wait for the pool while the database is frozen).
-3. In the copy: other containers off the bridge; remove the bridge's address and change its MAC; `bridge-nf-call-iptables=0`; a Geneve device (MTU 1500, so that it answers "fragmentation needed") to the original as a port of the bridge.
-4. The daemon writes one line in its journal: moved, or home. Until then both halves wait. After a crash it finishes in the direction written; every step can be repeated.
-5. Thaw the database in the copy; in the original plug the tunnel in where the database was. There the database stays paused, so Docker still resolves its name; restart policies off on both sides; the stale data directory renamed.
+1. **Check** that the session may leave (below). Nothing has been touched yet.
+2. **Give the machine its own address a second time**, on its loopback. Virtax's init takes the old address off the
+   copy's network card; the connection lives on through the second one.
+3. **Capture once while everything runs**, so that the next capture has little to save.
+4. **Hold**: the owner is nobody. Frames are dropped in both directions, and TCP keeps what is not answered.
+5. **Capture, and start the copy**, on the same worker, on an empty network and with no way out. The fence goes up on
+   its tap before it has sent a frame. If the tap's counter says otherwise the copy is thrown away and made again:
+   nothing has been decided.
+6. **In the copy**: is the session still there, and still read only? From here on the database can confirm no write.
+7. **Give**: the owner is the copy. Its frames get the original's hardware address and go in at the original's tap, so
+   that Virtax's rules, its address translation and its published ports apply to them as before. What comes back is
+   turned around the same way.
+8. **The original ends its run of the session.** The locks are free. What it still says on the connection is dropped.
+9. When the client has hung up, the copy is removed.
 
-Limits: UDP may lose a packet; no shared volume, shared memory or Unix socket across the cut; a reboot of the original or `compose up` on it is not supported; the halves cannot be merged again.
+**What may leave.** The copy's database lives on a copy of the disk, and nothing that it writes would ever come back. So
+the session has to be in a `READ ONLY` transaction, without a transaction id and without a lock above `ACCESS SHARE`.
+PostgreSQL shows the last two in its views. The first is in no view: it is a variable in the backend's memory, and is
+read there, at the place that the symbols of PostgreSQL's own program give. A session with a second TCP connection is
+refused as well, since the copy could not go on with it.
 
-## Proof to hand in
+**After a crash** the map says what to do. Before the decision everything is undone, and the original goes on. After it
+the rest of the steps is done; each can be done twice.
 
-- Lifts at random moments under load; every file compared with its twin's. The twin is finished before the ALTER starts (it holds the same lock); both use `--snapshot`, `--restrict-key`, `--no-statistics`, plain format; `setval` lines are filtered, because sequences ignore snapshots.
-- Planted faults: leave out the hold, then the fence; the test has to fail.
-- Tool, daemon, copy and original killed at every step; a small exhaustive model of the handover.
-- A packet record per tap: which machine sent each byte.
-- What the other clients feel, the silence on the moved connection, both against memory size.
-- For first place: the same on two real servers, other clients paused under 50 ms, the same at 1 GiB and at 16 GiB.
+## `off`
 
-## Order of work
+A compose project: an app, a database, a report. The database is to leave.
 
-1. By hand, first: a pg_dump and a waiting ALTER, crossing on a runner, the map flipped with bpftool. **Stop or change the idea if the client is reset, is silent for more than 5 s, or the copy's postmaster restarts.** The same day `off` as a shell script with pgbench, one large COPY and a published port.
-2. The daemon and `lift` from end to end.
-3. Kills at every step, planted faults, the first hundreds of lifts.
-4. A second worker.
-5. `off` as a product, only if `lift` and its proof stand by 29 December.
-6. A second kind of server: one download out of nginx.
-7. Numbers, README, video.
+```
+ original                                    copy
+ ┌───────────────────────────────┐           ┌───────────────────────────────┐
+ │ app ─────┐                    │           │                    ┌───── db  │
+ │ report ──┤ bridge ── tunnel ──┼───────────┼── tunnel ── bridge ┤          │
+ │ (db) ─ ✂ ┘                    │           │                    └ ✂ ─ (app)│
+ └───────────────────────────────┘           └───────────────────────────────┘
+```
 
-Dropped: handing the connection back afterwards, moving a user's shell, planning cuts, all services at once. Last if at all: Ctrl-C (use the packet's length field; it cannot be read when encrypted) and `pg_dump --jobs`.
+Here both ends of most connections are inside the machine, and never touch the worker. But a container has a network
+card and a cable of its own. If the cable is pulled in one half and a tunnel put in its place, the others do not see
+that their neighbour is now in another machine: it has the same address, the same hardware address, the same
+connections, the same processes.
 
-## Objections to answer
+1. **Check** that they can be parted: they share no volume, no namespace and no socket of Docker with those that stay,
+   and are on one bridge network.
+2. **Bring the program into the machine.** It is one static binary, and from here on a process that stays, *the half*.
+   When the machine is copied there will be two.
+3. **Capture until a capture has little to carry**, five times at most, while everything runs.
+4. **Stand still.** The half pulls the cables of those that leave, freezes every container by its cgroup, and takes the
+   addresses of the parted sides out of each other's neighbour tables. That last thing makes the kernel keep what is
+   sent meanwhile, instead of sending it into nothing and trying again a second later.
+5. **Capture.** Now there are two halves in which everything stands still. The original's other containers go on as soon
+   as the point is ready; those that leave stand still in both.
+6. **The halves agree** on who goes on (next section).
+7. The copy takes the original's addresses off its bridge, pulls the cables of the others, opens its end of a VXLAN
+   tunnel and thaws those that left. The original puts its own end where their cables were.
+8. **Tidying up.** On both sides the others stay as paused containers with their cables pulled, because Docker answers
+   for the names of paused containers but not of removed ones. The restart policies are set so that each container
+   comes back in one place only.
 
-- "Cancel the ALTER, that is free." Not when it is tonight's fix and the backup has hours left.
-- "I dump from a fork." Right for the next backup; `lift` is for the one that is already hours in.
-- "One machine per service from the start." Right; `off` is for the machine that was not planned that way.
-- "Renice it." That frees neither the lock nor the old snapshot.
+The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the
+tunnel goes along, because it is a connection between two addresses that Virtax keeps.
 
-## Say it exactly
+### Who decides, when the one who decides is copied
 
-- About 0.27 s for a copy, not "a fifth of a second"; 1 to 2 s for a whole lift on a small nested runner.
-- "Nothing left the worker before the decision", not "the copy said nothing": the worker itself answers ARP and DNS.
-- "Read-only sessions", not "every connection".
+The original does, by writing one block to its disk. But at the moment of the copy both halves are the same in every
+bit, and both believe to be the original. The danger is a copy that wakes late, finds that its time is up, and goes on
+by itself while the original does the same.
 
-## Earlier work found
+What tells them apart is that Virtax writes into a copy's memory *before its first instruction runs*: a page that counts
+how often the machine was carried on from a saved state. The half reads the count before everything stands still, and
+again before it does anything by its own clock. Only one that finds it unchanged may go on by itself.
 
-HyPer (2011) forks the database process for new reports; SnowFlock (2009) and FlurryDB (2011) fork virtual machines to add capacity; LARD (1998), Migratory TCP (2002) and tcpcp (2004) hand over one connection with a program written for it; Remus (2008) and the rival entry Understudy hand over every connection when a server dies; CRIU, Cast AI, DevZero and mWarp move whole containers; an abandoned Ericsson patent application (US20130212281A1) describes splitting a virtual machine without keeping connections. Nothing found that hands one open connection, with the unmodified program behind it, to a copy while the source keeps the others.
+```
+     copy                              original
+      | hello ------------------------->|  the network carries both ways
+      |<------------------------- hello |
+      | arrived ----------------------->|  decides: moved. Writes it down,
+      |                                 |  opens its end of the tunnel
+      |<------------------------- yours |
+      | wakes them                      |
+```
 
-## Scores from independent AI judges (to compare ideas and find holes, not odds)
+Nobody outside is needed for this. If the command and everybody around it dies while all stand still, the halves
+finish among themselves: either the copy arrives and has them, or the original's patience ends (10 s, `--patience`) and
+everything goes on where it was. Whoever comes later finds the decision on the original's disk and tidies up.
 
-| Round | Finished | After nine days | Smallest | Any prize | First |
-| --- | --- | --- | --- | --- | --- |
-| 1 (split by container) | 8.5 | 7 | 5.5 | 22 % | 7 % |
-| 2 (one owner per connection) | 9 | 7 | 6 | 35 % | 12 % |
-| 3 (this version) | 9 | 7 | 6 | 35 % | 10 % |
+**The rules are a function** from a phase and an event to a new phase and things to do (`src/protocol.rs`), with no
+clock, no file and no socket in it. The running halves call this very function, and so does a test that takes it through
+everything that can happen: every message lost, late, doubled or out of order; the command, either half and either
+machine dying at any point; the orders of a dead command arriving late. The containers never run in both halves, and
+from every state there is a way to an end in which they run in exactly one. The test also has to find five planted
+mistakes, among them the copy that goes by its clock alone.
 
-Engineer's odds of having it work by the end: `lift` 85 %, `off` 80 %, `off` on a second worker 75 %, `lift` across workers 50 %, both acts 70 %.
+## The one who comes after
+
+Both commands begin by writing down what they are about to do, and start a second process that waits for a lock the
+command holds. The kernel gives it the lock when the command ends, however it ends. It then reads what has been decided
+and undoes or finishes. Everything made for a hand-over bears its name, so that it is found without a list.
+`cleave settle` does the same by hand, should both have been killed.
+
+## Why not something simpler
+
+- **"Cancel the `ALTER`."** That is right, unless it is tonight's fix and the backup has hours left.
+- **"Dump from a fork in the first place."** Right for the next backup. `lift` is for the one that is already hours in.
+- **"Give every service its own machine from the start."** Right as well. `off` is for the machine that was not planned
+  that way, and it needs no downtime.
+- **"Use the database's own replication."** Works, for a database, with a second one set up beside it and a switch that
+  ends all sessions.
+
+## Limits
+
+**Both**: TCP over IPv4; machines with one network card.
+
+**`lift`**: PostgreSQL, read-only transactions. The original has to stay on its worker while the connection is away; if
+it moves or stops, that client gets a reset or hears nothing more, but never wrong data. The copy stays on the same
+worker.
+
+**`off`**:
+
+- Docker with cgroup v2; what leaves is on one bridge network and shares no volume with what stays.
+- The link between the two machines lives as long as both run. After a restart of either, each container comes back in
+  its own half, but they no longer find each other by the old name: then the app has to be told the new machine's
+  address. Until then the original carries the traffic, also that of published ports.
+- Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the
+  outside (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the
+  original.
+- Should the copy die in the one or two seconds between waking them and setting the restart policies, Docker may start
+  the others there once more, cut off from everybody.
+- On aarch64 Virtax puts the page with the count elsewhere. There the original does not go on by itself, but only when
+  it is told to.
+
+## Earlier work
+
+HyPer (2011) forks the database process for new reports; SnowFlock (2009) and FlurryDB (2011) fork virtual machines to
+add capacity; LARD (1998), Migratory TCP (2002) and tcpcp (2004) hand over one connection with a program written for
+it; Remus (2008) hands over every connection when a server dies; CRIU and the tools built on it move whole containers.
+We have found nothing that hands an open connection, with the unmodified program behind it, to a copy of the machine
+while the original goes on with all the others.
