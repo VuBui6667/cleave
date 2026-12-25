@@ -267,9 +267,9 @@ lab/live.sh on-air                         # and a server for live video, on air
 lab/clean.sh
 ```
 
-Each trial ends with a line that begins `first: OK` and says how long everybody had to wait. `BAD` says that something
-was wrong, and the lines before it say what. The first trial with new machines is the slowest, because Virtax then saves
-all of their memory.
+Each trial ends with a line such as `first: OK`, which also says how long everybody had to wait. `BAD` says that
+something was wrong, and the lines before it say what. The first trial with new machines is the slowest, because Virtax
+then saves all of their memory.
 
 **No Virtax at hand?** Fork this repository, turn Actions on in the fork, and clone it. `lab/start` then installs Virtax
 on a runner of GitHub Actions, with one worker or two, in four to eight minutes: [lab/README.md](lab/README.md).
