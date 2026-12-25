@@ -11,8 +11,9 @@ With Virtax 0.1.19. None of it stands in the way; all of it took us some time, a
   but a program that reads it early in the copy can still see the old count. Without this page two halves of a machine
   that nobody watches could not agree safely; this may be the most useful thing in Virtax that no page of the
   documentation points out.
-- **A point costs as much as was written since the last one.** Under load we capture several times while everything
-  runs, until a capture gets no shorter, and only then stop anything.
+- **A point costs as much as was written since the last one.** Only the first one saves all of the memory; the fiftieth
+  is as fast as the second. Under load we capture several times while everything runs, until a capture gets no shorter,
+  and only then stop anything.
 - **A copy on another worker starts late.** It first brings the point's memory from the pool, all of it. If somebody
   waits for the copy, it is better made beside the original and then moved, live.
 - **The extra addresses of a copy are gone.** Its init gives the network card the new address only. What is on the

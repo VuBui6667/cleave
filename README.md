@@ -4,8 +4,8 @@
 What does not come along is its connections: every open one stays with the original.
 
 **Cleave hands an open connection, and the program behind it, to the copy.** The program goes on there at the byte where
-it was. Whoever is at the other end notices a pause of about a second, and nothing else: no reconnect, no change to the
-client, to the server or to Virtax.
+it was. Whoever is at the other end notices a pause of a second or two, and nothing else: no reconnect, no change to
+the client, to the server or to Virtax.
 
 An entry for the Virtax Holiday Hackathon 2026.
 
@@ -16,11 +16,19 @@ on the table waits behind the fix. The shop is down, and the choice is between t
 
 ```
 $ cleave lift db --app pg_dump
-@LIFT@
+   0.202 s  backend 103, 10.64.0.5:5432=10.64.0.6:38586: read only, and may leave
+   1.033 s  ready to hold
+   1.033 s  held: nobody speaks on the connection
+   1.763 s  given to the copy mch_4a0f94015aeb3aec2a70, held for 729 ms
+   2.464 s  ended at the original: its locks are free
+  45.616 s  the client has hung up
+  47.694 s  the copy is removed
 ```
 
 The backup went on in a copy of the machine, on the connection that it had. Its file is the same, byte for byte, as that
 of a twin taken from the same snapshot. When the client hangs up, the copy is removed.
+
+![Some seconds after the command: the shop takes orders again, and the backup's connection leads to the copy](docs/lift.png)
 
 ## A database leaves: `cleave off`
 
@@ -41,6 +49,8 @@ $ vx machine move mch_b7352f1280f40e8b5956 --to worker-0
 Now the database is a machine of its own, and then on another server. The app still has the four connections that it
 had opened, to the same backends, and so has a client that came in from outside by the published port. Not one transfer
 of money is lost or booked twice.
+
+![The database runs on another server, and what the app and the client outside have open leads there](docs/off.png)
 
 ## What is new here
 
@@ -81,8 +91,8 @@ killed.
 `bc`, and leaves its machines there):
 
 ```
-lab/world.sh && lab/lift.sh first     # on a worker: a database, a client, and a pg_dump that leaves
-lab/town.sh && lab/off.sh first       # wherever vx runs: a compose project, and its database leaves
+lab/world.sh && lab/lift.sh first             # on a worker: a database, a client, and a pg_dump that leaves
+lab/town.sh && LAST=60 lab/off.sh first       # wherever vx runs: a compose project, and its database leaves
 ```
 
 No Virtax at hand? `lab/start 2` borrows a runner of GitHub Actions and installs it there: two workers with nested KVM,
@@ -92,7 +102,16 @@ in about five minutes. See [lab/README.md](lab/README.md).
 
 On Virtax 0.1.19, on a GitHub runner (2 processors, nested KVM), under load, with every byte and every sum compared.
 
-@RESULTS@
+- **`lift`, 54 times**: 24 dumps against a twin, and 30 streams at random moments. The connection was held for 0.7 to
+  1.3 s. Every file and every checksum was right, except for one dump whose copy we stopped on purpose: its client was
+  told within 2.4 s.
+- **`off`, 39 times**, with an app that transfers money, a report and a client from outside busy all the while. The
+  service was away for 1.1 s, and 1.7 s at most. No connection broke, every sum was right, and of more than 180,000
+  transfers none was lost or booked twice. Eight times the copy then moved to the other server, live.
+- **28 of these were killed**, at every step there is, eight of them together with whoever would have tidied up. The
+  connection or the service always ended up in one place, and nothing was left behind.
+- **Without Virtax**: a test takes the rules of the two halves through all 1,533 states that they can get into, and finds
+  five mistakes planted in them. Another cuts 500 real TCP connections at random moments, and every byte arrives once.
 
 Everything that was tried, what went wrong and what was not tried: [docs/lift.md](docs/lift.md),
 [docs/off.md](docs/off.md). What we learned about Virtax on the way: [docs/found.md](docs/found.md).

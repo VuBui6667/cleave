@@ -40,4 +40,5 @@ Timings are those of a small and busy host.
 
 All but `up.sh`, `outside.sh` and `queue.sh` run on any cluster, with `cleave` in `/usr/local/bin`, `jq` and `bc`, and
 with `VIRTAX_API` and `VIRTAX_API_KEY` set: `world.sh` and the trials of `lift` on a worker, the others wherever `vx`
-runs.
+runs. `LAST=60 lab/off.sh …` for the first one on a new machine: Virtax then saves all of its memory for the first time,
+and the clients have to be busy for longer.

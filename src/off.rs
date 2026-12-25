@@ -257,8 +257,11 @@ pub fn off(order: &Order) -> Result<()> {
     let parts = part(&machine.id, &order.services)?;
     let what = order.services.join(" and ");
     clock.say(format_args!(
-        "{what} may leave; {} containers stay",
-        parts.stay.len()
+        "{what} may leave; {}",
+        match parts.stay.len() {
+            1 => "1 container stays".into(),
+            n => format!("{n} containers stay"),
+        }
     ));
     let away = Away {
         to_be: order
@@ -338,7 +341,8 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, parts: &Par
         }
         before = took;
     }
-    clock.say(format_args!("ready, after {rounds} copies beforehand"));
+    let copies = if rounds == 1 { "copy" } else { "copies" };
+    clock.say(format_args!("ready, after {rounds} {copies} beforehand"));
     step("ready");
 
     let patience = Duration::from_secs(order.patience);

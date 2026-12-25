@@ -20,12 +20,29 @@ be in, in both machines, and no disk, point, network, journal or file of Cleave 
 
 ## What came out
 
-@TABLE@
+| Median, and at most | The database leaves, 9 times | It then moves to the other worker, live, 7 times |
+| --- | --- | --- |
+| It was away | 1.1 s, 1.4 s | 1.2 s, 1.7 s |
+| The app's longest silence | 1.2 s, 1.9 s | 2.0 s, 3.5 s |
+| The longest silence for the client outside | 1.3 s, 1.8 s | 1.7 s, 2.4 s |
+| The report's longest silence | 1.8 s, 2.3 s | 3.0 s, 5.3 s |
+
+107,481 transfers, and each of them was in the database once.
 
 "Away" is the time from the order to stand still until the database runs again in the copy. The silences are the longest
 that each client has seen, counted from answer to answer. For some ten seconds afterwards the app gets fewer transfers
-through than before, while the copy's memory arrives and Docker is told who lives where; then it catches up. The live
-move takes between 3 and 8 s, and nobody noticed more of it than another 0.4 s of silence.
+through than before, while the copy's memory arrives and Docker is told who lives where; then it catches up.
+
+The live move is Virtax's own. It took from 3 to 27 s, and was one more silence: of 0.4 s in the best trials and of 2 s
+in the worst. The slow ones came late in a session of two hours, when the small host had begun to swap: while a machine
+moves, its memory is there more than once.
+
+The first time that a machine is copied Virtax saves all of its memory. Then the command needed 13 and 28 s until it was
+ready to let everything stand still, instead of 4 to 10. How often a machine has been copied before makes no difference:
+after fifty copies in a row it was away for 1.0 and 1.1 s.
+
+In two of these trials, and in one of the next, the client from outside was on no network of Virtax and had come in by a
+public port. With 2 GiB instead of one, in an earlier build, the database was away for 1.0 to 1.1 s, four times.
 
 ## Killed at every step
 
@@ -41,7 +58,7 @@ these trials had to pass as the others do.
 | everything stood still | at home, 0.8 s | at home, 10.3 s |
 | the point was ready | at home, 2.0 s | at home, 11.4 s |
 | the copy was made | in the copy, 2.5 s | in the copy, 1.3 s |
-| the halves had decided | in the copy, 1.4 s | in the copy, 1.6 s |
+| the halves had decided | in the copy, 1.4 s | in the copy, 1.6 s and 1.2 s |
 | the database ran in the copy | in the copy, 2.1 s | in the copy, 1.6 s |
 | the copy had its own name | in the copy, 4.3 s | |
 
@@ -54,10 +71,10 @@ hears nothing from anybody.
 
 | What leaves | Away |
 | --- | --- |
-| The app; the database stays | 1.04 s |
-| The database and the report, together | 1.13 s |
-| The database, and then the report as well: three machines | 1.09 s, 1.21 s |
-| The database, and then both machines are stopped and started anew | 0.88 s |
+| The app; the database stays | 1.28 s |
+| The database and the report, together | 1.23 s |
+| The database, and then the report as well: three machines | 0.97 s, 0.88 s |
+| The database, and then both machines are stopped and started anew, twice | 0.88 s, 1.02 s |
 
 After the restart each container was back in one place only, the sums were what they had been, and the app and the client
 from outside reached the database by its new address.
@@ -91,6 +108,9 @@ Refused, before anything was touched:
   thawed, and then paused by Docker.
 - **Docker answers for the name of a paused container, but not of a removed one.** Hence the paused containers on both
   sides.
+- **Twice the script was wrong, and not the command.** Once it did not wait until the report had ended, and once it had
+  not expected that the first copy of a new machine takes 28 s. All that it compared was right, and both are in the
+  numbers.
 
 ## Not shown
 

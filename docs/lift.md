@@ -24,11 +24,16 @@ A trial passes if
 | whole | 897 ms | 1.0 s | after 2.6 s |
 | whole | 687 ms | 0.9 s | after 2.9 s |
 | whole | 952 ms | 1.9 s | after 2.1 s |
+| the client is outside of Virtax, and came in by a public port | 749 ms | 1.0 s | after 2.8 s |
+| the same again | 803 ms | 1.0 s | after 2.7 s |
 | `--detach`: the command comes back at once | 956 ms | 1.8 s | after 2.3 s |
 | `--patience 0`: gives up, and the dump ends at home | | 0.4 s | with the dump's end |
 
 The last column counts from the command. The shop takes orders again at that moment, and works off those that had
 waited.
+
+The first time that a machine is copied Virtax saves all of its memory. In one trial it took 10.9 s until the command
+was ready to hold, instead of one second, and the shop waited for as long. The dump did not: it was held for 875 ms.
 
 ## Killed at every step
 
@@ -46,6 +51,8 @@ backup ends at home and the `ALTER` has to wait for it; after the decision it en
 | the copy had answered | at home | 1.7 s |
 | the connection was given | in the copy | 1.0 s |
 | the original had ended its run | in the copy | 1.0 s |
+| the connection was held; a client by a public port | at home | 0.3 s |
+| the connection was given; a client by a public port | in the copy | 1.1 s |
 | the connection was held, and the second process as well | at home | 6.7 s |
 | the connection was given, and the second process as well | in the copy | 1.8 s |
 
@@ -56,10 +63,19 @@ In the last two nothing happened for five seconds, until somebody said `cleave s
 `lab/lift-many.sh` lifts one stream after the other, each at a random moment: a `psql` that reads 700,000 numbered lines,
 whose checksum is known. A second client asks the same database something every 20 ms.
 
-@MANY@
+30 of 30 were right, and nothing was left behind.
 
-About every fourth time Virtax saves the whole memory with the first capture, instead of what has changed since the last
-one. That takes some seconds longer, but at that point nothing is held yet.
+| | Median | At most |
+| --- | --- | --- |
+| The connection was held | 845 ms | 1264 ms |
+| The stream was silent for its client | 730 ms | 1550 ms |
+| The second client waited for an answer | 140 ms | 200 ms |
+
+A client may notice less than the connection is held, as long as it has something left to read.
+
+About every fourth time the first capture takes some seconds longer. That fits what Virtax says of itself: each capture
+adds a layer to the machine's memory, and when there are eight of them the worker merges some. At that point nothing is
+held yet.
 
 ## The copy dies
 
@@ -91,8 +107,6 @@ Six sessions that must not leave, and nothing was left behind:
 ## Not shown
 
 - Real servers, a database that needs all its memory, and what that does to the times.
-- A client that comes in by a public port of Virtax. The valve sits where Virtax has already translated the address, so
-  it should make no difference.
 - Other programs than `pg_dump` and `psql`, and other versions of PostgreSQL than 17 in the machines (and 16 in
   `tests/backend.sh`).
 - The death of the worker. The valve's map goes with it, and so do both machines.
