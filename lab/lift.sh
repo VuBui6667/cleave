@@ -8,15 +8,15 @@
 # public port.
 # COPY_DIES=1 stops the copy two seconds after it was given the connection: the
 # dump has to be told, and not wait for ever.
+# PAUSE: how long the dump's reader waits after every 2 MB, in seconds. The dump
+# must still be running when the first copy of a machine is ready.
 set -uo pipefail
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
-. "$HOME/world/ids"
-NAME=$1 DIE=${2:-} KILL=${KILL:-one} PAUSE=${PAUSE:-0.03} # LIFT: more words for the command; GIVE_UP=1: it has to give up
-R=$HOME/world/$NAME; rm -rf "$R"; mkdir -p "$R"
-run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
+. "$(dirname "$0")/here.sh"
+. "$LAB/world/ids"
+NAME=${1:?} DIE=${2:-} KILL=${KILL:-one} PAUSE=${PAUSE:-0.1} # LIFT: more words for the command; GIVE_UP=1: it has to give up
+R=$LAB/world/$NAME; rm -rf "$R"; mkdir -p "$R"
 sql() { local m=$1; shift; run "$m" psql -U postgres -XAtqc "$*"; }
-export CLEAVE_DIE_AT=$DIE CLEAVE_VX; CLEAVE_VX=$(command -v vx)
-cleave() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT /usr/local/bin/cleave "$@"; }
+export CLEAVE_DIE_AT=$DIE
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 say() { echo "    $*"; }
 BAD=
@@ -53,10 +53,10 @@ if [ "${COPY_DIES:-0}" = 1 ]; then
         sleep 2; date +%s.%N >"$R/died"; vx machine stop "$COPY" >/dev/null) &
 fi
 if [ "$KILL" = both ]; then (until sudo pkill -9 -f 'cleave settl[e]'; do sleep 0.02; done) & fi
-cleave lift db --app lifted ${LIFT:-} >"$R/lift" 2>&1; CODE=$?
+as_root lift "$DB" --app lifted ${LIFT:-} >"$R/lift" 2>&1; CODE=$?
 if [ "$KILL" = both ]; then
     sleep 5; sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "somebody has helped"
-    CLEAVE_DIE_AT="" cleave settle
+    CLEAVE_DIE_AT="" as_root settle
 fi
 timeout 60 tail --pid=$DUMP -f /dev/null || fail "the dump did not end"
 timeout 20 tail --pid=$ALTER -f /dev/null || fail "the ALTER did not end"
@@ -73,7 +73,7 @@ fi
 for _ in $(seq 40); do [ -z "$(sudo sh -c 'ls /var/lib/cleave/*.json' 2>/dev/null)" ] && break; sleep 0.5; done
 LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
 [ "$LEFT" = 0 ] && [ -z "$(sudo sh -c 'ls /var/lib/cleave/*.json' 2>/dev/null)" ] || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log' 2>/dev/null)"
-[ -z "$(cleave show | grep '^cut')" ] || fail "a cut is left in the valve"
+[ -z "$(as_root show | grep '^cut')" ] || fail "a cut is left in the valve"
 [ "$(sql "$DB" "select count(*) from orders where note = 'shop' and id > (select max(id) - 5 from orders)")" -gt 0 ] || fail "the shop"
 sleep 1; run "$DB" true; kill $SHOP 2>/dev/null; run "$CLIENT" pkill pgbench
-echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} silence $s2 s, ALTER through $(echo "$(cat "$R/altered") - $BEFORE" | bc | cut -c1-5) s after the command, longest shop pause $(grep -c ' 0.0 tps' "$R/shop") s"
+echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} silence $s2 s, ALTER through $(awk -v then="$BEFORE" '{printf "%.2f", $1 - then}' "$R/altered") s after the command, longest shop pause $(awk '/ tps/ {n = / 0.0 tps/ ? n + 1 : 0} n > m {m = n} END {print m + 0}' "$R/shop") s"

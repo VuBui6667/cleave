@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 # The two acts, once each, with everything that anybody saw written down as it
-# came: time, who, what. lab/demo.sh lift|off; the record is in ~/demo.
+# came: time, who, what. lab/demo.sh lift|off; the record is in ~/.cleave-lab/demo.
 set -uo pipefail
-ACT=$1 R=$HOME/demo; mkdir -p "$R"
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
+. "$(dirname "$0")/here.sh"
+ACT=${1:?} R=$LAB/demo; mkdir -p "$R"
 OUT=$R/$ACT.tsv; : >"$OUT"
 note() { while IFS= read -r line; do printf '%s\t%s\t%s\n' "$EPOCHREALTIME" "$1" "$line"; done >>"$OUT"; }
-run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
-give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 say() { echo "$*" | note scene; }
 shell() { echo "\$ $1" | note shell; shift; "$@" 2>&1 | note shell; } # what one types, and what is run
-export CLEAVE_VX; CLEAVE_VX=$(command -v vx)
-root() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX /usr/local/bin/cleave "$@"; }
 
 lift() {
-    . "$HOME/world/ids"
+    . "$LAB/world/ids"
     # The backup, read slowly: how much of it is there, five times a second.
     give "$CLIENT" /tmp/backup <<'S'
 set -o pipefail; : >/tmp/$1.size
@@ -43,23 +39,23 @@ S
     (sleep 4; run "$DB" psql -U postgres -XAtqc "$WHO" | sed 's/^/after: /' | note original
         COPY=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-")) | .id')
         run "$COPY" psql -U postgres -XAtqc "$WHO" | note copy) &
-    shell 'cleave lift db --app pg_dump' root lift db --app pg_dump
+    shell 'cleave lift db --app pg_dump' as_root lift db --app pg_dump
     wait $BACKUP; say end; sleep 3
     run "$CLIENT" pkill pgbench; run "$DB" psql -U postgres -Xqc 'alter table orders drop column paid'
     wait
 }
 
 off() {
-    NAME=demo R=$HOME/town/demo; . "$(dirname "$0")/common.sh"; OUT=$HOME/demo/off.tsv
+    NAME=demo; . "$(dirname "$0")/common.sh"; OUT=$LAB/demo/off.tsv
     say() { echo "$*" | note scene; }
     anew; ADDRESS=$(address "$HOST"); say start
     HERE=$(vx machine get "$HOST" --json | jq -r .on); [ "$HERE" = worker-0 ] && THERE=worker-1 || THERE=worker-0
     run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T 130 2>&1 | note app & APP=$!
     run "$GUEST" sh -c "(for i in \$(seq 1150); do echo 'select pg_backend_pid(), (select count(*) from pgbench_history);'; sleep 0.1; done) | psql -h $ADDRESS -p 5433 -U postgres -XAtq" 2>&1 | note outside &
-    show() { shell 'vx machine list' sh -c 'vx machine list | grep -E "NAME|host" | cut -c27-'; }
+    show() { shell 'vx machine list' sh -c 'vx machine list | grep -E "NAME|shop" | cut -c27-'; }
     sleep 6; show; sleep 1; say off
-    shell 'cleave off host db' cleave off host db
-    COPY=$(called host-db); show
+    shell 'cleave off shop db' cleave off shop db
+    COPY=$(called shop-db); show
     run "$HOST" docker ps -a --format '{{.Names}}  {{.Status}}' | note original
     run "$COPY" docker ps -a --format '{{.Names}}  {{.Status}}' | note copy
     sleep 4; say move

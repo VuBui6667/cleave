@@ -11,9 +11,9 @@
 # seconds the clients are busy. OUTSIDE=1: the client from outside is on no
 # network of Virtax, and has come in by a public port.
 set -uo pipefail
-NAME=$1 R=$HOME/town/$1 DIE=${2:-} KILL=${KILL:-one} LAST=${LAST:-40} # OFF: more words for the command; GIVE_UP=1: it has to give up
+NAME=${1:?} DIE=${2:-} KILL=${KILL:-one} LAST=${LAST:-40} # OFF: more words for the command; GIVE_UP=1: it has to give up
 . "$(dirname "$0")/common.sh"
-copy() { called host-db; }
+copy() { called shop-db; }
 case $DIE in ''|decided|awake|named) END=moved;; created) END=either;; *) END=home;; esac
 [ "$DIE$KILL" != createdboth ] || END=moved # nobody is there to give up
 [ "${GIVE_UP:-0}" = 0 ] || END=home
@@ -28,7 +28,7 @@ psql -Xc "copy (select g, md5(g::text), repeat('x', 200) from generate_series(1,
 cat /tmp/err; awk 'NR>1 && $1-l>m {m=$1-l} {l=$1} END {print "silence", m, "pieces", NR}' /tmp/times
 S
 run "$HOST" docker cp /shop/report shop-report-1:/tmp/report >/dev/null 2>&1
-[ -s "$HOME/town/twin" ] || run "$HOST" docker exec shop-report-1 sh /tmp/report 0 >"$HOME/town/twin"
+[ -s "$LAB/town/twin" ] || run "$HOST" docker exec shop-report-1 sh /tmp/report 0 >"$LAB/town/twin"
 
 FRONT=$(address "$HOST") DOOR=5433
 guest() { run "$GUEST" "$@"; }
@@ -41,7 +41,7 @@ run "$HOST" docker exec shop-report-1 sh /tmp/report "$(bc <<<"scale=3; $LAST * 
 guest sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq $((LAST * 10 - 30))); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $FRONT -p $DOOR -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); d = a[1] - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m, n}'" >"$R/guest" 2>&1 & GUESTS=$!
 BEGUN=$SECONDS; sleep "${WAIT:-4}"
 if [ "$KILL" = both ]; then (until pkill -9 -f 'cleave settle'; do sleep 0.05; done) & fi
-CLEAVE_DIE_AT=$DIE cleave off host db ${OFF:-} >"$R/off" 2>&1; CODE=$?
+CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} >"$R/off" 2>&1; CODE=$?
 sed 's/^/    /' "$R/off"
 AWAY=$(sed -n 's/.*away for \([0-9]*\) ms.*/\1/p' "$R/off"); WHEN=$(awk '/away for/ {print int($1)}' "$R/off")
 [ -z "$WHEN" ] || [ "$WHEN" -lt $((LAST - 12)) ] || { echo "$NAME: NO TRIAL: it left when the app had ended"; BAD=1; }
@@ -69,7 +69,7 @@ UP=" running unless-stopped"; ALL="/shop-app-1$UP,/shop-db-1$UP,/shop-report-1$U
 
 grep progress "$R/app" | awk '{printf "%s:%d ", int($2), $4} END {print ""}' | sed 's/^/    tps /'; grep -E 'error|FATAL|aborted' "$R/app"
 SLOW=$(run "$HOST" docker exec shop-app-1 sh -c 'cat /tmp/each*' | sort -n -k5 -k6 | awk '{t = $5 + $6 / 1e6; d = t - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = t} END {printf "%.2f (%.2f)", m, n}')
-[ "$(head -1 "$HOME/town/twin")" = "$(head -1 "$R/report")" ] || fail "the report differs: $(cat "$R/report")"
+[ "$(head -1 "$LAB/town/twin")" = "$(head -1 "$R/report")" ] || fail "the report differs: $(cat "$R/report")"
 [ "$(sed -n 1p "$R/guest")" = "$(sed -n 2p "$R/guest")" ] && [ "$(awk '/answers/ {print $2}' "$R/guest")" = $((LAST * 10 - 28)) ] || fail "from outside: $(cat "$R/guest")"
 money "$THERE"
 COUNT=$(sed -n 's/.*actually processed: \([0-9]*\).*/\1/p' "$R/app"); [ "$COUNT" = "$TRANSFERS" ] || fail "the app counts ${COUNT:-no} transactions, the database $TRANSFERS"

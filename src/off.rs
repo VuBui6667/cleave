@@ -327,12 +327,12 @@ fn tell(cut: &Cut, machine: &str, patience: Duration, order: &str) -> Result<Str
 
 pub fn off(order: &Order) -> Result<()> {
     let clock = Clock::start();
+    let machine = Machine::running(&order.machine)?;
     if let Some(worker) = &order.to {
         let node = vx::json(&["node", "get", worker])
             .with_context(|| format!("there is no worker {worker}"))?;
         ensure!(node["kind"] == "worker", "{worker} is not a worker");
     }
-    let machine = Machine::running(&order.machine)?;
     let parts = part(&machine.id, &order.services)?;
     let what = order.services.join(" and ");
     clock.say(format_args!(
@@ -536,7 +536,7 @@ fn finish(cut: &Cut, away: &Away, to: Ipv4Addr, clock: Option<&Clock>) -> Result
         }
     }
     if let Some(clock) = clock {
-        clock.say("each half keeps the other's containers as names, paused");
+        clock.say("each half keeps paused placeholders for the other's containers");
     }
     // From here on it is a machine of its own, that no tidying up removes.
     let disks = vx::called("disk", &cut.name)?;

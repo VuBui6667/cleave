@@ -1,46 +1,87 @@
 # The lab
 
-Virtax needs a host with KVM and root, and has no uninstall. So the lab is a runner of GitHub Actions that is thrown
-away afterwards, and is driven from here.
+Trials of `lift` and `off` with a real Virtax: on a cluster of your own, or on a runner of GitHub Actions that is thrown
+away afterwards.
+
+## On your own cluster
 
 ```
-lab/start 2                       # a runner with Virtax and two workers; five to eight minutes
-lab/do 600 <<'X'                  # runs there, in a checkout of the work tree as it is here, for up to 600 seconds
-cargo build --release && sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
-lab/world.sh && lab/lift.sh first
-lab/town.sh && LAST=60 lab/off.sh first
+lab/world.sh && lab/lift.sh first             # on the worker
+lab/clean.sh
+lab/town.sh && LAST=60 lab/off.sh first       # wherever vx runs
+lab/clean.sh
+```
+
+**What they need.** `vx`, `cleave`, `jq` and `bc` in the `PATH`, and `vx` signed in, or `VIRTAX_API` and
+`VIRTAX_API_KEY` exported. `cleave lift` works on a worker's taps, so `world.sh` and the trials of `lift` run there, and
+use `sudo`. The worker needs 2.5 GiB of memory to spare for `lift` and 4.3 GiB for `off`, or 2.3 GiB with `MEMORY=1G
+lab/town.sh`. It needs 30 GiB of disk to spare: with less than 20 GiB free Virtax lets every write wait. The images come
+from Docker Hub.
+
+**What they do to the cluster.** Each of the two makes a network and two machines with their disks, all with the label
+`cleave-lab`, and notes in `~/.cleave-lab` which they are. `clean.sh` takes away what has that label, and every machine
+that is only on these networks, which are the copies: also when a script was broken off halfway. It touches nothing
+else, whatever else there is and whatever it is called. There can be one lab in a cluster; a second one is refused.
+
+**What a trial says.** Its last line begins with its name, and then:
+
+```
+first: OK silence 1.1 s, ALTER through 12.10 s after the command, longest shop pause 12 s
+first: OK moved, away for 1033 ms; silence: app 1.57 (0.54), report 1.74, outside 1.31 (0.41) s; 6007 transactions
+```
+
+`OK` says that all was right that [docs/lift.md](../docs/lift.md) and [docs/off.md](../docs/off.md) ask for under "What
+a trial is". `BAD` says that something was not, and lines before it say what. `NO TRIAL` says that it could not have
+shown anything, because a client had ended too early or the disk was nearly full. The first trial with new machines
+takes longest, because Virtax then saves all of their memory for the first time. That is what `LAST=60` is for: it keeps
+the clients of `off` busy for a minute instead of 40 seconds.
+
+## Without a cluster
+
+Fork the repository, turn Actions on in the fork (on its page called Actions), and clone the fork. Then
+
+```
+lab/start 2              # Virtax on a runner with two workers, or 1; four to eight minutes
+lab/do 600 <<'X'         # runs there, in a checkout of this work tree, for up to 600 seconds
+cargo build --release
+sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
+lab/world.sh && lab/lift.sh first; lab/clean.sh
+lab/town.sh && LAST=60 lab/off.sh first; lab/clean.sh
 X
-echo stop | lab/do                # the runner goes; without this after 25 minutes of silence, or two hours
+echo stop | lab/do       # the runner goes; without this after 25 silent minutes, or two hours
 ```
 
-`lab/do` sends what it reads as a commit to the branch `lab-in`, and the runner answers on `lab-out`. Both branches are
-overwritten each time. It costs the runner's minutes, which are free for a public repository.
+Both push the work tree to branches of `origin`, `lab-session` or `lab-session-two` and `lab-in`, with everything in it
+that git does not ignore, committed or not. The runner answers on `lab-out`. All of them are overwritten each time. It
+costs the runner's minutes, which are free for a public repository.
 
-**What it is not.** The machines run in nested KVM, on two processors for everything (four if the repository is public).
-The second worker is a container on the same host and kernel, with its own network, disk and processes and its own copy
-of Virtax's kernel module; the ingress node is another; the pool is one device that both workers reach over NVMe/TCP. So
-a machine that moves from one to the other does leave its host as far as Virtax is concerned, but not the building.
-Timings are those of a small and busy host.
+**`lab/up.sh` is for the runner only.** Virtax has no uninstall, and to make room the script deletes what a runner has
+and does not need here, such as compilers and SDKs. It refuses to begin unless `THROWAWAY=yes` says that the host is one
+to be thrown away.
+
+**What the runner is not.** The machines run in nested KVM, on two processors for everything (four if the repository is
+public). The second worker is a container on the same host and kernel, with its own network, disk and processes and its
+own copy of Virtax's kernel module; the ingress node is another; the pool is one device that both workers reach over
+NVMe/TCP. So a machine that moves from one to the other does leave its host as far as Virtax is concerned, but not the
+computer. Timings are those of a small and busy host.
+
+## The scripts
 
 | Script | What it does |
 | --- | --- |
-| `up.sh` | installs Virtax for one worker, or two with `LAB_WORKERS=2` |
 | `world.sh` | the machines for `lift`: a database, a client |
-| `lift.sh NAME [STEP]` | one lift against a twin, with the command killed at STEP; it is no trial if it did not come that far |
+| `lift.sh NAME [STEP]` | one lift against another, undisturbed dump, with the command killed at STEP; it fails if it did not come that far |
 | `lift-all.sh` | whole, killed at each step, with nobody left, given up, with a copy that dies, refused |
 | `lift-many.sh COUNT` | one after the other at random moments, with a client beside it |
-| `versions.sh TAG…` | `lift` with other versions of PostgreSQL |
+| `versions.sh TAG…` | `lift` with other versions of PostgreSQL, a world for each |
 | `refuse.sh` | twelve sessions that must not leave |
 | `town.sh` | the machines for `off`: a compose project with app, database and report; a client outside |
 | `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after, here and in `lift.sh` |
 | `off-all.sh` | whole, killed at each step, with nobody left, given up |
 | `more.sh WHICH` | `app`, `two`, `twice`: others leave; `restart`: both machines started anew; `store`: a Redis from another project; `later`: both copied once more; `again`: started where it no longer lives; `lifted`: with its address a second time; `refused`: what must not leave |
-| `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; `OUTSIDE=1` for `lift.sh` and `off.sh` |
-| `clean.sh` | takes the machines of `world.sh` and `town.sh` away again |
-| `queue.sh` | runs what is written into `~/queue`, line after line, so that the lab is never idle |
-| `demo.sh lift` or `off` | one of each, with everything that anybody saw written down |
-
-All but `up.sh`, `outside.sh` and `queue.sh` run on any cluster, with `cleave` in `/usr/local/bin`, `jq` and `bc`, and
-with `VIRTAX_API` and `VIRTAX_API_KEY` set: `world.sh` and the trials of `lift` on a worker, the others wherever `vx`
-runs. `LAST=60 lab/off.sh …` for the first one on a new machine: Virtax then saves all of its memory for the first time,
-and the clients have to be busy for longer.
+| `demo.sh lift` or `off` | one of each, with everything that anybody saw written down; `off` wants two workers |
+| `clean.sh [world or town]` | takes the machines of `world.sh` and `town.sh` away again |
+| `count.py LOG…` | counts what the trials' own words come to; the logs behind our numbers are in [docs/trials](../docs/trials) |
+| `queue.sh` | runs what is written into `~/.cleave-lab/queue`, line after line, so that the lab is never idle |
+| `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; with `OUTSIDE=1` for `lift.sh` and `off.sh`, and only on our runner |
+| `up.sh`, `start`, `do`, `loop.sh` | the runner: Virtax for one worker, or two; the session, from here and over there |

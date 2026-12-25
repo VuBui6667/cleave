@@ -18,6 +18,7 @@ jobs:
       - name: Install Virtax
         continue-on-error: true # the session is there to find out why
         env:
+          THROWAWAY: "yes"
           LAB_WORKERS: ${{ github.ref_name == 'lab-session-two' && '2' || '1' }}
         run: set -o pipefail; lab/up.sh 2>&1 | tee ~/up.log
       - name: Take orders

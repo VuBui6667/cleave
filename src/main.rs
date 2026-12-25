@@ -34,8 +34,13 @@ use clap::{Parser, Subcommand};
 
 use valve::Flow;
 
+/// The steps of `lift` can be taken by hand as well, which tests do. They are
+/// not in the list of commands.
+const BY_HAND: &str =
+    "One step of lift at a time, for tests: tap, guard, fence, hold, give, home, forget, show.";
+
 #[derive(Parser)]
-#[command(version, about)]
+#[command(version, about, after_help = BY_HAND)]
 struct Arguments {
     #[command(subcommand)]
     command: Command,
@@ -65,6 +70,7 @@ enum Command {
     #[command(hide = true, subcommand)]
     Backend(backend::Errand),
     /// The name of a machine's tap on its worker
+    #[command(hide = true)]
     Tap {
         machine: String,
         #[arg(default_value = "eth0")]
@@ -73,8 +79,10 @@ enum Command {
         prefix: String,
     },
     /// Put the valve on the tap of a machine whose connections may leave
+    #[command(hide = true)]
     Guard { tap: String },
     /// Put a copy behind the fence as soon as its tap is there
+    #[command(hide = true)]
     Fence {
         tap: String,
         /// Give up after this many milliseconds
@@ -82,6 +90,7 @@ enum Command {
         patience: u64,
     },
     /// Hold connections: nobody speaks on them until they are given or sent home
+    #[command(hide = true)]
     Hold {
         cut: u32,
         tap: String,
@@ -90,6 +99,7 @@ enum Command {
         flows: Vec<Flow>,
     },
     /// Give the held connections to the copy
+    #[command(hide = true)]
     Give {
         cut: u32,
         /// The copy's tap
@@ -98,10 +108,13 @@ enum Command {
         copy: Ipv4Addr,
     },
     /// Give the held connections back to the original, as if nothing had been
+    #[command(hide = true)]
     Home { cut: u32 },
     /// Forget a cut whose connections are over
+    #[command(hide = true)]
     Forget { cut: u32 },
     /// Show who owns what, and what the valve saw
+    #[command(hide = true)]
     Show,
 }
 

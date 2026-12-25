@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 # Sessions that must not leave: each has to be refused, and nothing be left.
 set -uo pipefail
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
-. "$HOME/world/ids"
-export CLEAVE_VX; CLEAVE_VX=$(command -v vx)
-cleave() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX /usr/local/bin/cleave "$@"; }
+. "$(dirname "$0")/here.sh"
+. "$LAB/world/ids"
 N=0
 try() { # what, where from, host, statements
     local what=$1 from=$2 host=$3; shift 3; N=$((N + 1)) # a name for each: some are still there when the next one comes
     vx machine exec --no-terminal "$from" -- env PGAPPNAME=no-$N timeout 8 psql -h "$host" -U postgres -Xq "$@" -c 'select pg_sleep(9)' >/dev/null 2>&1 &
     sleep 2
-    if answer=$(timeout 40 sudo true; cleave lift db --app no-$N --detach 2>&1); then echo "BAD, let go: $what"; else echo "refused, $what: $(tail -n 1 <<<"$answer")"; fi
+    if answer=$(as_root lift "$DB" --app no-$N --detach 2>&1); then echo "BAD, let go: $what"; else echo "refused, $what: $(tail -n 1 <<<"$answer")"; fi
     wait
 }
 try "not read only" "$CLIENT" db -c 'begin'
@@ -30,7 +28,7 @@ for _ in $(seq 40); do
     LEADER=$(vx machine exec --no-terminal "$DB" -- psql -U postgres -XAtqc "select min(pid) filter (where backend_start = first) from (select *, min(backend_start) over () as first from pg_stat_activity where application_name = 'pg_dump') as dump having count(*) > 1")
     [ -z "$LEADER" ] || break; sleep 0.2
 done
-answer=$(cleave lift db --pid "$LEADER" --detach 2>&1) && echo "BAD, let go: the leader of pg_dump -j" || echo "refused, the leader of pg_dump -j: $(tail -n 1 <<<"$answer")"
+answer=$(as_root lift "$DB" --pid "$LEADER" --detach 2>&1) && echo "BAD, let go: the leader of pg_dump -j" || echo "refused, the leader of pg_dump -j: $(tail -n 1 <<<"$answer")"
 wait
-answer=$(cleave lift db --app nobody 2>&1) && echo "BAD" || echo "refused, no such session: $answer"
+answer=$(as_root lift "$DB" --app nobody 2>&1) && echo "BAD" || echo "refused, no such session: $answer"
 [ -z "$(sudo sh -c 'ls /var/lib/cleave/*.json' 2>/dev/null)" ] && echo "nothing left" || echo "BAD, left behind"

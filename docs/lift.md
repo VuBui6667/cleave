@@ -1,8 +1,8 @@
 # `cleave lift`, tried
 
-On Virtax 0.1.19 with two workers, in the lab of [lab/README.md](../lab/README.md): a GitHub runner with 2 processors
-and nested KVM, where everything shares one disk. `lab/world.sh` makes two machines out of the usual image of PostgreSQL
-17, a database with 1 processor and 1 GiB on one worker and its clients on the other.
+On Virtax 0.1.19, in the lab of [lab/README.md](../lab/README.md): GitHub runners with 2 processors and nested KVM,
+where everything shares one disk. `lab/world.sh` makes two machines out of the usual image of PostgreSQL 17, a database
+with 1 processor and 1 GiB, and its clients, which are on the other worker if there is one.
 
 ## What a trial is
 
@@ -11,35 +11,36 @@ An `ALTER TABLE` waits for that, and the shop waits for the `ALTER`. Then `cleav
 
 A trial passes if
 
-- the dump ends with 0, and its file is, byte for byte, that of a twin from the same snapshot;
+- the dump ends with 0, and its file is, byte for byte, that of another, undisturbed dump of the same snapshot. One line
+  is left out of both, the one that sets the sequence (`setval`): a sequence belongs to no snapshot, and says how far
+  the shop has come in the meantime;
 - the `ALTER` goes through, and the shop takes orders again;
 - no machine, disk, point, network, journal, file or entry in the valve is left of it.
 
 `lab/lift-all.sh` runs most of the following, one trial after the other.
 
-The numbers are those of 25 December 2026, when the faults below had been mended: 39 lifts of a dump, 30 of a stream,
-and all 69 were right. Earlier builds had gone through some sixty before that.
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 52 lifts of a dump and 40 of a
+stream. All 92 were right, which for one of them means that the dump ended with an error, because there we had [stopped
+its copy](#the-copy-dies). The logs are in [trials](trials). Earlier builds had gone through some sixty before that, of
+which there is no log here.
 
 ## What came out
 
-| `lab/lift.sh` | Held | Longest silence of the dump | The `ALTER` was through |
+| `lab/lift.sh`, with two workers | Held | Longest silence of the dump | The `ALTER` was through |
 | --- | --- | --- | --- |
-| whole | 816 ms | 1.0 s | after 2.0 s |
-| whole | 783 ms | 1.0 s | after 1.9 s |
-| whole | 827 ms | 1.0 s | after 2.1 s |
-| whole, the first copy of its machine, four times | 815 to 1064 ms | 0.9 to 1.2 s | after 6.7 to 11.8 s |
-| the client is outside of Virtax, and came in by a public port | 755 ms | 1.4 s | after 2.0 s |
-| the same again | 846 ms | 1.4 s | after 1.9 s |
-| `--detach`: the command comes back at once | 799 ms | 0.9 s | after 2.1 s |
-| the same again | 966 ms | 1.2 s | after 2.3 s |
+| whole, four times | 783 to 889 ms | 1.0 s | after 1.9 to 2.1 s |
+| whole, the first copy of its machine, five times | 804 to 1064 ms | 0.9 to 1.2 s | after 6.7 to 11.8 s |
+| the client is outside of Virtax, and came in by a public port, twice | 755 and 846 ms | 1.4 s | after 2.0 and 1.9 s |
+| `--detach`: the command comes back at once, twice | 799 and 966 ms | 0.9 and 1.2 s | after 2.1 and 2.3 s |
 | `--patience 0`: gives up, and the dump ends at home | | 0.2 s | with the dump's end |
 
 The last column counts from the command. The shop takes orders again at that moment, and works off those that had
 waited.
 
-**The first copy of a machine.** Virtax then saves all of its memory. On eight new machines it took from 5 to 11 s until
-the command was ready to hold, instead of 0.6 to 1.7 s, and the shop waited for as long. The dump did not: it was held
-for no longer than otherwise. A machine that has been captured before, for whatever reason, does not have this wait.
+**The first copy of a machine.** Virtax then saves all of its memory. On twelve new machines it took from 5 to 11 s
+until the command was ready to hold, instead of 0.3 to 1.7 s, and the shop waited for as long. The dump did not: it was
+held for no longer than otherwise. A machine that has been captured before, for whatever reason, does not have this
+wait.
 
 **Other versions of PostgreSQL.** `lab/versions.sh 14 18 19-alpine 16`: a machine of its own for each, one whole lift,
 and one with the command killed after the decision. All eight were right, held for 0.8 to 1.0 s. 14, 16 and 18 are the
@@ -60,32 +61,50 @@ backup ends at home and the `ALTER` has to wait for it; after the decision it en
 | the copy was started | at home | 0.4 s |
 | the fence was up | at home | 0.4 s |
 | the copy had answered | at home | 1.6 s |
-| the connection was given | in the copy | 1.0 s, 1.1 s, 1.2 s, 1.2 s |
+| the connection was given | in the copy | 1.0 s, 1.0 s, 1.1 s, 1.2 s, 1.2 s |
 | the original had ended its run | in the copy | 0.9 s |
 | the connection was given; a client by a public port | in the copy | 1.1 s |
 | the connection was held, and the second process as well | at home | 6.4 s |
 | the connection was given, and the second process as well | in the copy | 1.0 s, 1.2 s |
 
-In the last three nothing happened for five seconds, until somebody said `cleave settle`.
+In the last two rows nobody was there for five seconds, until somebody said `cleave settle`.
 
 ## Again and again
 
 `lab/lift-many.sh` lifts one stream after the other, each at a random moment: a `psql` that reads 700,000 numbered
 lines, whose checksum is known. A second client asks the same database something every 20 ms.
 
-20 of 20 were right, and later 10 of 10, and nothing was left behind.
+20 of 20 were right, later 10 of 10 and 5 of 5, and of what Cleave makes nothing was left.
 
-| Median, and at most | 20 in a row | 10 in a row |
-| --- | --- | --- |
-| The connection was held | 786 ms, 964 ms | 824 ms, 1024 ms |
-| The stream was silent for its client | 590 ms, 960 ms | 760 ms, 1120 ms |
-| The second client waited for an answer | 100 ms, 130 ms | 110 ms, 160 ms |
+| Median, and at most | 20 in a row | 10 in a row | 5 in a row |
+| --- | --- | --- | --- |
+| The connection was held | 786 ms, 964 ms | 824 ms, 1024 ms | 816 ms, 915 ms |
+| The stream was silent for its client | 590 ms, 960 ms | 760 ms, 1120 ms | 650 ms, 900 ms |
+| The second client waited for an answer | 100 ms, 130 ms | 110 ms, 160 ms | 110 ms, 250 ms |
 
 A client may notice less than the connection is held, as long as it has something left to read.
 
 About every fourth time the first capture takes some seconds longer. That fits what Virtax says of itself: each capture
 adds a layer to the machine's memory, and when there are eight of them the worker merges some. At that point nothing is
 held yet.
+
+## On one server
+
+What a cluster is when it begins: one server that is the only worker and has the control plane and the pool on it as
+well, as on [Virtax's page for that](https://docs.virtax.dev/setup/install/one-server). `lift` works there as it does
+elsewhere.
+
+| `lab/lift.sh` | The dump ended | Held | Its longest silence | The `ALTER` was through |
+| --- | --- | --- | --- | --- |
+| whole, the first copy of its machine, three times | in the copy | 904, 627 and 584 ms | 1.1, 0.9 and 1.1 s | after 12.1, 9.7 and 9.1 s |
+| whole, twice | in the copy | 963 and 427 ms | 1.0 s | after 2.4 and 0.8 s |
+| killed when the connection was held | at home | | 0.2 s | with the dump's end |
+| killed when the connection was given | in the copy | 1010 ms | 1.0 s | after 2.4 s |
+| killed when the connection was held, and the second process as well | at home | | 6.9 s | with the dump's end |
+| killed when the connection was given, and the second process as well, twice | in the copy | 854 and 484 ms | 1.1 and 0.9 s | after 7.5 and 5.9 s |
+
+`lab/lift-many.sh` was right in 5 of 5, held for 896 ms in the middle and for 978 ms at most, and all twelve sessions of
+`lab/refuse.sh` stayed.
 
 ## The copy dies
 
@@ -94,7 +113,7 @@ within 3.1 s, `pg_dump: error: Dumping the contents of table "orders" failed: PQ
 
 ## Refused
 
-`lab/refuse.sh`: twelve sessions that must not leave. Nothing was touched, and nothing was left behind.
+`lab/refuse.sh`: twelve sessions that must not leave. Nothing was changed, and of what Cleave makes nothing was left.
 
 | The session | The answer |
 | --- | --- |

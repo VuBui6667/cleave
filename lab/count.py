@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Counts what the trials' own words in the logs come to: lab/count.py docs/trials/*.log
+
+It prints every trial, then every line that says something went wrong or did not take place, and the sums. The
+numbers in README.md, docs/lift.md and docs/off.md are these.
+"""
+import re, sys
+from statistics import median
+
+KILLED = r"(?: killed at (?P<step>\w+) \((?P<who>one|both)\))?"
+LIFT = re.compile(rf"(?P<name>[\w.-]+){KILLED}: (?P<said>OK|BAD(?: BAD)?|BAD 1) silence (?P<silence>[\d.]*) s, ALTER through (?P<alter>[\d.]+) s")
+OFF = re.compile(
+    rf"(?P<name>[\w.-]+){KILLED}: (?P<said>OK|BAD 1) (?P<end>moved|home)(?:, away for (?P<away>\d+) ms)?; "
+    r"silence: app (?P<app>[\d.]+) \([\d.]+\), report (?P<report>[\d.]*), outside (?P<outside>[\d.]+) \([\d.]+\) s; (?P<transfers>\d*) transactions"
+)
+MANY = re.compile(r"(?P<name>[\w.-]+): (?P<good>\d+) of (?P<all>\d+) lifts right, (?P<left>\d+) things left behind; (?P<rest>.*)")
+MORE = re.compile(r"(?P<name>app|two|twice|restart|store|later|again|lifted): (?P<said>OK|BAD)$")
+WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
+
+lifts, offs, many, more, wrong, refused, no_room = [], [], [], [], [], 0, []
+ready, held, away, room = None, None, [], True
+for path in sys.argv[1:]:
+    for number, line in enumerate(open(path, errors="replace"), 1):
+        line = line.rstrip()
+        if line.startswith("## "):
+            ready, held, away, room = None, None, [], True
+        if found := re.search(r"([\d.]+) s  ready", line):
+            ready = found[1]
+        if found := re.search(r"held for (\d+) ms", line):
+            held = int(found[1])
+        if found := re.search(r"away for (\d+) ms$", line):
+            away.append(int(found[1]))
+        room = room and "no worker has room" not in line
+        if WRONG.match(line):
+            wrong.append(f"{path}:{number}: {line}")
+        refused += line.startswith("refused, ")
+        if found := LIFT.match(line):
+            lifts.append(found.groupdict() | {"ready": ready, "held": held})
+        elif found := OFF.match(line):
+            offs.append(found.groupdict() | {"ready": ready, "room": room})
+        elif found := MANY.match(line):
+            many.append(found.groupdict())
+        elif found := MORE.match(line):
+            more.append(found.groupdict() | {"ready": ready, "away": away})
+        else:
+            continue
+        ready, held, away, room = None, None, [], True
+
+
+def table(title, rows, *columns):
+    print(f"\n{title}\n  " + "  ".join(f"{column:>10}" for column in columns))
+    for row in rows:
+        print("  " + "  ".join(f"{str(row[column] or '-'):>10}" for column in columns))
+
+
+def spread(numbers, unit):
+    numbers = sorted(numbers)
+    return f"{numbers[0]:g} to {numbers[-1]:g} {unit}, {median(numbers):g} in the middle" if numbers else "-"
+
+
+table("lift.sh", lifts, "name", "step", "who", "said", "ready", "held", "silence", "alter")
+table("lift-many.sh", many, "name", "good", "all", "left")
+table("off.sh", offs, "name", "step", "who", "said", "end", "ready", "away", "app", "report", "outside", "transfers", "room")
+table("more.sh", more, "name", "said", "ready", "away")
+print("\nnot well, or no trial:")
+print("\n".join(f"  {line}" for line in wrong) or "  none")
+
+right = [one for one in lifts if one["said"] == "OK"]
+streams = sum(int(one["good"]) for one in many)
+print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")
+print(f"  {len(lifts)} dumps, {len(right)} right; {streams} streams right")
+print(f"  {sum(bool(one['step']) for one in lifts)} of the dumps' lifts killed, {sum(one['who'] == 'both' for one in lifts)} of them with nobody left")
+print(f"  held {spread([one['held'] for one in lifts if one['held']], 'ms')}; the streams: {'; '.join(one['rest'].split(';')[0] for one in many) or '-'}")
+fits = [one for one in offs if one["room"]]
+right = [one for one in fits if one["said"] == "OK"]
+print(f"off: {len(offs) + len(more)} trials")
+print(f"  {len(offs)} with off.sh: {len(offs) - len(fits)} without room for the copy, {len(right)} of the other {len(fits)} right")
+print(f"  {len(more)} with more.sh: {sum(one['said'] == 'OK' for one in more)} right")
+killed = [one for one in fits if one["step"]]
+print(f"  {len(killed)} killed, {sum(one['who'] == 'both' for one in killed)} of them with nobody left")
+print(f"  away {spread([int(one['away']) for one in right if one['away']] + [ms for one in more for ms in one['away']], 'ms')}")
+print(f"  {sum(int(one['transfers']) for one in right):,} transfers in those of off.sh that were right")
+print(f"refused: {refused} sessions")

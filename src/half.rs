@@ -121,7 +121,8 @@ impl Known {
 
 /// How often this machine was carried on from a saved state. Virtax writes it
 /// into the memory of a copy before the first instruction runs there, so that
-/// nobody in the copy can look too early.
+/// nobody in the copy can look too early. A page of another version may mean
+/// something else, and is as good as none.
 fn carried() -> Option<u64> {
     let memory = std::env::var_os("CLEAVE_MEMORY").unwrap_or_else(|| "/dev/mem".into());
     let mut page = [0; 24]; // a name, a version, why, and how often
@@ -130,8 +131,8 @@ fn carried() -> Option<u64> {
         .and_then(|memory| memory.read_exact_at(&mut page, page_at))
         .ok()?;
     let often = <[u8; 8]>::try_from(&page[16..]).ok()?;
-    page.starts_with(b"virtaxcb")
-        .then(|| u64::from_ne_bytes(often))
+    let known = page.starts_with(b"virtaxcb") && page[8..12] == 1_u32.to_ne_bytes();
+    known.then(|| u64::from_ne_bytes(often))
 }
 
 /// Where the decision is written, once: a block of the disk that has been there

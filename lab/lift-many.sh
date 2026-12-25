@@ -5,14 +5,11 @@
 # that its session has ended.
 # lab/lift-many.sh COUNT [NAME]
 set -uo pipefail
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
-. "$HOME/world/ids"
-COUNT=${1:-20} NAME=${2:-many} R=$HOME/world/${2:-many}; rm -rf "$R"; mkdir -p "$R"
-run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
-export CLEAVE_VX; CLEAVE_VX=$(command -v vx)
-cleave() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX /usr/local/bin/cleave "$@"; }
+. "$(dirname "$0")/here.sh"
+. "$LAB/world/ids"
+COUNT=${1:-20} NAME=${2:-many} R=$LAB/world/${2:-many}; rm -rf "$R"; mkdir -p "$R"
 GAP='{getline up <"/proc/uptime"; close("/proc/uptime"); split(up, t, " "); if (NR > 1 && t[1] - l > m) m = t[1] - l; l = t[1]} END {print m * 1000}'
-vx machine exec --no-terminal --input "$CLIENT" -- sh -c 'cat >/tmp/stream' <<'S'
+give "$CLIENT" /tmp/stream <<'S'
 set -o pipefail
 : >/tmp/times
 PGAPPNAME=many psql -h db -U postgres -XAtq -v VERBOSITY=terse -c 'begin read only' -c "copy (select g, md5(g::text) from generate_series(1, 700000) g) to stdout" -c commit -c "$2" 2>/tmp/err |
@@ -27,7 +24,7 @@ for n in $(seq "$COUNT"); do
     run "$CLIENT" sh /tmp/stream 0.06 "$ASKS" >"$R/got" 2>&1 & STREAM=$!
     run "$CLIENT" sh -c "(for i in \$(seq 600); do echo 'select 1;'; sleep 0.02; done) | psql -h db -U postgres -XAtq | awk '$GAP'" >"$R/other" 2>&1 & OTHER=$!
     sleep "$((RANDOM % 3)).$((RANDOM % 9 + 1))"
-    cleave lift db --app many >"$R/lift" 2>&1; CODE=$?
+    as_root lift "$DB" --app many >"$R/lift" 2>&1; CODE=$?
     timeout 30 tail --pid=$STREAM -f /dev/null; wait $OTHER
     HELD=$(sed -n 's/.*held for \([0-9]*\) ms.*/\1/p' "$R/lift")
     SILENCE=$(run "$CLIENT" awk 'NR > 1 && $1 - l > m {m = $1 - l} {l = $1} END {print m * 1000}' /tmp/times)

@@ -38,10 +38,10 @@ try:
     while True: print(s.recv(99).decode(), end=' ', flush=True)
 except TimeoutError: pass"
 }
-page() { # half, how often it was carried on
+page() { # half, how often it was carried on, version of the page
     python3 -c "
 import struct
-with open('$T/$1.mem', 'wb') as f: f.seek(0xd0000); f.write(b'virtaxcb' + struct.pack('<IIQ', 1, 0, $2))"
+with open('$T/$1.mem', 'wb') as f: f.seek(0xd0000); f.write(b'virtaxcb' + struct.pack('<IIQ', ${3:-1}, 0, $2))"
 }
 machine() { # half
     local n=$1 c=2 id
@@ -165,6 +165,12 @@ world_no_page() {
     is "told that it is the original, it goes on" "$(still a)" 00
     is "what was said meanwhile has waited" "$(cat "$T/kept")" "a:0 a:1 a:2 a:3 "
 }
+world_another_page() {
+    begin "nobody comes, in a machine whose page is of a version that is not known"
+    page a 0 2; prepare a 1; half a still >/dev/null; sleep 1.5; is "all stand still" "$(still a)" 11
+    half a thaw >/dev/null; for _ in $(seq 100); do [ "$(still a)" = 00 ] && break; sleep 0.02; done
+    is "told that it is the original, it goes on" "$(still a)" 00
+}
 
 says_no() { # why: the copy finds something that should not be
     local since=$SECONDS; decide
@@ -258,6 +264,12 @@ world_half_dies() {
     prepare a 60; half a still >/dev/null; die a; is "all stand still" "$(still a)" 11
     is "another one goes on" "$(half a home | cut -d' ' -f1)$(still a)" home00
     is "the database answers" "$(ask a-3 1 0.5)" "a:0 "
+}
+world_half_dies_over_there() {
+    begin "the half dies in the copy, when what left runs there"
+    both 10; decide; awake; is "the database answers" "$(ask a-3 1 0.5)" "b:0 "
+    die b; is "another one is told again" "$(half b wake)" awake
+    is "the tunnel is still plugged" "$(ask a-3 1 0.5)" "b:0 "
 }
 
 clone() { # of whom, whose cable is pulled there: what a copy of its memory brings along, but for its address

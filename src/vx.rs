@@ -223,7 +223,11 @@ impl Machine {
             match called("machine", which)?.as_slice() {
                 [one] => json(&["machine", "get", one]),
                 [] => Err(error),
-                more => bail!("{} machines are called {which}", more.len()),
+                more => bail!(
+                    "{} machines are called {which}; say which by its id: {}",
+                    more.len(),
+                    more.join(", ")
+                ),
             }
         })?;
         ensure!(machine["phase"] == "running", "the machine does not run");

@@ -7,8 +7,14 @@
 # byte of a machine's memory gets from one worker to the other but by the pool
 # or the network. The pool is one for both, which the host serves over NVMe/TCP.
 # One more container is the ingress node, by which clients from outside come in.
-# For a throwaway host only: Virtax has no uninstall.
+# For a host that is thrown away afterwards, and for no other: see below.
 set -euo pipefail
+[ "${THROWAWAY:-}" = yes ] || {
+    echo "This is for a host that is thrown away afterwards. It deletes whole directories of other tools to make" \
+        "room (/usr/lib/jvm, /opt/pipx, /home/linuxbrew and more), changes the firewall, and installs Virtax," \
+        "which has no uninstall. If that is what you want: THROWAWAY=yes $0" >&2
+    exit 1
+}
 
 VERSION="${VIRTAX_VERSION:-0.1.19}"
 RELEASES=https://storage.googleapis.com/virtax-releases

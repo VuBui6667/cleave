@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
-# Takes away what world.sh and town.sh have made: every machine on the networks
-# that they created, with its disks and its public ports, the networks, and what
-# the trials wrote down. lab/clean.sh [world|town]
+# Takes away what world.sh and town.sh have made, also where one of them did not
+# come to its end: every machine on their networks, the copies among them, with
+# its disks and its public ports, the networks, and what the trials wrote down.
+# It touches nothing else in the cluster. lab/clean.sh [world|town]
 set -uo pipefail
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
-network() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .network'; }
-for made in ${*:-world town}; do
-    NET=$(sed -n 's/^NET=//p' "$HOME/$made/ids" 2>/dev/null); [ -n "$NET" ] || continue
+NEEDS="vx jq"
+. "$(dirname "$0")/here.sh"
+left() { for kind in machine point disk network; do ours "$which" $kind || return; done; }
+for which in ${*:-world town}; do
+    networks=$(ours "$which" network) && LEFT=$(left) || exit
+    [ -n "$LEFT" ] || [ -d "$LAB/$which" ] || { echo "there is no $which"; continue; }
     for machine in $(vx machine list --json | jq -r '.machines[].id'); do
-        [ "$(network "$machine")" = "$NET" ] || continue
+        net=$(network "$machine") # one that is on another network as well is not ours
+        [[ -n $net && $'\n'$networks$'\n' == *$'\n'"$net"$'\n'* && $net != *$'\n'* ]] || continue
         for port in $(vx port list --machine "$machine" --json | jq -r '.ports[].id'); do vx port release "$port"; done
         vx machine stop "$machine"; vx machine wait "$machine" stopped; vx machine remove "$machine" --disks all
     done >/dev/null
-    vx network remove "$NET" >/dev/null && rm -rf "${HOME:?}/$made"
+    for kind in point disk network; do
+        for one in $(ours "$which" $kind); do vx $kind remove "$one"; done
+    done >/dev/null
+    LEFT=$(left) || exit
+    if [ -z "$LEFT" ]; then
+        rm -rf "${LAB:?}/${which:?}"; echo "the $which is gone"
+    else
+        echo "of the $which there is still $(paste -sd' ' <<<"$LEFT")"
+    fi
 done
+[ ! -d "$LAB" ] || rmdir --ignore-fail-on-non-empty "$LAB"

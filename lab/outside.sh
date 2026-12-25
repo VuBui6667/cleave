@@ -3,7 +3,7 @@
 # outside, that comes in by a public port. Gives the public address and the port
 # that lead to a port of a machine. lab/outside.sh MACHINE PORT
 set -euo pipefail
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
+. "$(dirname "$0")/here.sh"
 docker inspect outside >/dev/null 2>&1 ||
     docker run -d --name outside --network lab --ip 192.168.77.50 postgres:17-alpine sleep 1000000 >/dev/null 2>&1
 door() { vx port list --json | jq -r --arg to "$1-$2" '.ports[] | select(.name == $to) | "\(.address) \(.port)"'; }

@@ -11,6 +11,12 @@ With Virtax 0.1.19. None of it stands in the way; all of it took us some time, a
   same, but a program that reads it early in the copy can still see the old count. Without this page two halves of a
   machine that nobody watches could not agree safely; this may be the most useful thing in Virtax that no page of the
   documentation points out.
+
+  What the documentation does point out is the [new generation
+  id](https://docs.virtax.dev/concepts/points#start-a-machine-from-a-point), the standard sign for a copy. Virtax writes
+  it at the same moment as the count. But Linux keeps it for its random numbers: in 6.18, which is the kernel of
+  Virtax's machines, the [driver](https://github.com/torvalds/linux/blob/v6.18/drivers/virt/vmgenid.c) has no way for a
+  program to read it. What a program can find is a line in the kernel's log, some time later.
 - **A point costs as much as was written since the last one.** Only the first one saves all of the memory; the fiftieth
   is as fast as the second. Under load we capture several times while everything runs, until a capture gets no shorter,
   and only then stop anything.

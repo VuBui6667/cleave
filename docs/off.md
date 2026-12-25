@@ -1,8 +1,8 @@
 # `cleave off`, tried
 
-On Virtax 0.1.19 with two workers, in the lab of [lab/README.md](../lab/README.md): a GitHub runner with 2 processors
-and nested KVM, where everything shares one disk. `lab/town.sh` makes a machine with 2 processors and 1 or 2 GiB, and in
-it a compose project: PostgreSQL 17, an app, a report. A second machine, on the other worker, is the client from
+On Virtax 0.1.19, in the lab of [lab/README.md](../lab/README.md): GitHub runners with 2 processors and nested KVM,
+where everything shares one disk. `lab/town.sh` makes a machine with 2 processors and 1 or 2 GiB, and in it a compose
+project: PostgreSQL 17, an app, a report. A second machine, on the other worker if there is one, is the client from
 outside.
 
 ## What a trial is
@@ -19,36 +19,41 @@ At the end the four sums of pgbench have to be equal, and the database has to ho
 New connections have to work, from the app and by the published port. Every container has to be in the state it should
 be in, in both machines, and no disk, point, network, journal or file of Cleave may be left.
 
-The numbers are those of 25 December 2026, when the faults below had been mended: 27 trials with `lab/off.sh`, and ten
-with `lab/more.sh`. Earlier builds had gone through some forty before that.
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 40 trials with `lab/off.sh` and
+twelve with `lab/more.sh`. Three times there was no room for the copy, and in one trial an empty second database came
+up; both are told below. The other 48 were right. The logs are in [trials](trials). Earlier builds had gone through some
+forty before that, of which there is no log here.
 
 ## What came out
 
-| | The database leaves, 6 times: median, and longest | One of them then moved to the other worker, live |
+| The database leaves, 9 times, with two workers | In the middle | At most |
 | --- | --- | --- |
-| It was away | 1.1 s, 1.5 s | 1.1 s |
-| The app's longest silence | 1.3 s, 1.9 s | 1.3 s |
-| The longest silence for the client outside | 1.3 s, 1.8 s | 1.4 s |
-| The report's longest silence | 1.6 s, 2.5 s | 1.7 s |
+| It was away | 1.1 s | 1.5 s |
+| The app's longest silence | 1.4 s | 1.9 s |
+| The longest silence for the client outside | 1.4 s | 1.8 s |
+| The report's longest silence | 1.8 s | 2.5 s |
 
-"Away" is the time from the order to stand still until the database runs again in the copy. The silences are the longest
-that each client has seen, counted from answer to answer. For some ten seconds afterwards the app gets fewer transfers
-through than before, while the copy's memory arrives and Docker is told who lives where; then it catches up.
+"Away" is the time from the order to stand still until the original has decided; the copy wakes the database right after
+that. The silences are the longest that each client has seen, counted from answer to answer. For some ten seconds
+afterwards the app gets fewer transfers through than before, while the copy's memory arrives and Docker is told who
+lives where; then it catches up.
 
-In the trials with `lab/off.sh` the app made more than 100,000 transfers altogether, and each of them was in the
+In the trials with `lab/off.sh` the app made more than 160,000 transfers altogether, and each of them was in the
 database once.
 
-The live move is Virtax's own. On the day before the copy had moved seven times. It took from 3 to 27 s, and was one
-more silence: of 0.4 s in the best trials and of 2 s in the worst. The slow ones came late in a session of two hours,
-when the small host had begun to swap: while a machine moves, its memory is there more than once.
+The live move is Virtax's own. Three of the nine databases moved to the other worker afterwards, while everybody was
+busy. That was one more silence, of 0.4 s at most, and so it was in [demo-off.tsv](trials/demo-off.tsv), where the move
+took 10 s. On the day before, of which there is no log here, it was 2 s in the worst case, late in a session of two
+hours, when the small host had begun to swap: while a machine moves, its memory is there more than once.
 
-**The first copy of a machine.** Virtax then saves all of its memory. The command needed from 13 to 31 s until it was
-ready to let everything stand still, instead of 2 to 11. How often a machine has been copied before makes no difference:
-after fifty copies in a row it was away for 1.0 and 1.1 s.
+**The first copy of a machine.** Virtax then saves all of its memory. Until the command was ready to let everything
+stand still it needed from 10 to 31 s, instead of 2 to 14. How often a machine has been copied before makes no
+difference: after fifty copies in a row it was away for 1.0 and 1.1 s.
 
 **No room.** The copy needs as much memory as the machine, and on the same worker. Three times our small lab did not
-have it, and Virtax said `no worker has room for the machine`. The command gave up, and everything went on where it
-was; the app had waited for 0.9 to 1.3 s.
+have it, and Virtax said `no worker has room for the machine`. The command gave up, and everything went on where it was;
+the app had waited for 0.9 to 1.3 s. In two of the three the script had expected a copy, and looked for the money there:
+of these the log says that all clients lived through it, but not what the sums were.
 
 In two of these trials the client from outside was on no network of Virtax and had come in by a public port.
 
@@ -66,7 +71,7 @@ these trials had to pass as the others do.
 | everything stood still | at home, 0.7 s | at home, 10.0 s |
 | the point was ready | at home, 1.3 s | at home, 10.3 s |
 | the copy was made | at home, 1.5 s, 1.6 s, 1.9 s | in the copy, 2.1 s |
-| the halves had decided | in the copy, 1.1 s | in the copy, 1.2 s |
+| the halves had decided | in the copy, 1.1 s, 1.6 s | in the copy, 1.2 s |
 | the same; the client outside by a public port | in the copy, 1.6 s | |
 | the database ran in the copy | in the copy, 1.8 s | in the copy, 1.2 s |
 | the copy had its own name | in the copy, 1.4 s | |
@@ -75,6 +80,23 @@ Where the database was in the end, and the app's longest silence. The 10 s are t
 nothing from anybody. When the copy was just made, two are at it: the second process, which wants everything home, and
 the copy, which will ask for it as soon as it wakes. Three times the first was faster. Either is right, and the original
 sees to it that only one of them gets it.
+
+## On one server
+
+One server that is the only worker and has the control plane and the pool on it as well, as on [Virtax's page for
+that](https://docs.virtax.dev/setup/install/one-server). A live move needs a second worker, and so does `--to`. The rest
+is as it is elsewhere.
+
+| | Where the database was in the end | Away | The app's longest silence |
+| --- | --- | --- | --- |
+| Whole, the first copy of its machine, three times | in the copy | 1.0 s, 0.6 s, 0.6 s | 1.6 s, 0.7 s, 0.8 s |
+| Whole | in the copy | 1.3 s | 1.8 s |
+| Killed when the copy was made | at home | | 1.5 s |
+| Killed when everything stood still, and the second process as well | at home | | 10.0 s |
+| Killed when the halves had decided | in the copy | | 2.3 s |
+| The same, and the second process as well, twice | in the copy | | 1.5 s, 0.8 s |
+| Whole, and then both machines are stopped and started anew | in the copy | 1.0 s | |
+| A Redis leaves instead of the database | at home | 1.3 s | |
 
 ## Other ways to part
 
@@ -98,9 +120,9 @@ client from outside reached the database by its new address.
 old one: all of them fail with an error, and there is one database as before.
 
 ```
-up, in either:              cannot start a paused container, try unpause instead
-restart in the old one:     Cannot restart container …: failed to create task for container: …
-down and up in the old one: open /var/lib/docker/volumes/shop_data/_data: no such file or directory
+up, in either:         cannot start a paused container, try unpause instead
+restart, old one:      Cannot restart container …: failed to create task for container: …
+down and up, old one:  open /var/lib/docker/volumes/shop_data/_data: no such file or directory
 ```
 
 The first of the two trials failed at the last of these. The shop's volume had no name then, and for such a volume
@@ -110,11 +132,17 @@ volume has a name now.
 **Copied later.** The copies have no part in what goes on between the two. All the app's transfers arrive in the one
 database. The copied app finds none, and the copied database has what was in it when it was copied.
 
-**The Redis** left a client that counted with it, `INCR` after `INCR` on one connection: 4,000 answers, each number
-once and in order. It left another client that had only subscribed and said nothing all the while: it heard what was
+**A program in the machine, but in no container**, runs on in both. We tried it by hand, so no log here has it: the
+program told a neighbour on the same network three times a second that it is there, and looked whether it reaches the
+internet. Afterwards the neighbour heard it from both machines. From the new one it did not reach the internet, until we
+opened the way with `vx machine egress ID eth0 --all`. The database itself did reach it at first, through the old
+machine. After the new one had been started anew, it needed the same.
+
+**The Redis** left a client that counted with it, `INCR` after `INCR` on one connection: 4,000 answers, each number once
+and in order. It left another client that had only subscribed and said nothing all the while: it heard what was
 published at the end. The shop beside them went on.
 
-Refused, before anything was touched:
+Refused, before anything was changed:
 
 | What was asked to leave | The answer |
 | --- | --- |
@@ -164,8 +192,7 @@ we found while mending that, has been mended, and each of it has a test:
 - **Docker answers for the name of a paused container, but not of a removed one.** Hence the paused containers on both
   sides.
 - **Twice the script was wrong, and not the command.** Once it did not wait until the report had ended, and once it had
-  not expected that the first copy of a new machine takes 28 s. All that it compared was right, and both are in the
-  numbers.
+  not expected that the first copy of a new machine takes half a minute. All that it compared was right.
 
 ## Not shown
 

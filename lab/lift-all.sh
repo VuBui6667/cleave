@@ -12,7 +12,7 @@ for round in $(seq "${1:-1}"); do
     for step in held given; do KILL=both ./lift.sh "nobody-$step-$round" $step; done
     LIFT="--detach" ./lift.sh "detached-$round"
     GIVE_UP=1 LIFT="--patience 0" ./lift.sh "patience-$round"
-    COPY_DIES=1 PAUSE=0.1 ./lift.sh "dies-$round"
+    COPY_DIES=1 ./lift.sh "dies-$round"
 done
 ./refuse.sh
 echo "all done"

@@ -1,16 +1,17 @@
-# What the trials of off share. Source it with NAME and R set.
-[ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
-. "$HOME/town/ids"
-rm -rf "$R"; mkdir -p "$R"
+# What the trials of off share. Source it with NAME set.
+. "$(dirname "$0")/here.sh"
+. "$LAB/town/ids"
+R=$LAB/town/${NAME:?}; rm -rf "$R"; mkdir -p "$R"
 BAD=
 say() { echo "    $*"; }
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
-run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
-give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 journals() { ls ~/.local/state/cleave/*.json 2>/dev/null; }
-called() { vx machine list --json | jq -r --arg name "$1" '.machines[] | select(.name == $name) | .id'; }
-address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .address'; }
-network() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .network'; }
+# By name, on the town's network: others may have machines of the same name.
+called() {
+    for one in $(vx machine list --json | jq -r --arg name "$1" '.machines[] | select(.name == $name) | .id'); do
+        [ "$(network "$one")" != "$NET" ] || echo "$one"
+    done
+}
 states() { run "$1" docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' $(run "$1" docker ps -aq) | sort | paste -sd, ; }
 # The shop as on its first day: every machine on the town's network but its two
 # is gone, and so is what earlier trials left in the host.

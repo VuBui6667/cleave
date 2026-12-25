@@ -41,8 +41,8 @@ Nobody sees half of it, and it survives the command that made it.
 1. **Check** that the session may leave (below). For this the program itself goes into the machine, one static binary,
    so that nothing has to be installed there.
 2. **Give the machine its own address a second time**, on its loopback. Virtax's init takes the old address off the
-   copy's network card; the connection lives on through the second one. The copy must not ask its neighbours in the
-   name of the old one, so for as long as it is there the machine asks only by the address of its card.
+   copy's network card; the connection lives on through the second one. The copy must not ask its neighbours in the name
+   of the old one, so for as long as it is there the machine asks only by the address of its card.
 3. **Capture once while everything runs**, so that the next capture has little to save.
 4. **Hold**: the owner is nobody. Frames are dropped in both directions, and TCP keeps what is not answered. This lasts
    for `--patience` seconds at most (10). Then a thread that waits for nothing else sends the connection home, even if
@@ -71,7 +71,7 @@ the session has to be in a `READ ONLY` transaction
 - with one TCP connection, which comes from outside, by the card that has the machine's address.
 
 PostgreSQL shows some of this in its views. The rest is in variables of the backend, and is read in its memory, at the
-places that the symbols of PostgreSQL's own program give. All of it is looked at twice: before anything is touched, and
+places that the symbols of PostgreSQL's own program give. All of it is looked at twice: before anything is changed, and
 in the copy, before the decision.
 
 **It ends with its transaction.** A client that has got its rows could go on and begin another transaction, in a machine
@@ -144,7 +144,9 @@ by itself while the original does the same.
 
 What tells them apart is that Virtax writes into a copy's memory *before its first instruction runs*: a page that counts
 how often the machine was carried on from a saved state. The half reads the count before everything stands still, and
-again before it does anything by its own clock. Only one that finds it unchanged may go on by itself.
+again before it does anything by its own clock. Only one that finds it unchanged may go on by itself. (There is a
+standard sign for this as well, the generation id of the machine. Virtax renews it at the same moment, but [Linux shows
+it to no program](found.md).)
 
 ```
      copy                              original
@@ -170,10 +172,11 @@ has not been made, and everything goes on at home.
 
 **The rules are a function** from a phase and an event to a new phase and things to do (`src/protocol.rs`), with no
 clock, no file and no socket in it. The running halves call this very function, and so does a test that takes it through
-everything that can happen: every message lost, late, doubled or out of order; the command, either half and either
-machine dying at any point; the orders of a dead command arriving late. The containers never run in both halves, and
-from every state there is a way to an end in which they run in exactly one. The test also has to find five planted
-mistakes, among them the copy that goes by its clock alone.
+every state that the rules can get into, 1,533 of them: messages are lost, late, doubled or out of order; the command,
+either half and either machine dies at any point; the orders of a dead command arrive late. In none of these states do
+the containers run in both halves, and from each there is a way to an end in which they run in exactly one. The test
+also has to find five planted mistakes, among them the copy that goes by its clock alone. It says that the rules are
+right, and not that Docker, the kernel and the disk do as they are told: that is what the trials are for.
 
 ## The one who comes after
 
@@ -185,28 +188,68 @@ in `/var/lib/cleave` (or `~/.local/state/cleave`, if the command did not run as 
 
 `cleave settle` does the same by hand, should both have been killed. What somebody is still at it leaves alone.
 
-## Why not something simpler
+## Why not another way
 
-- **"Cancel the `ALTER`."** That is right, unless it is tonight's fix and the backup has hours left.
-- **"Dump from a fork in the first place."** Right for the next backup. `lift` is for the one that is already hours in.
-- **"Give every service its own machine from the start."** Right as well. `off` is for the machine that was not planned
-  that way, and it needs no downtime.
-- **"Use the database's own replication."** Works, for a database, with a second one set up beside it and a switch that
-  ends all sessions.
+There are other ways, and most of them are better where they fit.
+
+**Instead of `lift`**, when a long read holds a lock that somebody waits for:
+
+- *End the backup, or give up the `ALTER`.* Right, unless hours are lost by the one and the other is tonight's fix.
+- *Set a `lock_timeout`, and try again until it works.* Right for every change of a table, and for readers that are done
+  soon. Each try holds up everybody for as long as the timeout says; while the backup reads, none gets through.
+- *Read somewhere else.* A backup of the files takes no locks of tables. A replica can be dumped, though the `ALTER`
+  that arrives there ends the dump, or has to wait for it. A fork of the machine can be dumped too, and Virtax makes one
+  in a second. All of that is right for the next backup. `lift` is for the one that is hours in already, and for a
+  reader who has not asked.
+
+**Instead of `off`**, when something has to leave a machine that others live in:
+
+- *Make the machine bigger.* `vx machine resize` does it while the machine runs. Right, as long as its worker has room
+  and nobody needs to get away from the others.
+- *Give every service its own machine from the start.* Right as well. `off` is for the machine that was not planned that
+  way.
+- *Replicate, and switch over.* For a database that is the proven way, also to another version or another kind of
+  computer. It needs a second server beside the first until both have the same, and at the switch every session ends.
+  Clients that connect again by themselves live through that. If a proxy such as PgBouncer has always been between them,
+  they do not even notice, unless they are in the middle of a transaction: then the switch has to wait for them, or they
+  break off. And there has to be something that replicates: a program that has its state only in memory has nothing.
+- *Move the container with CRIU.* It takes a set of processes with its open TCP connections and sets it up again
+  elsewhere: Podman does it for a container (`checkpoint --tcp-established`), Paguro for a pod of Kubernetes. No machine
+  is copied for it, so where all of a container may leave, this is the lighter way. It takes along what it knows how to
+  read and to set up again, and leaves the files to the tools around it. A copy of the machine has everything that the
+  kernel has, and the disk as it was at that very moment.
+
+And CRIU takes sets of processes that have no ties to others. The session of a PostgreSQL server shares its memory with
+all the others, so in the place of `lift` it would have to copy the whole server and leave it running
+(`--leave-running`). Then there are two, as here, and everything on this page would still have to be done: who keeps
+both silent, who decides, and who leads the packets.
 
 ## Limits
 
-**Both**: TCP over IPv4; machines with one network card. The first copy of a machine takes as long as Virtax needs to
-save all of its memory. Everything goes on meanwhile, but whoever waits for the command waits for that too.
+**Both**:
+
+- TCP over IPv4; machines with one network card; x86-64. Cleave is neither built nor tried on anything else.
+- The copy needs as much memory as the machine, and on the same worker, for as long as it is there.
+- The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
+  whoever waits for the command waits for that too.
+- Two things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
+  have used 0.1.19 and no other. *How a tap is named*: if `lift` finds none of the name that it expects, it says that
+  the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not there, or of another version,
+  the original does not go on by its own clock when nobody asks for the containers, but only when it is told to. The
+  command tells it, or its second process, or `cleave settle`.
 
 **`lift`**:
 
 - PostgreSQL 14 or later on x86-64, and read-only transactions. We have used 14 to 19.
 - The original has to stay on its worker while the connection is away; if it moves or stops, that client gets a reset or
   hears nothing more, but never wrong data. The copy stays on the same worker.
-- What the client still does within its transaction happens in the copy. In `READ COMMITTED`, where each statement
-  sees what is there when it begins, that is what was there when the machine was copied. A `COPY … TO '/a/file'` that
-  begins only then writes the file into the copy, and it is gone with it.
+- If the copy dies while the client is there, the client gets an error, as from a server that has crashed, and has to
+  begin again. The original has ended its run of the session by then.
+- The map has no clock. If the command and its second process are both killed while a connection is held, it stays held
+  until somebody runs `cleave settle`, or the client gives up.
+- What the client still does within its transaction happens in the copy. In `READ COMMITTED`, where each statement sees
+  what is there when it begins, that is what was there when the machine was copied. A `COPY … TO '/a/file'` that begins
+  only then writes the file into the copy, and it is gone with it.
 - A machine that is stopped while a session is away keeps a directory of a few megabytes, `/var/lib/cleave/session-…`.
 
 **`off`**:
@@ -227,17 +270,49 @@ save all of its memory. Everything goes on meanwhile, but whoever waits for the 
   `up`, as it always does.
 - Docker keeps the memory of the paused containers. `docker rm -f` frees it, and with it goes the name.
 - Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the outside
-  (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the
-  original.
+  (`--egress eth0=none`), so that they do nothing twice there. But that rule leaves the machines of the same network
+  within reach, as the two halves have to be for each other: what writes to one of them then writes twice, and has to be
+  stopped before.
+- That rule stays with the new machine until somebody opens the way, with `vx machine egress ID eth0 --all`. The
+  containers that left do not need it at first, because they reach the outside through the original. After a restart
+  they do.
 - Should the copy die in the first seconds, after waking them and before the restart policies are set, Docker may start
   the others there once more, cut off from everybody.
-- On aarch64 Virtax puts the page with the count elsewhere. There the original does not go on by itself, but only when
-  it is told to.
 
 ## Earlier work
 
-HyPer (2011) forks the database process for new reports; SnowFlock (2009) and FlurryDB (2011) fork virtual machines to
-add capacity; LARD (1998), Migratory TCP (2002) and tcpcp (2004) hand over one connection with a program written for it;
-Remus (2008) hands over every connection when a server dies; CRIU and the tools built on it move whole containers. We
-have found nothing that hands an open connection, with the unmodified program behind it, to a copy of the machine while
-the original goes on with all the others.
+**One machine becomes two.** [SnowFlock][] (2009) forks a running machine to have more hands, [FlurryDB][] (2011) that
+of a database, behind a proxy that knows of it, and [HyPer][] (2011) forks a database's process for reports. The copies
+are there for new work, and nobody who is connected goes along. A [patent][] that was filed in 2010 describes `off`: a
+machine is split, each half keeps one group of the programs, and one of them moves on. It says that the new half gets a
+new address and leaves it to the programs to live with that, and it wants the guest's system changed for it. A
+[thesis][] of 2014 has built it: it copies the machine, with its memory, and ends each program in one of the halves.
+What was connected is lost, or a proxy in front makes a new connection.
+
+**One connection gets another end.** [LARD][] (1998), [Migratory TCP][] (2002), [tcpcp][] (2004) and [Prism][] (2021)
+hand an open connection to another computer. Each has a protocol, a kernel or a switch made for it, and programs that
+take part. [Split/Merge][] (2013) divides the flows of a network appliance among its replicas while the network leads
+the packets after them; the appliance has to be ported to it.
+
+**Everything goes at once.** Every live move takes a machine with all its connections. [Remus][] (2008) keeps a second
+machine ready, which takes over all of them when the first one dies. [CRIU][] takes a container, and what is built on it
+takes it to another host, lately [Paguro][] with programs in eBPF that lead the packets. The one who was there before is
+gone then, or stands still for good.
+
+What we have found nowhere is an open connection that goes to the copy of a machine, with the usual programs at both
+ends, while the original runs on with all the others; nor two halves of a machine that can settle by themselves which of
+them has it.
+
+[SnowFlock]: https://doi.org/10.1145/1519065.1519067
+[FlurryDB]: https://doi.org/10.1145/1987816.1987818
+[HyPer]: https://doi.org/10.1109/ICDE.2011.5767867
+[patent]: https://patents.google.com/patent/US9459896B2/en
+[thesis]: https://wcl.cs.rpi.edu/theses/jonathangoldszmidt-master.pdf
+[LARD]: https://doi.org/10.1145/291069.291048
+[Migratory TCP]: https://doi.org/10.1109/ICDCS.2002.1022294
+[tcpcp]: https://www.kernel.org/doc/ols/2004/ols2004v1-pages-9-22.pdf
+[Prism]: https://www.usenix.org/conference/nsdi21/presentation/hayakawa
+[Split/Merge]: https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/rajagopalan
+[Remus]: https://www.usenix.org/conference/nsdi-08/remus-high-availability-asynchronous-virtual-machine-replication
+[CRIU]: https://criu.org/TCP_connection
+[Paguro]: https://www.picillo.de/en/blog/kubernetes-pod-live-migration/

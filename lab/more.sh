@@ -17,7 +17,7 @@
 # The clients run inside their containers and write there: whoever leaves takes
 # its half of the work along, and what it writes.
 set -uo pipefail
-NAME=$1 R=$HOME/town/$1
+NAME=${1:?}
 . "$(dirname "$0")/common.sh"
 load() { # transfers from the app for so many seconds, by containers alone
     run "$HOST" docker exec -d shop-app-1 sh -c "pgbench -n -c 4 -R 100 -P 1 -T $1 >/tmp/app 2>&1; echo ended >>/tmp/app"
@@ -38,8 +38,8 @@ asks() { # machine, container: a new connection, by the database's name
 UP=" running unless-stopped" OUT=" paused no"
 case $1 in
 app)
-    anew; load 40; sleep 5; off host app
-    COPY=$(called host-app); loaded "$COPY" "$HOST"; asks "$COPY" shop-app-1; asks "$HOST" shop-report-1
+    anew; load 40; sleep 5; off "$HOST" app
+    COPY=$(called shop-app); loaded "$COPY" "$HOST"; asks "$COPY" shop-app-1; asks "$HOST" shop-report-1
     [ "$(states "$HOST")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$UP" ] || fail "at home: $(states "$HOST")"
     [ "$(states "$COPY")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$OUT" ] || fail "in the copy: $(states "$COPY")"
     ;;
@@ -48,22 +48,22 @@ two)
     SUM="psql -XAtc \"select sum(hashtext(repeat(g::text, 20))) from generate_series(1, 12000000) g\"" # some 10 s
     run "$HOST" docker exec shop-report-1 sh -c "$SUM" >"$R/twin"
     run "$HOST" docker exec -d shop-report-1 sh -c "$SUM >/tmp/sum 2>&1; echo ended >>/tmp/sum"; sleep 1
-    off host db report --name host-two
-    COPY=$(called host-two); loaded "$HOST" "$COPY"; asks "$HOST" shop-app-1; asks "$COPY" shop-report-1
+    off "$HOST" db report --name shop-two
+    COPY=$(called shop-two); loaded "$HOST" "$COPY"; asks "$HOST" shop-app-1; asks "$COPY" shop-report-1
     [ "$(run "$COPY" docker exec shop-report-1 cat /tmp/sum)" = "$(cat "$R/twin"; echo ended)" ] || fail "the report: $(run "$COPY" docker exec shop-report-1 cat /tmp/sum)"
     [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$OUT" ] || fail "at home: $(states "$HOST")"
     ;;
 twice)
-    anew; load 75; sleep 3; off host db; off host report
-    DB=$(called host-db) REPORT=$(called host-report); loaded "$HOST" "$DB"
+    anew; load 75; sleep 3; off "$HOST" db; off "$HOST" report
+    DB=$(called shop-db) REPORT=$(called shop-report); loaded "$HOST" "$DB"
     asks "$HOST" shop-app-1; asks "$REPORT" shop-report-1
     [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$OUT" ] || fail "at home: $(states "$HOST")"
     [ "$(states "$DB")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "in the first copy: $(states "$DB")"
     [ "$(states "$REPORT")" = "/shop-app-1$OUT,/shop-db-1$OUT,/shop-report-1$UP" ] || fail "in the second copy: $(states "$REPORT")"
     ;;
 restart)
-    anew; load 15; sleep 2; off host db
-    COPY=$(called host-db); loaded "$HOST" "$COPY"; WAS=$SUMS
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"; WAS=$SUMS
     for machine in "$COPY" "$HOST"; do
         vx machine stop "$machine"; vx machine wait "$machine" stopped
         vx machine start "$machine"; vx machine wait "$machine" running
@@ -94,9 +94,9 @@ Y
     clerk -d till-clerk-1 sh -c 'redis-cli -h store subscribe news >/tmp/news 2>&1'
     clerk -d till-clerk-1 sh -c "(echo client id; i=0; while [ \$i -lt $COUNT_TO ]; do echo incr n; i=\$((i + 1)); sleep 0.01; done
         echo client id; echo publish news hello) | redis-cli -h store >/tmp/count 2>&1; echo ended >>/tmp/count"
-    sleep 3; off host store
+    sleep 3; off "$HOST" store
     [ "$(awk '/away for/ {print int($1)}' "$R/off")" -lt 30 ] || fail "no trial: it left when the clerk had counted to the end"
-    COPY=$(called host-store); loaded "$HOST" "$HOST"
+    COPY=$(called shop-store); loaded "$HOST" "$HOST"
     for _ in $(seq 60); do clerk till-clerk-1 grep -q '^ended' /tmp/count && break; sleep 1; done
     clerk till-clerk-1 cat /tmp/count >"$R/count"; clerk till-clerk-1 cat /tmp/news >"$R/news"
     # The same connection from the first answer to the last, and in between
@@ -112,11 +112,11 @@ Y
     say "counted to $COUNT_TO, and the listener has heard"
     ;;
 later)
-    anew; load 60; sleep 3; off host db
-    COPY=$(called host-db)
+    anew; load 60; sleep 3; off "$HOST" db
+    COPY=$(called shop-db)
     for machine in "$HOST" "$COPY"; do
-        POINT=$(vx machine capture "$machine" --name later --json | jq -r .id); vx point wait "$POINT"
-        DISK=$(vx disk copy "$(vx point get "$POINT" --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name later --json | jq -r .id); vx disk wait "$DISK"
+        POINT=$(vx machine capture "$machine" --name later --label cleave-lab=town --json | jq -r .id); vx point wait "$POINT"
+        DISK=$(vx disk copy "$(vx point get "$POINT" --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name later --label cleave-lab=town --json | jq -r .id); vx disk wait "$DISK"
         LATER=$(vx machine create "$DISK" --point "$POINT" --name later --on "$(vx machine get "$machine" --json | jq -r .on)" --net "eth0=$NET" --json | jq -r .id)
         vx machine wait "$LATER" running; vx point remove "$POINT"
         say "a copy of $machine: $LATER at $(address "$LATER"), $(states "$LATER")"
@@ -129,8 +129,8 @@ later)
     done
     ;;
 again)
-    anew; load 15; sleep 2; off host db
-    COPY=$(called host-db); loaded "$HOST" "$COPY"; WAS=$SUMS
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"; WAS=$SUMS
     no() { # what, where, command: it fails, and starts no second one
         if run "$2" "${@:3}" >"$R/said" 2>&1; then fail "$1 does not fail"; else say "$1: $(grep -m 1 -iE 'cannot|error|no such' "$R/said" | cut -c1-200)"; fi
         [ -z "$(run "$HOST" docker ps -q --filter name=shop-db-1 --filter status=running)" ] || fail "$1: it runs twice"
@@ -146,8 +146,8 @@ again)
     money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"
     ;;
 lifted)
-    anew; run "$HOST" ip addr add "$(address "$HOST")/32" dev lo; load 40; sleep 3; off host db
-    COPY=$(called host-db); loaded "$HOST" "$COPY"; asks "$HOST" shop-app-1; run "$HOST" ip addr del "$(address "$HOST")/32" dev lo
+    anew; run "$HOST" ip addr add "$(address "$HOST")/32" dev lo; load 40; sleep 3; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"; asks "$HOST" shop-app-1; run "$HOST" ip addr del "$(address "$HOST")/32" dev lo
     ;;
 refused)
     anew
@@ -157,7 +157,7 @@ refused)
         docker run -d --name shared --network shop_default --volumes-from shop-db-1 postgres:17-alpine sleep 1000
         docker run -d --name asleep --network shop_default postgres:17-alpine sleep 1000; docker pause asleep' >"$R/more" 2>&1
     for what in report neighbour app open shared asleep nobody; do
-        if answer=$(cleave off host $what 2>&1); then fail "let go: $what"; else say "$what: $(sed -n 's/^Error: //p' <<<"$answer")"; fi
+        if answer=$(cleave off "$HOST" $what 2>&1); then fail "let go: $what"; else say "$what: $(sed -n 's/^Error: //p' <<<"$answer")"; fi
     done
     run "$HOST" docker rm -f neighbour open shared asleep >/dev/null 2>&1
     ;;

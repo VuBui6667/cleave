@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//
 // Two TCX programs that give each TCP connection to the guest one owner:
 // the original machine (A) or its copy (B). Both have the same MAC and IP.
 // A flow is named by the client's address and port; no entry means A owns it.
