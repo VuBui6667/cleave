@@ -17,37 +17,41 @@ not live through it.
 
 At the end the four sums of pgbench have to be equal, and the database has to hold as many transfers as the app counted.
 New connections have to work, from the app and by the published port. Every container has to be in the state it should
-be in, in both machines, and no disk, point, network, journal or file of Cleave may be left.
+be in, in both machines, and no disk, point, network, journal or file of Cleave may be left but those of the tunnel.
+Then `cleave part` ends that too, and once more new connections have to work and everything has to be in its place.
 
-The numbers are those of 25 December 2026, when what three reviews had found was mended: 40 trials with `lab/off.sh` and
-twelve with `lab/more.sh`. Three times there was no room for the copy, and in one trial an empty second database came
-up; both are told below. The other 48 were right. The logs are in [trials](trials). Earlier builds had gone through some
-forty before that, of which there is no log here.
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 62 trials with `lab/off.sh` and
+33 with `lab/more.sh`. Three times there was no room for the copy, and in one trial an empty second database came up;
+both are told below. In seven of the first trials in which the two machines were to part something was not as the script
+expected: twice that was a fault of Cleave's, and five times one of the script. [trials](trials/README.md) tells each,
+and has the logs. The other 84 were right. Cleave can part two machines since the 43 trials of the last two logs.
+Earlier builds had gone through some forty trials before all that, of which there is no log here.
 
 ## What came out
 
-| The database leaves, 9 times, with two workers | In the middle | At most |
+| The database leaves, 16 times, with two workers | In the middle | At most |
 | --- | --- | --- |
 | It was away | 1.1 s | 1.5 s |
-| The app's longest silence | 1.4 s | 1.9 s |
+| The app's longest silence | 1.5 s | 1.9 s |
 | The longest silence for the client outside | 1.4 s | 1.8 s |
-| The report's longest silence | 1.8 s | 2.5 s |
+| The report's longest silence | 2.0 s | 2.8 s |
 
 "Away" is the time from the order to stand still until the original has decided; the copy wakes the database right after
 that. The silences are the longest that each client has seen, counted from answer to answer. For some ten seconds
 afterwards the app gets fewer transfers through than before, while the copy's memory arrives and Docker is told who
-lives where; then it catches up.
+lives where; then it catches up. One of the sixteen is not in the two lines about app and report: they had to wait for
+six seconds before the command had even begun, because the lab's disk was nearly full.
 
-In the trials with `lab/off.sh` the app made more than 160,000 transfers altogether, and each of them was in the
+In the trials with `lab/off.sh` the app made more than 250,000 transfers altogether, and each of them was in the
 database once.
 
-The live move is Virtax's own. Three of the nine databases moved to the other worker afterwards, while everybody was
-busy. That was one more silence, of 0.4 s at most, and so it was in [demo-off.tsv](trials/demo-off.tsv), where the move
+The live move is Virtax's own. Four of the sixteen databases moved to the other worker afterwards, while everybody was
+busy. That was one more silence, of 0.6 s at most, and so it was in [demo-off.tsv](trials/demo-off.tsv), where the move
 took 10 s. On the day before, of which there is no log here, it was 2 s in the worst case, late in a session of two
 hours, when the small host had begun to swap: while a machine moves, its memory is there more than once.
 
 **The first copy of a machine.** Virtax then saves all of its memory. Until the command was ready to let everything
-stand still it needed from 10 to 31 s, instead of 2 to 14. How often a machine has been copied before makes no
+stand still it needed from 7 to 31 s, instead of 2 to 14. How often a machine has been copied before makes no
 difference: after fifty copies in a row it was away for 1.0 and 1.1 s.
 
 **No room.** The copy needs as much memory as the machine, and on the same worker. Three times our small lab did not
@@ -65,20 +69,20 @@ these trials had to pass as the others do.
 
 | Killed when | The second process is there | Nobody is there |
 | --- | --- | --- |
-| the journal was written | at home, 0.2 s | |
-| the program was in the machine | at home, 0.1 s | |
-| the copies beforehand were made | at home, 2.3 s | |
-| everything stood still | at home, 0.7 s | at home, 10.0 s |
-| the point was ready | at home, 1.3 s | at home, 10.3 s |
-| the copy was made | at home, 1.5 s, 1.6 s, 1.9 s | in the copy, 2.1 s |
-| the halves had decided | in the copy, 1.1 s, 1.6 s | in the copy, 1.2 s |
+| the journal was written | at home, 0.1 s, 0.2 s | |
+| the program was in the machine | at home, 0.1 s, 0.1 s | |
+| the copies beforehand were made | at home, 0.7 s, 2.3 s | |
+| everything stood still | at home, 0.4 s, 0.7 s | at home, 10.0 s, 10.4 s |
+| the point was ready | at home, 1.1 s, 1.3 s | at home, 10.3 s, 11.1 s |
+| the copy was made | at home, 1.5 s, 1.5 s, 1.6 s, 1.9 s | in the copy, 2.1 s, 2.5 s |
+| the halves had decided | in the copy, 1.1 s, 1.6 s, 1.7 s | in the copy, 1.2 s, 3.0 s |
 | the same; the client outside by a public port | in the copy, 1.6 s | |
-| the database ran in the copy | in the copy, 1.8 s | in the copy, 1.2 s |
-| the copy had its own name | in the copy, 1.4 s | |
+| the database ran in the copy | in the copy, 1.8 s, 1.8 s | in the copy, 1.2 s, 2.2 s |
+| the copy had its own name | in the copy, 1.4 s, 1.6 s | |
 
 Where the database was in the end, and the app's longest silence. The 10 s are the patience of an original that hears
 nothing from anybody. When the copy was just made, two are at it: the second process, which wants everything home, and
-the copy, which will ask for it as soon as it wakes. Three times the first was faster. Either is right, and the original
+the copy, which will ask for it as soon as it wakes. Four times the first was faster. Either is right, and the original
 sees to it that only one of them gets it.
 
 ## On one server
@@ -98,36 +102,19 @@ is as it is elsewhere.
 | Whole, and then both machines are stopped and started anew | in the copy | 1.0 s | |
 | A Redis leaves instead of the database | at home | 1.3 s | |
 
-## Other ways to part
+## Other services that leave
 
 `lab/more.sh`. Here too the app transfers money all the while, and every sum has to be right at the end.
 
 | What leaves | Away |
 | --- | --- |
-| The app; the database stays | 0.95 s |
-| The database and the report, together | 0.85 s |
-| The database, and then the report as well: three machines | 0.82 s, 0.94 s |
-| The database, and then both machines are stopped and started anew | 0.84 s |
-| A Redis of another project on the same machine, which keeps nothing on disk | 1.16 s |
-| The database, from a machine that has its address a second time, as `lift` leaves it while it works | 0.89 s |
-| The database, and then somebody starts it where it no longer lives | 0.77 s, 0.76 s |
-| The database, and then somebody makes a copy of each of the two machines, on the same network | 0.85 s, 1.14 s |
-
-After the restart each container was back in one place only, the sums were what they had been, and the app and the
-client from outside reached the database by its new address.
-
-**Started where it no longer lives.** `docker compose up` in either machine, and `restart`, or `down` and `up`, in the
-old one: all of them fail with an error, and there is one database as before.
-
-```
-up, in either:         cannot start a paused container, try unpause instead
-restart, old one:      Cannot restart container …: failed to create task for container: …
-down and up, old one:  open /var/lib/docker/volumes/shop_data/_data: no such file or directory
-```
-
-The first of the two trials failed at the last of these. The shop's volume had no name then, and for such a volume
-Compose makes a new, empty one after `down`, as it always does: there was a second database, with nothing in it. The
-volume has a name now.
+| The app; the database stays | 0.95 s, 1.18 s |
+| The database and the report, together | 0.85 s, 1.02 s |
+| The database, and then the report as well: three machines, four times | 0.82 to 1.63 s |
+| A Redis of another project on the same machine, which keeps nothing on disk | 1.16 s, 1.30 s, 1.45 s |
+| The database, from a machine that has its address a second time, as `lift` leaves it while it works | 0.89 s, 1.35 s |
+| The database, and then somebody starts it where it no longer lives | 0.76 to 1.06 s |
+| The database, and then somebody makes a copy of each of the two machines, on the same network | 0.85 s, 1.00 s, 1.14 s |
 
 **Copied later.** The copies have no part in what goes on between the two. All the app's transfers arrive in the one
 database. The copied app finds none, and the copied database has what was in it when it was copied.
@@ -154,6 +141,42 @@ Refused, before anything was changed:
 | one that is not there | no container is called nobody |
 | the database, `--to` a worker that is not there | there is no worker nowhere |
 | the database, `--to` a control node | ctl-0 is not a worker |
+
+## When the two part
+
+The tunnel is for what is open. After it, new connections go by Cleave's two small programs, the stand-in in the one
+machine and the door in the other, as [design.md](design.md#until-the-two-part) says. These trials are `lab/more.sh`
+too. In each of them the app finds the database by its old name afterwards, and each container runs in one machine only.
+After `cleave part` and after every restart the sums are what they were, and the client from outside finds the database
+at the port of either machine.
+
+| What happens | And then |
+| --- | --- |
+| `cleave part`, while the report has a session open | It refuses, says whose session it is, and has changed nothing |
+| `cleave part --cut` | After 4.7 and 6.5 s they have parted. The database has heard that the session ended, and holds none of its locks |
+| The old machine starts anew | The database runs on, and has not started a second time |
+| The new machine starts anew | The app is without a database for 19 and 27 s: the machine starts, and PostgreSQL reads its log, since it was just switched off |
+| Both start anew | Nobody has to say `cleave part` any more |
+| The new machine hibernates and wakes | They have not parted. A session that was open before answers |
+| Three machines, and one after the other parts | 5.7 and 4.9 s. When the first two have parted, the other two are still joined. The report finds the database at every point, and at the end it does so in a third machine |
+| `docker compose up` in both, once they have parted | Nothing is started anew, and nothing is missing |
+
+A question that the app asks over a connection that is open, one row by its key, was answered in 0.38 and 0.45 ms
+through the tunnel, and in 0.53 and 0.58 ms by way of the two programs.
+
+**Started where it no longer lives.** As long as there is a tunnel, `docker compose up` fails in either machine, since
+Docker does not start what is paused. `restart` in the old one starts the stand-in there, and with that the two part.
+After `down` and `up` in the old one there is no stand-in any more, but the database does not start either, because its
+data is not there:
+
+```
+up, in either:         cannot start a paused container, try unpause instead
+down and up, old one:  open /var/lib/docker/volumes/shop_data/_data: not a directory
+```
+
+One of the earlier trials failed at the last of these. The shop's volume had no name then, and for such a volume Compose
+makes a new, empty one after `down`, as it always does: there was a second database, with nothing in it. The volume has
+a name now.
 
 ## What was mended
 

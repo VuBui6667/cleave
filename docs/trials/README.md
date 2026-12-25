@@ -16,9 +16,11 @@ lab/count.py docs/trials/*.log
 | `4-two-workers.log` | 25 December 2026, 09:37 to 09:55 | two workers | the same |
 | `5-one-worker.log` | 25 December 2026, 10:05 to 10:21 | one server | the same; it begins with the lines of the README's "See both happen" |
 | `6-one-worker.log` | 25 December 2026, 13:57 to 14:30 | one server | the commit that brought this file here: `lift` takes several sessions |
+| `7-two-workers.log` | 25 December 2026, 16:02 to 16:44 | two workers | work on the parting of two machines; from the line `=== the build of the trials that count` on it is the commit that brought this file here |
+| `8-two-workers.log` | 25 December 2026, 16:53 to 17:27 | two workers | the same commit; the README's example for `off` is in it, after `## ./example.sh`, a few lines that ran just these commands |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
-saw. The two examples in the README and their pictures are made of these.
+saw. The example for `lift` in the README and both pictures are made of these.
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -27,10 +29,29 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## What is not well in them
 
-`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`. Two trials of the sixth file are among them, the
-first `parallel-1` and the first `parallel-3`: the dump was faster than Cleave, and ended as it would have done [without
-it](../lift.md#a-whole-pg_dump--j). For the trials after them, whose names begin again at 1, the script slowed it down
-more. All others are in the first file:
+`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+
+In the seventh file, where the two machines part for the first time, seven trials are among them. Each was tried again
+until it was right:
+
+- **`twice: BAD`, twice**: a fault of ours. When a second service left the same machine, its half gave an address of the
+  containers' network to its machine that the first had given away already. The two were joined for ever, and `cleave
+  part` spoke of thousands of connections. Now the original chooses all such addresses, and leaves out those that
+  earlier ones have. The queue then waited for seven minutes, so that we could look at it; `Terminated` is the end of
+  that.
+- **`part`, `first`, `second` and `again`, once each, before the line `===`**: the script had expected something else.
+  It compared the app's last transfers with those of both runs, asked PostgreSQL for a session that sleeps and does not
+  notice before it wakes that nobody is there, took a directory that a restart leaves behind for a half, and took one
+  stand-in for the app.
+- **`second: BAD` after that line**: the script looked for the money when PostgreSQL was still reading its log, as it
+  does after a machine has been switched off. Now it waits until it has.
+- `first: OK` at the end of the file has a silence of 6.4 s for the app and 6.2 s for the report. It is not the
+  hand-over's, which took 1.8 s: the line `tps` shows it in the seconds 3 to 8, and everything stood still in second 15.
+  The lab's disk was nearly full, and whoever writes waits then. We went on in a new lab.
+
+Two trials of the sixth file are among them, the first `parallel-1` and the first `parallel-3`: the dump was faster than
+Cleave, and ended as it would have done [without it](../lift.md#a-whole-pg_dump--j). For the trials after them, whose
+names begin again at 1, the script slowed it down more. All others are in the first file:
 
 - **`whole-1-3` and `decided-1`: `no worker has room for the machine`.** The lab was too small for the copy just then,
   and so it was for `created-1`. The command gave up and everything went on where it was. The first two say `BAD`

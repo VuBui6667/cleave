@@ -40,7 +40,9 @@ machine, and that program is there twice, at first the same in every bit. The on
 that are to leave. The one in the original decides, once, by writing one block to its disk; if nobody asks within ten
 seconds, it keeps them. The one in the copy never decides. It knows that it is the copy by a counter, which Virtax
 raises in a copy's memory before the first instruction runs there. In the end a tunnel (VXLAN) between the two machines
-takes the place of the virtual cable to the containers that have left.
+takes the place of the virtual cable to the containers that have left. It is there for what is open. When one of the
+machines starts again, or when you say `cleave part`, it goes, and new connections are led over by two small programs
+that Docker keeps running: the app still finds its database by the old name, and no file has to be edited.
 
 TCP sends again what was not acknowledged, so the pause loses nothing. Each command also starts a second process, which
 only waits. If the command dies on the way, that process reads what was decided, and finishes or undoes the rest.
@@ -82,26 +84,38 @@ needs more room, and is to go to another worker.
 
 ```
 $ cleave off shop db
-   0.231 s  db may leave; 2 containers stay
-   7.164 s  ready, after 3 copies beforehand
-   7.406 s  everything stands still
-   8.001 s  the rest goes on, and the copy mch_767d4633ef202fb9b35a is made
-   8.377 s  what left runs in the copy; it was away for 975 ms
-  15.585 s  each half keeps paused placeholders for the other's containers
-  17.127 s  shop-db is a machine of its own: mch_767d4633ef202fb9b35a
-            Left to you: take db out of /shop/compose.yaml in shop, and everything else
-            out of it in shop-db. Until then `docker compose up` may start a second one
-            of them, on old data or on none.
-$ vx machine move mch_767d4633ef202fb9b35a --to worker-0 --wait
-The machine mch_767d4633ef202fb9b35a is on worker-0.
+   0.117 s  db may leave; 2 containers stay
+   5.887 s  ready, after 2 copies beforehand
+   6.306 s  everything stands still
+   7.045 s  the rest goes on, and the copy mch_ebe43e6204a4bf0af36a is made
+   7.203 s  what left runs in the copy; it was away for 930 ms
+  27.269 s  each half keeps paused placeholders for the other's containers
+  28.573 s  shop-db is a machine of its own: mch_ebe43e6204a4bf0af36a
+            A tunnel joins the two for what is open between them, until one of them
+            starts again or you say `cleave part shop`. Then new connections are led
+            from one to the other, and shop-db speaks to the outside by itself, once it
+            may: vx machine egress mch_ebe43e6204a4bf0af36a eth0 --all
+$ vx machine move mch_ebe43e6204a4bf0af36a --to worker-0 --wait
+The machine mch_ebe43e6204a4bf0af36a is on worker-0.
 ```
 
 The database is a machine of its own now, and on the other worker. The app still has the four connections that it had
-opened, to the same backends, and a client that came in from outside by the published port still has its own. Not one
-transfer of money was lost or booked twice.
+opened, to the same backends. Not one of its 5,952 transfers of money was lost or booked twice. In the run that the
+picture shows there was a client from outside as well, which had come in by the published port, and it kept its
+connection too.
 
 The *copies beforehand* are made while everything runs, so that little is left to save when it stands still. The
 *placeholders* are paused containers: Docker finds the others by name only as long as a container of that name is there.
+
+When nothing is open any more that you want to keep, the two can part. A restart of either machine does the same.
+
+```
+$ cleave part shop
+Error: shop-db still has connections open through the tunnel, with shop-report-1 (1).
+       `cleave part shop --cut` ends them
+$ cleave part shop --cut
+   5.727 s  shop and shop-db have parted
+```
 
 ![The database runs on the other worker, and what the app and the client outside have open leads there](docs/off.png)
 
@@ -187,6 +201,9 @@ one PostgreSQL process, in the copy: otherwise it could begin another transactio
 **`cleave off MACHINE SERVICE...`** runs wherever `vx` does. The services are those of a compose project, or containers
 by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs Docker with cgroup v2.
 
+**`cleave part MACHINE`** ends the tunnel that an `off` has left between two machines, and names either of them. It
+refuses to as long as a connection is open through it, unless you add `--cut`.
+
 If a command is killed together with its second process, **`cleave settle`** does by hand what that process would have
 done. The two halves of an `off` come to their decision without it. A client whose connection `lift` was just holding
 waits until you run it.
@@ -217,7 +234,7 @@ On Virtax 0.1.19, in labs on GitHub's runners: two processors, nested KVM, and e
 or two workers, which share one computer there. The clients were busy all the while. At the end of each trial the dump
 or the stream was compared byte for byte, and the money was counted. These are the trials of 25 December 2026, after
 three reviews had found a dozen faults, which were mended first. [docs/trials](docs/trials) has the log of every one,
-with two more faults that they showed, and `lab/count.py` counts.
+with three more faults that they showed, and `lab/count.py` counts.
 
 - **`lift`, 112 times**: 62 dumps, each against an undisturbed one of the same snapshot, and 50 long answers to a
   `psql`, each handed over at a random moment. The connection was held for 0.8 s as a rule, and for 1.3 s at most, and
@@ -227,13 +244,16 @@ with two more faults that they showed, and `lab/count.py` counts.
   connections were held for 1.2 to 1.8 s. 23 times all files were those of an undisturbed dump. Twice the dump was
   faster than Cleave and came to the table that the `ALTER TABLE` was waiting for. There it ended with an error, as it
   does without Cleave, and Cleave left everything as it was.
-- **`off`, 52 times**, with an app that transfers money and, mostly, a report and a client from outside. The service was
-  away for one second as a rule, and for 1.5 s at most. No connection broke, every sum was right, and of more than
-  160,000 transfers none was lost or booked twice. Three times the small lab had no memory left for the copy: Cleave
-  gave up, and everything went on where it was. (Two of these three do not say more than that, because the script then
-  looked for the money in the copy.) In one trial an empty second database came up beside the real one, for the reason
-  that the first limit below gives.
-- **In 68 of all these trials the command was killed**, at every step there is, and in 16 of them the second process as
+- **`off`, 95 times**, with an app that transfers money and, mostly, a report and a client from outside. The service was
+  away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 250,000 transfers none was
+  lost or booked twice. Three times the small lab had no memory left for the copy: Cleave gave up, and everything went
+  on where it was. In one trial an empty second database came up beside the real one, for the reason that the first
+  limit below gives, and in two the machines could not part, which is mended. In five the script had expected something
+  else.
+- **In 22 of these the two machines then parted**: 17 times by `cleave part`, and five times because a machine or a
+  container was started anew. The app found the database by its old name each time, no container ran twice, and nothing
+  was left of the tunnel.
+- **In 82 of all these trials the command was killed**, at every step there is, and in 21 of them the second process as
   well; there the script ran `cleave settle` some seconds later. The connection or the service always ended up in one
   place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only where nobody was left before the
   decision did somebody wait for longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which
@@ -249,16 +269,15 @@ What each trial compares, what went wrong and what was not tried: [docs/lift.md]
 
 Two things to know before you use `off`:
 
-- **Compose does not know that something has left, and you have to tell it**: take the service out of the compose file
-  in the old machine, and the others out of it in the new one. Until then `docker compose up`, `restart`, and `down` and
-  `up` fail for what has left, with an error, and start no second one: Cleave has put its own program in the place of
-  the container's there, and renamed the data of its volumes. There are two exceptions. A service whose data is a
-  directory of the machine, and not a volume, would start a second time on the data that it left behind. One whose
-  volume has no name gets a new, empty one.
+- **Update a service in the machine where it lives now, and by its name**: `docker compose up -d db`. Compose finds
+  everything running in both machines, because a small program of Cleave's stands in for each container that lives in
+  the other one. But `docker compose down`, or a new image, throws that stand-in away, and the next `up` makes the
+  container anew. For one with a named volume that fails, with an error, because Cleave has renamed the data there. One
+  without would run a second time.
 - **What runs in the machine outside of containers runs on in both.** The copy cannot reach the outside, but it can
   reach the other machines on its Virtax network. A job that writes to one of them then writes twice: stop it before you
   run `off`. In the new machine such programs stay cut off from the outside until you open the way, with `vx machine
-  egress ID eth0 --all`. Its containers go out through the old machine, but after a restart they need that too.
+  egress ID eth0 --all`. Its containers go out through the old machine, but once the two have parted they need that too.
 
 And then:
 
@@ -266,8 +285,8 @@ And then:
   the server begins to write only after the hand-over, with `COPY … TO`, is lost with it too.
 - After a `lift` the original has to stay on its worker until the client has hung up. If the copy dies before that, the
   client gets an error, and has to begin again.
-- After `off` a tunnel links the two machines for as long as both run. After a restart of either, the app has to be told
-  the database's new address.
+- When two machines part, what is open between them ends, as after any restart: that is why `cleave part` asks first.
+  From then on only TCP is led over, and the server sees the address of Cleave's program instead of its client's.
 - IPv4 only, one network card, and for `off` one Docker network and no volume shared with those that stay.
 - The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command
   has to wait: from 5 to 31 s in our lab, with 1 or 2 GiB. A capture made beforehand saves most of this.
@@ -292,8 +311,8 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 and `off.sh`, network namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax.
 What only a copy of memory can show is tried in `lab/`.
 
-`broken.py` makes 165 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 159 were noticed. Of the other six
+`broken.py` makes 202 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 196 were noticed. Of the other six
 it says why not: five change nothing that anybody could see for long, and one matters only when memory runs out.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)

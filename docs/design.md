@@ -148,18 +148,56 @@ connections, the same processes.
    cables were. Each end sends only from its own machine's address, and never learns another one: whoever copies one of
    the two machines later copies its end too, which is dead there.
 8. **Tidying up.** On both sides the others stay as paused containers with their cables pulled, because Docker answers
-   for the names of paused containers but not of removed ones. The restart policies are set so that each container comes
-   back in one place only. The copy gets an address of its own on the containers' network, so that whoever comes to it
-   by a published port finds the way.
+   for the names of paused containers but not of removed ones. The copy gets an address of its own on the containers'
+   network, so that whoever comes to it by a published port finds the way. The original has chosen that one, and two
+   more for later, before it was copied: as long as machines are joined they are all on one network, and there may be a
+   third from an earlier `off`.
 9. **Nobody shall start one of them a second time**, on the data that it left behind. In place of its program there is
-   now Cleave's own, which says where the container lives and ends with an error. The data of the Docker volumes that
-   only it used has another name (`_data.left`), with a link to nowhere where it was: Docker starts nothing on that,
-   neither the old container nor a new one.
+   now Cleave's own, the *stand-in*: that is what starts if Docker starts the container. The data of the Docker volumes
+   that only it used has another name (`_data.left`), and where it was there is a file that says where the container
+   lives. Docker mounts no file where an image has a directory, so it starts nothing new on that either.
 
 The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the tunnel
 goes along, because it is a connection between two addresses that Virtax keeps. `--to WORKER` does that at the end. The
 copy could also be started over there in the first place, but there it has to bring all of its memory before it runs,
 and everybody would stand still for as long.
+
+### Until the two part
+
+The tunnel is there for what was open when the containers left: only the same addresses at both ends keep a connection
+alive. But it lasts no longer than the two machines run, and each needs the other for everything. So the half stays and
+watches over it, and the two *part*
+
+- when Docker has started one of those that live in the other machine: after a restart of the machine or of Docker
+  itself, or because somebody has said `docker restart`;
+- when the other machine has parted;
+- when somebody says `cleave part`. As long as a connection is open through the tunnel it refuses to, and says whose it
+  is; `--cut` ends them.
+
+The half then ends what is still open, so that both ends hear of it, removes the tunnel, gives the copy's network its
+own gateway back, has Docker start the placeholders, and is gone. From then on new connections go another way:
+
+```
+ original                                    copy
+ ┌───────────────────────────────┐           ┌───────────────────────────────┐
+ │ app ──── stand-in for db ─────┼───────────┼─── door ──── db               │
+ └───────────────────────────────┘           └───────────────────────────────┘
+```
+
+**The stand-in** is the old container with Cleave's program in it. So it has the name, the address and the published
+ports of the one that left. It listens where that one listened, also on its sockets in the file system, where a health
+check may ask. **The door** is a small container of Cleave's own, at port 14789 of its machine. It lets in whoever says
+the word that only these two machines know, and leads to the container that is asked for. Docker keeps both running, and
+starts them after a restart. Nothing has to be changed in the app or in the compose file: `db` is a name in both
+machines, and so is `app`.
+
+That way could not take over what is open, because a connection that is led on by a program is two connections. This is
+why there is a tunnel first, and the other way later.
+
+The two need not agree on when to part. The door's cable is pulled until its own machine has parted, so that it answers
+is all the sign that the other half needs; it asks every two seconds. Whoever has begun goes on until it is done, also
+if Docker does not answer at first. A machine that hibernates keeps its tunnel. A copy that somebody makes of one of the
+two later has another address, and its half sees that and leaves.
 
 ### Who decides, when the one who decides is copied
 
@@ -283,27 +321,28 @@ both silent, who decides, and who leads the packets.
 **`off`**:
 
 - Docker with cgroup v2; what leaves is on one bridge network and shares nothing that either writes with what stays.
-- The link between the two machines lives as long as both run. After a restart of either, each container comes back in
-  its own half, but they no longer find each other by the old name: then the app has to be told the new machine's
-  address. Until then the original carries the traffic, also that of published ports.
-- Docker answers for the old name only while the container is there, paused. After Docker itself was started anew, or
-  after somebody has tried to `restart` what has left, it is reached by its address and no longer by its name. With
-  Docker's `live-restore` nothing changes when Docker is started anew.
-- Compose does not know that something has left. `docker compose up`, `restart` or `down` and `up` in the old machine
-  fail for it, with an error, and start no second one: before and after a restart of Docker. So does `up app`, if the
-  app `depends_on` it; `up --no-deps app` works. The clean way is to take it out of the compose file, as the command
-  says at the end.
-- Two things are not put aside. A directory of the machine that was mounted into the container stays where it is, in
-  both machines. And a database with a volume that has no name gets a new, empty one after `docker compose down` and
-  `up`, as it always does.
-- Docker keeps the memory of the paused containers. `docker rm -f` frees it, and with it goes the name.
+- When the two part, what is open between them ends, as after any restart. Until then the original carries the traffic
+  of those that left, also that of published ports, and what they say to the outside.
+- After that only TCP is led on. Whoever answers on UDP is reached at the other machine's address, and no longer by
+  name. The server sees the door's address, and not that of its client. The way between the two machines is as open as
+  Virtax's network is: nothing is encrypted there that was not before.
+- As long as there is a tunnel, `docker compose up` fails for those that live in the other machine: they are paused.
+  After that it finds them running and changes nothing.
+- `docker compose down` throws the stand-ins away, and `up` after it makes new containers, as it does when an image or
+  the compose file has changed. In the machine where a service no longer lives, that fails for one that has a volume
+  with a name. **One without starts a second time**: one that has no volume at all, one whose volume has no name and is
+  new and empty then, and one whose data is a directory of the machine, which stays where it is in both. So a service is
+  changed or updated in the machine where it lives, and there by its name: `docker compose up -d db`.
+- Docker keeps the memory of the paused containers until the two part.
+- A machine that has started again keeps a directory of a few megabytes, `/var/lib/cleave/cleave-…`, until the next
+  `cleave off` or `cleave part` in it.
 - Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the outside
   (`--egress eth0=none`), so that they do nothing twice there. But that rule leaves the machines of the same network
   within reach, as the two halves have to be for each other: what writes to one of them then writes twice, and has to be
   stopped before.
 - That rule stays with the new machine until somebody opens the way, with `vx machine egress ID eth0 --all`. The
-  containers that left do not need it at first, because they reach the outside through the original. After a restart
-  they do.
+  containers that left do not need it at first, because they reach the outside through the original. Once the two have
+  parted they do.
 - Should the copy die in the first seconds, after waking them and before the restart policies are set, Docker may start
   the others there once more, cut off from everybody.
 

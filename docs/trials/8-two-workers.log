@@ -1,0 +1,214 @@
+## ./town.sh 2>&1 | tail -n 1
+GUEST=mch_e3da65383a10f679ab8d
+    (50 GiB free, 16:54:12)
+## LAST=60 ./off.sh first
+       0.113 s  db may leave; 2 containers stay
+       7.016 s  ready, after 2 copies beforehand
+       7.401 s  everything stands still
+       7.944 s  the rest goes on, and the copy mch_d7d4be1d6b421f0a3d15 is made
+       8.379 s  what left runs in the copy; it was away for 963 ms
+      27.262 s  each half keeps paused placeholders for the other's containers
+      28.739 s  shop-db is a machine of its own: mch_d7d4be1d6b421f0a3d15
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_d7d4be1d6b421f0a3d15 eth0 --all
+    tps 1:95 2:92 3:121 4:93 5:31 6:179 7:101 8:102 9:97 10:100 11:56 12:3 13:41 14:123 15:138 16:30 17:35 18:63 19:66 20:57 21:74 22:75 23:60 24:98 25:83 26:85 27:88 28:92 29:80 30:95 31:79 32:172 33:176 34:243 35:233 36:227 37:95 38:89 39:98 40:78 41:82 42:88 43:97 44:104 45:100 46:95 47:94 48:100 49:106 50:100 51:107 52:92 53:88 54:108 55:94 56:90 57:108 58:93 59:98 60:93 
+       7.346 s  shop and shop-db have parted
+first: OK moved, away for 963 ms; silence: app 1.37 (0.78), report 1.95, outside 1.32 (0.39) s; 5889 transactions
+    (47 GiB free, 16:55:50)
+## ./off-all.sh 1
+       0.127 s  db may leave; 2 containers stay
+       2.912 s  ready, after 2 copies beforehand
+       3.373 s  everything stands still
+       4.172 s  the rest goes on, and the copy mch_87b8940ac3be84ed1770 is made
+       4.643 s  what left runs in the copy; it was away for 1250 ms
+      24.661 s  each half keeps paused placeholders for the other's containers
+      26.150 s  shop-db is a machine of its own: mch_87b8940ac3be84ed1770
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_87b8940ac3be84ed1770 eth0 --all
+    tps 1:80 2:95 3:97 4:101 5:18 6:134 7:92 8:0 9:27 10:115 11:178 12:173 13:62 14:56 15:41 16:90 17:85 18:82 19:44 20:57 21:80 22:79 23:17 24:80 25:79 26:69 27:60 28:91 29:142 30:163 31:206 32:223 33:210 34:218 35:136 36:105 37:102 38:109 39:88 40:95 
+       6.440 s  shop and shop-db have parted
+whole-1-1: OK moved, away for 1250 ms; silence: app 1.65 (0.67), report 2.78, outside 1.41 (0.52) s; 3982 transactions
+       0.201 s  db may leave; 2 containers stay
+       3.297 s  ready, after 2 copies beforehand
+       3.724 s  everything stands still
+       4.559 s  the rest goes on, and the copy mch_fc0510c4244fd6cfeeea is made
+       4.927 s  what left runs in the copy; it was away for 1094 ms
+      26.522 s  each half keeps paused placeholders for the other's containers
+      27.900 s  shop-db is a machine of its own: mch_fc0510c4244fd6cfeeea
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_fc0510c4244fd6cfeeea eth0 --all
+    tps 1:96 2:101 3:99 4:99 5:55 6:57 7:112 8:1 9:0 10:59 11:141 12:139 13:95 14:56 15:31 16:56 17:71 18:89 19:77 20:27 21:56 22:56 23:30 24:84 25:55 26:42 27:48 28:68 29:84 30:102 31:114 32:173 33:203 34:213 35:230 36:203 37:240 38:196 39:231 40:125 
+       6.517 s  shop and shop-db have parted
+whole-1-2: OK moved, away for 1094 ms; silence: app 1.61 (0.49), report 2.44, outside 1.56 (0.3) s; 4045 transactions
+       0.269 s  db may leave; 2 containers stay
+       3.025 s  ready, after 2 copies beforehand
+       3.586 s  everything stands still
+       4.204 s  the rest goes on, and the copy mch_81e2a5b5b52e63164aca is made
+       4.508 s  what left runs in the copy; it was away for 1005 ms
+      25.774 s  each half keeps paused placeholders for the other's containers
+      27.211 s  shop-db is a machine of its own: mch_81e2a5b5b52e63164aca
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_81e2a5b5b52e63164aca eth0 --all
+    tps 1:77 2:103 3:88 4:94 5:34 6:106 7:97 8:0 9:38 10:110 11:166 12:123 13:55 14:30 15:61 16:72 17:78 18:51 19:44 20:61 21:81 22:74 23:30 24:63 25:77 26:94 27:40 28:73 29:74 30:122 31:157 32:200 33:216 34:194 35:221 36:223 37:201 38:134 39:90 40:95 
+       8.295 s  shop and shop-db have parted
+whole-1-3: OK moved, away for 1005 ms; silence: app 1.76 (0.69), report 2.36, outside 1.34 (0.34) s; 3948 transactions
+./off.sh: line 44: 17445 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.118 s  db may leave; 2 containers stay
+    killed at: journal
+    tps 1:76 2:81 3:109 4:98 5:100 6:98 7:97 8:112 9:95 10:100 11:100 12:95 13:98 14:95 15:100 16:95 17:106 18:88 19:105 20:100 21:95 22:85 23:100 24:99 25:95 26:109 27:103 28:115 29:103 30:98 31:84 32:130 33:109 34:106 35:87 36:119 37:102 38:100 39:102 
+journal-1 killed at journal (one): OK home; silence: app 0.09 (0.08), report 0.24, outside 0.12 (0.11) s; 4006 transactions
+./off.sh: line 44: 17794 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.096 s  db may leave; 2 containers stay
+    killed at: prepared
+    tps 1:94 2:80 3:112 4:94 5:106 6:103 7:109 8:109 9:96 10:100 11:82 12:90 13:90 14:96 15:106 16:96 17:98 18:103 19:97 20:96 21:89 22:95 23:104 24:99 25:103 26:113 27:114 28:90 29:98 30:94 31:86 32:97 33:91 34:102 35:107 36:112 37:93 38:102 39:114 
+prepared-1 killed at prepared (one): OK home; silence: app 0.11 (0.09), report 0.23, outside 0.11 (0.11) s; 3943 transactions
+./off.sh: line 44: 18136 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.102 s  db may leave; 2 containers stay
+       3.038 s  ready, after 2 copies beforehand
+    killed at: ready
+    tps 1:111 2:92 3:113 4:109 5:20 6:83 7:48 8:35 9:166 10:172 11:165 12:73 13:98 14:102 15:97 16:121 17:95 18:100 19:92 20:98 21:99 22:105 23:111 24:105 25:80 26:85 27:103 28:103 29:95 30:83 31:99 32:118 33:102 34:116 35:112 36:95 37:104 38:91 39:86 40:91 
+ready-1 killed at ready (one): OK home; silence: app 0.65 (0.46), report 1.03, outside 0.48 (0.47) s; 3981 transactions
+./off.sh: line 44: 18685 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       1.354 s  db may leave; 2 containers stay
+       5.201 s  ready, after 2 copies beforehand
+       5.754 s  everything stands still
+    killed at: still
+    tps 1:23 2:91 3:90 4:26 5:24 6:22 7:22 8:82 9:12 10:45 11:44 12:133 13:195 14:148 15:37 16:117 17:242 18:329 19:146 20:69 21:121 22:102 23:106 24:119 25:101 26:96 27:92 28:90 29:111 30:93 31:104 32:112 33:109 34:88 35:110 36:98 37:92 38:98 39:93 40:93 
+still-1 killed at still (one): OK home; silence: app 0.44 (0.39), report 1.13, outside 0.5 (0.4) s; 3936 transactions
+./off.sh: line 44: 19296 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       2.093 s  db may leave; 2 containers stay
+       4.876 s  ready, after 2 copies beforehand
+       5.299 s  everything stands still
+    killed at: captured
+    tps 1:83 2:75 3:92 4:26 5:19 6:62 7:55 8:116 9:5 10:23 11:100 12:163 13:190 14:143 15:245 16:213 17:98 18:96 19:90 20:111 21:91 22:95 23:98 24:99 25:101 26:99 27:90 28:86 29:111 30:94 31:111 32:89 33:107 34:105 35:111 36:101 37:106 38:95 39:103 40:103 
+captured-1 killed at captured (one): OK home; silence: app 1.10 (0.45), report 2.03, outside 0.87 (0.47) s; 4008 transactions
+./off.sh: line 44: 19950 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       2.063 s  db may leave; 2 containers stay
+       5.456 s  ready, after 2 copies beforehand
+       5.953 s  everything stands still
+       6.715 s  the rest goes on, and the copy mch_274aef6e42a291162fd7 is made
+    killed at: created
+    tps 1:36 2:70 3:57 4:73 5:5 6:30 7:58 8:52 9:135 10:2 11:7 12:28 13:56 14:168 15:271 16:281 17:309 18:149 19:83 20:125 21:112 22:88 23:88 24:104 25:69 26:135 27:103 28:99 29:100 30:87 31:96 32:85 33:100 34:91 35:80 36:108 37:89 38:93 39:103 40:86 
+created-1 killed at created (one): OK home; silence: app 1.48 (0.50), report 2.49, outside 1.18 (0.44) s; 3932 transactions
+./off.sh: line 44: 20840 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       2.425 s  db may leave; 2 containers stay
+       5.880 s  ready, after 2 copies beforehand
+       6.396 s  everything stands still
+       7.155 s  the rest goes on, and the copy mch_dfe864ab6e99d57dddd1 is made
+    killed at: decided
+    tps 1:37 2:87 3:66 4:11 5:14 6:28 7:43 8:127 9:99 10:0 11:2 12:51 13:143 14:138 15:35 16:45 17:51 18:64 19:66 20:55 21:49 22:47 23:72 24:64 25:85 26:70 27:91 28:99 29:81 30:60 31:79 32:197 33:157 34:170 35:212 36:50 37:91 38:191 39:222 40:220 
+       8.309 s  shop and shop-db have parted
+decided-1 killed at decided (one): OK moved; silence: app 1.70 (0.40), report 2.44, outside 1.47 (0.42) s; 3490 transactions
+./off.sh: line 44: 21776 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.307 s  db may leave; 2 containers stay
+       3.474 s  ready, after 2 copies beforehand
+       4.246 s  everything stands still
+       5.021 s  the rest goes on, and the copy mch_2ae6802d759595a13faf is made
+       5.404 s  what left runs in the copy; it was away for 1173 ms
+    killed at: awake
+    tps 1:81 2:101 3:111 4:88 5:66 6:33 7:107 8:0 9:0 10:12 11:104 12:163 13:131 14:28 15:63 16:67 17:54 18:68 19:51 20:62 21:34 22:15 23:37 24:50 25:55 26:74 27:47 28:48 29:99 30:55 31:73 32:78 33:115 34:178 35:201 36:192 37:173 38:166 39:213 40:210 
+       7.336 s  shop and shop-db have parted
+awake-1 killed at awake (one): OK moved, away for 1173 ms; silence: app 1.81 (0.44), report 2.48, outside 1.48 (0.51) s; 3530 transactions
+./off.sh: line 44: 22660 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.225 s  db may leave; 2 containers stay
+       3.354 s  ready, after 2 copies beforehand
+       3.840 s  everything stands still
+       4.851 s  the rest goes on, and the copy mch_5f31cb6087354f365180 is made
+       5.305 s  what left runs in the copy; it was away for 1447 ms
+      28.607 s  each half keeps paused placeholders for the other's containers
+    killed at: named
+    tps 1:70 2:96 3:101 4:71 5:42 6:65 7:88 8:1 9:0 10:37 11:94 12:84 13:86 14:18 15:52 16:54 17:57 18:60 19:45 20:29 21:44 22:44 23:20 24:48 25:61 26:37 27:40 28:54 29:94 30:48 31:65 32:72 33:137 34:150 35:203 36:174 37:166 38:163 39:205 40:215 
+       7.000 s  shop and shop-db have parted
+named-1 killed at named (one): OK moved, away for 1447 ms; silence: app 1.63 (0.76), report 2.45, outside 1.79 (0.31) s; 3208 transactions
+./off.sh: line 44: 23502 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.487 s  db may leave; 2 containers stay
+       3.935 s  ready, after 2 copies beforehand
+       4.639 s  everything stands still
+    killed at: still
+    tps 1:83 2:105 3:105 4:98 5:65 6:23 7:77 8:21 18:0 19:40 20:139 21:212 22:119 23:248 24:295 25:258 26:247 27:212 28:269 29:321 30:110 31:107 32:112 33:97 34:100 35:77 36:90 37:97 38:94 39:103 40:89 
+nobody-still-1 killed at still (both): OK home; silence: app 10.42 (0.58), report 11.43, outside 10.16 (0.64) s; 4022 transactions
+./off.sh: line 44: 24184 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       2.706 s  db may leave; 2 containers stay
+       7.911 s  ready, after 2 copies beforehand
+       8.678 s  everything stands still
+    killed at: captured
+    tps 1:62 2:104 3:47 4:9 5:5 6:20 7:5 8:15 9:13 10:97 11:40 21:0 22:10 23:41 24:179 25:234 26:292 27:283 28:238 29:238 30:275 31:284 32:286 33:301 34:184 35:202 36:119 37:85 38:89 39:108 40:95 
+nobody-captured-1 killed at captured (both): OK home; silence: app 11.14 (0.71), report 11.83, outside 10.42 (0.65) s; 3968 transactions
+./off.sh: line 44: 24931 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       1.902 s  db may leave; 2 containers stay
+       5.571 s  ready, after 2 copies beforehand
+       6.228 s  everything stands still
+       7.006 s  the rest goes on, and the copy mch_1d217813feea465463e5 is made
+    killed at: created
+    tps 1:61 2:73 3:141 4:12 5:45 6:37 7:16 8:79 9:49 10:0 11:0 12:17 13:37 14:86 15:90 16:144 17:166 18:152 19:102 20:119 21:182 22:204 23:204 24:201 25:219 26:144 27:79 28:106 29:100 30:98 31:92 32:97 33:103 34:46 35:67 36:182 37:88 38:102 39:109 40:89 
+       6.443 s  shop and shop-db have parted
+nobody-created-1 killed at created (both): OK moved; silence: app 2.47 (0.69), report 1.94, outside 2.36 (0.52) s; 3952 transactions
+./off.sh: line 44: 25875 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.484 s  db may leave; 2 containers stay
+       3.540 s  ready, after 2 copies beforehand
+       4.144 s  everything stands still
+       5.150 s  the rest goes on, and the copy mch_f6c7280ce9a2275b9351 is made
+    killed at: decided
+    tps 1:87 2:77 3:94 4:103 5:53 6:40 7:68 9:0 9:0 10:4 11:63 12:148 13:158 14:157 15:122 16:109 17:176 18:168 19:190 20:165 21:72 22:132 23:45 24:116 25:159 26:113 27:76 28:113 29:86 30:100 31:129 32:107 33:126 34:88 35:103 36:103 37:87 38:109 39:92 40:80 
+       7.816 s  shop and shop-db have parted
+nobody-decided-1 killed at decided (both): OK moved; silence: app 3.04 (0.81), report 2.6, outside 1.81 (0.48) s; 4044 transactions
+./off.sh: line 44: 26795 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.329 s  db may leave; 2 containers stay
+       3.190 s  ready, after 2 copies beforehand
+       4.042 s  everything stands still
+       4.843 s  the rest goes on, and the copy mch_4e642ac2051bcf5cef85 is made
+       5.150 s  what left runs in the copy; it was away for 1143 ms
+    killed at: awake
+    tps 1:92 2:90 3:105 4:105 5:33 6:58 7:59 8:0 9:0 10:54 11:114 12:132 13:137 14:69 15:164 16:184 17:188 18:200 19:132 20:104 21:98 22:38 23:69 24:205 25:100 26:99 27:95 28:121 29:101 30:100 31:99 32:101 33:97 34:115 35:92 36:106 37:113 38:99 39:102 40:107 
+       7.621 s  shop and shop-db have parted
+nobody-awake-1 killed at awake (both): OK moved, away for 1143 ms; silence: app 2.20 (0.52), report 2.74, outside 1.5 (0.39) s; 4092 transactions
+       0.359 s  db may leave; 2 containers stay
+       3.206 s  ready, after 2 copies beforehand
+       3.680 s  everything stands still
+    Error: nothing has changed: everything runs where it was
+    
+    Caused by:
+        making the copy took longer than 0 s
+    tps 1:93 2:82 3:101 4:87 5:16 6:85 7:60 8:0 9:31 10:122 11:130 12:205 13:191 14:158 15:92 16:105 17:106 18:92 19:93 20:97 21:107 22:70 23:160 24:99 25:94 26:77 27:97 28:108 29:108 30:89 31:92 32:98 33:90 34:108 35:100 36:95 37:113 38:83 39:103 40:103 
+patience-1: OK home; silence: app 1.58 (0.73), report 1.8, outside 0.71 (0.52) s; 3947 transactions
+all done
+    (28 GiB free, 17:22:46)
+## ./clean.sh town
+│ Waiting for the machine mch_e3da65383a10f679ab8d to be stopped…
+│ Waiting for the machine mch_2b233735078e5dc77fdf to be stopped…
+the town is gone
+    (37 GiB free, 17:23:09)
+## MEMORY=1G ./town.sh 2>&1 | tail -n 1
+GUEST=mch_3e7f22791d4dbb499d51
+    (36 GiB free, 17:23:51)
+## ./example.sh
+$ cleave off shop db
+   0.117 s  db may leave; 2 containers stay
+   5.887 s  ready, after 2 copies beforehand
+   6.306 s  everything stands still
+   7.045 s  the rest goes on, and the copy mch_ebe43e6204a4bf0af36a is made
+   7.203 s  what left runs in the copy; it was away for 930 ms
+  27.269 s  each half keeps paused placeholders for the other's containers
+  28.573 s  shop-db is a machine of its own: mch_ebe43e6204a4bf0af36a
+            A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_ebe43e6204a4bf0af36a eth0 --all
+$ vx machine move mch_ebe43e6204a4bf0af36a --to worker-0 --wait
+The machine mch_ebe43e6204a4bf0af36a is on worker-0.
+the app counts 5952, the database 5952
+$ cleave part shop
+Error: shop-db still has connections open through the tunnel, with shop-report-1 (1). `cleave part shop --cut` ends them
+$ cleave part shop --cut
+   5.727 s  shop and shop-db have parted
+-379907|-379907|-379907|-379907|5952
+worker-0
+example: OK
+    (36 GiB free, 17:25:08)
+## MOVE=worker-0 LAST=100 ./off.sh moved
+       0.373 s  db may leave; 2 containers stay
+       3.049 s  ready, after 2 copies beforehand
+       3.577 s  everything stands still
+       4.457 s  the rest goes on, and the copy mch_aebcc9d7937e5b1834fa is made
+       4.604 s  what left runs in the copy; it was away for 1049 ms
+      25.375 s  each half keeps paused placeholders for the other's containers
+      26.807 s  shop-db is a machine of its own: mch_aebcc9d7937e5b1834fa
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_aebcc9d7937e5b1834fa eth0 --all
+    after 41 s the copy runs on worker-0
+    tps 1:83 2:104 3:112 4:92 5:58 6:26 7:50 8:0 9:22 10:94 11:127 12:90 13:27 14:48 15:54 16:47 17:33 18:57 19:56 20:61 21:87 22:107 23:80 24:71 25:62 26:60 27:90 28:79 29:108 30:180 31:78 32:216 33:193 34:214 35:197 36:233 37:194 38:204 39:130 40:51 41:54 42:56 43:170 44:228 45:150 46:84 47:132 48:88 49:114 50:86 51:108 52:107 53:105 54:117 55:102 56:97 57:106 58:99 59:107 60:110 61:90 62:113 63:98 64:111 65:124 66:115 67:85 68:86 69:95 70:111 71:104 72:85 73:98 74:109 75:106 76:97 77:97 78:88 79:85 80:94 81:103 82:109 83:100 84:107 85:101 86:111 87:99 88:99 89:94 90:94 91:121 92:102 93:98 94:102 95:94 96:99 97:79 98:115 99:95 100:83 
+       6.511 s  shop and shop-db have parted
+moved: OK moved, away for 1049 ms; silence: app 1.46 (0.56), report 1.98, outside 1.18 (0.48) s; 10096 transactions
+    (34 GiB free, 17:27:40)

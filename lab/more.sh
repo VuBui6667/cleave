@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Other ways to part than a database that leaves its app. lab/more.sh WHICH:
+# What else leaves than a database its app, and how two machines part. lab/more.sh WHICH:
 #
 # app      the app leaves, and the database stays
 # two      the database and the report leave together

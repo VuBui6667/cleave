@@ -10,7 +10,8 @@ With Virtax 0.1.19. None of it stands in the way; all of it took us some time, a
   often the machine was carried on, at physical address `0xd0000` on x86-64. `/sys/kernel/virtax/restored` says the
   same, but a program that reads it early in the copy can still see the old count. Without this page two halves of a
   machine that nobody watches could not agree safely; this may be the most useful thing in Virtax that no page of the
-  documentation points out.
+  documentation points out. The count also rises when a machine wakes that had been hibernated. That one has kept its
+  address, and a copy has another.
 
   What the documentation does point out is the [new generation
   id](https://docs.virtax.dev/concepts/points#start-a-machine-from-a-point), the standard sign for a copy. Virtax writes
