@@ -1,10 +1,10 @@
-//! `cleave lift`: a session leaves with a copy of its machine.
+//! `cleave lift`: sessions leave with a copy of their machine.
 //!
 //! The decision is one write into the valve. Whoever comes after a crash reads
 //! it there: before it, everything is undone and the original goes on; after
 //! it, the rest is done.
 
-use std::net::{Ipv4Addr, SocketAddrV4};
+use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -13,52 +13,87 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
 use serde::{Deserialize, Serialize};
 
+use crate::backend::{self, Session, Which};
 use crate::cut::{Clock, Cut, Work, step};
 use crate::valve::{self, Flow, Owner};
 use crate::vx::{self, Machine};
 
 const SHORT: Duration = Duration::from_millis(5);
 const LONG: Duration = Duration::from_secs(60);
-const LOCKS: &str = "it still holds its locks there";
-const CHANGED: &str = "the session has changed meanwhile";
 
 #[derive(Args)]
 pub struct Order {
     /// The machine, by name or id
     machine: String,
-    /// The session's application_name, such as pg_dump
+    /// The application_name, such as pg_dump. All sessions that have it leave
+    /// together, as those of a `pg_dump -j` have to
     #[arg(long, required_unless_present = "pid")]
     app: Option<String>,
-    /// The session's backend, when several have the same name
-    #[arg(long)]
-    pid: Option<u32>,
+    /// Only the session of this backend, or of these: 98,99
+    #[arg(long, value_delimiter = ',')]
+    pid: Vec<u32>,
     /// Who asks PostgreSQL inside the machine
     #[arg(long, default_value = "postgres")]
     user: String,
-    /// Give up, and leave everything as it was, when the connection has been
+    /// Give up, and leave everything as it was, when the connections have been
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
     patience: u64,
-    /// Come back once the session has left; its copy is still removed when the
-    /// client hangs up
+    /// Come back once the sessions have left; their copy is still removed when
+    /// the last client hangs up
     #[arg(long)]
     detach: bool,
 }
 
-/// The session that leaves, which is also what one who comes after a crash has
+/// The sessions that leave, which is also what one who comes after a crash has
 /// to know.
 #[derive(Serialize, Deserialize)]
 pub struct Away {
     /// Who asks PostgreSQL.
     user: String,
-    pid: u32,
-    flow: Flow,
     /// The server's data directory.
     data: String,
-    /// Its virtual transaction.
-    transaction: String,
+    sessions: Vec<Session>,
+    /// The machine's address.
+    address: Ipv4Addr,
     /// Where this program is, inside the machine and its copy.
     place: String,
+}
+
+impl Away {
+    /// What to say, of one or of several.
+    fn say<'a>(&self, one: &'a str, several: &'a str) -> &'a str {
+        match self.sessions.len() {
+            1 => one,
+            _ => several,
+        }
+    }
+
+    fn locks(&self) -> &'static str {
+        self.say(
+            "it still holds its locks there",
+            "they still hold their locks there",
+        )
+    }
+
+    fn flows(&self) -> Vec<Flow> {
+        self.sessions.iter().map(|one| one.flow).collect()
+    }
+
+    /// Has the program do something about all of them inside a machine.
+    fn errand(
+        &self,
+        machine: &str,
+        patience: Duration,
+        what: &str,
+        more: &[&str],
+    ) -> Result<Result<String>> {
+        let sessions: Vec<String> = self.sessions.iter().map(Session::to_string).collect();
+        let sessions: Vec<&str> = sessions.iter().map(String::as_str).collect();
+        let of = ["--user", &self.user, "--data", &self.data];
+        let words = [&[what], &of[..], more, &sessions].concat();
+        errand(machine, &self.place, patience, &words)
+    }
 }
 
 fn sql(machine: &str, user: &str, statement: &str) -> Result<String> {
@@ -90,77 +125,6 @@ fn errand(
     vx::ask(machine, place, patience, &words)
 }
 
-/// What PostgreSQL knows of a session, unless that is against its leaving.
-fn find(machine: &str, address: Ipv4Addr, user: &str, which: &str) -> Result<Away> {
-    let found = sql(
-        machine,
-        user,
-        &format!(
-            "select s.pid, coalesce(host(s.client_addr), 'a local socket'), \
-             coalesce(s.client_port, -1), current_setting('port'), \
-             s.xact_start is not null, s.backend_xid is null, \
-             (select count(*) from pg_locks l where l.pid = s.pid and l.mode <> 'AccessShareLock' \
-              and not (l.locktype = 'virtualxid' and l.mode = 'ExclusiveLock')), \
-             (select l.virtualtransaction from pg_locks l where l.pid = s.pid \
-              and l.virtualxid = l.virtualtransaction), \
-             current_setting('data_directory') \
-             from pg_stat_activity s where s.backend_type = 'client backend' \
-             and s.pid <> pg_backend_pid() and {which}"
-        ),
-    )?;
-    let rows: Vec<&str> = found.lines().collect();
-    ensure!(!rows.is_empty(), "no such session");
-    ensure!(
-        rows.len() == 1,
-        "{} such sessions; say which with --pid: {}",
-        rows.len(),
-        rows.iter()
-            .filter_map(|row| row.split('|').next())
-            .collect::<Vec<_>>()
-            .join(", ")
-    );
-    let row: Vec<&str> = rows[0].splitn(9, '|').collect();
-    let [
-        pid,
-        peer,
-        peer_port,
-        port,
-        begun,
-        no_id,
-        locks,
-        transaction,
-        data,
-    ] = row[..]
-    else {
-        bail!("PostgreSQL answered {found:?}");
-    };
-    let peer: Ipv4Addr = peer
-        .parse()
-        .with_context(|| format!("the session comes from {peer}, not over IPv4"))?;
-    ensure!(begun == "t", "the session is in no transaction");
-    ensure!(
-        no_id == "t",
-        "the session has written: it has a transaction id"
-    );
-    ensure!(
-        locks == "0",
-        "the session holds locks above ACCESS SHARE, {locks} of them"
-    );
-    let now = SystemTime::now().duration_since(UNIX_EPOCH)?;
-    Ok(Away {
-        user: user.to_owned(),
-        pid: pid.parse()?,
-        flow: Flow {
-            machine: SocketAddrV4::new(address, port.parse()?),
-            peer: SocketAddrV4::new(peer, peer_port.parse()?),
-        },
-        data: data.to_owned(),
-        transaction: transaction.to_owned(),
-        // Of its own: another lift of the same session may come later.
-        place: format!("/var/lib/cleave/session-{pid}-{}", now.as_millis()),
-    })
-}
-
 pub fn lift(order: &Order) -> Result<()> {
     let clock = Clock::start();
     // SAFETY: geteuid has no conditions.
@@ -174,12 +138,26 @@ pub fn lift(order: &Order) -> Result<()> {
         "the machine runs on {}, and lift has to run there",
         machine.worker
     );
-    let which = match (order.pid, &order.app) {
-        (Some(pid), _) => format!("s.pid = {pid}"),
-        (None, Some(app)) => format!("s.application_name = '{}'", app.replace('\'', "''")),
-        (None, None) => bail!("which session?"),
+    let which = match (&order.pid[..], &order.app) {
+        ([], Some(app)) => Which::Named(app),
+        ([], None) => bail!("which session?"),
+        (pids, _) => Which::Backends(pids),
     };
-    let away = find(&machine.id, machine.address, &order.user, &which)?;
+    let found = sql(&machine.id, &order.user, &which.question())?;
+    let (data, sessions) = which.answer(&found, machine.address)?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH)?;
+    let away = Away {
+        user: order.user.clone(),
+        data,
+        // Of its own: another lift of the same session may come later.
+        place: format!(
+            "/var/lib/cleave/session-{}-{}",
+            sessions[0].pid,
+            now.as_millis()
+        ),
+        sessions,
+        address: machine.address,
+    };
     let (cut, _own) = Cut::begin(&machine.id, Work::Lift(away))?;
     let Work::Lift(away) = &cut.work else {
         unreachable!("it was just written")
@@ -187,20 +165,25 @@ pub fn lift(order: &Order) -> Result<()> {
     step("journal");
     if let Err(error) = cross(order, &clock, &cut, &machine, away) {
         return Err(match settle(&cut, away) {
-            Ok(()) => error.context("nothing has changed: the session stays where it was"),
+            Ok(()) => error.context(away.say(
+                "nothing has changed: the session stays where it was",
+                "nothing has changed: the sessions stay where they were",
+            )),
             Err(open) => error.context(cut.stays_open(&open)),
         });
     }
     let done = if order.detach {
-        after(&cut, away, Some(&clock)).map(drop)
+        after(&cut, away, Some(&clock));
+        Ok(())
     } else {
         finish(&cut, away, Some(&clock))
     };
-    done.map_err(|open| anyhow!("the session has left; {}", cut.stays_open(&open)))
+    let who = away.say("the session has", "the sessions have");
+    done.map_err(|open| anyhow!("{who} left; {}", cut.stays_open(&open)))
 }
 
-/// A connection on which nobody speaks, for no longer than the patience lasts:
-/// whatever Virtax does meanwhile, it goes home in time.
+/// Connections on which nobody speaks, for no longer than the patience lasts:
+/// whatever Virtax does meanwhile, they go home in time.
 struct Held {
     cut: u32,
     since: Instant,
@@ -210,8 +193,8 @@ struct Held {
 }
 
 impl Held {
-    fn begin(cut: u32, tap: &str, flow: Flow, patience: Duration) -> Result<Self> {
-        valve::hold(cut, tap, &[flow])?;
+    fn begin(cut: u32, tap: &str, flows: &[Flow], patience: Duration) -> Result<Self> {
+        valve::hold(cut, tap, flows)?;
         let since = Instant::now();
         let over = Arc::new(Mutex::new(false));
         let still = Arc::clone(&over);
@@ -221,7 +204,7 @@ impl Held {
             if !*over {
                 *over = true;
                 if let Err(error) = valve::home(cut) {
-                    note!("sending the connection home: {error:#}");
+                    note!("sending the connections home: {error:#}");
                 }
                 vx::stop();
             }
@@ -260,21 +243,26 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, away: &Away
     let (id, name) = (&*cut.machine, &*cut.name);
     let tap = &valve::tap_name("virtax-x", id, &machine.net);
     vx::bring(id, &away.place, "")?;
-    let pid = away.pid.to_string();
-    let look = ["look", &pid, &away.data, &away.transaction];
-    let flow = errand(id, &away.place, LONG, &look)??;
-    ensure!(
-        flow.parse::<Flow>()? == away.flow,
-        "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
-        away.flow
-    );
-    clock.say(format_args!(
-        "backend {pid}, {flow}: read only, and may leave"
-    ));
+    away.errand(id, LONG, "look", &[])??;
+    let pids: Vec<String> = away
+        .sessions
+        .iter()
+        .map(|one| one.pid.to_string())
+        .collect();
+    clock.say(match &away.sessions[..] {
+        [one] => format!(
+            "backend {}, {}: read only, and may leave",
+            one.pid, one.flow
+        ),
+        _ => format!(
+            "backends {}: read only, and may leave together",
+            pids.join(", ")
+        ),
+    });
     valve::sweep();
     valve::guard_original(tap)?;
     // The copy's init wipes the net's addresses for its new one. On the
-    // loopback the old one stays, and the connection with it.
+    // loopback the old one stays, and the connections with it.
     let keep = ["keep", &machine.address.to_string(), &away.place];
     errand(id, &away.place, LONG, &keep)
         .flatten()
@@ -287,8 +275,11 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, away: &Away
     step("ready");
 
     let patience = Duration::from_secs(order.patience);
-    let held = Held::begin(cut.number, tap, away.flow, patience)?;
-    clock.say("held: nobody speaks on the connection");
+    let held = Held::begin(cut.number, tap, &away.flows(), patience)?;
+    clock.say(match away.sessions.len() {
+        1 => "held: nobody speaks on the connection".to_owned(),
+        all => format!("held: nobody speaks on their {all} connections"),
+    });
     step("held");
     let copy = hand_over(clock, cut, machine, away, &nowhere, &held).map_err(|error| {
         if held.left().is_zero() {
@@ -305,7 +296,7 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, away: &Away
     Ok(())
 }
 
-/// What is done while the connection is held: gives the copy's id.
+/// What is done while the connections are held: gives the copy's id.
 fn hand_over(
     clock: &Clock,
     cut: &Cut,
@@ -319,17 +310,9 @@ fn hand_over(
     vx::run(&["point", "wait", &point])?;
     step("captured");
     thread::scope(|scope| {
-        // The session has heard nothing since before the capture. What it has
-        // not done in its transaction by now, it had not done then either.
-        let now = scope.spawn(|| {
-            let which = format!("s.pid = {}", away.pid);
-            let now = find(id, machine.address, &away.user, &which)?;
-            ensure!(
-                now.transaction == away.transaction,
-                "it is in another transaction"
-            );
-            Ok(())
-        });
+        // They have heard nothing since before the capture. What the original
+        // says of them now was so then.
+        let now = scope.spawn(|| away.errand(id, held.left(), "still", &[]).flatten());
         let mut made = None;
         for _ in 0..3 {
             let copy = machine.copy(&point, name, nowhere)?;
@@ -346,98 +329,109 @@ fn hand_over(
         let (copy, tap, fenced) = made.context("the fence was late three times")?;
         step("fenced");
 
-        // In the copy: it has its address, the session is there and may still
-        // leave, and ends with its transaction.
-        let receive = [
-            "receive",
-            &away.pid.to_string(),
-            &away.data,
-            &away.transaction,
-            &away.flow.to_string(),
-            &copy.address.to_string(),
-            &(held.left().as_secs() + 1).to_string(),
-        ];
+        // In the copy: it has its address, the sessions are there and may still
+        // leave, and end with their transactions.
+        let address = copy.address.to_string();
+        let left = (held.left().as_secs() + 1).to_string();
+        let receive = ["--address", &address, "--patience", &left];
         vx::until(held.left(), SHORT, || {
-            errand(&copy.id, &away.place, held.left(), &receive)
+            away.errand(&copy.id, held.left(), "receive", &receive)
         })
         .context("the copy does not answer")??;
-        now.join().expect("no panic").context(CHANGED)?;
+        now.join().expect("no panic").context(away.say(
+            "the session has changed meanwhile",
+            "the sessions have changed meanwhile",
+        ))?;
         step("checked");
         held.give(&tap, fenced, copy.address)?;
         Ok(copy.id)
     })
 }
 
-/// The original's run of the session ends: whether it has.
+/// The original's run of the sessions ends: whether it has.
 fn end(cut: &Cut, away: &Away) -> Result<bool> {
-    let ended = sql(
-        &cut.machine,
-        &away.user,
-        &format!(
-            "select coalesce(bool_and(pg_terminate_backend(pid, 5000)), true) from pg_stat_activity \
-             where pid = {} and client_port = {} and host(client_addr) = '{}'",
-            away.pid,
-            away.flow.peer.port(),
-            away.flow.peer.ip()
-        ),
-    );
-    match ended {
-        Ok(ended) => Ok(ended == "t"),
+    match away.errand(&cut.machine, LONG, "end", &[]).flatten() {
+        Ok(ended) => {
+            let mut words = ended.split_whitespace();
+            let ended = words.next() == Some("true");
+            for late in words {
+                note!(
+                    "backend {late} had just begun to read at the same moment as one that has \
+                     left, without whose locks it might read what is not so: it has ended too"
+                );
+            }
+            Ok(ended)
+        }
         Err(_) if !vx::runs(&cut.machine)? => Ok(true),
         Err(error) => Err(error),
     }
 }
 
-/// The original's run of the session ends, and so do the copy's other
-/// sessions. May be done twice. Gives whether the first is done.
-fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<bool> {
+/// The same, and says how it went. May be done twice.
+fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> bool {
     let ended = end(cut, away);
     match (&ended, clock) {
-        (Ok(true), Some(clock)) => clock.say("ended at the original: its locks are free"),
+        (Ok(true), Some(clock)) => clock.say(away.say(
+            "ended at the original: its locks are free",
+            "ended at the original: their locks are free",
+        )),
         (Ok(true), None) => {}
-        (Ok(false), _) => note!("the original's run of the session does not end yet: {LOCKS}"),
+        (Ok(false), _) => note!(
+            "the original's run of {} does not end yet: {}",
+            away.say("the session", "the sessions"),
+            away.locks()
+        ),
         (Err(error), _) => {
-            note!("ending the original's run of the session: {error:#}: {LOCKS}");
+            note!(
+                "ending the original's run of {}: {error:#}: {}",
+                away.say("the session", "the sessions"),
+                away.locks()
+            );
         }
     }
-    step("ended");
-    for copy in vx::called("machine", &cut.name)? {
-        let _ = sql(
-            &copy,
-            &away.user,
-            &format!(
-                "select count(pg_terminate_backend(pid)) from pg_stat_activity \
-                 where backend_type = 'client backend' and pid not in (pg_backend_pid(), {})",
-                away.pid
-            ),
-        );
+    // In the copy nobody else has anything to do. If they do not hear it that
+    // does not matter: nobody hears them either, and the copy will be gone.
+    for copy in vx::called("machine", &cut.name).unwrap_or_default() {
+        let _ = away.errand(&copy, LONG, "alone", &[]);
     }
-    Ok(ended.unwrap_or(false))
+    step("ended");
+    ended.unwrap_or(false)
 }
 
-/// After the decision: until the client has hung up and nothing is left.
+/// After the decision: until the clients have hung up and nothing is left.
 fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
-    let mut ended = after(cut, away, clock)?;
+    let mut ended = after(cut, away, clock);
     for copy in vx::called("machine", &cut.name)? {
         // Gone is gone only when the copy itself says so, or no longer runs.
         loop {
-            let has = ["has", &away.flow.to_string()];
+            let flows: Vec<String> = valve::flows(cut.number)?
+                .iter()
+                .map(Flow::to_string)
+                .collect();
+            if flows.is_empty() {
+                break;
+            }
+            let flows: Vec<&str> = flows.iter().map(String::as_str).collect();
+            let has = [&["has"], &flows[..]].concat();
             match errand(&copy, &away.place, LONG, &has).flatten() {
-                Ok(has) if has == "false" => break,
+                Ok(has) if has == backend::NONE => break,
                 Err(_) if !vx::runs(&copy)? => break,
                 _ => {}
             }
             if !ended && end(cut, away).unwrap_or(false) {
                 ended = true;
-                note!("it has ended at the original now");
+                note!(
+                    "{} ended at the original now",
+                    away.say("it has", "they have")
+                );
             }
             thread::sleep(Duration::from_secs(1));
         }
     }
     if let Some(clock) = clock {
-        clock.say("the client has hung up");
+        clock.say(away.say("the client has hung up", "all clients have hung up"));
     }
-    ensure!(ended || end(cut, away)?, "{LOCKS}");
+    ensure!(ended || end(cut, away)?, "{}", away.locks());
     // The original may still say goodbye. From here on it may: there is no
     // connection any more that it could disturb, and the answer ends it.
     clean(cut, away)?;
@@ -459,7 +453,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
 
 /// Takes the address and the program out of the machine again.
 fn leave(cut: &Cut, away: &Away) -> Result<()> {
-    let (machine, place, address) = (&cut.machine, &away.place, away.flow.machine.ip());
+    let (machine, place, address) = (&cut.machine, &away.place, away.address);
     if !vx::runs(machine)? {
         note!("{machine} does not run: {place} is left in it");
         return Ok(());

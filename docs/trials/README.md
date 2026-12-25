@@ -15,18 +15,22 @@ lab/count.py docs/trials/*.log
 | `3-one-worker.log` | 25 December 2026, 09:09 to 09:29 | one server with everything on it | the commit that brought these files here |
 | `4-two-workers.log` | 25 December 2026, 09:37 to 09:55 | two workers | the same |
 | `5-one-worker.log` | 25 December 2026, 10:05 to 10:21 | one server | the same; it begins with the lines of the README's "See both happen" |
+| `6-one-worker.log` | 25 December 2026, 13:57 to 14:30 | one server | the commit that brought this file here: `lift` takes several sessions |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The two examples in the README and their pictures are made of these.
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
-page that counts only if it is of the version that we know. The trials of the last file from 10:13 on ran with that. All
-else that has changed is what the program says. All of it ran on runners of GitHub Actions, which
+page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
+that has changed is what the program says. All of it ran on runners of GitHub Actions, which
 [lab/README.md](../../lab/README.md) describes. In files 1, 2 and 4 lines are cut at 300 characters.
 
 ## What is not well in them
 
-`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`. All of them are in the first file:
+`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`. Two trials of the sixth file are among them, the
+first `parallel-1` and the first `parallel-3`: the dump was faster than Cleave, and ended as it would have done [without
+it](../lift.md#a-whole-pg_dump--j). For the trials after them, whose names begin again at 1, the script slowed it down
+more. All others are in the first file:
 
 - **`whole-1-3` and `decided-1`: `no worker has room for the machine`.** The lab was too small for the copy just then,
   and so it was for `created-1`. The command gave up and everything went on where it was. The first two say `BAD`

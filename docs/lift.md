@@ -19,10 +19,10 @@ A trial passes if
 
 `lab/lift-all.sh` runs most of the following, one trial after the other.
 
-The numbers are those of 25 December 2026, when what three reviews had found was mended: 52 lifts of a dump and 40 of a
-stream. All 92 were right, which for one of them means that the dump ended with an error, because there we had [stopped
-its copy](#the-copy-dies). The logs are in [trials](trials). Earlier builds had gone through some sixty before that, of
-which there is no log here.
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 62 lifts of a dump and 50 of a
+stream, and 25 of [a whole `pg_dump -j`](#a-whole-pg_dump--j). All 112 of the first two kinds were right, which for one
+of them means that the dump ended with an error, because there we had [stopped its copy](#the-copy-dies). The logs are
+in [trials](trials). Earlier builds had gone through some sixty before that, of which there is no log here.
 
 ## What came out
 
@@ -45,7 +45,8 @@ wait.
 **Other versions of PostgreSQL.** `lab/versions.sh 14 18 19-alpine 16`: a machine of its own for each, one whole lift,
 and one with the command killed after the decision. All eight were right, held for 0.8 to 1.0 s. 14, 16 and 18 are the
 images made of Debian, 17 and 19 those of Alpine. 15 was only tried without Virtax, in `tests/backend.sh` and
-`tests/lift.sh`.
+`tests/lift.sh`. When `lift` had learned to take several sessions, 14, 16 and 18 were tried once more, with a `pg_dump
+-j` as well, and were right.
 
 ## Killed at every step
 
@@ -106,6 +107,51 @@ elsewhere.
 `lab/lift-many.sh` was right in 5 of 5, held for 896 ms in the middle and for 978 ms at most, and all twelve sessions of
 `lab/refuse.sh` stayed.
 
+When `lift` had learned to take several sessions, single ones were tried here again. Of ten dumps, with four versions of
+PostgreSQL, nine left, held for 741 to 903 ms, and one for 1284 ms; in the tenth trial the command was killed while it
+held the connection, and the dump ended at home. `lab/lift-many.sh` was right in 10 of 10, held for 816 ms in the middle
+and for 901 ms at most.
+
+## A whole `pg_dump -j`
+
+The same night, but the backup has several sessions: `pg_dump -Fd -j 3` is four of them, the first and three that read
+one table after the other. Of twelve tables the last is the one that the `ALTER TABLE` and the shop's 40 orders a second
+want. `lab/parallel.sh` counts a trial as right if all files of the dump are those of a second `pg_dump -j`, which read
+at the same moment and was left alone. It compares what `pg_restore` makes of them, as the order of the files may
+differ.
+
+**Without Cleave the backup is lost.** Before each table a `pg_dump -j` asks for a lock again and does not wait for it.
+In all three trials with `LIFT=no` the shop stood still until the dump came to the last table, for 17 s in two of them,
+and then the dump ended: `pg_dump: error: could not obtain lock on relation "public.part_12"`.
+
+With `cleave lift db --app NAME` in its place, on one server:
+
+| `lab/parallel.sh` | The dump ended | Held | The `ALTER` was through |
+| --- | --- | --- | --- |
+| whole, the first copy of its machine | in the copy | 1764 ms | after 10.7 s |
+| whole, 3 sessions, twice | in the copy | 1524 and 1192 ms | after 4.1 and 3.8 s |
+| whole, 4 sessions, twice | in the copy | 1160 and 1392 ms | after 3.4 and 3.8 s |
+| whole, 7 sessions, three times | in the copy | 1588, 1571 and 1703 ms | after 4.5, 5.4 and 5.3 s |
+| whole, PostgreSQL 14, 16 and 18 | in the copy | 1446, 1380 and 1493 ms | after 6.9, 7.1 and 7.1 s |
+| Cleave comes too late, twice | with an error | | with the dump's end |
+| killed at each of the seven steps before the decision | at home | | with the dump's end |
+| killed when the connections were given, 4 sessions and 7 | in the copy | 1353 and 1696 ms | after 3.9 and 5.0 s |
+| killed when the original had ended its run | in the copy | 1271 ms | after 3.7 s |
+| killed when the connections were held, and the second process as well | at home | | with the dump's end |
+| killed when the connections were given, and the second process as well | in the copy | 1267 ms | after 8.8 s |
+
+**Too late.** The first dumps that we took were too fast. They came to the last table while Virtax was still saving the
+machine, or just when the connections were about to be held, and ended with that same error. Cleave noticed that the
+sessions were no longer what they had been, and left everything as it was. The script says `BAD` there, because it had
+expected a dump. From then on it slowed the dump down more. With a `pg_dump -j` of your own there is a better way: lift
+it first, and send the `ALTER TABLE` then.
+
+In the rows that say "at home" the script asks for the `ALTER` only when the dump has ended: that dump would not have
+lived through it.
+
+Several are held for longer than one, because in the copy everybody else has to be gone first, and PostgreSQL is asked
+for that. With seven sessions it was some 0.3 s more than with four.
+
 ## The copy dies
 
 Two seconds after the hand-over the copy is stopped. The dump must not wait for ever, and it does not: it was told
@@ -113,7 +159,7 @@ within 3.1 s, `pg_dump: error: Dumping the contents of table "orders" failed: PQ
 
 ## Refused
 
-`lab/refuse.sh`: twelve sessions that must not leave. Nothing was changed, and of what Cleave makes nothing was left.
+`lab/refuse.sh`: thirteen sessions that must not leave. Nothing was changed, and of what Cleave makes nothing was left.
 
 | The session | The answer |
 | --- | --- |
@@ -125,7 +171,8 @@ within 3.1 s, `pg_dump: error: Dumping the contents of table "orders" failed: PQ
 | is within a savepoint | the session is within a savepoint |
 | writes a file | the session writes /tmp/written |
 | writes to a program | the session has started a program |
-| is the first of a `pg_dump -j` | other sessions read by its snapshot, as those of `pg_dump -j` do, and rely on its locks |
+| is the first of a `pg_dump -j`, without the others | 98,99 read at the same moment as backend 97, as the sessions of a `pg_dump -j` do, and may rely on its locks: they can only leave together, with --pid 97,98,99 |
+| is one of the others, without the first | the same, with the numbers in their places |
 | comes from inside the machine, by 127.0.0.1 | the session comes from inside the machine, or by another way than its card |
 | comes from inside the machine, by its own address | the same |
 | is not there | no such session |
@@ -136,7 +183,8 @@ Three reviews went through all of it, as a judge, a newcomer and an engineer wou
 we found while mending that, has been mended, and each of it has a test:
 
 - **The first session of a `pg_dump -j` could be lifted**, if somebody chose it with `--pid`. The others then read
-  without its locks, and the dump ended well with rows missing. It is refused.
+  without its locks, and the dump ended well with rows missing. It was refused from then on, and now all of them can
+  leave together.
 - **A session went on after its transaction**, in the copy: it read old data, and with `synchronous_commit` off was even
   told that it had written. Now it ends with its transaction.
 - **`--patience` was no limit** when Virtax itself took its time: a client could wait for 26 s with `--patience 3`. Now

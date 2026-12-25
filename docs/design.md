@@ -17,9 +17,9 @@ end notices no more than the pause.
 
 `lift` and `off` answer the three differently, because they take different things along.
 
-|  | `lift`: one connection | `off`: containers, with all they have open |
+|  | `lift`: one connection, or several | `off`: containers, with all they have open |
 | --- | --- | --- |
-| Silence | the worker drops the connection's frames | the containers stand still, their cables are pulled |
+| Silence | the worker drops the connections' frames | the containers stand still, their cables are pulled |
 | Who decides | an entry in a map in the worker's kernel | the original, on its disk |
 | The way to the copy | the worker turns the frames around | a tunnel between the two machines |
 | Where the command runs | as root on the machine's worker | anywhere `vx` does |
@@ -35,11 +35,12 @@ end notices no more than the pause.
 ```
 
 **The valve** is three small eBPF programs on the taps of the two machines (`bpf/valve.bpf.c`), ahead of Virtax's own.
-For each connection they look up its owner: the original, nobody, or the copy. The decision is one write into that map.
-Nobody sees half of it, and it survives the command that made it.
+For each connection they look up which hand-over it belongs to, and whose that one is: the original's, nobody's, or the
+copy's. The decision is one write into that second map, also for several connections. Nobody sees half of it, and it
+survives the command that made it.
 
-1. **Check** that the session may leave (below). For this the program itself goes into the machine, one static binary,
-   so that nothing has to be installed there.
+1. **Check** that the session may leave, or all that are to leave together (below). For this the program itself goes
+   into the machine, one static binary, so that nothing has to be installed there.
 2. **Give the machine its own address a second time**, on its loopback. Virtax's init takes the old address off the
    copy's network card; the connection lives on through the second one. The copy must not ask its neighbours in the name
    of the old one, so for as long as it is there the machine asks only by the address of its card.
@@ -51,13 +52,16 @@ Nobody sees half of it, and it survives the command that made it.
    its tap before it has sent a frame. If the tap's counter says otherwise the copy is thrown away and made again:
    nothing has been decided.
 6. **In the copy**: is the session still there, and may it still leave? From here on it ends with this transaction (see
-   below). The original is asked too, whether the session is still in the same transaction.
+   below). The original is asked too, whether the session is still in the same transaction, and whether somebody else
+   has come to need its locks. If several leave, the others in the copy are told to end first, and whoever waits for a
+   lock there has to be gone: he could be in their way. If one leaves, they are told afterwards.
 7. **Give**: the owner is the copy. Its frames get the original's hardware address and go in at the original's tap, so
    that Virtax's rules, its address translation and its published ports apply to them as before. What comes back is
    turned around the same way.
 8. **The original ends its run of the session.** The locks are free. What it still says on the connection is dropped.
    Should it not end at once, it is told again until it does.
-9. When the client has hung up, the copy is removed.
+9. When the client has hung up, or the last of several, the copy is removed. Should a client begin a new connection by
+   the port of one that has left, the valve lets it through to the original: the old one is over.
 
 **What may leave.** The copy's database lives on a copy of the disk, and nothing that it writes would ever come back. So
 the session has to be in a `READ ONLY` transaction
@@ -65,14 +69,35 @@ the session has to be in a `READ ONLY` transaction
 - that has no transaction id and no lock above `ACCESS SHARE`;
 - that is not within a savepoint, where it may be read only for the moment, and has read something. Before that it could
   still say `READ WRITE`, and would see another moment than at home;
-- by whose snapshot no other session reads. The first session of a `pg_dump -j` holds the locks for the others, and
-  stays;
+- on whose locks no session relies that stays (next paragraph);
 - that writes no file (`COPY … TO '/a/file'`) and has started no program (`COPY … TO PROGRAM`);
 - with one TCP connection, which comes from outside, by the card that has the machine's address.
 
 PostgreSQL shows some of this in its views. The rest is in variables of the backend, and is read in its memory, at the
 places that the symbols of PostgreSQL's own program give. All of it is looked at twice: before anything is changed, and
 in the copy, before the decision.
+
+**Several that belong together.** A `pg_dump -j 8` is nine sessions. The first one holds a lock on every table, and
+exports its snapshot. The others read by that snapshot, each one table after the other, and rely on the first one's
+locks: should they go, an `ALTER TABLE` could write a table anew behind their backs, and by the old snapshot the new one
+looks empty. The dump would end well, with rows missing. So `--app pg_dump` takes all sessions of that name, by one
+decision or not at all, and whoever would be left behind without his locks keeps the others from leaving, too.
+
+PostgreSQL does not say who reads by whose snapshot. But it leaves traces. An exported snapshot is a file, which names
+the oldest transaction that counts for it. Whoever reads by it has the same one as his `backend_xmin` until he ends, and
+an isolation level that reads at one moment, which is in his memory. Whoever has both is taken for one of them. A dump
+with `--snapshot` has its snapshot from somebody else, and its first session exports none; there the same is asked of
+sessions that also have the same `application_name` and come from the same address. This can be wrong in one direction:
+on a quiet database two dumps that have nothing to do with each other may look as if they had. Then they can only leave
+together.
+
+Two moments are left. Before the others have come: the first session has exported its snapshot and nobody reads by it
+yet, so it stays. And between the last look and the end of the original's run: from there on the snapshot's file says
+nothing any more, and whoever has just begun to read by it ends first, with an error instead of a wrong answer.
+
+There is one more reason to take them all. For each table a `pg_dump -j` asks for a lock again, does not wait for it,
+and ends with an error if somebody else is waiting there. So it does not live through an `ALTER TABLE` that waits for
+it, unless it leaves before it comes to that table. In the copy nobody waits any more.
 
 **It ends with its transaction.** A client that has got its rows could go on and begin another transaction, in a machine
 that is about to be thrown away. It would read what was, or write something and be told that it is done. So the copy
@@ -241,6 +266,9 @@ both silent, who decides, and who leads the packets.
 **`lift`**:
 
 - PostgreSQL 14 or later on x86-64, and read-only transactions. We have used 14 to 19.
+- A `pg_dump -j --snapshot=…` whose other sessions have not come yet looks like one without `-j`: PostgreSQL knows of no
+  difference. Lifted then, it leaves them to read without its locks. Wait until they are there. Without `--snapshot` it
+  is refused for as long.
 - The original has to stay on its worker while the connection is away; if it moves or stops, that client gets a reset or
   hears nothing more, but never wrong data. The copy stays on the same worker.
 - If the copy dies while the client is there, the client gets an error, as from a server that has crashed, and has to

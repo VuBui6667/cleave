@@ -9,8 +9,8 @@ where it was, and the original machine keeps all its other connections. Whoever 
 one or two seconds, and does not have to connect again. Client, server and Virtax are the usual builds, and nothing has
 to be prepared in them.
 
-- **`cleave lift`** takes one session out of a PostgreSQL server, as long as it only reads: a backup that is hours from
-  its end, say.
+- **`cleave lift`** takes a client's session out of a PostgreSQL server, or all of its sessions, as long as they only
+  read: a backup that is hours from its end, say, also a `pg_dump -j` with its many connections.
 - **`cleave off`** takes whole Docker containers out of a machine, with all the connections that they have open: a
   database that needs a machine of its own, say.
 
@@ -143,7 +143,7 @@ Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work)
 | `vx machine resize` | the worker has room for good | the two have to get away from each other; `off` needs room for a second machine too, but only until the copy has moved |
 | Replicate, and switch over | it is a database, and its clients connect again well | the state is only in memory, or a statement runs for hours |
 | A proxy that lets the clients wait, such as PgBouncer | it has always been there, and transactions are short | a client is in the middle of a long one |
-| Move the container with CRIU | all of it may go, and CRIU can restore all that it uses | one session of a server has to go, and the others stay |
+| Move the container with CRIU | all of it may go, and CRIU can restore all that it uses | one client of a server has to go, and the others stay |
 
 Cleave is at its best with a long read that would have to begin again from the start, and with a service that has its
 state in memory only: one of those that we moved is a Redis that writes nothing to disk.
@@ -167,8 +167,9 @@ It works through `vx`, Virtax's own command. That has to be of the same release 
 cluster is: signed in, or with `VIRTAX_API` and `VIRTAX_API_KEY`.
 
 **`cleave lift MACHINE --app NAME`** runs on the machine's worker, as root, because it works on the tap. NAME is the
-session's `application_name`, which for a `pg_dump` is `pg_dump`; `--pid PID` takes one by its backend's process id.
-`vx` has to be on the worker too. Root does not have your sign-in, so pass it on:
+`application_name`, which for a `pg_dump` is `pg_dump`. All sessions that have it leave together, by one decision, or
+none does; `--pid 98,99` takes these, by the process ids of their backends. `vx` has to be on the worker too. Root does
+not have your sign-in, so pass it on:
 
 ```
 export VIRTAX_API=ADDRESS VIRTAX_API_KEY=KEY CLEAVE_VX="$(command -v vx)"
@@ -176,11 +177,12 @@ sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX cleave lift db --app pg_
 ```
 
 The session has to be on a PostgreSQL server, 14 or later, in a `READ ONLY` transaction, over TCP and IPv4, such as that
-of a `pg_dump`. Anything else is refused before anything is changed, and so is the first session of a `pg_dump -j`, on
-whose locks the others rely. When the transaction ends, the session ends too, and a client that wants more has to
-connect again. For this `lift` overwrites one function in the memory of that one PostgreSQL process, in the copy:
-otherwise it could begin another transaction there, and write what would be lost ([more](docs/design.md#lift)). The
-machine needs `sh` and `psql`, which every image of PostgreSQL has.
+of a `pg_dump`. Anything else is refused before anything is changed, and so is a part of a `pg_dump -j`, whose sessions
+rely on the locks of the first one. Lift a `pg_dump -j` before you send the `ALTER TABLE`, not after, because such a
+dump ends with an error when it comes to a table that somebody waits for. When the transaction ends, the session ends
+too, and a client that wants more has to connect again. For this `lift` overwrites one function in the memory of that
+one PostgreSQL process, in the copy: otherwise it could begin another transaction there, and write what would be lost
+([more](docs/design.md#lift)). The machine needs `sh` and `psql`, which every image of PostgreSQL has.
 
 **`cleave off MACHINE SERVICE...`** runs wherever `vx` does. The services are those of a compose project, or containers
 by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs Docker with cgroup v2.
@@ -217,17 +219,21 @@ or the stream was compared byte for byte, and the money was counted. These are t
 three reviews had found a dozen faults, which were mended first. [docs/trials](docs/trials) has the log of every one,
 with two more faults that they showed, and `lab/count.py` counts.
 
-- **`lift`, 92 times**: 52 dumps, each against an undisturbed one of the same snapshot, and 40 long answers to a `psql`,
-  each handed over at a random moment. The connection was held for 0.8 s as a rule, and for 1.1 s at most, and every
-  client got every byte. In one trial we stopped the copy after the hand-over, to see that `pg_dump` does not wait for
-  ever: it ended with an error after 3.1 s.
+- **`lift`, 112 times**: 62 dumps, each against an undisturbed one of the same snapshot, and 50 long answers to a
+  `psql`, each handed over at a random moment. The connection was held for 0.8 s as a rule, and for 1.3 s at most, and
+  every client got every byte. In one trial we stopped the copy after the hand-over, to see that `pg_dump` does not wait
+  for ever: it ended with an error after 3.1 s.
+- **`lift` with a whole `pg_dump -j`, 25 times**, with three, four or seven sessions that left together. Their
+  connections were held for 1.2 to 1.8 s. 23 times all files were those of an undisturbed dump. Twice the dump was
+  faster than Cleave and came to the table that the `ALTER TABLE` was waiting for. There it ended with an error, as it
+  does without Cleave, and Cleave left everything as it was.
 - **`off`, 52 times**, with an app that transfers money and, mostly, a report and a client from outside. The service was
   away for one second as a rule, and for 1.5 s at most. No connection broke, every sum was right, and of more than
   160,000 transfers none was lost or booked twice. Three times the small lab had no memory left for the copy: Cleave
   gave up, and everything went on where it was. (Two of these three do not say more than that, because the script then
   looked for the money in the copy.) In one trial an empty second database came up beside the real one, for the reason
   that the first limit below gives.
-- **In 51 of all these trials the command was killed**, at every step there is, and in 14 of them the second process as
+- **In 68 of all these trials the command was killed**, at every step there is, and in 16 of them the second process as
   well; there the script ran `cleave settle` some seconds later. The connection or the service always ended up in one
   place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only where nobody was left before the
   decision did somebody wait for longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which
@@ -257,8 +263,7 @@ Two things to know before you use `off`:
 And then:
 
 - `lift` never lets a session go that may write to the database: what it writes would be lost with the copy. A file that
-  the server begins to write only after the hand-over, with `COPY … TO`, is lost with it too. It moves one session at a
-  time; a `pg_dump -j` has several that belong together, and stays.
+  the server begins to write only after the hand-over, with `COPY … TO`, is lost with it too.
 - After a `lift` the original has to stay on its worker until the client has hung up. If the copy dies before that, the
   client gets an error, and has to begin again.
 - After `off` a tunnel links the two machines for as long as both run. After a restart of either, the app has to be told
@@ -287,8 +292,8 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 and `off.sh`, network namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax.
 What only a copy of memory can show is tried in `lab/`.
 
-`broken.py` makes 147 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 141 were noticed. Of the other six
+`broken.py` makes 165 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 159 were noticed. Of the other six
 it says why not: five change nothing that anybody could see for long, and one matters only when memory runs out.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)

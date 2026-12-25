@@ -9,6 +9,7 @@ from statistics import median
 
 KILLED = r"(?: killed at (?P<step>\w+) \((?P<who>one|both)\))?"
 LIFT = re.compile(rf"(?P<name>[\w.-]+){KILLED}: (?P<said>OK|BAD(?: BAD)?|BAD 1) silence (?P<silence>[\d.]*) s, ALTER through (?P<alter>[\d.]+) s")
+PARALLEL = re.compile(rf"(?P<name>[\w.-]+){KILLED}: (?P<said>OK|BAD(?: BAD)?|BAD 1) (?P<sessions>\d+) sessions, ALTER through (?P<alter>[\d.]+) s after (?P<since>[^,]+),")
 OFF = re.compile(
     rf"(?P<name>[\w.-]+){KILLED}: (?P<said>OK|BAD 1) (?P<end>moved|home)(?:, away for (?P<away>\d+) ms)?; "
     r"silence: app (?P<app>[\d.]+) \([\d.]+\), report (?P<report>[\d.]*), outside (?P<outside>[\d.]+) \([\d.]+\) s; (?P<transfers>\d*) transactions"
@@ -17,7 +18,7 @@ MANY = re.compile(r"(?P<name>[\w.-]+): (?P<good>\d+) of (?P<all>\d+) lifts right
 MORE = re.compile(r"(?P<name>app|two|twice|restart|store|later|again|lifted): (?P<said>OK|BAD)$")
 WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
 
-lifts, offs, many, more, wrong, refused, no_room = [], [], [], [], [], 0, []
+lifts, parallel, offs, many, more, wrong, refused = [], [], [], [], [], [], 0
 ready, held, away, room = None, None, [], True
 for path in sys.argv[1:]:
     for number, line in enumerate(open(path, errors="replace"), 1):
@@ -36,6 +37,8 @@ for path in sys.argv[1:]:
         refused += line.startswith("refused, ")
         if found := LIFT.match(line):
             lifts.append(found.groupdict() | {"ready": ready, "held": held})
+        elif found := PARALLEL.match(line):
+            parallel.append(found.groupdict() | {"ready": ready, "held": held})
         elif found := OFF.match(line):
             offs.append(found.groupdict() | {"ready": ready, "room": room})
         elif found := MANY.match(line):
@@ -59,6 +62,7 @@ def spread(numbers, unit):
 
 
 table("lift.sh", lifts, "name", "step", "who", "said", "ready", "held", "silence", "alter")
+table("parallel.sh", parallel, "name", "step", "who", "said", "sessions", "ready", "held", "alter", "since")
 table("lift-many.sh", many, "name", "good", "all", "left")
 table("off.sh", offs, "name", "step", "who", "said", "end", "ready", "away", "app", "report", "outside", "transfers", "room")
 table("more.sh", more, "name", "said", "ready", "away")
@@ -71,6 +75,11 @@ print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len
 print(f"  {len(lifts)} dumps, {len(right)} right; {streams} streams right")
 print(f"  {sum(bool(one['step']) for one in lifts)} of the dumps' lifts killed, {sum(one['who'] == 'both' for one in lifts)} of them with nobody left")
 print(f"  held {spread([one['held'] for one in lifts if one['held']], 'ms')}; the streams: {'; '.join(one['rest'].split(';')[0] for one in many) or '-'}")
+with_it = [one for one in parallel if one["since"] != "it was asked for"]
+right = [one for one in with_it if one["said"] == "OK"]
+print(f"pg_dump -j: {len(with_it)} trials, {len(right)} right; {len(parallel) - len(with_it)} more without cleave, which the dump did not live through")
+print(f"  {sum(bool(one['step']) for one in with_it)} killed, {sum(one['who'] == 'both' for one in with_it)} of them with nobody left")
+print(f"  held {spread([one['held'] for one in with_it if one['held']], 'ms')}")
 fits = [one for one in offs if one["room"]]
 right = [one for one in fits if one["said"] == "OK"]
 print(f"off: {len(offs) + len(more)} trials")

@@ -152,12 +152,20 @@ static __always_inline struct cut *heard_on(struct headers *headers, __u32 *id)
 		.machine_port = headers->tcp.dest,
 		.peer_port = headers->tcp.source,
 	};
-	__u32 *cut = bpf_map_lookup_elem(&FLOWS, &flow);
+	__u32 *of = bpf_map_lookup_elem(&FLOWS, &flow);
+	struct cut *cut;
 
-	if (!cut)
+	if (!of)
 		return NULL;
-	*id = *cut;
-	return bpf_map_lookup_elem(&CUTS, id);
+	*id = *of;
+	cut = bpf_map_lookup_elem(&CUTS, id);
+	// Somebody begins a connection by the port of one that the copy had: that
+	// one is over, and whoever is new comes to the original.
+	if (cut && cut->owner == COPY && headers->tcp.syn && !headers->tcp.ack) {
+		bpf_map_delete_elem(&FLOWS, &flow);
+		return NULL;
+	}
+	return cut;
 }
 
 // What the original sends.

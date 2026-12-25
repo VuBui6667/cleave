@@ -23,7 +23,8 @@ is() { # what, what it is, what it shall be
     if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "BAD  $1: '$2', not '$3'"; BAD=1; fi
 }
 postgres() { local program=$1; shift; (cd "$T" && runuser -u postgres -- "$BIN/$program" "$@"); }
-backend() { "$CLEAVE" backend "$@" 2>&1; }
+backend() { PGHOST=$T "$CLEAVE" backend "$@" 2>&1; }
+of_all() { echo --user postgres --data "${DATA:-$T/data}"; }
 sql() { psql -h "$T" -U postgres -XAtqc "$1" 2>&1; }
 of() { sql "select $2 from pg_stat_activity where application_name = '$1'"; }
 until_is() { until [ "$(of "$1" "$2")" = "$3" ]; do sleep 0.02; done; } # a session is as it says
@@ -34,10 +35,12 @@ client() { # name, options, statements one after the other: a client that comes 
 }
 WAITS="select pg_sleep(99)"
 waits() { until_is "$1" "query = '$WAITS'" t; }
-look() { # a session, by its name: its connection, or why it may not leave
-    PID=$(of "$1" pid); XACT=$(sql "select virtualtransaction from pg_locks where pid = $PID and virtualxid = virtualtransaction")
-    backend look "$PID" "$T/data" "$XACT"
+session() { # by its name: as PostgreSQL knows it
+    sql "select pid || ',' || (select virtualtransaction from pg_locks l where l.pid = s.pid and virtualxid = virtualtransaction) || ',10.9.0.2:' ||
+        current_setting('port') || '=10.9.0.1:' || greatest(client_port, 1) from pg_stat_activity s where application_name = '$1' order by pid"
 }
+sessions() { for one; do session "$one"; done; }
+look() { backend look $(of_all) $(sessions "$@"); } # nothing if they may leave together, or why not
 stays() { # what it is, its name, why
     waits "$2"; is "$1 stays" "$(look "$2")" "Error: $3"
 }
@@ -58,17 +61,19 @@ BEGIN="begin read only" READS="select count(*) from orders"
 
 echo "== who may leave"
 client good "" "$BEGIN" "$READS" "$WAITS"; waits good
-is "one that only reads may: its connection" "$(look good)" "10.9.0.2:5432=10.9.0.1:$(of good client_port)"
+is "one that only reads may" "$(look good)" ""
+is "with its own connection only" "$(backend look $(of_all) "$(session good | sed 's/=.*/=10.9.0.1:7/')")" \
+    "Error: PostgreSQL and the kernel do not agree on the session's connection: 10.9.0.2:5432=10.9.0.1:7 and 10.9.0.2:5432=10.9.0.1:$(of good client_port)"
 client reads "" "$BEGIN" "declare all_of_it cursor for select * from lines" "fetch all_of_it" "select count(*) from others" "$WAITS"; waits reads
-is "so may one that reads a file, and what is kept on another disk" "$(look reads)" "10.9.0.2:5432=10.9.0.1:$(of reads client_port)"
+is "so may one that reads a file, and what is kept on another disk" "$(look reads)" ""
+is "and both together" "$(look good reads)" ""
 client writes "" "begin" "$READS" "$WAITS"
 stays "one that may write" writes "the session's transaction is not READ ONLY"
 client within "" "begin" "$READS" "savepoint one" "set transaction read only" "$WAITS"
 stays "one that only reads within a savepoint" within "the session is within a savepoint"
 client early "" "$BEGIN" "\\! sleep 99"; until_is early state "idle in transaction"
 is "one that has read nothing yet stays" "$(look early)" "Error: the session's transaction has not read anything yet"
-client leads "" "begin isolation level repeatable read read only" "select pg_export_snapshot()" "$WAITS"
-stays "one that others read with" leads "other sessions read by its snapshot, as those of \`pg_dump -j\` do, and rely on its locks"
+is "but not with one that may not: it is said which" "$(look good within)" "Error: backend $(of within pid): the session is within a savepoint"
 client files "" "$BEGIN" "$READS" "copy (select pg_sleep(99)) to '$T/file'"; until_is files wait_event PgSleep
 is "one that writes a file stays" "$(look files)" "Error: the session writes $T/file"
 client starts "" "$BEGIN" "$READS" "copy (select pg_sleep(99)) to program 'sleep 99'"; until_is starts wait_event PgSleep
@@ -78,9 +83,52 @@ stays "one with a second connection" calls "the session has 2 TCP connections, a
 PGAPPNAME=near psql -h "$T" -U postgres -Xqc "$BEGIN" -c "$READS" -c "$WAITS" >/dev/null 2>&1 &
 stays "one that has none" near "the session has 0 TCP connections, and only one can go with it"
 
+echo "== the sessions of a parallel dump leave together or not at all"
+SAME="isolation level repeatable read, read only"
+leads() { # its name: exports its snapshot, whose name comes into $SNAPSHOT
+    client "$1" "" "begin $SAME" "select pg_export_snapshot()" "lock table orders in access share mode" "$WAITS"; waits "$1"; SNAPSHOT=$(sed -n 2p "$T/$1.out")
+}
+reads() { local name=$1; shift; client "$name" "" "begin $SAME" "set transaction snapshot '$SNAPSHOT'" "$READS" "$@"; } # by it
+leads leader; one_moment="begin; set transaction read only; select pg_sleep(99)"
+PGAPPNAME=other psql -h "$T" -U postgres -Xqc "$one_moment" >/dev/null 2>&1 & until_is other wait_event PgSleep
+is "whoever reads has the same oldest transaction" "$(of other "backend_xmin = '$(of leader backend_xmin)'")" t
+is "the first one stays as long as there is nobody else" "$(look leader)" \
+    "Error: backend $(of leader pid) has exported its snapshot, and nobody reads by it yet: whoever will, as the rest of a \`pg_dump -j\` that has just begun, relies on its locks"
+reads second "$WAITS"; reads third "$WAITS"; waits second; waits third
+is "it does not leave without the others" "$(look leader second)" "Error: $(of third pid) read at the same moment as backend $(of leader pid), as the sessions \
+of a \`pg_dump -j\` do, and may rely on its locks: they can only leave together, with --pid $(of leader pid),$(of second pid),$(of third pid)"
+is "nor is it possible later" "$(backend still $(of_all) $(sessions leader second) | grep -o "may rely on its locks")" "may rely on its locks"
+is "all together may" "$(look leader second third)" ""
+is "and are still where they were" "$(backend still $(of_all) $(sessions leader second third))" ""
+is "one of the others may leave alone: it needs nobody where nobody else is" "$(look second)" ""
+for one in fourth fifth; do reads $one "set application_name = 'same'" "$WAITS"; done # as with --snapshot: they have it from somebody else
+until_is same "count(*)" 2; FIRST_TWO=$(session same)
+client sixth "" "begin read only" "set application_name = 'same'" "$WAITS"; until_is same "count(*) filter (where query = '$WAITS')" 3
+is "who reads by the snapshot of somebody else leaves with all of his name" "$(backend look $(of_all) $FIRST_TWO)" ""
+read -r FOURTH FIFTH _ < <(cut -d, -f1 <<<"$FIRST_TWO" | xargs)
+is "and not without them" "$(backend look $(of_all) $(head -n 1 <<<"$FIRST_TWO"))" "Error: $FIFTH read at the same moment as backend $FOURTH, as the sessions \
+of a \`pg_dump -j\` do, and may rely on its locks: they can only leave together, with --pid $FOURTH,$FIFTH"
+is "but whoever reads at other moments is none of them" "$(backend look $(of_all) $(session same | grep -vF "$FIRST_TWO"))" ""
+sql "select pg_terminate_backend(pid, 5000) from pg_stat_activity where application_name = 'same'" >/dev/null
+
+echo "== they end where they were"
+LEAVE=$(sessions leader second third); reads late "$WAITS"; waits late # it has come after they were looked at
+LATE=$(of late pid); kill -STOP "$LATE"
+is "not before one has ended that has just begun to rely on them" "$(backend end $(of_all) $LEAVE) $(of leader state)" "false active"
+is "from where on nobody else can" "$(reads later; wait $!; head -1 "$T/later.err")" "ERROR:  invalid snapshot data in file \"pg_snapshots/$SNAPSHOT\""
+kill -CONT "$LATE"; until [ -z "$(of late pid)" ]; do sleep 0.02; done
+is "then they do" "$(backend end $(of_all) $LEAVE)" true
+is "all of them" "$(of "leader' or application_name = 'second' or application_name = 'third" pid)$(ls "$T/data/pg_snapshots")" ""
+is "which may be said twice" "$(backend end $(of_all) $LEAVE)" true
+leads leader; reads second "$WAITS"; reads late "$WAITS"; waits second; waits late
+is "whoever had to end too is named" "$(LATE=$(of late pid); [ "$(backend end $(of_all) $(sessions leader second))" = "true $LATE" ] && echo so)" so
+is "PostgreSQL has nothing to say about it" "$(grep -c "could not unlink" "$T/log")" 0
+is "somebody else goes on" "$(of other state) $(of good state)" "active active"
+sql "select pg_terminate_backend($(of other pid))" >/dev/null
+
 echo "== not every PostgreSQL is known"
 odd() { # what, a name, what it becomes, why it stays: its program calls something by another name, or does not call it at all
-    local of=${T:?}/${1// /-} pid xact; mkdir "$of"; cp -r "$T/fresh" "$of/data"; PORT=$((PORT + 1))
+    local of=${T:?}/${1// /-}; mkdir "$of"; cp -r "$T/fresh" "$of/data"; PORT=$((PORT + 1))
     python3 - "$T/program" "$of/postgres" "$2" "$3" <<'P'
 import struct, sys
 program, name, new = bytearray(open(sys.argv[1], "rb").read()), sys.argv[3].encode() + b"\0", sys.argv[4].encode()
@@ -108,8 +156,7 @@ P
     chmod 755 "$of/postgres"; chown -R postgres "$of"; mount --bind "$of/postgres" "$BIN/postgres" # where it finds the rest, and for nobody else
     postgres pg_ctl -D "$of/data" -l "$of/log" -w -o "-p $PORT -k $T -c listen_addresses='*'" start >/dev/null; export PGPORT=$PORT
     client "$1" "" "$BEGIN" "select 1" "$WAITS"; waits "$1"
-    pid=$(of "$1" pid) xact=$(sql "select virtualtransaction from pg_locks where pid = $(of "$1" pid) and virtualxid = virtualtransaction")
-    is "$1: its sessions stay" "$(backend look "$pid" "$of/data" "$xact")" "Error: $4"; unset PGPORT
+    is "$1: its sessions stay" "$(DATA=$of/data look "$1")" "Error: $4"; unset PGPORT
 }
 PORT=5432
 odd "one that is too old" IdleSessionTimeout IdleSessionTimeouT "this PostgreSQL has no IdleSessionTimeout: it has to be version 14 or later"
@@ -141,26 +188,42 @@ MODES="simple extended prepared" # in each of which a client may speak to Postgr
 for mode in $MODES; do
     PGAPPNAME=$mode ip netns exec client "$BIN/pgbench" -h 10.9.0.2 -U postgres -n -M "$mode" -f "$T/bench.sql" -t 10000 postgres >"$T/$mode.out" 2>&1 &
 done
-declare -A PIDS FLOWS XACTS
-for one in reader silent writes_on changes $MODES; do
-    if [ $one = reader ]; then until_is $one wait_event ClientWrite; else until_is $one "query like '%until_told%' and wait_event = 'PgSleep'" t; fi
-    look $one >"$T/look"; PIDS[$one]=$PID FLOWS[$one]=$(cat "$T/look") XACTS[$one]=$XACT
+leads leader # and reads only when the machine is a copy, where somebody waits for the lock that is next
+reads worker "$UNTIL_TOLD" "lock table others in access share mode nowait" "select count(*) from others"
+PGAPPNAME=holder psql -h "$T" -U postgres -Xqc "begin; lock table others in access share mode; select pg_sleep(99)" >/dev/null 2>&1 &
+until_is holder wait_event PgSleep
+PGAPPNAME=alter psql -h "$T" -U postgres -Xqc "alter table others add note text" >/dev/null 2>&1 & until_is alter wait_event_type Lock
+declare -A PIDS ALL
+for one in reader silent writes_on changes leader worker $MODES; do
+    case $one in
+    reader) until_is $one wait_event ClientWrite ;;
+    leader) waits $one ;;
+    *) until_is $one "query like '%until_told%' and wait_event = 'PgSleep'" t ;;
+    esac
+    is "$one may leave" "$([ $one = leader ] || look $one)" ""; PIDS[$one]=$(of $one pid) ALL[$one]=$(session $one)
 done
-receive() { # a session, for how many seconds it waits for the address, and if that is not so its process and connection
-    backend receive "${3:-${PIDS[$1]}}" "$T/data" "${XACTS[$1]}" "${4:-${FLOWS[$1]}}" 10.9.0.4 "$2" | xargs -d '\n'
+EVERYBODY="${ALL[*]}" # leaves together
+receive() { # for how many seconds it waits for the address, and who
+    backend receive $(of_all) --address 10.9.0.4 --patience "$@" | xargs -d '\n'
 }
-is "one that never gets its address" "$(receive silent 0)" "Error: the copy does not get its address"
-(receive reader 10; echo "it is") >"$T/received" & RECEIVE=$!
-sleep 0.3; is "it waits for the address" "$(cat "$T/received")" ""
+flow() { echo "${1##*,}"; } # a session's
+receive 0 "${ALL[silent]}" >/dev/null || :; is "for one alone nobody has to go at once" "$(of alter wait_event_type) $(of holder state)" "Lock active"
+ALTER=$(of alter pid); kill -STOP "$ALTER"
+(receive 0 $EVERYBODY || :; receive 10 $EVERYBODY; echo "they are") >"$T/received" & RECEIVE=$!
+sleep 1.5; is "without the address nobody is received, and it is waited for" "$(xargs <"$T/received")" "Error: the copy does not get its address"
 ip addr flush dev eth0; ip addr add 10.9.0.4/24 dev eth0
-wait $RECEIVE; is "the session is received" "$(xargs <"$T/received")" "it is"
-is "not with somebody else's connection" "$(receive silent 1 "" "${FLOWS[reader]}")" "Error: the connection is not in the copy"
-is "nor when it has ended" "$(receive silent 1 999999)" "Error: the session had ended by itself"
-is "nor when it may write" "$(receive silent 1 "$(of writes pid)" "10.9.0.2:5432=10.9.0.1:$(of writes client_port)")" \
-    "Error: the session has changed meanwhile  Caused by:     the session's transaction is not READ ONLY"
-for one in silent writes_on $MODES; do is "$one is received" "$(receive $one 1)" ""; done
+sleep 1; is "nor is anybody while somebody waits there for a lock" "$(xargs <"$T/received")" "Error: the copy does not get its address"
+kill -CONT "$ALTER"; wait $RECEIVE || :; is "the sessions are received" "$(tail -n 1 "$T/received")" "they are"
+is "nobody waits for a lock there" "$(of alter pid) $(sql "select count(*) from pg_locks where not granted")" " 0"
+is "nor has anybody else anything to do" "$(until [ -z "$(of holder pid)$(of good pid)" ]; do sleep 0.02; done; echo so)" so
+is "nobody is received with somebody else's connection" "$(receive 1 $EVERYBODY "${ALL[silent]%,*},$(flow "${ALL[reader]}")")" \
+    "Error: backend ${PIDS[silent]}: the connection is not in the copy"
+is "nor when he has ended" "$(receive 1 $EVERYBODY "999999,${ALL[silent]#*,}")" "Error: backend 999999: the session had ended by itself"
+client writer "" "begin" "$READS" "$WAITS"; waits writer
+is "nor when he may write, and it is said who" "$(receive 1 $EVERYBODY "$(session writer)")" \
+    "Error: backend $(of writer pid): the session has changed meanwhile  Caused by:     the session's transaction is not READ ONLY"
 is "a smaller way is looked for" "$(cat /proc/sys/net/ipv4/tcp_mtu_probing)" 1
-is "the connection is there" "$(backend has "${FLOWS[reader]}")" true
+is "the connections are there" "$(backend has "$(flow "${ALL[reader]}")" 10.9.0.2:1=10.9.0.1:1 "$(flow "${ALL[silent]}")")" "$(flow "${ALL[reader]}") $(flow "${ALL[silent]}")"
 
 echo "== a session ends with its transaction, whatever it wants to do next"
 touch "$T/go"; ENDED="FATAL:  terminating connection due to" # the next transaction, or a millisecond without one
@@ -168,15 +231,19 @@ over() { until [ "$(sql "select count(*) from pg_stat_activity where pid = ${PID
 over reader; until [ -s "$T/reader.out" ]; do sleep 0.02; done
 is "the client got every byte" "$(cat "$T/reader.out")" "$TWIN"
 is "its next statement ends the session" "$(head -1 "$T/reader.err" | grep -o "$ENDED")" "$ENDED"
-is "the connection is over" "$(backend has "${FLOWS[reader]}")" false
+client guest "" "begin" "$READS" "$WAITS"; waits guest
+is "who comes later can be told to end as well" "$(backend alone $(of_all) $EVERYBODY >/dev/null; until [ -z "$(of guest pid)" ]; do sleep 0.02; done; of leader state)" active
+is "it is said when there is none" "$(backend has "$(flow "${ALL[reader]}")" 10.9.0.2:1=10.9.0.1:1)" none
+is "the connection is over" "$(backend has "$(flow "${ALL[reader]}")" "$(flow "${ALL[leader]}")")" "$(flow "${ALL[leader]}")"
+over worker; is "one that asks for the next table gets it at once" "$(tail -n 2 "$T/worker.out" | xargs)" "LOCK TABLE 3"
 over silent; is "one that says nothing more ends too, with its COMMIT answered" "$(xargs <"$T/silent.out")" "BEGIN 3 COMMIT"
 over writes_on; is "so does one that has sent a write together with its COMMIT" "$(xargs <"$T/writes_on.out") $(head -1 "$T/writes_on.err")" "BEGIN 3 COMMIT $ENDED administrator command"
 for one in $MODES; do
     over $one; until grep -q "actually processed" "$T/$one.out"; do sleep 0.02; done
     is "one that never waits ends after one transaction: $one" "$(grep -o "actually processed: .*\|$ENDED" "$T/$one.out" | sort | xargs -d '\n')" "$ENDED actually processed: 1/10000"
 done
-is "nobody has written, and nobody else has ended" "$(sql "$READS") $(of good count\(\*\))" "3 1"
-is "one that has not been received goes on" "$(until_is changes wait_event PgSleep; until [ -e "$T/file" ]; do sleep 0.02; done; echo so)" so
-is "and is not received any more: it has changed" "$(receive changes 1)" "Error: the session has changed meanwhile  Caused by:     the session writes $T/file"
+is "nobody has written" "$(sql "$READS")" 3
+is "one goes on in the same transaction" "$(until_is changes wait_event PgSleep; until [ -e "$T/file" ]; do sleep 0.02; done; echo so)" so
+is "and is not received any more: it has changed" "$(receive 1 "${ALL[changes]}")" "Error: the session has changed meanwhile  Caused by:     the session writes $T/file"
 [ $BAD = 0 ] && echo "all well"
 exit $BAD

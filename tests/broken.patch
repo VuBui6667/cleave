@@ -805,53 +805,53 @@
      }
 
 # One without a transaction may leave
-# noticed by lift: namely: no 'the session is in no transaction' in ' 0.454 s backend 697, 10.9.0.2:5432=10.9.0.1:47390: read only, and may leave
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -139,3 +139,3 @@
-         .with_context(|| format!("the session comes from {peer}, not over IPv4"))?;
--    ensure!(begun == "t", "the session is in no transaction");
-+    let _ = begun;
-     ensure!(
+# noticed by lift: namely: no 'the session is in no transaction' in ' 0.741 s backend 692, 10.9.0.2:5432=10.9.0.1:60064: read only, and may leave
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -216,3 +216,3 @@
+                 .with_context(|| format!("{who}the session comes from {peer}, not over IPv4"))?;
+-            ensure!(begun == "t", "{who}the session is in no transaction");
++            let _ = begun;
+             ensure!(
 
 # One that has written may leave
 # noticed by lift: writer is refused, and it is said why: no 'it has a transaction id' in 'Error: the session holds locks above ACCESS SHARE, 2 of them'
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -140,6 +140,3 @@
-     ensure!(begun == "t", "the session is in no transaction");
--    ensure!(
--        no_id == "t",
--        "the session has written: it has a transaction id"
--    );
-+    let _ = no_id;
-     ensure!(
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -217,6 +217,3 @@
+             ensure!(begun == "t", "{who}the session is in no transaction");
+-            ensure!(
+-                no_id == "t",
+-                "{who}the session has written: it has a transaction id"
+-            );
++            let _ = no_id;
+             ensure!(
 
 # One that holds stronger locks may leave
 # noticed by lift: meanwhile does not end by itself
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -144,6 +144,3 @@
-     );
--    ensure!(
--        locks == "0",
--        "the session holds locks above ACCESS SHARE, {locks} of them"
--    );
-+    let _ = locks;
-     let now = SystemTime::now().duration_since(UNIX_EPOCH)?;
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -221,6 +221,3 @@
+             );
+-            ensure!(
+-                locks == "0",
+-                "{who}the session holds locks above ACCESS SHARE, {locks} of them"
+-            );
++            let _ = locks;
+             directory.clone_into(&mut data);
 
 # PostgreSQL and the kernel need not agree
-# noticed by lift: refused does not end by itself
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -266,3 +266,3 @@
-     ensure!(
--        flow.parse::<Flow>()? == away.flow,
-+        flow.parse::<Flow>()? == away.flow || true,
-         "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
+# noticed by backend: with its own connection only: '', not 'Error: PostgreSQL and the kernel do not agree on the session's connection: 10.9.0.2:5432=10.9.0.1:7 and 10.9.0.…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -647,3 +647,3 @@
+         ensure!(
+-            flow == self.flow,
++            flow == self.flow || true,
+             "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
 
 # No valve on the original
-# noticed by lift: it does not say 'given to the copy', but: 0.657 s backend 62, 10.9.0.2:5432=10.9.0.1:36098: read only, and may leave
+# noticed by lift: does not end by itself
 --- a/src/lift.rs
 +++ b/src/lift.rs
 @@ -274,3 +274,3 @@
@@ -876,11 +876,11 @@
 # noticed by lift: the client still gets its answer: '', not '3'
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -222,3 +222,3 @@
+@@ -205,3 +205,3 @@
                  *over = true;
 -                if let Err(error) = valve::home(cut) {
 +                if let Err(error) = Ok::<(), anyhow::Error>(()) {
-                     note!("sending the connection home: {error:#}");
+                     note!("sending the connections home: {error:#}");
 
 # The time is over, and Virtax is still waited for
 # noticed by lift: in time as well: '0', not '1'
@@ -903,51 +903,54 @@
 
 # The original is not asked again
 # noticed by lift: meanwhile does not end by itself
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -327,3 +327,3 @@
-             ensure!(
--                now.transaction == away.transaction,
-+                now.transaction == away.transaction || true,
-                 "it is in another transaction"
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -298,3 +298,2 @@
+             let [found, relies] = of.ask([&which.question(), &of.who_relies(&exported)])?;
+-            of.are_still(&which, &found)?;
+             of.leave_nobody_behind(&exported, &relies)?;
 
 # The original could not be asked again, and it does not matter
 # noticed by lift: meanwhile does not end by itself
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -363,3 +363,3 @@
+@@ -340,6 +340,6 @@
          .context("the copy does not answer")??;
--        now.join().expect("no panic").context(CHANGED)?;
-+        let _ = now.join().expect("no panic").context(CHANGED);
+-        now.join().expect("no panic").context(away.say(
++        let _ = now.join().expect("no panic").context(away.say(
+             "the session has changed meanwhile",
+             "the sessions have changed meanwhile",
+-        ))?;
++        ));
          step("checked");
 
 # The copy is not asked
 # noticed by lift: meanwhile does not end by itself
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -362,3 +362,3 @@
+@@ -339,3 +339,3 @@
          })
 -        .context("the copy does not answer")??;
 +        .context("the copy does not answer")?.ok();
-         now.join().expect("no panic").context(CHANGED)?;
+         now.join().expect("no panic").context(away.say(
 
 # The copy's other sessions go on
-# noticed by lift: the copy's other sessions had been told to end: '0', not '1'
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -403,3 +403,3 @@
-     step("ended");
--    for copy in vx::called("machine", &cut.name)? {
-+    for copy in vx::called("machine", &cut.name)?.into_iter().take(0) {
-         let _ = sql(
+# noticed by backend: the sessions are received: 'Error: somebody else holds a lock in the copy', not 'they are'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -519,3 +519,3 @@
+         format!(
+-            "select pid from (select pid, pg_terminate_backend(pid), exists (select from pg_locks l \
++            "select pid from (select pid, pg_terminate_backend(null::int), exists (select from pg_locks l \
+              where l.pid = s.pid and l.mode = 'AccessExclusiveLock') as is_in_the_way \
 
 # The client is not waited for
-# noticed by lift: detach does not end by itself
+# noticed by lift: the first is over: the address is still needed: '1', not '2'
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -425,3 +425,3 @@
+@@ -416,3 +416,3 @@
              match errand(&copy, &away.place, LONG, &has).flatten() {
--                Ok(has) if has == "false" => break,
+-                Ok(has) if has == backend::NONE => break,
 +                Ok(_) => break,
                  Err(_) if !vx::runs(&copy)? => break,
 
@@ -955,19 +958,17 @@
 # noticed by lift: copy_dies does not end by itself
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -426,4 +426,3 @@
-                 Ok(has) if has == "false" => break,
+@@ -417,3 +417,2 @@
+                 Ok(has) if has == backend::NONE => break,
 -                Err(_) if !vx::runs(&copy)? => break,
--                _ => {}
-+                                _ => {}
-             }
+                 _ => {}
 
 # A machine that does not run is waited for
 # noticed by lift: it ends well: 'it does not', not 'it does'
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -462,6 +462,2 @@
-     let (machine, place, address) = (&cut.machine, &away.place, away.flow.machine.ip());
+@@ -456,6 +456,2 @@
+     let (machine, place, address) = (&cut.machine, &away.place, away.address);
 -    if !vx::runs(machine)? {
 -        note!("{machine} does not run: {place} is left in it");
 -        return Ok(());
@@ -987,9 +988,9 @@
 # noticed by lift: the command says that it is not over: 'it does not', not 'it does'
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -439,3 +439,3 @@
+@@ -433,3 +433,3 @@
      }
--    ensure!(ended || end(cut, away)?, "{LOCKS}");
+-    ensure!(ended || end(cut, away)?, "{}", away.locks());
 +    let _ = ended;
      // The original may still say goodbye. From here on it may: there is no
 
@@ -1004,34 +1005,65 @@
          "the machine runs on {}, and lift has to run there",
 
 # The original's run does not end
-# noticed by lift: the session has ended in the original: '237', not ''
---- a/src/lift.rs
-+++ b/src/lift.rs
-@@ -376,3 +376,3 @@
-         &format!(
--            "select coalesce(bool_and(pg_terminate_backend(pid, 5000)), true) from pg_stat_activity \
-+            "select coalesce(bool_and(pid > 0), true) from pg_stat_activity \
-              where pid = {} and client_port = {} and host(client_addr) = '{}'",
+# noticed by backend: then they do: 'false', not 'true'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -605,3 +605,3 @@
+         for one in self.all.iter().filter(|one| !is_over(one)) {
+-            tell_to_end(one.pid);
++            let _ = one;
+         }
 
 # One from inside the machine may leave
 # noticed by lift: itself is refused, and it is said why: no 'the session comes from inside the machine' in 'Error: nothing has changed: the session stays where it was
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -75,3 +75,3 @@
-                 ensure!(
--                    is_outside(flow)?,
-+                    is_outside(flow)? || true,
-                     "the session comes from inside the machine, or by another way than its card"
+@@ -643,3 +643,3 @@
+         ensure!(
+-            is_outside(flow)?,
++            is_outside(flow)? || true,
+             "the session comes from inside the machine, or by another way than its card"
 
 # An empty answer means that the client is gone
 # noticed by lift: only a no is a no: the copy is still there: '1', not '2'
 --- a/src/lift.rs
 +++ b/src/lift.rs
-@@ -425,3 +425,3 @@
+@@ -416,3 +416,3 @@
              match errand(&copy, &away.place, LONG, &has).flatten() {
--                Ok(has) if has == "false" => break,
-+                Ok(has) if has != "true" => break,
+-                Ok(has) if has == backend::NONE => break,
++                Ok(has) if has == backend::NONE || has.is_empty() => break,
                  Err(_) if !vx::runs(&copy)? => break,
+
+# Only the first of several connections is held
+# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 4 frames 498 bytes, from 301.0 to 64.7 ms ago 10.9.0.2:5432=…
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -196,3 +196,3 @@
+     fn begin(cut: u32, tap: &str, flows: &[Flow], patience: Duration) -> Result<Self> {
+-        valve::hold(cut, tap, flows)?;
++        valve::hold(cut, tap, &flows[..1])?;
+         let since = Instant::now();
+
+# Nobody but one leaves, and nobody tells the others in the copy to end
+# noticed by lift: all others in the copy have been told to end: '0', not '1'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -394,3 +394,3 @@
+     for copy in vx::called("machine", &cut.name).unwrap_or_default() {
+-        let _ = away.errand(&copy, LONG, "alone", &[]);
++        let _ = copy;
+     }
+
+# The copy is asked about connections whose port has another one
+# noticed by lift: same_port does not end by itself
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -406,3 +406,4 @@
+         loop {
+-            let flows: Vec<String> = valve::flows(cut.number)?
++            let flows: Vec<String> = away
++                .flows()
+                 .iter()
 
 # Nobody comes after
 # noticed by lift: does not end by itself
@@ -1155,7 +1187,7 @@
              Ok(String::new())
 
 # One that may write is let through
-# noticed by backend: one that may write stays: '10.9.0.2:5432=10.9.0.1:35794', not 'Error: the session's transaction is not READ ONLY'
+# noticed by backend: one that may write stays: '', not 'Error: the session's transaction is not READ ONLY'
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -198,3 +198,3 @@
@@ -1165,7 +1197,7 @@
              "the session's transaction is not READ ONLY"
 
 # One within a savepoint
-# noticed by backend: one that only reads within a savepoint stays: '10.9.0.2:5432=10.9.0.1:53082', not 'Error: the session is within a savepoint'
+# noticed by backend: one that only reads within a savepoint stays: '', not 'Error: the session is within a savepoint'
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -204,3 +204,3 @@
@@ -1175,7 +1207,7 @@
              "the session is within a savepoint"
 
 # One that has read nothing
-# noticed by backend: one that has read nothing yet stays: '10.9.0.2:5432=10.9.0.1:56478', not 'Error: the session's transaction has not read anything yet'
+# noticed by backend: one that has read nothing yet stays: '', not 'Error: the session's transaction has not read anything yet'
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -210,3 +210,3 @@
@@ -1185,27 +1217,29 @@
              "the session's transaction has not read anything yet"
 
 # One that others read with
-# noticed by backend: one that others read with stays: '10.9.0.2:5432=10.9.0.1:46638', not 'Error: other sessions read by its snapshot, as those of `pg_dump -j` do, and rel…
+# noticed by backend: the first one stays as long as there is nobody else: '', not 'Error: backend 230 has exported its snapshot, and nobody reads by it yet: whoever will, …
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -218,3 +218,3 @@
-         ensure!(
--            !snapshots.any(|one| one.file_name().to_string_lossy().starts_with(&snapshot)),
-+            !snapshots.any(|one| one.file_name().to_string_lossy().starts_with(&snapshot)) || true,
-             "other sessions read by its snapshot, as those of `pg_dump -j` do, and rely on its locks"
+@@ -255,3 +255,3 @@
+             let [relies] = of.ask([&of.who_relies(&exported)])?;
+-            of.leave_nobody_behind(&exported, &relies)?;
++            let _ = relies;
+             Ok(String::new())
 
 # One that writes a file
-# noticed by backend: one that writes a file stays: '10.9.0.2:5432=10.9.0.1:40694', not 'Error: the session writes /tmp/cleave-backend.8MMQBZ/file'
+# noticed by backend: one that writes a file stays: '', not 'Error: the session writes /tmp/cleave-backend.9mw4Ha/file'
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -221,3 +221,3 @@
+@@ -672,3 +672,5 @@
          );
--        if let Some(file) = self.writes()? {
-+        if let Some(file) = self.writes()? && false {
+-        if let Some(file) = self.writes(data)? {
++        if let Some(file) = self.writes(data)?
++            && false
++        {
              bail!("the session writes {}", file.display());
 
 # One that has started a program
-# noticed by backend: one that has started a program stays: '10.9.0.2:5432=10.9.0.1:36858', not 'Error: the session has started a program'
+# noticed by backend: one that has started a program stays: '', not 'Error: the session has started a program'
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -224,3 +224,3 @@
@@ -1215,7 +1249,7 @@
          Ok(())
 
 # A connection that is over counts as one
-# noticed by backend: the connection is over: 'true', not 'false'
+# noticed by backend: it is said when there is none: '10.9.0.2:5432=10.9.0.1:51864', not 'none'
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -439,3 +439,3 @@
@@ -1225,17 +1259,16 @@
              });
 
 # Nobody looks how PostgreSQL was built
-# noticed by backend: one that was built differently: its sessions stay: '10.9.0.2:5434=10.9.0.1:45878', not 'Error: this PostgreSQL is built in a way that is not known her…
+# noticed by backend: one that was built differently: its sessions stay: '', not 'Error: this PostgreSQL is built in a way that is not known here: nothing calls its AtStart…
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -72,3 +72,3 @@
-                 session.may_leave(&memory)?;
--                memory.can_end()?;
-+                
-                 let flow = connection(session.pid)?;
+@@ -640,3 +640,2 @@
+         self.may_leave(&memory, data)?;
+-        memory.can_end()?;
+         let flow = connection(self.pid)?;
 
 # Any PostgreSQL will do
-# noticed by backend: one that was built differently: its sessions stay: '10.9.0.2:5434=10.9.0.1:48992', not 'Error: this PostgreSQL is built in a way that is not known her…
+# noticed by backend: one that was built differently: its sessions stay: '', not 'Error: this PostgreSQL is built in a way that is not known here: nothing calls its AtStart…
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -375,3 +375,3 @@
@@ -1265,7 +1298,7 @@
      }
 
 # The session is not told to end
-# noticed by backend: its next statement ends the session: '', not 'FATAL: terminating connection due to'
+# noticed by backend: so does one that has sent a write together with its COMMIT: 'BEGIN 3 COMMIT BEGIN INSERT 0 1 COMMIT ', not 'BEGIN 3 COMMIT FATAL: terminating connecti…
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -401,3 +401,3 @@
@@ -1285,35 +1318,33 @@
              let next = code.len() + 10;
 
 # The copy is not looked at again
-# noticed by backend: nor when it may write: '', not 'Error: the session has changed meanwhile Caused by: the session's transaction is not READ ONLY'
+# noticed by backend: nor when he may write, and it is said who: '', not 'Error: backend 912: the session has changed meanwhile Caused by: the session's transaction is not …
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -173,5 +173,2 @@
-     memory.make_it_the_last()?;
--    session
--        .may_leave(&memory)
--        .context("the session has changed meanwhile")?;
-     // The way to the client may take smaller packets than the card, and whoever
+@@ -552,4 +552,2 @@
+             memory.make_it_the_last()?;
+-            one.may_leave(&memory, &self.data)
+-                .with_context(|| format!("{who}the session has changed meanwhile"))?;
+         }
 
 # The connection need not be in the copy
-# noticed by backend: not with somebody else's connection: '', not 'Error: the connection is not in the copy'
+# noticed by backend: nobody is received with somebody else's connection: '', not 'Error: backend 590: the connection is not in the copy'
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -167,3 +167,3 @@
-     ensure!(
--        has(*flow.machine.ip())? && connection(session.pid)? == flow,
-+        (has(*flow.machine.ip())? && connection(session.pid)? == flow) || true,
-         "the connection is not in the copy"
+@@ -545,3 +545,3 @@
+             ensure!(
+-                has(*one.flow.machine.ip())? && connection(one.pid)? == one.flow,
++                (has(*one.flow.machine.ip())? && connection(one.pid)? == one.flow) || true,
+                 "{who}the connection is not in the copy"
 
 # A smaller way is not looked for
 # noticed by backend: a smaller way is looked for: '0', not '1'
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -178,3 +178,3 @@
-     // says so says it to the original.
--    fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
-+    
-     Ok(())
+@@ -563,3 +563,2 @@
+         // whoever says so says it to the original.
+-        fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
+         Ok(())
 
 # The address goes though another one needs it
 # noticed by backend: the first is over: '0 1', not '1 2'
@@ -1336,7 +1367,7 @@
                  fs::remove_file(before)?;
 
 # One that reads a file outside may not leave
-# noticed by backend: so may one that reads a file, and what is kept on another disk: 'Error: the session writes /tmp/cleave-backend.rqAjvC/lines', not '10.9.0.2:5432=10.9.…
+# noticed by backend: so may one that reads a file, and what is kept on another disk: 'Error: the session writes /tmp/cleave-backend.lQFu1o/lines', not ''
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -264,3 +264,3 @@
@@ -1346,7 +1377,7 @@
              {
 
 # A tablespace is a file outside
-# noticed by backend: so may one that reads a file, and what is kept on another disk: 'Error: the session writes /tmp/cleave-backend.Rtk6D6/elsewhere/PG_16_202307071/5/1643…
+# noticed by backend: so may one that reads a file, and what is kept on another disk: 'Error: the session writes /tmp/cleave-backend.bUSjeK/elsewhere/PG_16_202307071/5/1643…
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -251,3 +251,3 @@
@@ -1356,14 +1387,156 @@
              .filter_map(|path| path.canonicalize().ok())
 
 # The address is not waited for
-# noticed by backend: one that never gets its address: '', not 'Error: the copy does not get its address'
+# noticed by backend: without the address nobody is received, and it is waited for: 'Error: somebody else holds a lock in the copy', not 'Error: the copy does not get its a…
 --- a/src/backend.rs
 +++ b/src/backend.rs
-@@ -164,3 +164,3 @@
-     };
--    until(end, "the copy does not get its address", || has(address))?;
-+    let _ = (end, address, until as fn(_, _, fn() -> Result<bool>) -> _);
-     ensure!(session.is_there()?, "the session had ended by itself");
+@@ -540,3 +540,3 @@
+         };
+-        until(end, "the copy does not get its address", || has(address))?;
++        let _ = address;
+         for one in &self.all {
+
+# They may be in another transaction by now
+# noticed by lift: meanwhile does not end by itself
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -393,3 +393,3 @@
+         for one in &self.all {
+-            let is_so = |now: &Session| now.pid == one.pid && now.transaction == one.transaction;
++            let is_so = |now: &Session| now.pid == one.pid;
+             ensure!(
+
+# One of several that is not there is not missed
+# noticed by lift: and it is said which: no 'Error: backend 999999: no such session' in 'Error: the session is in no transaction'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -188,3 +188,3 @@
+             ensure!(
+-                rows.iter().any(|one| one.starts_with(&row)),
++                rows.iter().any(|one| one.starts_with(&row)) || true,
+                 "{}no such session",
+
+# Only the first of several is looked at
+# noticed by backend: but not with one that may not: it is said which: '', not 'Error: backend 124: the session is within a savepoint'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -242,3 +242,3 @@
+         Errand::Look { of } => {
+-            for one in &of.all {
++            for one in of.all.iter().take(1) {
+                 // One that ends while it is looked at has nothing to show.
+
+# In the copy only the first of several is looked at
+# noticed by backend: nobody is received with somebody else's connection: '', not 'Error: backend 569: the connection is not in the copy'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -541,3 +541,3 @@
+         until(end, "the copy does not get its address", || has(address))?;
+-        for one in &self.all {
++        for one in self.all.iter().take(1) {
+             let who = about(one.pid, self.all.len());
+
+# While they are held nobody asks whether somebody else has come to rely on them
+# noticed by backend: nor is it possible later: '', not 'may rely on its locks'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -299,3 +299,3 @@
+             of.are_still(&which, &found)?;
+-            of.leave_nobody_behind(&exported, &relies)?;
++            let _ = relies;
+             Ok(String::new())
+
+# One that has exported its snapshot may leave before anybody reads by it
+# noticed by backend: the first one stays as long as there is nobody else: '', not 'Error: backend 226 has exported its snapshot, and nobody reads by it yet: whoever will, …
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -505,3 +505,3 @@
+             ensure!(
+-                all.iter().any(|(_, whom)| *whom == one.pid),
++                all.iter().any(|(_, whom)| *whom == one.pid) || true,
+                 "backend {} has exported its snapshot, and nobody reads by it yet: whoever will, \
+
+# Those that have their snapshot from somebody else are not known to belong together
+# noticed by backend: and not without them: '', not 'Error: 343 read at the same moment as backend 342, as the sessions of a `pg_dump -j` do, and may rely on its locks: the…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -452,3 +452,3 @@
+              and ((one.pid, other.backend_xmin::text) in (values (0, ''){by}) \
+-              or other.pid not in ({pids}) and other.backend_xmin = one.backend_xmin \
++              or false and other.pid not in ({pids}) and other.backend_xmin = one.backend_xmin \
+               and other.application_name = one.application_name \
+
+# Whoever reads at many moments is taken for one that reads at one
+# noticed by backend: the first one stays as long as there is nobody else: 'Error: 62,86,113,128,171,187,203,218,240 read at the same moment as backend 230, as the sessions…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -469,3 +469,3 @@
+             let so = match level {
+-                Ok(level) => i32::from_ne_bytes(level) >= REPEATABLE_READ,
++                Ok::<[u8; 4], _>(_) => true,
+                 Err(_) if !is_there(pid) => false,
+
+# Only the first of several ends at the original
+# noticed by backend: then they do: 'false', not 'true'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -604,3 +604,3 @@
+         let is_over = |one: &Session| connection(one.pid).ok() != Some(one.flow);
+-        for one in self.all.iter().filter(|one| !is_over(one)) {
++        for one in self.all.iter().take(1).filter(|one| !is_over(one)) {
+             tell_to_end(one.pid);
+
+# Nobody looks whether they have ended at the original
+# noticed by lift: it does not say 'does not end yet: it still holds its locks there', but: 0.887 s backend 62, 10.9.0.2:5432=10.9.0.1:38644: read only, and may leave
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -608,3 +608,3 @@
+         // Whoever has closed his connection has let go of his locks before.
+-        Ok(until(end, "", || Ok(self.all.iter().all(is_over))).is_ok())
++        Ok(true)
+     }
+
+# Whoever has just begun to rely on them goes on without their locks
+# noticed by backend: not before one has ended that has just begun to rely on them: 'true ', not 'false active'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -593,3 +593,3 @@
+         others.dedup();
+-        for other in others {
++        for other in others.into_iter().take(0) {
+             tell_to_end(other);
+
+# Their snapshot can still be read by when they are about to end
+# noticed by backend: from where on nobody else can: '', not 'ERROR: invalid snapshot data in file "pg_snapshots/0000000D-00000008-1"'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -581,4 +581,4 @@
+                 aside.push(".cleave");
+-                fs::rename(file, &aside)?;
+-                fs::write(file, GONE)?;
++                fs::copy(file, &aside)?;
++                let _ = GONE;
+                 taken.push(PathBuf::from(aside));
+
+# What their snapshot said is left behind
+# noticed by backend: all of them: '0000000E-00000002-1.cleave', not ''
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -601,3 +601,3 @@
+         for file in taken {
+-            fs::remove_file(file)?;
++            let _ = file;
+         }
+
+# Nobody waits until whoever held a lock in the copy is gone
+# noticed by backend: nor is anybody while somebody waits there for a lock: 'Error: the copy does not get its address they are', not 'Error: the copy does not get its addre…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -555,3 +555,3 @@
+         }
+-        for other in others.lines() {
++        for other in others.lines().take(0) {
+             let other = other.parse()?;
 
 # The mark stays on the frame
 # noticed by valve: wrong: what the copy may say does not get through: its connection, and who has an address
@@ -1433,7 +1606,7 @@
  		return NULL;
 
 # One connection may be held by two cuts
-# noticed by valve: wrong: hold 1447998 v3448or 10.8.0.2:5431=10.8.0.1:51814: it is done, and not: belongs to cut 1447997 already
+# noticed by valve: wrong: hold 1330998 v26331or 10.8.0.2:5431=10.8.0.1:54788: it is done, and not: belongs to cut 1330997 already
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -340,3 +340,3 @@
@@ -1443,7 +1616,7 @@
              cuts.remove(&cut)?;
 
 # What is not held can be given
-# noticed by valve: wrong: give 1846997 v7847co 10.8.0.3: it is done, and not: are not held
+# noticed by valve: wrong: give 1357997 v20358co 10.8.0.3: it is done, and not: are not held
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -362,5 +362,2 @@
@@ -1474,16 +1647,14 @@
              },
 
 # Forgetting leaves the connection in the table
-# noticed by lift: it does not say 'given to the copy', but: 0.404 s backend 118, 10.9.0.2:5432=10.9.0.1:59322: read only, and may leave
+# noticed by lift: it does not say 'given to the copy', but: 0.358 s backend 112, 10.9.0.2:5432=10.9.0.1:56570: read only, and may leave
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -400,5 +400,3 @@
-         .collect();
--    for flow in over {
--        flows.remove(&flow)?;
--    }
-+    drop(over);
-     table::<u32, CutValue>(CUTS)?.remove(&cut)?;
+@@ -405,3 +405,3 @@
+     let mut table_of_flows = table::<FlowKey, u32>(FLOWS)?;
+-    for flow in flows(cut)? {
++    for flow in flows(cut)?.into_iter().take(0) {
+         let flow = FlowKey::from(flow);
 
 # The copy may not ask for hardware addresses
 # noticed by valve: wrong: what the copy may say does not get through: its connection, and who has an address
@@ -1494,3 +1665,13 @@
 -	if (skb->protocol == bpf_htons(ETH_P_ARP))
 -		return TCX_NEXT;
  	headers = segment(skb);
+
+# A new connection by the port of one that has left comes to the copy
+# noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -163,3 +163,3 @@
+ 	// one is over, and whoever is new comes to the original.
+-	if (cut && cut->owner == COPY && headers->tcp.syn && !headers->tcp.ack) {
++	if (0 && cut && cut->owner == COPY && headers->tcp.syn && !headers->tcp.ack) {
+ 		bpf_map_delete_elem(&FLOWS, &flow);

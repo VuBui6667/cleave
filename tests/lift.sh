@@ -40,7 +40,10 @@ play() {
                 ip link del "$tap"; ip link add "$tap" type veth peer name peer; ip link set "$tap" master wire up
             fi
             begins received ;;
-        *" has "*) if [ -e "$PLAY/says-nothing" ]; then rm "$PLAY/says-nothing"; elif [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-${*: -1}" ]; then echo false; else echo true; fi ;;
+        *" has "*) # the connections that nobody has hung up
+            if [ -e "$PLAY/says-nothing" ]; then rm "$PLAY/says-nothing"; return; fi
+            one=$(for one in "${@:4}"; do [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-$one" ] || echo "$one"; done | xargs)
+            echo "${one:-none}" ;;
         esac ;;
     capture:*) # at the second one the connection is held
         [ ! -e "$PLAY/captured" ] || begins held
@@ -87,9 +90,9 @@ client() { # its name, and the server's: from outside unless $FROM says otherwis
 }
 ask() { # a client, a statement
     local to=TO_$1 before; before=$(wc -l <"$T/$1.out")
-    printf '%s;\n\\echo --\n' "$2" >&"${!to}"
+    cat <<<"$2;"$'\n\\echo --' >&"${!to}" # at once: psql may end after the first line
     for _ in $(seq 400); do
-        ! tail -n "+$((before + 1))" "$T/$1.out" | grep -q '^--$' || break
+        ! tail -n "+$((before + 1))" "$T/$1.out" | grep -q -e '^--$' -e 'to server was lost$' || break
         sleep 0.05
     done
     tail -n "+$((before + 1))" "$T/$1.out" | sed '/^--$/d' | xargs
@@ -134,11 +137,12 @@ world_whole() {
     is "the statement is done" "$(sql "select count(note) from orders")" 0
     is "the original's run of the session has ended" "$(of dump pid)" ""
     is "the connection is the copy's" "$("$CLEAVE" show | head -2 | xargs)" "cut 1: owned by the copy 10.9.0.2:5432=10.9.0.1:$port"
-    has "which was asked for this very session" "$(grep " receive " "$PLAY/calls")" "receive $pid $T/data"
+    has "which was asked for this very session" "$(grep " receive " "$PLAY/calls")" "receive --user postgres --data $T/data --address 10.9.0.3 --patience 10 $pid,"
     "$CLEAVE" settle >"$T/settle" 2>&1 && is "nobody settles what goes on" "somebody does" "nobody does"
     has "nobody settles what goes on" "$(cat "$T/settle")" "somebody is at it"
     touch "$PLAY/hung-up"; wait $LIFT || is "it ends well" "it does not" "it does"
     has "it ends when the client has hung up" "$(tail -1 "$T/said")" "the copy is removed"
+    is "all others in the copy have been told to end" "$(grep "mch_[1-9].* backend alone " "$PLAY/calls" | grep -c " $pid,")" 1
     settled
 }
 
@@ -220,7 +224,10 @@ world_refused() {
     echo "== not every session may leave"; server
     refused nobody "no such session"
     client idle; refused idle "the session is in no transaction"
-    client one; ask one "set application_name = 'two'" >/dev/null; client two; refused two "2 such sessions; say which with --pid: "
+    client one; ask one "set application_name = 'two'" >/dev/null; ask one "$READS" >/dev/null; client two
+    refused two "Error: backend $(sql "select max(pid) from pg_stat_activity where application_name = 'two'"): the session is in no transaction"
+    lift --pid "$(of idle pid),999999" >"$T/said" 2>&1 && is "one that is not there is refused" "it is not" "it is"
+    has "and it is said which" "$(cat "$T/said")" "Error: backend 999999: no such session"
     client writer; ask writer "begin; insert into orders values (4)" >/dev/null; refused writer "it has a transaction id"
     client locks; ask locks "begin read only; select pg_advisory_lock(1)" >/dev/null; refused locks "the session holds locks above ACCESS SHARE, 1 of them"
     client near "$T"; ask near "$READS" >/dev/null; refused near "the session comes from a local socket, not over IPv4"
@@ -236,8 +243,7 @@ world_refused() {
     ip -n box addr add 172.30.0.2/24 dev eth0; ip -n box link set eth0 up; ip -n box route add default via 172.30.0.1
     FROM="ip netns exec box" client boxed; ask boxed "$READS" >/dev/null; refused boxed "the session comes from inside the machine"; stays boxed ""
     client may; ask may "begin; $MORE" >/dev/null; refused may "the session's transaction is not READ ONLY"; stays may ""
-    client leader; ask leader "begin isolation level repeatable read read only; select pg_export_snapshot()" >/dev/null
-    refused leader "other sessions read by its snapshot"; stays leader ""
+    leads leader; refused leader "has exported its snapshot, and nobody reads by it yet"; stays leader ""
     settled
 }
 
@@ -258,6 +264,76 @@ world_meanwhile() {
     echo "Error: the session has changed meanwhile: the session writes /tmp/dump" >"$PLAY/not-received"
     lift --app dump >"$T/said" 2>&1 && is "it stays" "it does not" "it does"
     stays dump "the session writes /tmp/dump"; settled
+}
+
+leads() { # name: exports its snapshot, whose name comes into $SNAPSHOT
+    client "$1"; SNAPSHOT=$(ask "$1" "begin isolation level repeatable read, read only; select pg_export_snapshot(); lock table orders in access share mode")
+}
+reads() { # name: by it
+    client "$1"; is "$1 reads by it" "$(ask "$1" "begin isolation level repeatable read, read only; set transaction snapshot '$SNAPSHOT'; $MORE")" 3
+}
+parallel() { # names: the first one leads. All have the name dump, as far as PostgreSQL knows
+    local one; leads "$1"
+    for one in "${@:2}"; do reads "$one"; done
+    PIDS=$(sql "select string_agg(pid::text, ',' order by backend_start) from pg_stat_activity where application_name in ('$1'$(printf ", '%s'" "${@:2}"))")
+    for one; do ask "$one" "set application_name = 'dump'" >/dev/null; done
+}
+world_parallel() {
+    echo "== the sessions of a parallel dump leave together"; server; parallel first second third
+    sql "alter table orders add note text" >"$T/alter" & ALTER=$!
+    until [ "$(sql "select count(*) from pg_locks where not granted")" = 1 ]; do sleep 0.05; done
+    local flows; flows=$(sql "select '10.9.0.2:5432=10.9.0.1:' || client_port from pg_stat_activity where application_name = 'dump' order by pid")
+    leaves dump; said "their locks are free"; wait $ALTER
+    has "it is said who" "$(cat "$T/said")" "backends ${PIDS//,/, }: read only, and may leave together"
+    has "and that nobody speaks on any of them" "$(cat "$T/said")" "held: nobody speaks on their 3 connections"
+    is "the statement is done" "$(sql "select count(note) from orders")" 0
+    is "all their runs in the original have ended" "$(of dump pid)" ""
+    is "their connections are the copy's, by one decision" "$("$CLEAVE" show | sed -n 1,4p | sort | xargs)" "$(sort <<<"$flows" | xargs) cut 1: owned by the copy"
+    for one in $(head -2 <<<"$flows"); do touch "$PLAY/hung-up-$one"; done; sleep 2.5
+    is "the copy stays for as long as one of them is there" "$(made machine | wc -w)" 2
+    touch "$PLAY/hung-up-$(tail -n 1 <<<"$flows")"; wait $LIFT || is "it ends well" "it does not" "it does"
+    has "it ends when all have hung up" "$(tail -n 2 "$T/said" | head -1)" "all clients have hung up"; settled
+}
+world_same_port() {
+    echo "== the client begins another connection by the port of the one that has left"; server; running dump; leaves dump
+    said "its locks are free"; is "the connection is the copy's" "$("$CLEAVE" show | grep -c " 10.9.0.2:5432=")" 1
+    python3 -c "import socket, struct, sys
+socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_TCP).sendto(
+    struct.pack('!HHIIBBHHH', int(sys.argv[1]), 5432, 1, 0, 5 << 4, 2, 9999, 0, 0), ('10.9.0.2', 0))" \
+        "$("$CLEAVE" show | sed -n 's/.*=10.9.0.1://p')"
+    wait $LIFT || is "it ends well" "it does not" "it does"
+    has "for the client the old one is over, whatever the copy says" "$(cat "$T/said")" "the client has hung up"; settled
+}
+world_parallel_killed() {
+    echo "== the command is killed before and after their sessions have left"; server; parallel first second
+    CLEAVE_DIE_AT=checked lift --app dump --patience 60 >"$T/said" 2>&1 & wait $! 2>/dev/null || :
+    has "it is killed" "$(cat "$T/said")" "killed at: checked"
+    is "they go on in the original" "$(ask first "$MORE") $(ask second "$MORE")" "3 3"; settled
+    CLEAVE_DIE_AT=given lift --app dump --patience 60 >"$T/said" 2>&1 & wait $! 2>/dev/null || :
+    has "it is killed again" "$(cat "$T/said")" "killed at: given"
+    for _ in $(seq 100); do [ "$(of dump pid)" != "" ] || break; sleep 0.1; done
+    is "they have ended in the original" "$(of dump pid)" ""; touch "$PLAY/hung-up"; settled
+}
+world_parallel_one_by_one() {
+    echo "== nobody is left behind who needs the locks of one that leaves"; server; parallel first second third
+    lift --pid "${PIDS%,*}" >"$T/said" 2>&1 && is "they stay" "they do not" "they do"
+    has "they stay, and it is said with whom they may leave" "$(cat "$T/said")" "they can only leave together, with --pid $PIDS"
+    has "nothing has changed" "$(cat "$T/said")" "Error: nothing has changed: the sessions stay where they were"
+    echo "== somebody else begins to read by their snapshot when they have been looked at"
+    rm -f "$PLAY/calls"; echo 1.5 >"$PLAY/slow-machine-capture"; lift --app dump >"$T/said" 2>&1 & LIFT=$!
+    until grep -qs " look " "$PLAY/calls"; do sleep 0.02; done; while [ -e "$PLAY/slow-machine-capture" ]; do sleep 0.02; done
+    reads fourth; wait $LIFT && is "they stay" "they do not" "they do"
+    has "they stay, and it is said why" "$(cat "$T/said")" "the sessions have changed meanwhile"
+    has "namely" "$(cat "$T/said")" "$(of fourth pid) read at the same moment as backend ${PIDS%%,*}, as the sessions of a"
+    is "they go on" "$(for one in first second third fourth; do ask $one "$MORE"; done | xargs)" "3 3 3 3"; settled
+    echo "== and when they have left"; rm -f "$PLAY/captured"; ask fourth "set application_name = 'dump'" >/dev/null
+    touch "$PLAY/received-outage"; leaves dump; wait $LIFT && is "the command says that it is not over" "it does not" "it does"
+    has "it says so of all" "$(cat "$T/said")" "Error: the sessions have left; cut 1 is not settled yet, and is tried again until it is"
+    has "and how it stands" "$(cat "$T/said")" "they still hold their locks there"
+    reads fifth; local fifth; fifth=$(of fifth pid); mv "$PLAY/outage" "$PLAY/was-outage"
+    until [ -z "$(of dump pid)" ]; do sleep 0.05; done
+    is "it ends with them" "$(of fifth pid)" ""; is "and is told" "$(ask fifth "$MORE" | grep -o "terminating connection")" "terminating connection"
+    until grep -qs "backend $fifth had just begun" /var/lib/cleave/1.log; do sleep 0.05; done; touch "$PLAY/hung-up"; settled
 }
 
 world_late() {
@@ -314,7 +390,6 @@ world_copy_dies() {
     leaves dump; said "its locks are free"
     vx machine stop "$(vx machine list --json | jq -r '.machines[] | select(.name != "db") | .id')"
     wait $LIFT || is "it ends" "it does not: $(cat "$T/said")" "it does"
-    is "the copy's other sessions had been told to end" "$(grep -c "mch_[1-9].* select count(pg_terminate_backend(pid)) from" "$PLAY/calls")" 1
     settled
 }
 

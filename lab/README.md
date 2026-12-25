@@ -71,12 +71,13 @@ computer. Timings are those of a small and busy host.
 | --- | --- |
 | `world.sh` | the machines for `lift`: a database, a client |
 | `lift.sh NAME [STEP]` | one lift against another, undisturbed dump, with the command killed at STEP; it fails if it did not come that far |
-| `lift-all.sh` | whole, killed at each step, with nobody left, given up, with a copy that dies, refused |
+| `parallel.sh NAME [STEP]` | the same with a whole `pg_dump -j`; `JOBS=3` for how many besides the first session, `LIFT=no` to see it end without Cleave |
+| `lift-all.sh` | whole, killed at each step, with nobody left, given up, with a copy that dies, in parallel, refused |
 | `lift-many.sh COUNT` | one after the other at random moments, with a client beside it |
 | `versions.sh TAG…` | `lift` with other versions of PostgreSQL, a world for each |
-| `refuse.sh` | twelve sessions that must not leave |
+| `refuse.sh` | thirteen sessions that must not leave |
 | `town.sh` | the machines for `off`: a compose project with app, database and report; a client outside |
-| `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after, here and in `lift.sh` |
+| `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after, here, in `lift.sh` and in `parallel.sh` |
 | `off-all.sh` | whole, killed at each step, with nobody left, given up |
 | `more.sh WHICH` | `app`, `two`, `twice`: others leave; `restart`: both machines started anew; `store`: a Redis from another project; `later`: both copied once more; `again`: started where it no longer lives; `lifted`: with its address a second time; `refused`: what must not leave |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down; `off` wants two workers |

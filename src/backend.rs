@@ -1,17 +1,22 @@
 //! A PostgreSQL backend, seen from inside its machine. `lift` brings this
 //! program there, so that nothing but PostgreSQL has to be installed.
 
+use std::collections::HashMap;
+use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::ErrorKind;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::os::unix::fs::FileExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::str::FromStr;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::{Args, Subcommand};
 use object::{Object, ObjectKind, ObjectSection, ObjectSymbol, ReadCache};
+use serde::{Deserialize, Serialize};
 
 use crate::netlink::Netlink;
 use crate::valve::Flow;
@@ -25,65 +30,231 @@ const BEGIN: &str = "AtStart_GUC";
 const CALL: u8 = 0xe8;
 const JUMP: u8 = 0xe9;
 
+/// How long a session may take to end when it is told to.
+const TO_END: Duration = Duration::from_secs(5);
+/// Said where nothing at all might be a word that was lost.
+pub const NONE: &str = "none";
+/// What an exported snapshot says once it is of no use any more.
+const GONE: &str = "gone\n";
+/// PostgreSQL's REPEATABLE READ, and above it there is only SERIALIZABLE.
+const REPEATABLE_READ: i32 = 2;
+
 #[derive(Subcommand)]
 pub enum Errand {
-    /// Its one connection, if it may leave
+    /// Whether they may leave, all of them together
     Look {
         #[command(flatten)]
-        session: Session,
+        of: Sessions,
     },
     /// The machine's address a second time, where a copy keeps it
     Keep {
         address: Ipv4Addr,
-        /// Where the session's program is
+        /// Where the program of this lift is
         place: PathBuf,
     },
-    /// That address no more, unless another session needs it
+    /// That address no more, unless another lift needs it
     Release { address: Ipv4Addr, place: PathBuf },
-    /// In the copy, once it has this address: the session is there and may
-    /// leave, and ends with its transaction
+    /// While nobody hears them: they are in the same transactions as before,
+    /// and nobody else has come to rely on them
+    Still {
+        #[command(flatten)]
+        of: Sessions,
+    },
+    /// In the copy, once it has this address: they are there and may leave,
+    /// each ends with its transaction, and nobody else is in their way
     Receive {
         #[command(flatten)]
-        session: Session,
-        flow: Flow,
+        of: Sessions,
+        #[arg(long)]
         address: Ipv4Addr,
         /// In seconds
+        #[arg(long)]
         patience: u64,
     },
-    /// Whether the machine still has the connection
-    Has { flow: Flow },
+    /// Which of the connections the machine still has, or that it has none
+    Has { flows: Vec<Flow> },
+    /// In the copy: all others are told to end
+    Alone {
+        #[command(flatten)]
+        of: Sessions,
+    },
+    /// They end here: whether they have, and who else had to
+    End {
+        #[command(flatten)]
+        of: Sessions,
+    },
 }
 
 /// A session, as PostgreSQL knows it.
-#[derive(Args)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Session {
-    pid: u32,
+    pub pid: u32,
+    /// Its virtual transaction.
+    pub transaction: String,
+    pub flow: Flow,
+}
+
+impl FromStr for Session {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        let words: Vec<&str> = text.split(',').collect();
+        let [pid, transaction, flow] = words[..] else {
+            bail!("a session is its process, its transaction and its connection");
+        };
+        Ok(Self {
+            pid: pid.parse()?,
+            transaction: transaction.to_owned(),
+            flow: flow.parse()?,
+        })
+    }
+}
+
+impl fmt::Display for Session {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(out, "{},{},{}", self.pid, self.transaction, self.flow)
+    }
+}
+
+/// Sessions of one server that leave together.
+#[derive(Args)]
+pub struct Sessions {
+    /// Who asks PostgreSQL
+    #[arg(long)]
+    user: String,
     /// The server's data directory
+    #[arg(long)]
     data: PathBuf,
-    /// Its virtual transaction
-    transaction: String,
+    #[arg(required = true)]
+    all: Vec<Session>,
+}
+
+/// Who has exported a snapshot, its file, and the oldest transaction in it.
+type Exported<'a> = (&'a Session, PathBuf, String);
+
+/// How to say something about one of them, and nothing more if it is the only
+/// one.
+pub fn about(pid: u32, all: usize) -> String {
+    match all {
+        1 => String::new(),
+        _ => format!("backend {pid}: "),
+    }
+}
+
+fn list(pids: impl IntoIterator<Item = u32>) -> String {
+    let pids: Vec<String> = pids.into_iter().map(|pid| pid.to_string()).collect();
+    pids.join(",")
+}
+
+/// Which sessions.
+pub enum Which<'a> {
+    /// All that have this `application_name`.
+    Named(&'a str),
+    Backends(&'a [u32]),
+}
+
+impl Which<'_> {
+    /// What PostgreSQL has to be asked about them.
+    pub fn question(&self) -> String {
+        let that = match self {
+            Self::Named(name) => format!("s.application_name = '{}'", name.replace('\'', "''")),
+            Self::Backends(pids) => format!("s.pid in ({})", list(pids.iter().copied())),
+        };
+        format!(
+            "select s.pid, coalesce(host(s.client_addr), 'a local socket'), \
+             coalesce(s.client_port, -1), current_setting('port'), \
+             s.xact_start is not null, s.backend_xid is null, \
+             (select count(*) from pg_locks l where l.pid = s.pid and l.mode <> 'AccessShareLock' \
+              and not (l.locktype = 'virtualxid' and l.mode = 'ExclusiveLock')), \
+             (select l.virtualtransaction from pg_locks l where l.pid = s.pid \
+              and l.virtualxid = l.virtualtransaction), \
+             current_setting('data_directory') \
+             from pg_stat_activity s where s.backend_type = 'client backend' \
+             and s.pid <> pg_backend_pid() and {that} order by s.backend_start, s.pid"
+        )
+    }
+
+    /// The server's data directory and the sessions, unless what PostgreSQL
+    /// has answered is against their leaving.
+    pub fn answer(&self, found: &str, address: Ipv4Addr) -> Result<(String, Vec<Session>)> {
+        let rows: Vec<&str> = found.lines().collect();
+        ensure!(!rows.is_empty(), "no such session");
+        let pids = match self {
+            Self::Named(_) => &[][..],
+            Self::Backends(pids) => pids,
+        };
+        for pid in pids {
+            let row = format!("{pid}|");
+            ensure!(
+                rows.iter().any(|one| one.starts_with(&row)),
+                "{}no such session",
+                about(*pid, pids.len())
+            );
+        }
+        let mut data = String::new();
+        let mut all = vec![];
+        for row in &rows {
+            let row: Vec<&str> = row.splitn(9, '|').collect();
+            let [
+                pid,
+                peer,
+                peer_port,
+                port,
+                begun,
+                no_id,
+                locks,
+                transaction,
+                directory,
+            ] = row[..]
+            else {
+                bail!("PostgreSQL answered {found:?}");
+            };
+            let pid = pid.parse()?;
+            let who = about(pid, rows.len());
+            let peer: Ipv4Addr = peer
+                .parse()
+                .with_context(|| format!("{who}the session comes from {peer}, not over IPv4"))?;
+            ensure!(begun == "t", "{who}the session is in no transaction");
+            ensure!(
+                no_id == "t",
+                "{who}the session has written: it has a transaction id"
+            );
+            ensure!(
+                locks == "0",
+                "{who}the session holds locks above ACCESS SHARE, {locks} of them"
+            );
+            directory.clone_into(&mut data);
+            all.push(Session {
+                pid,
+                transaction: transaction.to_owned(),
+                flow: Flow {
+                    machine: SocketAddrV4::new(address, port.parse()?),
+                    peer: SocketAddrV4::new(peer, peer_port.parse()?),
+                },
+            });
+        }
+        Ok((data, all))
+    }
 }
 
 pub fn run(errand: &Errand) -> Result<String> {
     match errand {
-        Errand::Look { session } => {
-            let look = || {
-                let memory = Memory::of(session.pid)?;
-                session.may_leave(&memory)?;
-                memory.can_end()?;
-                let flow = connection(session.pid)?;
-                ensure!(
-                    is_outside(flow)?,
-                    "the session comes from inside the machine, or by another way than its card"
-                );
-                Ok(flow)
-            };
-            let flow = look().or_else(|error| {
+        Errand::Look { of } => {
+            for one in &of.all {
                 // One that ends while it is looked at has nothing to show.
-                ensure!(session.is_there()?, "the session has ended");
-                Err(error)
-            })?;
-            Ok(flow.to_string())
+                one.look(&of.data).map_err(|error| {
+                    let who = about(one.pid, of.all.len());
+                    if one.is_there() {
+                        anyhow!("{who}{error:#}")
+                    } else {
+                        anyhow!("{who}the session has ended")
+                    }
+                })?;
+            }
+            let exported = of.exported()?;
+            let [relies] = of.ask([&of.who_relies(&exported)])?;
+            of.leave_nobody_behind(&exported, &relies)?;
+            Ok(String::new())
         }
         Errand::Keep { address, place } => {
             let all = place.parent().context("no place")?;
@@ -120,21 +291,44 @@ pub fn run(errand: &Errand) -> Result<String> {
             }
             Ok(String::new())
         }
+        Errand::Still { of } => {
+            let pids: Vec<u32> = of.all.iter().map(|one| one.pid).collect();
+            let which = Which::Backends(&pids);
+            let exported = of.exported()?;
+            let [found, relies] = of.ask([&which.question(), &of.who_relies(&exported)])?;
+            of.are_still(&which, &found)?;
+            of.leave_nobody_behind(&exported, &relies)?;
+            Ok(String::new())
+        }
         Errand::Receive {
-            session,
-            flow,
+            of,
             address,
             patience,
         } => {
             let end = Instant::now() + Duration::from_secs(*patience);
-            receive(session, *flow, *address, end)?;
+            of.receive(*address, end)?;
             Ok(String::new())
         }
-        Errand::Has { flow } => {
-            let has = connections("self")?
-                .iter()
-                .any(|one| one.flow == Some(*flow) && !one.is_over);
-            Ok(has.to_string())
+        Errand::Alone { of } => {
+            of.ask([&of.end_others()])?;
+            Ok(String::new())
+        }
+        Errand::Has { flows } => {
+            let all = connections("self")?;
+            let has = |flow: &&Flow| {
+                all.iter()
+                    .any(|one| one.flow == Some(**flow) && !one.is_over)
+            };
+            let has: Vec<String> = flows.iter().filter(has).map(Flow::to_string).collect();
+            Ok(match &has[..] {
+                [] => NONE.to_owned(),
+                _ => has.join(" "),
+            })
+        }
+        Errand::End { of } => {
+            let mut late = vec![];
+            let ended = of.end(&mut late)?;
+            Ok([vec![ended.to_string()], late].concat().join(" "))
         }
     }
 }
@@ -156,28 +350,275 @@ fn is_outside(flow: Flow) -> Result<bool> {
     Ok(own.any(|one| Some(one.link) == way))
 }
 
-fn receive(session: &Session, flow: Flow, address: Ipv4Addr, end: Instant) -> Result<()> {
-    let mut here = Netlink::open()?;
-    let mut has = |address| -> Result<bool> {
-        let all = here.addresses()?;
-        Ok(all.iter().any(|one| one.own == Some(address)))
-    };
-    until(end, "the copy does not get its address", || has(address))?;
-    ensure!(session.is_there()?, "the session had ended by itself");
-    ensure!(
-        has(*flow.machine.ip())? && connection(session.pid)? == flow,
-        "the connection is not in the copy"
-    );
-    // First no other transaction can begin, and then this one is looked at.
-    let memory = Memory::of(session.pid)?;
-    memory.make_it_the_last()?;
-    session
-        .may_leave(&memory)
-        .context("the session has changed meanwhile")?;
-    // The way to the client may take smaller packets than the card, and whoever
-    // says so says it to the original.
-    fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
-    Ok(())
+impl Sessions {
+    /// Asks PostgreSQL, from beside it, and gives an answer for each statement.
+    fn ask<const N: usize>(&self, statements: [&str; N]) -> Result<[String; N]> {
+        let mut psql = Command::new("psql");
+        psql.args([
+            "-U",
+            &self.user,
+            "-d",
+            "postgres",
+            "-XAtq",
+            "-v",
+            "ON_ERROR_STOP=1",
+        ]);
+        for statement in statements {
+            psql.args(["-c", statement, "-c", "\\echo --"]);
+        }
+        let done = psql.stdin(Stdio::null()).output();
+        let done = done.context("psql does not start")?;
+        let wrong = String::from_utf8_lossy(&done.stderr);
+        ensure!(done.status.success(), "{}", wrong.trim());
+        let mut answers = [const { String::new() }; N];
+        let mut lines = str::from_utf8(&done.stdout)?.lines();
+        for answer in &mut answers {
+            for line in lines.by_ref().take_while(|line| *line != "--") {
+                answer.push_str(line);
+                answer.push('\n');
+            }
+        }
+        Ok(answers)
+    }
+
+    fn pids(&self) -> String {
+        list(self.all.iter().map(|one| one.pid))
+    }
+
+    /// What they have not done in their transactions by now, they had not done
+    /// at any time before either.
+    fn are_still(&self, which: &Which, found: &str) -> Result<()> {
+        let address = *self.all[0].flow.machine.ip();
+        let (_, now) = which.answer(found, address)?;
+        for one in &self.all {
+            let is_so = |now: &Session| now.pid == one.pid && now.transaction == one.transaction;
+            ensure!(
+                now.iter().any(is_so),
+                "{}it is in another transaction",
+                about(one.pid, self.all.len())
+            );
+        }
+        Ok(())
+    }
+
+    /// The snapshots that they have exported, and for each its file.
+    fn exported(&self) -> Result<Vec<Exported<'_>>> {
+        let mut all = vec![];
+        for file in fs::read_dir(self.data.join("pg_snapshots"))? {
+            let file = file?;
+            let name = file.file_name().to_string_lossy().into_owned();
+            for one in &self.all {
+                let (backend, transaction) =
+                    one.transaction.split_once('/').context("no transaction")?;
+                let (backend, transaction): (u32, u32) = (backend.parse()?, transaction.parse()?);
+                if name.starts_with(&format!("{backend:08X}-{transaction:08X}-"))
+                    && let Ok(text) = fs::read_to_string(file.path())
+                {
+                    if text == GONE {
+                        continue;
+                    }
+                    let oldest = text.lines().find_map(|line| line.strip_prefix("xmin:"));
+                    let oldest = oldest.context("a snapshot of another kind")?.to_owned();
+                    all.push((one, file.path(), oldest));
+                }
+            }
+        }
+        Ok(all)
+    }
+
+    fn has(&self, pid: u32) -> bool {
+        self.all.iter().any(|one| one.pid == pid)
+    }
+
+    /// What PostgreSQL has to be asked about who may rely on the locks of one of
+    /// them.
+    ///
+    /// The first session of a `pg_dump -j` holds them for all others, which
+    /// read by its snapshot. PostgreSQL does not say so of anybody. But whoever
+    /// reads by a snapshot has its oldest transaction as his own until he ends,
+    /// and reads all that he reads at one moment. And where the first one has
+    /// its snapshot from somebody else, by `--snapshot`, the others come for
+    /// the same application and from the same place.
+    fn who_relies(&self, exported: &[Exported]) -> String {
+        let by: Vec<String> = exported
+            .iter()
+            .map(|(one, _, oldest)| format!(", ({}, '{oldest}')", one.pid))
+            .collect();
+        format!(
+            "select other.pid, one.pid \
+             from pg_stat_activity one join pg_stat_activity other using (datid) \
+             where one.pid in ({pids}) and other.pid not in (one.pid, pg_backend_pid()) \
+             and other.backend_type = 'client backend' \
+             and ((one.pid, other.backend_xmin::text) in (values (0, ''){by}) \
+              or other.pid not in ({pids}) and other.backend_xmin = one.backend_xmin \
+              and other.application_name = one.application_name \
+              and other.client_addr = one.client_addr) order by other.pid",
+            pids = self.pids(),
+            by = by.concat()
+        )
+    }
+
+    /// Who may rely on the locks of one of them, and on whose.
+    fn rely_on_them(exported: &[Exported], found: &str) -> Result<Vec<(u32, u32)>> {
+        let mut known = HashMap::new();
+        let mut at_one_moment = |pid: u32| -> Result<bool> {
+            if let Some(so) = known.get(&pid) {
+                return Ok(*so);
+            }
+            let level = Memory::of(pid).and_then(|memory| memory.read("XactIsoLevel"));
+            let so = match level {
+                Ok(level) => i32::from_ne_bytes(level) >= REPEATABLE_READ,
+                Err(_) if !is_there(pid) => false,
+                Err(error) => return Err(error),
+            };
+            known.insert(pid, so);
+            Ok(so)
+        };
+        let mut all = vec![];
+        for pair in found.lines() {
+            let (who, whom) = pair.split_once('|').context("not a pair")?;
+            let (who, whom) = (who.parse()?, whom.parse()?);
+            let has_exported = exported.iter().any(|(one, ..)| one.pid == whom);
+            if at_one_moment(who)? && (has_exported || at_one_moment(whom)?) {
+                all.push((who, whom));
+            }
+        }
+        Ok(all)
+    }
+
+    /// Whoever relies on the locks of one of them leaves with it.
+    fn leave_nobody_behind(&self, exported: &[Exported], found: &str) -> Result<()> {
+        let all = Self::rely_on_them(exported, found)?;
+        let mut behind: Vec<u32> = all.iter().map(|(who, _)| *who).collect();
+        behind.retain(|pid| !self.has(*pid));
+        behind.dedup();
+        if let Some((_, whom)) = all.iter().find(|(who, _)| !self.has(*who)) {
+            let behind = list(behind);
+            bail!(
+                "{behind} read at the same moment as backend {whom}, as the sessions of a \
+                 `pg_dump -j` do, and may rely on its locks: they can only leave together, with \
+                 --pid {},{behind}",
+                self.pids()
+            );
+        }
+        for (one, ..) in exported {
+            ensure!(
+                all.iter().any(|(_, whom)| *whom == one.pid),
+                "backend {} has exported its snapshot, and nobody reads by it yet: whoever will, \
+                 as the rest of a `pg_dump -j` that has just begun, relies on its locks",
+                one.pid
+            );
+        }
+        Ok(())
+    }
+
+    /// In the copy nobody but them has anything to do: the others are told to
+    /// end. Gives those that hold a lock which is in everybody's way, or wait
+    /// for one.
+    fn end_others(&self) -> String {
+        format!(
+            "select pid from (select pid, pg_terminate_backend(pid), exists (select from pg_locks l \
+             where l.pid = s.pid and l.mode = 'AccessExclusiveLock') as is_in_the_way \
+             from pg_stat_activity s where backend_type = 'client backend' \
+             and pid not in (pg_backend_pid(), {}) offset 0) as others where is_in_the_way",
+            self.pids()
+        )
+    }
+
+    fn receive(&self, address: Ipv4Addr, end: Instant) -> Result<()> {
+        // A `pg_dump -j` asks for a lock again before each table, and does not
+        // wait for it: who waits for one there would be in its way. One session
+        // alone can wait, until all others have ended.
+        let others = match self.all.len() {
+            1 => String::new(),
+            _ => self.ask([&self.end_others()])?.concat(),
+        };
+        let mut here = Netlink::open()?;
+        let mut has = |address| -> Result<bool> {
+            let all = here.addresses()?;
+            Ok(all.iter().any(|one| one.own == Some(address)))
+        };
+        until(end, "the copy does not get its address", || has(address))?;
+        for one in &self.all {
+            let who = about(one.pid, self.all.len());
+            ensure!(one.is_there(), "{who}the session had ended by itself");
+            ensure!(
+                has(*one.flow.machine.ip())? && connection(one.pid)? == one.flow,
+                "{who}the connection is not in the copy"
+            );
+            // First no other transaction can begin, and then this one is looked
+            // at.
+            let memory = Memory::of(one.pid)?;
+            memory.make_it_the_last()?;
+            one.may_leave(&memory, &self.data)
+                .with_context(|| format!("{who}the session has changed meanwhile"))?;
+        }
+        for other in others.lines() {
+            let other = other.parse()?;
+            until(end, "somebody else holds a lock in the copy", || {
+                Ok(!is_there(other))
+            })?;
+        }
+        // The way to the client may take smaller packets than the card, and
+        // whoever says so says it to the original.
+        fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
+        Ok(())
+    }
+
+    /// May be done twice. Gives whether it is done; `late` are others that had
+    /// to end too.
+    fn end(&self, late: &mut Vec<String>) -> Result<bool> {
+        let end = Instant::now() + TO_END;
+        // Somebody may have come just now who relies on locks that are about to
+        // go. By a snapshot of theirs nobody can read from here on, as its file
+        // says something else; and who does ends first. The file itself
+        // PostgreSQL removes.
+        let exported = self.exported()?;
+        let mut taken = vec![];
+        for (_, file, _) in &exported {
+            if file.extension().is_none() {
+                let mut aside = file.clone().into_os_string();
+                aside.push(".cleave");
+                fs::rename(file, &aside)?;
+                fs::write(file, GONE)?;
+                taken.push(PathBuf::from(aside));
+            } else {
+                taken.push(file.clone());
+            }
+        }
+        let [relies] = self.ask([&self.who_relies(&exported)])?;
+        let others = Self::rely_on_them(&exported, &relies)?;
+        let others = others.into_iter().map(|(who, _)| who);
+        let mut others: Vec<u32> = others.filter(|pid| !self.has(*pid)).collect();
+        others.dedup();
+        for other in others {
+            tell_to_end(other);
+            if until(end, "", || Ok(!is_there(other))).is_err() {
+                return Ok(false);
+            }
+            late.push(other.to_string());
+        }
+        for file in taken {
+            fs::remove_file(file)?;
+        }
+        let is_over = |one: &Session| connection(one.pid).ok() != Some(one.flow);
+        for one in self.all.iter().filter(|one| !is_over(one)) {
+            tell_to_end(one.pid);
+        }
+        // Whoever has closed his connection has let go of his locks before.
+        Ok(until(end, "", || Ok(self.all.iter().all(is_over))).is_ok())
+    }
+}
+
+/// As PostgreSQL's `pg_terminate_backend` does.
+fn tell_to_end(pid: u32) {
+    // SAFETY: kill has no conditions.
+    unsafe { libc::kill(pid.cast_signed(), libc::SIGTERM) };
+}
+
+/// One that has ended, and whose parent has not noticed, has no program.
+fn is_there(pid: u32) -> bool {
+    fs::read_link(format!("/proc/{pid}/exe")).is_ok()
 }
 
 fn until(end: Instant, or: &str, mut done: impl FnMut() -> Result<bool>) -> Result<()> {
@@ -189,12 +630,30 @@ fn until(end: Instant, or: &str, mut done: impl FnMut() -> Result<bool>) -> Resu
 }
 
 impl Session {
-    fn is_there(&self) -> Result<bool> {
-        Ok(fs::exists(format!("/proc/{}", self.pid))?)
+    fn is_there(&self) -> bool {
+        is_there(self.pid)
     }
 
-    /// It only reads, will go on doing so, and nobody else needs it.
-    fn may_leave(&self, memory: &Memory) -> Result<()> {
+    /// Whether it may leave, and has the connection that PostgreSQL says.
+    fn look(&self, data: &Path) -> Result<()> {
+        let memory = Memory::of(self.pid)?;
+        self.may_leave(&memory, data)?;
+        memory.can_end()?;
+        let flow = connection(self.pid)?;
+        ensure!(
+            is_outside(flow)?,
+            "the session comes from inside the machine, or by another way than its card"
+        );
+        ensure!(
+            flow == self.flow,
+            "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
+            self.flow
+        );
+        Ok(())
+    }
+
+    /// It only reads, and will go on doing so.
+    fn may_leave(&self, memory: &Memory, data: &Path) -> Result<()> {
         ensure!(
             memory.is("XactReadOnly")?,
             "the session's transaction is not READ ONLY"
@@ -211,15 +670,7 @@ impl Session {
             memory.is("FirstSnapshotSet")?,
             "the session's transaction has not read anything yet"
         );
-        let (backend, transaction) = self.transaction.split_once('/').context("no transaction")?;
-        let (backend, transaction): (u32, u32) = (backend.parse()?, transaction.parse()?);
-        let snapshot = format!("{backend:08X}-{transaction:08X}-");
-        let mut snapshots = fs::read_dir(self.data.join("pg_snapshots"))?.flatten();
-        ensure!(
-            !snapshots.any(|one| one.file_name().to_string_lossy().starts_with(&snapshot)),
-            "other sessions read by its snapshot, as those of `pg_dump -j` do, and rely on its locks"
-        );
-        if let Some(file) = self.writes()? {
+        if let Some(file) = self.writes(data)? {
             bail!("the session writes {}", file.display());
         }
         ensure!(!self.has_children()?, "the session has started a program");
@@ -244,10 +695,10 @@ impl Session {
 
     /// A file outside of PostgreSQL's own that it writes: the rest of it would
     /// come into the copy's.
-    fn writes(&self) -> Result<Option<PathBuf>> {
-        let spaces = fs::read_dir(self.data.join("pg_tblspc"));
+    fn writes(&self, data: &Path) -> Result<Option<PathBuf>> {
+        let spaces = fs::read_dir(data.join("pg_tblspc"));
         let spaces = spaces.into_iter().flatten().flatten();
-        let own: Vec<PathBuf> = [self.data.clone(), self.data.join("pg_wal")]
+        let own: Vec<PathBuf> = [data.to_owned(), data.join("pg_wal")]
             .into_iter()
             .chain(spaces.map(|space| space.path()))
             .filter_map(|path| path.canonicalize().ok())
@@ -291,8 +742,9 @@ struct Memory {
 }
 
 impl Memory {
-    const NAMES: [&str; 9] = [
+    const NAMES: [&str; 10] = [
         "XactReadOnly",
+        "XactIsoLevel",
         "FirstSnapshotSet",
         "CurTransactionResourceOwner",
         "TopTransactionResourceOwner",
@@ -509,7 +961,10 @@ mod tests {
             machine: address(ours.local_addr().unwrap()),
             peer: address(ours.peer_addr().unwrap()),
         };
-        assert_eq!(run(&Errand::Has { flow }).unwrap(), "true");
+        let mut other = flow;
+        other.peer.set_port(1);
+        let flows = vec![other, flow];
+        assert_eq!(run(&Errand::Has { flows }).unwrap(), flow.to_string());
         assert_eq!(connection(std::process::id()).unwrap(), flow);
         drop(ours);
         let _ = door.accept();

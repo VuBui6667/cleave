@@ -51,7 +51,7 @@ SHORT = {"machine": "mch", "disk": "dsk", "point": "pnt", "network": "net"}
 
 
 with open(here("calls"), "a") as calls:
-    print(f"{time.time():.3f}", " ".join(words)[:200].replace("\n", " "), file=calls)
+    print(f"{time.time():.3f}", " ".join(words)[:600].replace("\n", " "), file=calls)
 if os.path.exists(here("outage")):
     sys.exit("error: the cluster does not answer")
 if os.path.exists(here(f"fail-{kind}-{what}")):

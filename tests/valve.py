@@ -262,11 +262,14 @@ SIDES = {}
 WRONG, RIGHT = 77, 78  # how far a frame may still go: tells the ones that may not come by from the ones that have to
 
 
-def spoken(address, port, to, to_port, ttl, offset=0):
+ACK, SYN = 16, 2
+
+
+def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK):
     """Somebody says something on a connection that need not be theirs."""
     raw = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
     ends = socket.inet_aton(address), socket.inet_aton(to)
-    segment = struct.pack("!HHIIBBHHH", port, to_port, 1, 1, 5 << 4, 16, 1, 0, 0)
+    segment = struct.pack("!HHIIBBHHH", port, to_port, 1, 1, 5 << 4, flags, 1, 0, 0)
     raw.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, offset, ttl, TCP, 0, *ends) + segment, (to, 0))
 
 
@@ -350,6 +353,17 @@ def manners(number, taps, places):
             raise Wrong(f"{len(frames)} frames have come to the client that are not the copy's, or carry a mark")
         if frames := at_original.heard():
             raise Wrong(f"{len(frames)} frames have come to the original that are not for it")
+        whole.heard()
+        with places["client"]:  # by the port of a connection that is over somebody begins another one
+            for flags in (SYN, ACK):
+                spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags)
+        with places["copy"]:
+            spoken(ORIGINAL, 5431, CLIENT, port, WRONG)
+        time.sleep(0.1)
+        if len(whole.heard()) != 2:
+            raise Wrong("whoever begins a connection by the port of one that has left does not come to the original")
+        if any(frame[38:46] == struct.pack("!II", 1, 1) for frame in at_client.heard()):  # which only `spoken` says
+            raise Wrong("the copy speaks on a connection that is not the one it was given")
         cleave("guard", taps["another"])  # comes before what is there: it hears of what the fence lets nobody have
         cleave("hold", number + 2, taps["another"], f"10.8.0.4:1={CLIENT}:1")
         with places["another"]:

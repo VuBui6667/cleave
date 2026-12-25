@@ -388,18 +388,29 @@ pub fn home(cut: u32) -> Result<()> {
     Ok(())
 }
 
+/// The connections of a cut, less those by whose port the client has begun
+/// another one: of these nothing comes by any more.
+pub fn flows(cut: u32) -> Result<Vec<Flow>> {
+    let flows = table::<FlowKey, u32>(FLOWS)?;
+    let all = flows.iter().filter_map(Result::ok);
+    Ok(all
+        .filter(|(_, of)| *of == cut)
+        .map(|(flow, _)| Flow::from(flow))
+        .collect())
+}
+
 /// Forgets a cut whose connections are over.
 pub fn forget(cut: u32) -> Result<()> {
     let _turn = turn()?;
-    let mut flows = table::<FlowKey, u32>(FLOWS)?;
-    let over: Vec<FlowKey> = flows
-        .iter()
-        .filter_map(Result::ok)
-        .filter(|(_, of)| *of == cut)
-        .map(|(flow, _)| flow)
-        .collect();
-    for flow in over {
-        flows.remove(&flow)?;
+    let mut table_of_flows = table::<FlowKey, u32>(FLOWS)?;
+    for flow in flows(cut)? {
+        let flow = FlowKey::from(flow);
+        // The client may have begun another one just now.
+        if let Err(error) = table_of_flows.remove(&flow)
+            && table_of_flows.get(&flow, 0).is_ok()
+        {
+            return Err(error.into());
+        }
     }
     table::<u32, CutValue>(CUTS)?.remove(&cut)?;
     let mut seen = table::<SeenKey, Seen>(SEEN)?;

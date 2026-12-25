@@ -48,7 +48,7 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Hand a session of a PostgreSQL machine, on its open connection, to a
+    /// Hand sessions of a PostgreSQL machine, on their open connections, to a
     /// copy of the machine. Runs as root on the machine's worker, with vx
     Lift(lift::Order),
     /// Hand containers of a machine, with everything they have open, to a copy
