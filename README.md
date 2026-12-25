@@ -141,7 +141,7 @@ after the other, and has to notice. The trials with Virtax are in `lab/`.
 
 ## What was made during the hackathon
 
-All of it, from the first commit on 24 December 2026. Libraries by others: aya (eBPF), clap, anyhow, serde, object,
-libc.
+All of it, from the first commit on 24 December 2026. `exp1/` is where it began: the same idea with plain QEMU, before
+there was a lab with Virtax. Libraries by others: aya (eBPF), clap, anyhow, serde, object, libc.
 
-Apache-2.0, except the eBPF programs in `bpf/`, which are GPL-2.0-only.
+Apache-2.0, except the eBPF programs in `bpf/` and `exp1/`, which are GPL-2.0-only.
