@@ -1,0 +1,14 @@
+[   0.12] booting A
+[  11.82] postgres up
+[  15.86] stream lines before fork 37811
+[  16.16] forked 0.23 s; qemu downtime 71 ms
+[  16.19] A_kill_moved ['t|t|t'] 0.03 s
+[  16.32] alter_on_A done 0.14 s
+[  16.36] A_rows ['1000|0'] 0.04 s
+[  16.37] A_marker ['6000'] 0.01 s
+[  18.40] txn_same_backend True 0.03 s
+[  18.41] txn_same_xid True 0.01 s
+[  18.64] txn_state ['temp', 'written before the fork'] 0.23 s
+[  18.70] txn_commit committed 0.06 s
+[  19.00] txn_after ['1001|1|0'] 0.3 s
+[  24.02] stream {'rows': 150000, 'identical': True} 5.02 s
