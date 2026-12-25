@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Would the tests notice a mistake?
+
+broken.patch has small ones: in each a rule of the program is wrong or left out.
+Below its title stands which test noticed it when we last ran them all, or why
+none did. This makes one after the other in a copy of the tree, builds it, and
+runs the tests that have to do with that file until one fails.
+
+    sudo tests/broken.py [--part 1/4] [WORDS...]
+
+WORDS: only those that have one of them in their title. All together take a
+processor for some three hours. With --part several runs share them, and may go
+on at the same time: each has its own tree, its own /var/lib/cleave and its own
+/sys/fs/bpf.
+"""
+
+import argparse, os, re, shutil, subprocess, sys, tempfile, time
+
+TREE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+PROGRAM = "target/x86_64-unknown-linux-musl/release/cleave"
+TESTS = {
+    "unit": ["cargo", "test", "--release"],
+    "halves": ["timeout", "120", "tests/halves.sh", PROGRAM],
+    "backend": ["timeout", "120", "tests/backend.sh", PROGRAM],
+    "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
+    "lift": ["timeout", "240", "tests/lift.sh", PROGRAM],
+    "off": ["timeout", "400", "tests/off.sh", PROGRAM],
+}
+WHICH = {
+    "src/protocol.rs": ["unit", "halves"],
+    "src/half.rs": ["unit", "halves", "off"],
+    "src/netlink.rs": ["halves", "off"],
+    "src/main.rs": ["halves"],
+    "src/container.rs": ["halves", "off"],
+    "src/off.rs": ["off"],
+    "src/backend.rs": ["unit", "backend", "lift"],
+    "src/lift.rs": ["lift"],
+    "src/valve.rs": ["valve", "lift"],
+    "bpf/valve.bpf.c": ["valve"],
+    "src/cut.rs": ["lift", "off"],
+    "src/vx.rs": ["lift", "off"],
+}
+
+arguments = argparse.ArgumentParser()
+arguments.add_argument("words", nargs="*")
+arguments.add_argument("--part", default="1/1")
+arguments = arguments.parse_args()
+part, parts = map(int, arguments.part.split("/"))
+
+
+def run(*words, **more):
+    return subprocess.run(words, capture_output=True, text=True, errors="replace", **more)
+
+
+def fails(test, tree):
+    done = run(*TESTS[test], cwd=tree)
+    if done.returncode == 0:
+        return None
+    said = [line for line in (done.stdout + done.stderr).splitlines() if re.match("BAD|test .*FAILED|.*panicked|.*wrong", line)]
+    said = re.sub(r"^BAD *", "", said[0])[:200] if said else f"ended with {done.returncode}"
+    return re.sub("ended with (124|137)$", "does not end by itself", said)
+
+
+blocks = re.split(r"(?<=\n\n)(?=# )", open(f"{TREE}/tests/broken.patch").read())
+mistakes = [(block.splitlines()[0][2:], block) for block in blocks if block.startswith("# ")]
+mistakes = [one for one in mistakes if not arguments.words or any(word in one[0] for word in arguments.words)]
+
+os.makedirs("/var/lib/cleave", exist_ok=True)
+os.unshare(os.CLONE_NEWNS)
+for words in (["--make-rprivate", "/"], ["-t", "tmpfs", "none", "/var/lib/cleave"], ["-t", "bpf", "none", "/sys/fs/bpf"]):
+    subprocess.run(["mount", *words], check=True)
+with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
+    tree = shutil.copytree(TREE, f"{place}/tree", ignore=shutil.ignore_patterns(".git"), symlinks=True)
+    noticed = 0
+    for title, patch in mistakes[part - 1 :: parts]:
+        begun = time.monotonic()
+        done = run("patch", "-p1", "--forward", cwd=tree, input=patch)
+        assert done.returncode == 0, f"{title}: {done.stdout}{done.stderr}"
+        built = run("cargo", "build", "--release", cwd=tree)
+        if built.returncode:
+            sys.exit(f"{title}: does not build:\n{built.stderr[-2000:]}")
+        tests = dict.fromkeys(test for path in re.findall(r"^\+\+\+ b/(\S+)", patch, re.M) for test in WHICH[path])
+        said = None
+        for test in tests:
+            if said := fails(test, tree):
+                break
+        noticed += said is not None
+        print(f"{title}\n    " + (f"noticed by {test}: {said}" if said else "nobody notices") + f" ({time.monotonic() - begun:.0f} s)", flush=True)
+        done = run("patch", "-p1", "--reverse", cwd=tree, input=patch)
+        assert done.returncode == 0, f"{title}: {done.stdout}{done.stderr}"
+    print(f"{noticed} of {len(mistakes[part - 1 :: parts])} noticed")

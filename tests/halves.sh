@@ -75,8 +75,8 @@ pid() { # half, container
 prepare() { # half, patience
     mkdir -p "$T/$1/${CUT:-half}"
     local one='{"id":"%s","name":"%s","process":%s,"policy":"%s","programs":[],"volumes":[]}'
-    printf '{"word":"w","address":"10.9.0.2","card":"eth0","tunnel":4711,"patience":%s,"leave":['"$one"'],"stay":['"$one"'],"asleep":[],"taken":[]}' \
-        "$2" "$DB" db "$(pid "$1" "$DB")" always "$APP" app "$(pid "$1" "$APP")" no >"$T/$1/${CUT:-half}/facts"
+    printf '{"word":"%s","address":"10.9.0.2","card":"eth0","tunnel":4711,"patience":%s,"leave":['"$one"'],"stay":['"$one"'],"asleep":[],"taken":[]}' \
+        "${WORD:-w}" "$2" "$DB" db "$(pid "$1" "$DB")" always "$APP" app "$(pid "$1" "$APP")" no >"$T/$1/${CUT:-half}/facts"
     half "$1" prepare
 }
 plug() { ip link set "w$1$$" master "$W"; }
@@ -110,7 +110,14 @@ clean() {
 begin() { # what it is about
     echo "== $1"
     T=$(mktemp -d); mkdir "$T/bin" "$GROUPS_"
-    printf '#!/bin/sh\necho "$@" >>%s/docker\n[ ! -e %s/broken ]\n' "$T" "$T" >"$T/bin/docker"; chmod +x "$T/bin/docker"
+    cat >"$T/bin/docker" <<D
+#!/bin/sh
+echo "\$@" >>$T/docker
+n=\${CLEAVE_MEMORY%.mem} n=\${n##*/} # who asks
+[ "\$1" != pause ] || echo "\$2: \$(for one in \$(cat $GROUPS_/\$n/\$2/cgroup.procs); do cut -d' ' -f3 /proc/\$one/stat; done | sort -u)" >$T/paused
+[ ! -e $T/broken ]
+D
+    chmod +x "$T/bin/docker"
     ip link add "$W" type bridge; ip link set "$W" up
     machine a; plug a
 }
@@ -132,6 +139,7 @@ world_moves() {
     die a; is "another half knows it" "$(half a home | cut -d' ' -f1)" moved-10.9.0.3
     is "the copy itself does not reach it yet" "$(ask b 1 0.3 2>/dev/null)" ""
     half a "part b" >/dev/null; is "Docker is told" "$(tail -1 "$T/docker")" "pause $DB"
+    is "who runs no instruction until then" "$(cat "$T/paused")" "$DB: T"
     half b "part a" >/dev/null; is "the policy is back" "$(tail -2 "$T/docker" | head -1)" "update --restart=always $DB"
     is "the app is asleep in the copy" "$(tail -1 "$T/docker") $(still b)" "pause $APP 01"
     is "the copy reaches it, by an address of its own" "$(ask b 1 0.5)" "b:0 "
@@ -204,6 +212,13 @@ world_another_copy() {
     is "the app goes on with the first" "$(ask a-3 2 0.5)" "b:0 b:1 "
 }
 
+world_another_hand_over() {
+    begin "whoever comes is of another hand-over"
+    machine b; prepare a 1; WORD=v prepare b 1; twin; half a still >/dev/null; half a thaw >/dev/null
+    decide; is "nobody hears it" "$(stands)" home
+    is "all go on in the original" "$(still a)" 00
+    is "and none in the other machine" "$(still b)" 11
+}
 world_nobody_says_which() {
     begin "nobody is there to say which copy it is"
     both 10; arrives; sleep 1.5

@@ -296,7 +296,12 @@ world_detach() {
     exec 8>>/var/lib/cleave/0.lock; flock 8 # somebody else is choosing a number
     lift --app one --detach >"$T/said" 2>&1 8>&- & LIFT=$!
     lift --app two --detach >"$T/two.said" 2>&1 8>&- & TWO=$!
-    sleep 1; is "one at a time chooses its number" "$(compgen -G "/var/lib/cleave/*.json")" ""; exec 8>&-
+    local gate; gate=$(stat -c %i /var/lib/cleave/0.lock)
+    for _ in $(seq 100); do # until both wait for it, or have not waited
+        [ "$(grep -c -- "-> FLOCK.*:$gate " /proc/locks)" = 2 ] || compgen -G "/var/lib/cleave/*.json" >/dev/null && break
+        sleep 0.1
+    done
+    is "one at a time chooses its number" "$(compgen -G "/var/lib/cleave/*.json")" ""; exec 8>&-
     wait $TWO || cat "$T/two.said"; wait $LIFT || cat "$T/said"
     is "both are in a copy" "$("$CLEAVE" show | grep -c "owned by the copy")" 2
     touch "$PLAY/hung-up-$flow"; until [ "$(ls /var/lib/cleave/*.json | wc -l)" = 1 ]; do sleep 0.1; done

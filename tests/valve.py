@@ -290,10 +290,12 @@ class Ear:
         self.sock.setblocking(False)
 
     def heard(self):
-        frames = 0
+        frames = []
         try:
             while True:
-                frames += self.sock.recvfrom(1 << 16)[1][2] == socket.PACKET_OUTGOING
+                frame, where = self.sock.recvfrom(1 << 16)
+                if where[2] == socket.PACKET_OUTGOING:
+                    frames.append(frame)
         except BlockingIOError:
             return frames
 
@@ -327,7 +329,7 @@ def manners(number, taps, places):
         with places["client"]:  # a later part of something cut up is no segment, whatever is in it
             spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, offset=1)
         time.sleep(0.5)
-        if whole.heard() != 1:
+        if len(whole.heard()) != 1:
             raise Wrong("a part of something else does not come by while a connection is held")
         cleave("give", number, taps["copy"], COPY)
         refused("are not held", "give", number, taps["copy"], COPY)
@@ -340,12 +342,14 @@ def manners(number, taps, places):
             spoken(ORIGINAL, 5431, CLIENT, port, RIGHT)
             asks()
         time.sleep(0.1)
-        if client_whole.heard() != 2:
+        if len(said := client_whole.heard()) != 2:
             raise Wrong("what the copy may say does not get through: its connection, and who has an address")
+        if not any(frame[6:12].hex(":") == hardware(ORIGINAL) for frame in said):
+            raise Wrong("what the copy says on the connection does not come from the original's hardware address")
         if frames := at_client.heard():
-            raise Wrong(f"{frames} frames have come to the client that are not the copy's, or carry a mark")
+            raise Wrong(f"{len(frames)} frames have come to the client that are not the copy's, or carry a mark")
         if frames := at_original.heard():
-            raise Wrong(f"{frames} frames have come to the original that are not for it")
+            raise Wrong(f"{len(frames)} frames have come to the original that are not for it")
         cleave("guard", taps["another"])  # comes before what is there: it hears of what the fence lets nobody have
         cleave("hold", number + 2, taps["another"], f"10.8.0.4:1={CLIENT}:1")
         with places["another"]:

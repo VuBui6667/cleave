@@ -279,6 +279,7 @@ sudo tests/valve.py 500      # 500 real TCP connections, each handed over at a r
 sudo tests/backend.sh        # what lift asks of a PostgreSQL backend, with a real server
 sudo tests/lift.sh           # all of lift with a real PostgreSQL, killed at every step
 sudo tests/off.sh            # all of off with a real Docker, killed at every step
+sudo tests/broken.py         # would they notice a mistake? Takes hours
 ```
 
 They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the first. On Ubuntu 24.04 they need `sudo
@@ -286,7 +287,9 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 and `off.sh`, network namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax.
 What only a copy of memory can show is tried in `lab/`.
 
-`valve.py` also switches off one safeguard after the other, and has to see things go wrong then.
+`broken.py` makes 147 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 141 were noticed. Of the other six
+it says why not: five change nothing that anybody could see for long, and one matters only when memory runs out.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 
