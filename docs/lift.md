@@ -32,8 +32,13 @@ A trial passes if
 The last column counts from the command. The shop takes orders again at that moment, and works off those that had
 waited.
 
-The first time that a machine is copied Virtax saves all of its memory. In one trial it took 10.9 s until the command
-was ready to hold, instead of one second, and the shop waited for as long. The dump did not: it was held for 875 ms.
+The first time that a machine is copied Virtax saves all of its memory. On six new machines it took from 5 to 12 s until
+the command was ready to hold, instead of one second, and the shop waited for as long. The dump did not: it was held for
+no longer than otherwise. A machine that has been captured before, for whatever reason, does not have this wait.
+
+**Other versions of PostgreSQL.** `lab/versions.sh 14 18 19-alpine`: a machine of its own for each, one whole lift, and
+one with the command killed after the decision. All six were right, held for 0.7 to 1.3 s. 14 and 18 are the images made
+of Debian, 17 and 19 those of Alpine.
 
 ## Killed at every step
 
@@ -60,8 +65,8 @@ In the last two nothing happened for five seconds, until somebody said `cleave s
 
 ## Again and again
 
-`lab/lift-many.sh` lifts one stream after the other, each at a random moment: a `psql` that reads 700,000 numbered lines,
-whose checksum is known. A second client asks the same database something every 20 ms.
+`lab/lift-many.sh` lifts one stream after the other, each at a random moment: a `psql` that reads 700,000 numbered
+lines, whose checksum is known. A second client asks the same database something every 20 ms.
 
 30 of 30 were right, and nothing was left behind.
 
@@ -107,6 +112,5 @@ Six sessions that must not leave, and nothing was left behind:
 ## Not shown
 
 - Real servers, a database that needs all its memory, and what that does to the times.
-- Other programs than `pg_dump` and `psql`, and other versions of PostgreSQL than 17 in the machines (and 16 in
-  `tests/backend.sh`).
+- Other clients than `pg_dump` and `psql`.
 - The death of the worker. The valve's map goes with it, and so do both machines.

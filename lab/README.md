@@ -4,7 +4,7 @@ Virtax needs a host with KVM and root, and has no uninstall. So the lab is a run
 away afterwards, and is driven from here.
 
 ```
-lab/start 2                       # a runner with Virtax and two workers; about five minutes
+lab/start 2                       # a runner with Virtax and two workers; five to eight minutes
 lab/do 600 <<'X'                  # runs there, in a checkout of the work tree as it is here, for up to 600 seconds
 cargo build --release && sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
 lab/world.sh && lab/lift.sh first

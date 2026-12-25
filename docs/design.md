@@ -1,8 +1,8 @@
 # How Cleave works
 
-A copy of a running machine has everything the machine has, except its place in the network. The copy gets an address
-of its own, Virtax drops what it sends from any other, and the other end of a connection does not know that there are
-now two candidates for this end. TCP can have only one.
+A copy of a running machine has everything the machine has, except its place in the network. The copy gets an address of
+its own, Virtax drops what it sends from any other, and the other end of a connection does not know that there are now
+two candidates for this end. TCP can have only one.
 
 So a hand-over is three things:
 
@@ -95,13 +95,13 @@ connections, the same processes.
 7. The copy takes the original's addresses off its bridge, pulls the cables of the others, opens its end of a VXLAN
    tunnel and thaws those that left. The original puts its own end where their cables were.
 8. **Tidying up.** On both sides the others stay as paused containers with their cables pulled, because Docker answers
-   for the names of paused containers but not of removed ones. The restart policies are set so that each container
-   comes back in one place only.
+   for the names of paused containers but not of removed ones. The restart policies are set so that each container comes
+   back in one place only.
 
-The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the
-tunnel goes along, because it is a connection between two addresses that Virtax keeps. `--to WORKER` does that at the
-end. The copy could also be started over there in the first place, but there it has to bring all of its memory before
-it runs, and everybody would stand still for as long.
+The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the tunnel
+goes along, because it is a connection between two addresses that Virtax keeps. `--to WORKER` does that at the end. The
+copy could also be started over there in the first place, but there it has to bring all of its memory before it runs,
+and everybody would stand still for as long.
 
 ### Who decides, when the one who decides is copied
 
@@ -123,8 +123,8 @@ again before it does anything by its own clock. Only one that finds it unchanged
       | wakes them                      |
 ```
 
-Nobody outside is needed for this. If the command and everybody around it dies while all stand still, the halves
-finish among themselves: either the copy arrives and has them, or the original's patience ends (10 s, `--patience`) and
+Nobody outside is needed for this. If the command and everybody around it dies while all stand still, the halves finish
+among themselves: either the copy arrives and has them, or the original's patience ends (10 s, `--patience`) and
 everything goes on where it was. Whoever comes later finds the decision on the original's disk and tidies up.
 
 **The rules are a function** from a phase and an event to a new phase and things to do (`src/protocol.rs`), with no
@@ -138,8 +138,8 @@ mistakes, among them the copy that goes by its clock alone.
 
 Both commands begin by writing down what they are about to do, and start a second process that waits for a lock the
 command holds. The kernel gives it the lock when the command ends, however it ends. It then reads what has been decided
-and undoes or finishes. Everything made for a hand-over bears its name, so that it is found without a list.
-`cleave settle` does the same by hand, should both have been killed.
+and undoes or finishes. Everything made for a hand-over bears its name, so that it is found without a list. `cleave
+settle` does the same by hand, should both have been killed.
 
 ## Why not something simpler
 
@@ -152,7 +152,8 @@ and undoes or finishes. Everything made for a hand-over bears its name, so that 
 
 ## Limits
 
-**Both**: TCP over IPv4; machines with one network card.
+**Both**: TCP over IPv4; machines with one network card. The first copy of a machine takes as long as Virtax needs to
+save all of its memory. Everything goes on meanwhile, but whoever waits for the command waits for that too.
 
 **`lift`**: PostgreSQL, read-only transactions. The original has to stay on its worker while the connection is away; if
 it moves or stops, that client gets a reset or hears nothing more, but never wrong data. The copy stays on the same
@@ -164,12 +165,12 @@ worker.
 - The link between the two machines lives as long as both run. After a restart of either, each container comes back in
   its own half, but they no longer find each other by the old name: then the app has to be told the new machine's
   address. Until then the original carries the traffic, also that of published ports.
-- Compose does not know that something has left. As long as its old half is paused, `docker compose up` refuses to start it,
-  with an error. After a restart of the machine the old half is stopped instead, and `up` would start it, on the old
+- Compose does not know that something has left. As long as its old half is paused, `docker compose up` refuses to start
+  it, with an error. After a restart of the machine the old half is stopped instead, and `up` would start it, on the old
   data: before that the services that left have to come out of the compose file.
 - Docker keeps the memory of the paused containers. `docker rm -f` frees it, and with it goes the name.
-- Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the
-  outside (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the
+- Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the outside
+  (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the
   original.
 - Should the copy die in the first seconds, after waking them and before the restart policies are set, Docker may start
   the others there once more, cut off from everybody.
@@ -179,7 +180,7 @@ worker.
 ## Earlier work
 
 HyPer (2011) forks the database process for new reports; SnowFlock (2009) and FlurryDB (2011) fork virtual machines to
-add capacity; LARD (1998), Migratory TCP (2002) and tcpcp (2004) hand over one connection with a program written for
-it; Remus (2008) hands over every connection when a server dies; CRIU and the tools built on it move whole containers.
-We have found nothing that hands an open connection, with the unmodified program behind it, to a copy of the machine
-while the original goes on with all the others.
+add capacity; LARD (1998), Migratory TCP (2002) and tcpcp (2004) hand over one connection with a program written for it;
+Remus (2008) hands over every connection when a server dies; CRIU and the tools built on it move whole containers. We
+have found nothing that hands an open connection, with the unmodified program behind it, to a copy of the machine while
+the original goes on with all the others.

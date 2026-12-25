@@ -2,7 +2,8 @@
 
 On Virtax 0.1.19 with two workers, in the lab of [lab/README.md](../lab/README.md): a GitHub runner with 2 processors
 and nested KVM, where everything shares one disk. `lab/town.sh` makes a machine with 2 processors and 1 or 2 GiB, and in
-it a compose project: PostgreSQL 17, an app, a report. A second machine, on the other worker, is the client from outside.
+it a compose project: PostgreSQL 17, an app, a report. A second machine, on the other worker, is the client from
+outside.
 
 ## What a trial is
 
@@ -42,7 +43,8 @@ ready to let everything stand still, instead of 4 to 10. How often a machine has
 after fifty copies in a row it was away for 1.0 and 1.1 s.
 
 In two of these trials, and in one of the next, the client from outside was on no network of Virtax and had come in by a
-public port. With 2 GiB instead of one, in an earlier build, the database was away for 1.0 to 1.1 s, four times.
+public port. All of them were with 1 GiB. With 2 GiB the database was away for 1.2 s, and four times with an earlier
+build for 1.0 to 1.1 s; the first copy took 33 s.
 
 ## Killed at every step
 
@@ -75,9 +77,14 @@ hears nothing from anybody.
 | The database and the report, together | 1.23 s |
 | The database, and then the report as well: three machines | 0.97 s, 0.88 s |
 | The database, and then both machines are stopped and started anew, twice | 0.88 s, 1.02 s |
+| A Redis of another project on the same machine, which keeps nothing on disk | 1.84 s, 1.39 s |
 
-After the restart each container was back in one place only, the sums were what they had been, and the app and the client
-from outside reached the database by its new address.
+After the restart each container was back in one place only, the sums were what they had been, and the app and the
+client from outside reached the database by its new address.
+
+The Redis, twice, left a client that counted with it, `INCR` after `INCR` on one connection: 4,000 answers, each number
+once and in order. It left another client that had only subscribed and said nothing all the while: it heard what was
+published at the end. The shop beside them went on.
 
 Refused, before anything was touched:
 
@@ -115,4 +122,4 @@ Refused, before anything was touched:
 ## Not shown
 
 - Real servers, more memory, and what that does to the times. The second worker is a container on the same host.
-- Databases other than PostgreSQL, and services that share a volume.
+- Databases other than PostgreSQL and Redis, and services that share a volume.

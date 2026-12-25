@@ -4,8 +4,8 @@
 What does not come along is its connections: every open one stays with the original.
 
 **Cleave hands an open connection, and the program behind it, to the copy.** The program goes on there at the byte where
-it was. Whoever is at the other end notices a pause of a second or two, and nothing else: no reconnect, no change to
-the client, to the server or to Virtax.
+it was. Whoever is at the other end notices a pause of a second or two, and nothing else: no reconnect, no change to the
+client, to the server or to Virtax.
 
 An entry for the Virtax Holiday Hackathon 2026.
 
@@ -46,9 +46,9 @@ $ cleave off host db
 $ vx machine move mch_b7352f1280f40e8b5956 --to worker-0
 ```
 
-Now the database is a machine of its own, and then on another server. The app still has the four connections that it
-had opened, to the same backends, and so has a client that came in from outside by the published port. Not one transfer
-of money is lost or booked twice.
+Now the database is a machine of its own, and then on another server. The app still has the four connections that it had
+opened, to the same backends, and so has a client that came in from outside by the published port. Not one transfer of
+money is lost or booked twice.
 
 ![The database runs on another server, and what the app and the client outside have open leads there](docs/off.png)
 
@@ -58,7 +58,7 @@ of money is lost or booked twice.
   connections; failover takes all of them when a machine dies. This takes one of them, or those of one service, and the
   original keeps the others.
 - **Neither side is changed.** There is no proxy in front, nothing linked into the program, and no driver that
-  reconnects. The tests use `pg_dump`, `psql`, `pgbench` and PostgreSQL out of their usual images.
+  reconnects. The tests use `pg_dump`, `psql`, `pgbench`, PostgreSQL and Redis out of their usual images.
 - **Two halves of one machine agree on who is who**, although at the moment of the copy they are the same in every bit,
   and although nobody else may be left to ask. The rules are small enough that a test takes them through everything that
   can happen.
@@ -75,11 +75,13 @@ cargo build --release
 sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/     # one static program
 ```
 
-It works through `vx`, which has to be signed in, or to find `VIRTAX_API` and `VIRTAX_API_KEY`.
+It works through `vx`, which has to be signed in, or to find `VIRTAX_API` and `VIRTAX_API_KEY`. `CLEAVE_VX` says where
+`vx` is, should it not be in the `PATH`, as may be the case for root.
 
 **`cleave lift MACHINE --app NAME`** (or `--pid PID`) runs as root on the machine's worker. The session has to be on a
-PostgreSQL server, in a `READ ONLY` transaction, over TCP and IPv4, such as every `pg_dump`. Anything else is refused
-before anything is touched. The machine needs `sh` and `psql`, which every image of PostgreSQL has.
+PostgreSQL server (tried with 14, 17, 18 and 19), in a `READ ONLY` transaction, over TCP and IPv4, such as every
+`pg_dump`. Anything else is refused before anything is touched. The machine needs `sh` and `psql`, which every image of
+PostgreSQL has.
 
 **`cleave off MACHINE SERVICE...`** runs wherever `vx` does. The services are those of a compose project, or containers
 by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs Docker with cgroup v2.
@@ -97,22 +99,24 @@ lab/clean.sh                                  # takes the machines of both away 
 ```
 
 No Virtax at hand? `lab/start 2` borrows a runner of GitHub Actions and installs it there: two workers with nested KVM,
-in about five minutes. See [lab/README.md](lab/README.md).
+in five to eight minutes. See [lab/README.md](lab/README.md).
 
 ## What has been tried
 
 On Virtax 0.1.19, on a GitHub runner (2 processors, nested KVM), under load, with every byte and every sum compared.
 
-- **`lift`, 54 times**: 24 dumps against a twin, and 30 streams at random moments. The connection was held for 0.7 to
+- **`lift`, 61 times**: 31 dumps against a twin, and 30 streams at random moments. The connection was held for 0.7 to
   1.3 s. Every file and every checksum was right, except for one dump whose copy we stopped on purpose: its client was
   told within 2.4 s.
-- **`off`, 39 times**, with an app that transfers money, a report and a client from outside busy all the while. The
-  service was away for 1.1 s as a rule, and for 2.3 s at most. No connection broke, every sum was right, and of more than 180,000
-  transfers none was lost or booked twice. Eight times the copy then moved to the other server, live.
-- **28 of these were killed**, at every step there is, eight of them together with whoever would have tidied up. The
+- **`off`, 42 times**, with an app that transfers money and, mostly, a report and a client from outside, all of them
+  busy. The service was away for 1.1 s as a rule, and for 2.3 s at most. No connection broke, every sum was right, and
+  of more than 180,000 transfers none was lost or booked twice. Eight times the copy then moved to the other server,
+  live.
+- **31 of these were killed**, at every step there is, eight of them together with whoever would have tidied up. The
   connection or the service always ended up in one place, and nothing was left behind.
-- **Without Virtax**: a test takes the rules of the two halves through all 1,533 states that they can get into, and finds
-  five mistakes planted in them. Another cuts 500 real TCP connections at random moments, and every byte arrives once.
+- **Without Virtax**: a test takes the rules of the two halves through all 1,533 states that they can get into, and
+  finds five mistakes planted in them. Another cuts 500 real TCP connections at random moments, and every byte arrives
+  once.
 
 Everything that was tried, what went wrong and what was not tried: [docs/lift.md](docs/lift.md),
 [docs/off.md](docs/off.md). What we learned about Virtax on the way: [docs/found.md](docs/found.md).
@@ -124,6 +128,8 @@ Everything that was tried, what went wrong and what was not tried: [docs/lift.md
 - After `off` the two machines are linked as long as both run. After a restart of either, the app has to be told the
   database's new address.
 - IPv4 only, one network card, and for `off` one Docker network and no volume shared with those that stay.
+- The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command
+  has to wait: from 5 to 33 s in our lab, with 1 or 2 GiB. A capture made beforehand saves most of this.
 
 The whole list is in [docs/design.md](docs/design.md#limits).
 
@@ -138,6 +144,8 @@ sudo tests/backend.sh          # what lift asks of a PostgreSQL backend, with a 
 
 They need no Virtax, only Linux 6.6 or later, and root for all but the first. `valve.py` also leaves out one safeguard
 after the other, and has to notice. The trials with Virtax are in `lab/`.
+
+[![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 
 ## What was made during the hackathon
 
