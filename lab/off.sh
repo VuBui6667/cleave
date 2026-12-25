@@ -9,7 +9,8 @@
 # after as well, before the command: then the two halves have to do without
 # anybody. MOVE=WORKER moves the copy there when it is done. LAST: for how many
 # seconds the clients are busy. OUTSIDE=1: the client from outside is on no
-# network of Virtax, and has come in by a public port.
+# network of Virtax, and has come in by a public port. FILES=500: the database
+# has a table of so many MB besides, as in criu.sh.
 set -uo pipefail
 NAME=${1:?} DIE=${2:-} KILL=${KILL:-one} LAST=${LAST:-40} # OFF: more words for the command; GIVE_UP=1: it has to give up
 . "$(dirname "$0")/common.sh"
@@ -19,6 +20,10 @@ case $DIE in ''|decided|awake|named) END=moved;; created) END=either;; *) END=ho
 [ "${GIVE_UP:-0}" = 0 ] || END=home
 
 anew
+[ -z "${FILES:-}" ] || {
+    run "$HOST" docker exec shop-app-1 psql -Xqc "create table filler as select g, repeat(md5(g::text), 30) t from generate_series(1, $((FILES * 1000))) g" -c "vacuum (freeze, analyze)" -c checkpoint; run "$HOST" sync
+    say "the database has $(run "$HOST" docker exec shop-app-1 psql -XAtc 'select pg_size_pretty(pg_database_size(current_database()))')"
+}
 give "$HOST" /shop/report <<'S'
 : >/tmp/times
 psql -Xc "copy (select g, md5(g::text), repeat('x', 200) from generate_series(1, 2000000) g) to stdout" 2>/tmp/err |

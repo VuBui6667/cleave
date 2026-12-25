@@ -21,6 +21,7 @@ lab/count.py docs/trials/*.log
 | `9-two-workers.log` | 25 December 2026, 18:12 to 19:01 | two workers | live streams. Up to `first: BAD` it is the build of the eighth file, and from `second` on the one with the mend that `first` showed to be needed. The last order was cut off when we stopped the lab |
 | `10-two-workers.log` | 25 December 2026, 19:07 to 19:23 | two workers | the commit that brought this file here: two more live streams, and once more some of the earlier kinds, as the tunnel had changed |
 | `11-one-worker.log` | 25 December 2026, 19:31 to 19:38 | one server | the same: the lines of the README's "See both happen", as they stand there |
+| `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -36,6 +37,12 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+
+In the twelfth three trials with CRIU went wrong, each by a fault of our script and none by CRIU's. `criu-db-1: BAD`: it
+wrote the archive to `/run`, which had no room for it. `criu-killed-2` could not begin, as that file was still there,
+and we ended it. `criu-killed-1: BAD`: the script asked that the player does not stand still, although the move had been
+killed. The same was tried again as `criu-db-1b` and `criu-killed-3`. The first two databases took 20 s. For the next
+two the script vacuums the big table beforehand, and `rsync` writes in place.
 
 In the tenth and the eleventh file there is none. In the ninth there are five:
 

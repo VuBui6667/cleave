@@ -1,0 +1,226 @@
+## ./criu-world.sh 2>&1 | grep -vE "^. Waiting" | tail -n 12
+/usr/bin/ssh
+4946866d4b76b2f2bcd1f31ba9a7e33da6195d86735be00407d1d903874916ac
+14ade0acda6af2a51c3d6710bc2b8a16f12e58eb147907ec754ae7c332cb8178
+Loaded image: localhost/live:latest
+Loaded image: docker.io/library/postgres:17-alpine
+6.12.122+deb13-cloud-amd64
+Version: 4.1.1
+podman version 5.4.2
+crun version 1.21
+Looks good.
+AT_OLD=10.64.0.4
+AT_NEW=10.64.0.5
+    (35 GiB free, 20:51:56)
+## ./criu.sh live criu-1
+$ podman container checkpoint --tcp-established --export … live; podman container restore --tcp-established --import …
+    away for 1769 ms: written down in 958, the files' last changes in 1, sent and set up again in 809
+    sent: 10 MB
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 3.16 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 1100 pictures from number 400 on, all of them and in order; none for 0.05 s at most; 1895 pieces of sound from number 689 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.05 s at most, and jumped by 0.04 s at most
+criu-1 (live, with CRIU): OK, away for 1769 ms; on air 60 s; player still for 0.05 s; 2731 orders
+    (35 GiB free, 20:53:13)
+## ./criu.sh live criu-2
+$ podman container checkpoint --tcp-established --export … live; podman container restore --tcp-established --import …
+    away for 1375 ms: written down in 750, the files' last changes in 2, sent and set up again in 623
+    sent: 16 MB
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.51 s at most; 2477 pieces of sound from number 107 on, all of them and in order
+    copy-later: 1050 pictures from number 450 on, all of them and in order; none for 0.06 s at most; 1864 pieces of sound from number 720 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.09 s at most, and jumped by 0.04 s at most
+criu-2 (live, with CRIU): OK, away for 1375 ms; on air 60 s; player still for 0.09 s; 2701 orders
+    (35 GiB free, 20:54:29)
+## ./criu.sh live criu-3
+$ podman container checkpoint --tcp-established --export … live; podman container restore --tcp-established --import …
+    away for 1035 ms: written down in 552, the files' last changes in 6, sent and set up again in 476
+    sent: 10 MB
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.47 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 1100 pictures from number 400 on, all of them and in order; none for 0.07 s at most; 1900 pieces of sound from number 684 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+criu-3 (live, with CRIU): OK, away for 1035 ms; on air 60 s; player still for 0.06 s; 2774 orders
+    (35 GiB free, 20:55:44)
+## ./criu.sh killed criu-killed-1
+$ podman container checkpoint --tcp-established --export … live; podman container restore --tcp-established --import …
+    written down, and whoever did it is gone
+    ten seconds later: here live Exited (0) 10 seconds ago, there 0 of it
+    set up again by hand, at home: away for 11626 ms
+criu-killed-1: FAILED: somebody has missed something
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 12.96 s at most; 2479 pieces of sound from number 105 on, all of them and in order
+    copy-later: 1100 pictures from number 400 on, all of them and in order; none for 0.07 s at most; 1962 pieces of sound from number 622 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 7.33 s at most, and jumped by 0.04 s at most
+criu-killed-1 (killed, with CRIU): BAD 1, away for 11626 ms; on air 60 s; player still for 7.33 s; 2774 orders
+    (35 GiB free, 20:57:11)
+## ./criu.sh one criu-one
+    7715ce08e5f4311d314de9e20553e4d7d2ec5a8896fad26ea8e9aae5ac71d80f
+       3964 postgres: postgres postgres 10.128.0.11(58886) SELECT
+    criu dump --tree 3964 --tcp-established --leave-running 
+    ended with 1: (00.006293) Error (criu/mount.c:753): mnt: 363:./proc/timer_list doesn't have a proper root mount
+    criu dump --tree 3964 --tcp-established --leave-running --shell-job --ext-unix-sk --file-locks --external mnt[]:m --manage-cgroups=ignore
+    ended with 1: (00.076476) Error (criu/namespaces.c:1117): Can't dump a pid namespace without the process init
+criu-one (one, with CRIU): OK; one session
+    (35 GiB free, 20:57:20)
+## ./criu.sh db criu-db-1
+    the database has 571 MB
+file has vanished: "/var/lib/containers/storage/volumes/data/_data/global/pg_internal.init"
+rsync warning: some files vanished before they could be transferred (code 24) at main.c(1394) [sender=3.5.0]
+    its files were copied beforehand, in 37 s
+$ podman container checkpoint --tcp-established --export … db; podman container restore --tcp-established --import …
+criu-db-1: FAILED: the move
+    Error: write /run/box.tar: no space left on device
+    transfers in each second: 95 94 105 106 104 99 98 94 90 81 89 105 108 75 116 126 95 76 84 105 87 107 47 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+Error: no container with name or ID "db" found: no such container
+criu-db-1: FAILED: the money does not add up: ,  transfers
+criu-db-1 (db, with CRIU): BAD 1; the longest second without a transfer: 65 s in a row;  transfers
+    (32 GiB free, 21:00:00)
+## ./criu.sh killed criu-killed-2
+Terminated
+    (35 GiB free, 21:03:36)
+## ./criu.sh killed criu-killed-3
+$ podman container checkpoint --tcp-established --export … live; podman container restore --tcp-established --import …
+    written down, and whoever did it is gone
+    ten seconds later: here live Exited (0) 10 seconds ago, there 0 of it
+    set up again by hand, at home: away for 11423 ms
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 12.93 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 1100 pictures from number 400 on, all of them and in order; none for 0.06 s at most; 1959 pieces of sound from number 625 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 7.39 s at most, and jumped by 0.04 s at most
+criu-killed-3 (killed, with CRIU): OK, away for 11423 ms; on air 60 s; player still for 7.39 s; 2715 orders
+    (35 GiB free, 21:05:01)
+## ./criu.sh db criu-db-1b
+    the database has 571 MB
+    its files were copied beforehand, in 32 s
+$ podman container checkpoint --tcp-established --export … db; podman container restore --tcp-established --import …
+    away for 21106 ms: written down in 1441, the files' last changes in 16827, sent and set up again in 2837
+    sent: 110 MB
+    transfers in each second: 94 110 108 92 87 109 98 114 98 118 92 107 101 84 85 94 97 88 101 80 109 103 99 88 70 89 96 91 101 104 105 86 97 91 91 96 105 94 73 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 
+criu-db-1b (db, with CRIU): OK, away for 21106 ms; the longest second without a transfer: 21 s in a row; 3754 transfers
+    (32 GiB free, 21:07:17)
+## ./criu.sh db criu-db-2
+    the database has 571 MB
+    its files were copied beforehand, in 40 s
+$ podman container checkpoint --tcp-established --export … db; podman container restore --tcp-established --import …
+    away for 20192 ms: written down in 2409, the files' last changes in 15404, sent and set up again in 2378
+    sent: 141 MB
+    transfers in each second: 91 87 106 94 107 83 103 106 101 88 106 107 130 81 116 100 110 97 113 91 90 102 100 73 102 81 118 96 128 98 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 27 284 543 422 463 520 328 95 83 104 89 
+criu-db-2 (db, with CRIU): OK, away for 20192 ms; the longest second without a transfer: 19 s in a row; 5972 transfers
+    (32 GiB free, 21:09:31)
+## ./criu.sh db criu-db-3
+    the database has 571 MB
+    its files were copied beforehand, in 45 s
+$ podman container checkpoint --tcp-established --export … db; podman container restore --tcp-established --import …
+    away for 3701 ms: written down in 1617, the files' last changes in 580, sent and set up again in 1503
+    sent: 92 MB
+    transfers in each second: 97 94 96 100 103 104 40 0 0 32 396 139 102 85 118 91 109 90 95 94 79 79 89 108 105 88 72 110 106 87 106 78 101 113 93 100 112 94 97 103 83 91 100 85 117 105 100 106 99 98 109 108 100 107 88 90 115 104 86 101 
+criu-db-3 (db, with CRIU): OK, away for 3701 ms; the longest second without a transfer: 2 s in a row; 5899 transfers
+    (31 GiB free, 21:12:37)
+## ./criu.sh db criu-db-4
+    the database has 571 MB
+    its files were copied beforehand, in 44 s
+$ podman container checkpoint --tcp-established --export … db; podman container restore --tcp-established --import …
+    away for 3131 ms: written down in 1184, the files' last changes in 618, sent and set up again in 1327
+    sent: 91 MB
+    transfers in each second: 90 93 106 102 94 100 6 0 0 126 411 108 102 104 98 121 109 85 104 99 91 105 107 98 108 94 108 110 103 99 95 89 105 94 116 104 94 101 90 100 109 112 124 116 109 97 94 96 108 112 100 104 133 108 87 96 91 102 90 
+criu-db-4 (db, with CRIU): OK, away for 3131 ms; the longest second without a transfer: 2 s in a row; 6163 transfers
+    (31 GiB free, 21:15:47)
+## . ./here.sh; . $LAB/town/ids; vx machine start $HOST | tail -n 1; vx machine wait $HOST running | tail -n 1; for i in $(seq 60); do run $HOST docker info >/dev/null 2>&1 && break; sleep 1; done; echo "the shop is back"
+Starting machine mch_c418901419976e14f0dd
+│ Waiting for the machine mch_c418901419976e14f0dd to be running…
+
+the shop is back
+    (31 GiB free, 21:15:56)
+## ./live.sh beside-criu
+$ cleave off shop live 
+       0.081 s  live may leave; 3 containers stay
+       7.940 s  ready, after 2 copies beforehand
+       8.225 s  everything stands still
+       8.880 s  the rest goes on, and the copy mch_4227c7f767ccca6a2910 is made
+       9.318 s  what left runs in the copy; it was away for 1093 ms
+      18.076 s  each half keeps paused placeholders for the other's containers
+      19.297 s  shop-live is a machine of its own: mch_4227c7f767ccca6a2910
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_4227c7f767ccca6a2910 eth0 --all
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.11 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 650 pictures from number 850 on, all of them and in order; none for 0.05 s at most; 1127 pieces of sound from number 1457 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 47 66 48 47 56 41 50 51 63 64 52 42 32 62 48 48 45 46 44 62 53 49 51 9 111 49 49 55 64 52 39 50 53 46 46 44 43 53 47 50 49 55 46 48 56 44 49 56 61 40 53 50 49 50 58 
+       4.521 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 4478.67 ended with 224
+    and now it is started anew: who is on air: at 4491.66 ended with 0
+    started anew: copy: 522 pictures from number 950 on, 28 missing; none for 2.70 s at most; 963 pieces of sound from number 1571 on, 50 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.17 s at most, and jumped by 23.93 s at most
+beside-criu: OK moved, away for 1093 ms; on air 60 s; player still for 0.06 s; 2796 orders
+    (36 GiB free, 21:18:07)
+## FILES=500 LAST=60 ./off.sh beside-criu-db-1
+    the database has 571 MB
+       0.816 s  db may leave; 2 containers stay
+      10.864 s  ready, after 3 copies beforehand
+      11.185 s  everything stands still
+      11.874 s  the rest goes on, and the copy mch_cf4b562185343b28fadd is made
+      12.335 s  what left runs in the copy; it was away for 1144 ms
+      29.807 s  each half keeps paused placeholders for the other's containers
+      31.175 s  shop-db is a machine of its own: mch_cf4b562185343b28fadd
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_cf4b562185343b28fadd eth0 --all
+    tps 1:86 2:109 3:104 4:83 5:42 6:61 7:21 8:136 9:125 10:162 11:147 12:108 13:106 14:46 15:19 16:0 17:53 18:167 19:197 20:138 21:53 22:48 23:66 24:72 25:55 26:77 27:91 28:56 29:81 30:73 31:43 32:52 33:54 34:41 35:175 36:239 37:105 38:181 39:180 40:138 41:255 42:103 43:94 44:103 45:99 46:104 47:110 48:96 49:86 50:93 51:110 52:82 53:96 54:108 55:87 56:88 57:108 58:100 59:107 60:103 
+       5.242 s  shop and shop-db have parted
+beside-criu-db-1: OK moved, away for 1144 ms; silence: app 1.24 (0.71), report 1.8, outside 1.38 (0.35) s; 5957 transactions
+    (32 GiB free, 21:21:08)
+## FILES=500 LAST=60 ./off.sh beside-criu-db-2
+    the database has 571 MB
+       0.115 s  db may leave; 2 containers stay
+      11.995 s  ready, after 4 copies beforehand
+      12.363 s  everything stands still
+      13.348 s  the rest goes on, and the copy mch_75e61335de9119710d69 is made
+      13.553 s  what left runs in the copy; it was away for 1211 ms
+      28.893 s  each half keeps paused placeholders for the other's containers
+      30.293 s  shop-db is a machine of its own: mch_75e61335de9119710d69
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_75e61335de9119710d69 eth0 --all
+    tps 1:68 2:79 3:107 4:83 5:48 6:112 7:149 8:93 9:109 10:94 11:97 12:115 13:76 14:36 15:42 17:10 17:0 18:35 19:137 20:143 21:131 22:64 23:86 24:72 25:60 26:91 27:72 28:83 29:87 30:92 31:63 32:119 33:181 34:93 35:274 36:290 37:112 38:116 39:78 40:102 41:98 42:105 43:97 44:94 45:113 46:99 47:132 48:100 49:98 50:100 51:98 52:59 53:165 54:99 55:99 56:102 57:88 58:87 59:105 60:95 
+       4.893 s  shop and shop-db have parted
+beside-criu-db-2: OK moved, away for 1211 ms; silence: app 1.39 (0.43), report 1.49, outside 1.47 (0.4) s; 5960 transactions
+    (27 GiB free, 21:24:11)
+## FILES=500 LAST=60 ./off.sh beside-criu-db-3
+    the database has 571 MB
+       0.194 s  db may leave; 2 containers stay
+      12.417 s  ready, after 4 copies beforehand
+      12.856 s  everything stands still
+      13.905 s  the rest goes on, and the copy mch_642b80577736eeac9084 is made
+      14.235 s  what left runs in the copy; it was away for 1341 ms
+      32.305 s  each half keeps paused placeholders for the other's containers
+      33.722 s  shop-db is a machine of its own: mch_642b80577736eeac9084
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_642b80577736eeac9084 eth0 --all
+    tps 1:87 2:106 3:102 4:101 5:11 6:35 7:29 8:43 9:66 10:93 11:155 12:230 13:61 14:120 15:143 16:31 17:1 18:0 19:84 20:168 21:142 22:86 23:79 24:62 25:62 26:62 27:43 28:42 29:33 30:78 31:67 32:91 33:83 34:26 35:63 36:85 37:209 38:218 39:295 40:273 41:255 42:119 43:92 44:103 45:102 46:74 47:103 48:100 49:107 50:90 51:92 52:100 53:105 54:95 55:93 56:93 57:120 58:95 59:114 60:95 
+       7.059 s  shop and shop-db have parted
+beside-criu-db-3: OK moved, away for 1341 ms; silence: app 1.68 (0.98), report 1.8, outside 1.54 (0.66) s; 5946 transactions
+    (23 GiB free, 21:27:25)
+## . ./here.sh; . $LAB/town/ids; E=https://dl-cdn.alpinelinux.org/alpine/edge; run $HOST sh -c "apk add -q --repository $E/main --repository $E/community --repository $E/testing criu; uname -r; criu --version | head -n 1; criu check; zcat /proc/config.gz | grep CHECKPOINT_RESTORE" 2>&1 | tail -n 12
+6.18.66
+Version: 4.2
+Error (criu/sockets.c:216): sockets: Diag module missing (-2)
+Error (criu/sockets.c:216): sockets: Diag module missing (-2)
+Error (criu/sockets.c:216): sockets: Diag module missing (-2)
+Error (criu/cr-check.c:160): sys/kernel/ns_last_pid sysctl is inaccessible: No such file or directory
+Warn  (criu/cr-check.c:1674): Does not look good.
+zcat: /proc/config.gz: No such file or directory
+    (23 GiB free, 21:27:28)
+## ./criu-world.sh 2>&1 | grep -vE "^. Waiting" | tail -n 5
+podman version 5.4.2
+crun version 1.21
+Looks good.
+AT_OLD=10.64.0.4
+AT_NEW=10.64.0.5
+    (29 GiB free, 21:30:50)
+## ./criu.sh live criu-4
+$ podman container checkpoint --tcp-established --export … live; podman container restore --tcp-established --import …
+    away for 1383 ms: written down in 674, the files' last changes in 1, sent and set up again in 707
+    sent: 14 MB
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.46 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 1050 pictures from number 450 on, all of them and in order; none for 0.06 s at most; 1866 pieces of sound from number 718 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+criu-4 (live, with CRIU): OK, away for 1383 ms; on air 60 s; player still for 0.06 s; 2680 orders
+    (29 GiB free, 21:32:07)

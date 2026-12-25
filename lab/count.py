@@ -20,12 +20,14 @@ LIVE = re.compile(
 )
 MANY = re.compile(r"(?P<name>[\w.-]+): (?P<good>\d+) of (?P<all>\d+) lifts right, (?P<left>\d+) things left behind; (?P<rest>.*)")
 MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|store|later|again|lifted): (?P<said>OK|BAD)$")
-WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
+# Not Cleave: the same tasks done with Podman and CRIU.
+CRIU = re.compile(r"(?P<name>[\w.-]+) \((?P<kind>\w+), with CRIU\): (?P<said>OK|BAD(?: BAD)?|BAD 1)(?:, away for (?P<away>\d+) ms)?; ")
+WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
 
 # What a viewer of a broadcast saw, when the server moved and when it was started anew.
 ONE = re.compile(r"    (?P<anew>started anew: )?(?P<who>copy|hls|play): .*?(?:(?P<missing>\d+) missing.*?)?(?:(?:none|still) for (?P<none>[\d.]+) s|$)")
 
-lifts, parallel, offs, live, many, more, wrong, refused = [], [], [], [], [], [], [], 0
+lifts, parallel, offs, live, many, more, criu, wrong, refused = [], [], [], [], [], [], [], [], 0
 viewers = {}
 ready, held, away, room = None, None, [], True
 for path in sys.argv[1:]:
@@ -54,6 +56,8 @@ for path in sys.argv[1:]:
             offs.append(found.groupdict() | {"ready": ready, "room": room})
         elif found := LIVE.match(line):
             live.append(found.groupdict() | {"ready": ready, "viewers": viewers})
+        elif found := CRIU.match(line):
+            criu.append(found.groupdict() | {"viewers": viewers})
         elif found := MANY.match(line):
             many.append(found.groupdict())
         elif found := MORE.match(line):
@@ -80,6 +84,7 @@ table("lift-many.sh", many, "name", "good", "all", "left")
 table("off.sh", offs, "name", "step", "who", "said", "end", "ready", "away", "app", "report", "outside", "transfers", "room")
 table("live.sh", live, "name", "step", "who", "said", "end", "ready", "away", "still", "seconds", "orders")
 table("more.sh", more, "name", "said", "ready", "away")
+table("criu.sh, which does without Cleave", criu, "name", "kind", "said", "away")
 print("\nnot well, or no trial:")
 print("\n".join(f"  {line}" for line in wrong) or "  none")
 
@@ -110,3 +115,7 @@ print(f"  {len(killed)} killed, {sum(one['who'] == 'both' for one in killed)} of
 print(f"  away {spread([int(one['away']) for one in right + on_air if one['away']] + [ms for one in more for ms in one['away']], 'ms')}")
 print(f"  {sum(int(one['transfers']) for one in right):,} transfers in those of off.sh that were right")
 print(f"refused: {refused} sessions")
+for kind in ("live", "killed", "db"):
+    of = [one for one in criu if one["kind"] == kind and one["said"] == "OK"]
+    if of:
+        print(f"with CRIU, {kind}: {len(of)} of {sum(one['kind'] == kind for one in criu)} right, away {spread([int(one['away']) for one in of if one['away']], 'ms')}")

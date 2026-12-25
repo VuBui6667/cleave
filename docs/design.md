@@ -280,9 +280,8 @@ There are other ways, and most of them are better where they fit.
   break off. And there has to be something that replicates: a program that has its state only in memory has nothing.
 - *Move the container with CRIU.* It takes a set of processes with its open TCP connections and sets it up again
   elsewhere: Podman does it for a container (`checkpoint --tcp-established`), Paguro for a pod of Kubernetes. No machine
-  is copied for it, so where all of a container may leave, this is the lighter way. It takes along what it knows how to
-  read and to set up again, and leaves the files to the tools around it. A copy of the machine has everything that the
-  kernel has, and the disk as it was at that very moment.
+  is copied for it, so where all of a container may leave, and its kernel has CRIU, this is the lighter way, and no
+  slower. The kernel that Virtax starts for `oci` machines has none. We have [tried the two side by side](criu.md).
 
 And CRIU takes sets of processes that have no ties to others. The session of a PostgreSQL server shares its memory with
 all the others, so in the place of `lift` it would have to copy the whole server and leave it running
@@ -294,6 +293,8 @@ both silent, who decides, and who leads the packets.
 **Both**:
 
 - TCP over IPv4; machines with one network card; x86-64. Cleave is neither built nor tried on anything else.
+- `oci` machines, those that are made from a container image. In an `efi` machine, which boots its own system, nothing
+  of Virtax runs, so Cleave cannot reach the containers or the database there. Both commands say so, and change nothing.
 - The copy needs as much memory as the machine, and on the same worker, for as long as it is there.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.

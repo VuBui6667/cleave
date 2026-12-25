@@ -20,8 +20,8 @@ New connections have to work, from the app and by the published port. Every cont
 be in, in both machines, and no disk, point, network, journal or file of Cleave may be left but those of the tunnel.
 Then `cleave part` ends that too, and once more new connections have to work and everything has to be in its place.
 
-The numbers are those of 25 December 2026, when what three reviews had found was mended: 65 trials with `lab/off.sh`, 36
-with `lab/more.sh`, and 18 with `lab/live.sh`, which have [a section of their own](#a-live-stream). Of the first 101 all
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 68 trials with `lab/off.sh`, 36
+with `lab/more.sh`, and 19 with `lab/live.sh`, which have [a section of their own](#a-live-stream). Of the first 104 all
 but eleven were right. Three times there was no room for the copy, and in one trial an empty second database came up;
 both are told below. In seven of the first trials in which the two machines were to part something was not as the script
 expected: twice that was a fault of Cleave's, and five times one of the script. [trials](trials/README.md) tells each,
@@ -44,9 +44,10 @@ lives where; then it catches up. One of the sixteen is not in the two lines abou
 six seconds before the command had even begun, because the lab's disk was nearly full.
 
 When the tunnel had been changed, as the first broadcast [showed to be needed](#what-was-mended), the database left
-three times more, and was away for 1.0 s, 1.1 s and, on one server, 0.9 s. The app waited for 1.5, 2.3 and 1.3 s.
+three times more, and was away for 1.0 s, 1.1 s and, on one server, 0.9 s. The app waited for 1.5, 2.3 and 1.3 s. And
+with 571 MB of files, to [compare it with CRIU](criu.md#the-database), it was away for 1.1, 1.2 and 1.3 s.
 
-In the trials with `lab/off.sh` the app made more than 270,000 transfers altogether, and each of them was in the
+In the trials with `lab/off.sh` the app made more than 290,000 transfers altogether, and each of them was in the
 database once.
 
 The live move is Virtax's own. Four of the sixteen databases moved to the other worker afterwards, while everybody was
@@ -169,7 +170,7 @@ When it is over the two part, and the second half of the same video is sent agai
 server is started anew, `docker compose restart`. Everybody comes again without being asked: who is on air after two
 seconds, as OBS does, and the viewers after one.
 
-| | The server moves (14 broadcasts) | It is started anew (16 times) |
+| | The server moves (15 broadcasts) | It is started anew (17 times) |
 | --- | --- | --- |
 | Whoever is on air | sends on, by the same connection | is thrown out, and connects again |
 | A viewer by RTMP misses | nothing | 26 to 85 pictures, 1.0 to 3.4 s |
@@ -177,7 +178,7 @@ seconds, as OBS does, and the viewers after one.
 | A viewer by HLS misses | nothing | 100 pictures, 4 s |
 | mpv stands still for | 0.05 to 0.11 s | 1.2 to 1.3 s |
 
-The server was away for 1.1 to 2.3 s. In five of the 14 the command was killed, at five steps, and its second process
+The server was away for 1.1 to 2.3 s. In five of the 15 the command was killed, at five steps, and its second process
 did the rest: the server moved twice, and three times it stayed where it was, and nobody missed anything either way. The
 shop took some 2,750 orders in each minute, and all of them are there.
 

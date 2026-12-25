@@ -202,17 +202,24 @@ Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work)
 | `vx machine resize` | the worker has room for good | the two have to get away from each other; `off` needs room for a second machine too, but only until the copy has moved |
 | Replicate, and switch over | it is a database, and its clients connect again well | the state is only in memory, or a statement runs for hours |
 | A proxy that lets the clients wait, such as PgBouncer | it has always been there, and transactions are short | a client is in the middle of a long one |
-| Move the container with CRIU | all of it may go, and CRIU can restore all that it uses | one client of a server has to go, and the others stay |
+| Move the container with CRIU | all of it may go, its kernel has CRIU, and somebody prepares the network and the files | one client of a server has to go, and the others stay; or the machine is made from an image: Virtax's kernel for those has no CRIU |
 
 Cleave is at its best with a long read that would have to begin again from the start, and with a service that has its
 state in memory only: a server for live video, say, or a Redis that writes nothing to disk.
 
+CRIU comes closest, so we had it move the same broadcast and the same database on the same Virtax. It is as fast for the
+broadcast, and sends 16 MB at most where Cleave copies a machine. The database, with 571 MB of files, was away for 3.1 s
+at least with CRIU and `rsync`, and for 1.3 s at most with Cleave. If whoever moves the service is killed on the way,
+CRIU leaves it running nowhere until somebody comes, and Cleave's halves come to a decision by themselves. When to take
+which, and how we tried it: [docs/criu.md](docs/criu.md).
+
 ## Run it
 
-**What it needs**: Virtax on x86-64, and on the machine's worker room for a second machine of the same size, for as long
-as the copy is there. One server is enough for everything but a move to another worker. We have used Virtax 0.1.19 and
-no other. Two things that Cleave relies on are not in Virtax's documentation, and may change: how a tap is named, and
-the page of memory with the counter. If they do, [nothing goes wrong, but less works](docs/design.md#limits).
+**What it needs**: Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room
+for a second machine of the same size, for as long as the copy is there. One server is enough for everything but a move
+to another worker. We have used Virtax 0.1.19 and no other. Two things that Cleave relies on are not in Virtax's
+documentation, and may change: how a tap is named, and the page of memory with the counter. If they do, [nothing goes
+wrong, but less works](docs/design.md#limits).
 
 It is one static program. To build it on Ubuntu 24.04, whose packaged `cargo` is too old:
 
@@ -290,18 +297,18 @@ with four more faults that they showed, and `lab/count.py` counts.
   connections were held for 1.2 to 1.8 s. 23 times all files were those of an undisturbed dump. Twice the dump was
   faster than Cleave and came to the table that the `ALTER TABLE` was waiting for. There it ended with an error, as it
   does without Cleave, and Cleave left everything as it was.
-- **`off`, 101 times**, with an app that transfers money and, mostly, a report and a client from outside. The service
-  was away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 270,000 transfers none
+- **`off`, 104 times**, with an app that transfers money and, mostly, a report and a client from outside. The service
+  was away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 290,000 transfers none
   was lost or booked twice. Three times the small lab had no memory left for the copy: Cleave gave up, and everything
   went on where it was. In one trial an empty second database came up beside the real one, for the reason that the first
   limit below gives, and in two the machines could not part, which is mended. In five the script had expected something
   else.
-- **`off` in the middle of a broadcast, 18 times**, as in the example above. In the first one the video did not get
-  through to the copy any more, which is mended, and our script spoilt the second. In the other 16 nobody lost a
-  connection, and in 14 of them every picture came. Twice the lab's small host did not keep up while the new machine
+- **`off` in the middle of a broadcast, 19 times**, as in the example above. In the first one the video did not get
+  through to the copy any more, which is mended, and our script spoilt the second. In the other 17 nobody lost a
+  connection, and in 15 of them every picture came. Twice the lab's small host did not keep up while the new machine
   moved to the other worker: a viewer who fell behind missed 24 and 57 pictures, and the player stood still for 1.4 and
   6.9 s.
-- **In 28 of the 101 the two machines then parted**: 22 times by `cleave part`, and six times because a machine or a
+- **In 31 of the 104 the two machines then parted**: 25 times by `cleave part`, and six times because a machine or a
   container was started anew. So they did after each broadcast from the third on. The app found the database by its old
   name each time, no container ran twice, and nothing was left of the tunnel.
 - **In 87 of all these trials the command was killed**, at every step there is, and in 21 of them the second process as
