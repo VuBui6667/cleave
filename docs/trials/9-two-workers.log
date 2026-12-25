@@ -1,0 +1,377 @@
+## MEMORY=1G ./town.sh 2>&1 | tail -n 1
+GUEST=mch_1b55d26342fdcb7cb3b8
+    (50 GiB free, 18:12:14)
+## ./live.sh first
+       0.192 s  live may leave; 3 containers stay
+      13.004 s  ready, after 2 copies beforehand
+      13.254 s  everything stands still
+      13.791 s  the rest goes on, and the copy mch_4a542afd38c411b3d3cb is made
+      14.298 s  what left runs in the copy; it was away for 1074 ms
+      22.705 s  each half keeps paused placeholders for the other's containers
+      23.913 s  shop-live is a machine of its own: mch_4a542afd38c411b3d3cb
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_4a542afd38c411b3d3cb eth0 --all
+cat: can't open '/stream/send.end': No such file or directory
+first: FAILED: who is on air lost the server: 
+first: FAILED: somebody has missed something
+    copy: 614 pictures from number 100 on, 786 missing; none for 0.21 s at most; 1123 pieces of sound from number 108 on, 1354 missing
+    copy-later: no pictures of this video; no pieces of sound of this video
+    hls: 600 pictures from number 100 on, 800 missing
+    play: the picture stood still for 35.50 s at most, and jumped by 0.04 s at most
+    orders in each second: 46 49 50 55 48 44 46 69 59 58 51 58 47 56 62 43 54 48 39 49 46 54 43 41 59 42 43 44 31 58 48 54 58 57 49 47 57 49 55 46 61 53 53 50 56 60 40 54 65 49 36 48 52 62 
+    Error: shop-live still has connections open through the tunnel, with 10.64.0.2 (2). `cleave part mch_d194f9d6a2efdd2ef1eb --cut` ends them
+first: FAILED: mch_d194f9d6a2efdd2ef1eb has not parted: 
+first: FAILED: mch_d194f9d6a2efdd2ef1eb has a tunnel
+first: FAILED: mch_4a542afd38c411b3d3cb has not parted: 
+first: FAILED: mch_4a542afd38c411b3d3cb has a tunnel
+    and now it is started anew: who is on air: at 251.94 ended with 255
+    and now it is started anew: who is on air: at 254.12 ended with 255
+    and now it is started anew: who is on air: at 256.30 ended with 255
+    and now it is started anew: who is on air: at 258.49 ended with 255
+    and now it is started anew: who is on air: at 260.67 ended with 255
+    and now it is started anew: who is on air: at 262.86 ended with 255
+    and now it is started anew: who is on air: at 264.93 ended with 145
+    and now it is started anew: who is on air: at 326.99 ended with 187
+    started anew: copy: 614 pictures from number 100 on, 786 missing; none for 0.21 s at most; 1123 pieces of sound from number 108 on, 1354 missing
+    started anew: hls: 600 pictures from number 100 on, 800 missing
+    started anew: play: the picture stood still for 35.50 s at most, and jumped by 0.04 s at most
+first: BAD 1 moved, away for 1074 ms; on air 60 s; player still for 35.50 s; 2802 orders
+    (47 GiB free, 18:18:01)
+## OFF="--to worker-1" ./live.sh second
+       0.093 s  live may leave; 3 containers stay
+       5.499 s  ready, after 3 copies beforehand
+       5.873 s  everything stands still
+       6.689 s  the rest goes on, and the copy mch_61ce5c59ffd6f564546d is made
+       6.988 s  what left runs in the copy; it was away for 1138 ms
+      17.766 s  each half keeps paused placeholders for the other's containers
+      19.009 s  shop-live is a machine of its own: mch_61ce5c59ffd6f564546d
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_61ce5c59ffd6f564546d eth0 --all
+      19.009 s  it runs on worker-1
+second: FAILED: who is on air lost the server: 251.94 ended with 255
+254.12 ended with 255
+256.30 ended with 255
+258.49 ended with 255
+260.67 ended with 255
+262.86 ended with 255
+264.93 ended with 145
+326.99 ended with 187
+864.07 ended with 0
+second: FAILED: somebody has missed something
+    copy: 2014 pictures from number 100 on, 0 missing; none for 743.81 s at most; 3599 pieces of sound from number 108 on, 1 missing
+    copy-later: 650 pictures from number 850 on, all of them and in order; none for 0.05 s at most; 1122 pieces of sound from number 1462 on, 1 missing
+    hls: 1999 pictures from number 100 on, 1 missing
+    play: the picture stood still for 705.33 s at most, and jumped by 25.92 s at most
+    orders in each second: 55 47 55 46 47 56 55 38 46 61 59 52 54 44 53 50 53 51 57 63 18 44 98 43 55 48 38 57 42 55 46 39 49 48 40 49 51 56 44 41 41 50 43 59 48 40 47 58 40 56 52 50 51 38 41 
+    Error: shop-live still has connections open through the tunnel, with 10.64.0.2 (5). `cleave part mch_d194f9d6a2efdd2ef1eb --cut` ends them
+second: FAILED: mch_d194f9d6a2efdd2ef1eb has not parted: 
+second: FAILED: mch_d194f9d6a2efdd2ef1eb has a tunnel
+second: FAILED: mch_61ce5c59ffd6f564546d has not parted: 
+second: FAILED: mch_61ce5c59ffd6f564546d has a tunnel
+    and now it is started anew: who is on air: at 251.94 ended with 255
+    and now it is started anew: who is on air: at 254.12 ended with 255
+    and now it is started anew: who is on air: at 256.30 ended with 255
+    and now it is started anew: who is on air: at 258.49 ended with 255
+    and now it is started anew: who is on air: at 260.67 ended with 255
+    and now it is started anew: who is on air: at 262.86 ended with 255
+    and now it is started anew: who is on air: at 264.93 ended with 145
+    and now it is started anew: who is on air: at 326.99 ended with 187
+    and now it is started anew: who is on air: at 864.07 ended with 0
+    and now it is started anew: who is on air: at 962.82 ended with 152
+    started anew: copy: 2247 pictures from number 100 on, 0 missing; none for 743.81 s at most; 4067 pieces of sound from number 108 on, 1 missing
+    started anew: hls: 2199 pictures from number 100 on, 1 missing
+    started anew: play: the picture stood still for 705.33 s at most, and jumped by 57.74 s at most
+second: BAD 1 moved, away for 1138 ms; on air 60 s; player still for 705.33 s; 2706 orders
+    (46 GiB free, 18:28:09)
+## OFF="--to worker-1" ./live.sh third
+       0.409 s  live may leave; 3 containers stay
+       6.076 s  ready, after 3 copies beforehand
+       6.482 s  everything stands still
+       7.400 s  the rest goes on, and the copy mch_6c388ef58e2be8695118 is made
+       7.661 s  what left runs in the copy; it was away for 1204 ms
+      18.124 s  each half keeps paused placeholders for the other's containers
+      19.355 s  shop-live is a machine of its own: mch_6c388ef58e2be8695118
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_6c388ef58e2be8695118 eth0 --all
+      19.355 s  it runs on worker-1
+third: FAILED: somebody has missed something
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.11 s at most; 2476 pieces of sound from number 108 on, 1 missing
+    copy-later: 600 pictures from number 900 on, all of them and in order; none for 0.06 s at most; 1117 pieces of sound from number 1467 on, 1 missing
+    hls: 1399 pictures from number 100 on, 1 missing
+    play: the picture stood still for 0.05 s at most, and jumped by 0.04 s at most
+    orders in each second: 43 55 44 44 47 61 55 49 54 47 56 50 50 58 51 46 50 49 47 56 54 17 126 44 41 47 37 55 50 39 49 44 49 46 44 46 50 45 69 43 42 41 45 44 50 48 60 55 37 53 58 39 57 42 
+       5.335 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 1084.64 ended with 224
+    and now it is started anew: who is on air: at 1097.86 ended with 0
+    started anew: copy: 515 pictures from number 950 on, 35 missing; none for 3.01 s at most; 952 pieces of sound from number 1571 on, 62 missing
+    started anew: hls: 499 pictures from number 900 on, 101 missing
+    started anew: play: the picture stood still for 1.23 s at most, and jumped by 23.93 s at most
+third: BAD 1 moved, away for 1204 ms; on air 60 s; player still for 0.05 s; 2679 orders
+    (45 GiB free, 18:30:24)
+## OFF="--to worker-1" ./live.sh fourth
+       0.119 s  live may leave; 3 containers stay
+       3.971 s  ready, after 2 copies beforehand
+       4.401 s  everything stands still
+       5.277 s  the rest goes on, and the copy mch_f869954d9f212fa50984 is made
+       5.893 s  what left runs in the copy; it was away for 1440 ms
+      17.239 s  each half keeps paused placeholders for the other's containers
+      18.459 s  shop-live is a machine of its own: mch_f869954d9f212fa50984
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_f869954d9f212fa50984 eth0 --all
+      18.459 s  it runs on worker-1
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.60 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 650 pictures from number 850 on, all of them and in order; none for 0.06 s at most; 1165 pieces of sound from number 1419 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.07 s at most, and jumped by 0.04 s at most
+    orders in each second: 42 51 56 52 49 62 64 37 48 48 43 59 38 36 53 50 53 52 43 9 108 57 55 49 54 59 50 46 31 53 53 52 50 58 47 47 45 51 51 60 53 56 50 44 40 53 46 47 53 52 51 40 51 50 60 
+       6.818 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 1265.97 ended with 224
+    and now it is started anew: who is on air: at 1279.26 ended with 0
+    started anew: copy: 465 pictures from number 950 on, 85 missing; none for 4.99 s at most; 912 pieces of sound from number 1571 on, 101 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.25 s at most, and jumped by 23.93 s at most
+fourth: OK moved, away for 1440 ms; on air 60 s; player still for 0.07 s; 2748 orders
+    (44 GiB free, 18:33:25)
+## OFF="--to worker-1" ./live.sh awake awake
+./live.sh: line 64: 25228 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" live ${OFF:-} > "$R/off" 2>&1
+       0.117 s  live may leave; 3 containers stay
+       4.339 s  ready, after 2 copies beforehand
+       4.651 s  everything stands still
+       5.453 s  the rest goes on, and the copy mch_6ac51463142279172457 is made
+       5.944 s  what left runs in the copy; it was away for 1316 ms
+    killed at: awake
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.09 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 950 pictures from number 550 on, all of them and in order; none for 0.07 s at most; 1697 pieces of sound from number 887 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 47 49 40 49 51 52 49 45 53 40 49 48 54 60 52 56 61 43 49 20 81 68 33 54 55 50 40 43 48 42 44 54 49 53 61 59 49 51 49 49 45 60 56 56 56 51 47 53 51 51 50 53 59 55 
+       7.201 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 1406.08 ended with 224
+    and now it is started anew: who is on air: at 1419.08 ended with 0
+    started anew: copy: 521 pictures from number 950 on, 29 missing; none for 2.72 s at most; 961 pieces of sound from number 1571 on, 52 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.20 s at most, and jumped by 23.93 s at most
+awake killed at awake (one): OK moved, away for 1316 ms; on air 60 s; player still for 0.06 s; 2776 orders
+    (44 GiB free, 18:35:45)
+## OFF="--to worker-0" ./live.sh decided decided
+$ cleave off shop live --to worker-0
+./live.sh: line 65: 26236 Killed                  CLEAVE_DIE_AT=$DIE cleave off shop live ${OFF:-} > "$R/off" 2>&1
+       0.110 s  live may leave; 3 containers stay
+       5.209 s  ready, after 2 copies beforehand
+       5.650 s  everything stands still
+       6.485 s  the rest goes on, and the copy mch_05561e697ac5ae49ed95 is made
+    killed at: decided
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.09 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 950 pictures from number 550 on, all of them and in order; none for 0.07 s at most; 1652 pieces of sound from number 932 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 48 50 57 43 46 51 39 51 60 55 55 57 51 66 49 55 39 46 57 43 21 27 96 53 50 51 46 46 55 43 51 58 48 51 54 53 65 51 48 47 43 50 47 50 42 37 48 43 55 45 43 51 45 43 
+       7.649 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 1544.98 ended with 224
+    and now it is started anew: who is on air: at 1557.98 ended with 0
+    started anew: copy: 521 pictures from number 950 on, 29 missing; none for 2.71 s at most; 961 pieces of sound from number 1571 on, 52 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.19 s at most, and jumped by 23.93 s at most
+decided killed at decided (one): OK moved; on air 60 s; player still for 0.06 s; 2713 orders
+    (43 GiB free, 18:38:04)
+## ./live.sh still still
+$ cleave off shop live 
+./live.sh: line 65: 27189 Killed                  CLEAVE_DIE_AT=$DIE cleave off shop live ${OFF:-} > "$R/off" 2>&1
+       0.101 s  live may leave; 3 containers stay
+       4.077 s  ready, after 2 copies beforehand
+       4.488 s  everything stands still
+    killed at: still
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.04 s at most; 2477 pieces of sound from number 107 on, all of them and in order
+    copy-later: 950 pictures from number 550 on, all of them and in order; none for 0.05 s at most; 1709 pieces of sound from number 875 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 56 53 47 56 47 42 52 64 49 57 52 51 46 43 52 64 42 49 43 43 56 49 38 62 43 58 55 39 50 60 42 52 45 40 51 45 55 50 53 48 48 47 52 48 59 51 44 56 44 58 40 53 50 54 
+    and now it is started anew: who is on air: at 1675.12 ended with 152
+    and now it is started anew: who is on air: at 1688.23 ended with 0
+    started anew: copy: 471 pictures from number 950 on, 79 missing; none for 4.80 s at most; 937 pieces of sound from number 1571 on, 76 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.17 s at most, and jumped by 23.93 s at most
+still killed at still (one): OK home; on air 60 s; player still for 0.06 s; 2770 orders
+    (41 GiB free, 18:40:14)
+## ./live.sh captured captured
+$ cleave off shop live 
+./live.sh: line 65: 27795 Killed                  CLEAVE_DIE_AT=$DIE cleave off shop live ${OFF:-} > "$R/off" 2>&1
+       0.100 s  live may leave; 3 containers stay
+       3.847 s  ready, after 2 copies beforehand
+       4.208 s  everything stands still
+    killed at: captured
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.13 s at most; 2477 pieces of sound from number 107 on, all of them and in order
+    copy-later: 950 pictures from number 550 on, all of them and in order; none for 0.05 s at most; 1719 pieces of sound from number 865 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 42 51 56 61 50 41 54 35 46 48 43 49 59 45 51 67 59 47 38 26 72 42 42 55 43 48 49 45 52 45 43 40 51 53 50 44 45 58 56 51 55 47 49 49 50 64 35 59 54 43 43 44 54 65 44 
+    and now it is started anew: who is on air: at 1791.66 ended with 152
+    and now it is started anew: who is on air: at 1804.77 ended with 0
+    started anew: copy: 471 pictures from number 950 on, 79 missing; none for 4.79 s at most; 939 pieces of sound from number 1571 on, 74 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.19 s at most, and jumped by 23.93 s at most
+captured killed at captured (one): OK home; on air 60 s; player still for 0.06 s; 2708 orders
+    (41 GiB free, 18:42:11)
+## OFF="--to worker-0" ./live.sh created created
+$ cleave off shop live --to worker-0
+./live.sh: line 65: 28389 Killed                  CLEAVE_DIE_AT=$DIE cleave off shop live ${OFF:-} > "$R/off" 2>&1
+       0.108 s  live may leave; 3 containers stay
+       4.655 s  ready, after 2 copies beforehand
+       4.970 s  everything stands still
+       5.813 s  the rest goes on, and the copy mch_ba8f0a1267112e7a80c7 is made
+    killed at: created
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.08 s at most; 2479 pieces of sound from number 105 on, all of them and in order
+    copy-later: 950 pictures from number 550 on, all of them and in order; none for 0.06 s at most; 1683 pieces of sound from number 901 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.05 s at most, and jumped by 0.04 s at most
+    orders in each second: 47 50 49 50 64 45 63 42 56 58 60 50 62 41 47 51 54 49 52 22 2 108 55 56 59 51 56 48 51 55 40 41 36 47 32 31 43 39 51 45 50 47 51 59 55 38 49 49 47 46 52 45 52 42 
+    and now it is started anew: who is on air: at 1912.87 ended with 152
+    and now it is started anew: who is on air: at 1925.83 ended with 0
+    started anew: copy: 474 pictures from number 950 on, 76 missing; none for 4.61 s at most; 915 pieces of sound from number 1571 on, 98 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.20 s at most, and jumped by 23.93 s at most
+created killed at created (one): OK home; on air 60 s; player still for 0.05 s; 2695 orders
+    (40 GiB free, 18:44:12)
+## OFF="--to worker-0" ./live.sh fifth
+$ cleave off shop live --to worker-0
+       0.127 s  live may leave; 3 containers stay
+       4.222 s  ready, after 2 copies beforehand
+       4.782 s  everything stands still
+       5.590 s  the rest goes on, and the copy mch_1e91516ef43610a4d79b is made
+       5.944 s  what left runs in the copy; it was away for 1189 ms
+      17.097 s  each half keeps paused placeholders for the other's containers
+      18.421 s  shop-live is a machine of its own: mch_1e91516ef43610a4d79b
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_1e91516ef43610a4d79b eth0 --all
+      36.447 s  it runs on worker-0
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.62 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 150 pictures from number 1350 on, all of them and in order; none for 0.04 s at most; 333 pieces of sound from number 2251 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.11 s at most, and jumped by 0.04 s at most
+    orders in each second: 47 50 51 48 47 46 59 48 45 46 48 51 68 48 66 40 61 56 44 5 124 107 47 43 54 67 48 65 48 34 42 46 54 53 46 39 38 45 16 91 51 49 58 59 38 58 58 47 39 39 80 45 50 51 
+       5.615 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 2038.61 ended with 187
+    and now it is started anew: who is on air: at 2051.78 ended with 0
+    started anew: copy: 467 pictures from number 950 on, 83 missing; none for 4.86 s at most; 911 pieces of sound from number 1571 on, 102 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.25 s at most, and jumped by 23.93 s at most
+fifth: OK moved, away for 1189 ms; on air 60 s; player still for 0.11 s; 2801 orders
+    (39 GiB free, 18:46:18)
+## OFF="--to worker-0" LAST=120 ./live.sh long
+$ cleave off shop live --to worker-0
+       0.265 s  live may leave; 3 containers stay
+       5.013 s  ready, after 2 copies beforehand
+       5.446 s  everything stands still
+       6.935 s  the rest goes on, and the copy mch_72b99ca6a3ee7bb3937e is made
+       7.524 s  what left runs in the copy; it was away for 2104 ms
+      19.180 s  each half keeps paused placeholders for the other's containers
+      20.412 s  shop-live is a machine of its own: mch_72b99ca6a3ee7bb3937e
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_72b99ca6a3ee7bb3937e eth0 --all
+      37.335 s  it runs on worker-0
+long: FAILED: somebody has missed something
+    copy: 2877 pictures from number 100 on, 24 missing; none for 3.17 s at most; 5048 pieces of sound from number 108 on, 12 missing
+    copy-later: 1700 pictures from number 1300 on, all of them and in order; none for 0.06 s at most; 2936 pieces of sound from number 2232 on, all of them and in order
+    hls: 2899 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 1.41 s at most, and jumped by 0.04 s at most
+    orders in each second: 46 52 45 57 47 47 57 56 53 54 45 46 50 44 52 29 61 48 54 51 14 0 130 52 54 50 42 35 48 51 71 43 59 41 61 51 48 29 85 83 63 18 0 0 12 201 202 10 36 111 52 56 69 55 40 54 51 38 47 51 49 50 46 56 52 49 50 39 40 49 58 45 50 49 38 50 46 49 50 49 43 67 52 51 54 57 51 62 52 56 49 45 50 42 53 45 46 49 46 52 46 51 55 41 47 49 41 52 52 47 54 35 45 
+       6.880 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 2247.87 ended with 224
+    and now it is started anew: who is on air: at 2260.74 ended with 0
+    started anew: copy: 524 pictures from number 2450 on, 26 missing; none for 2.61 s at most; 968 pieces of sound from number 4153 on, 47 missing
+    started anew: hls: 499 pictures from number 2400 on, 100 missing
+    started anew: play: the picture stood still for 1.21 s at most, and jumped by 23.93 s at most
+long: BAD 1 moved, away for 2104 ms; on air 120 s; player still for 1.41 s; 5762 orders
+    (39 GiB free, 18:49:47)
+## ./live.sh here
+$ cleave off shop live 
+       0.098 s  live may leave; 3 containers stay
+       5.276 s  ready, after 2 copies beforehand
+       5.694 s  everything stands still
+       7.648 s  the rest goes on, and the copy mch_85e068b569102c1cc117 is made
+       7.999 s  what left runs in the copy; it was away for 2326 ms
+      19.790 s  each half keeps paused placeholders for the other's containers
+      21.122 s  shop-live is a machine of its own: mch_85e068b569102c1cc117
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_85e068b569102c1cc117 eth0 --all
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 3.14 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 600 pictures from number 900 on, all of them and in order; none for 0.06 s at most; 1089 pieces of sound from number 1495 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 43 48 42 41 47 61 58 35 42 57 66 50 54 45 51 43 45 49 38 39 16 63 140 59 46 55 51 52 55 42 57 52 64 60 37 56 60 43 38 63 55 47 40 45 40 42 58 47 57 54 53 62 53 55 
+       7.033 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 2394.80 ended with 224
+    and now it is started anew: who is on air: at 2407.79 ended with 0
+    started anew: copy: 521 pictures from number 950 on, 29 missing; none for 2.73 s at most; 961 pieces of sound from number 1571 on, 52 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.20 s at most, and jumped by 23.93 s at most
+here: OK moved, away for 2326 ms; on air 60 s; player still for 0.06 s; 2765 orders
+    (38 GiB free, 18:52:14)
+## OFF="--to worker-0" ./live.sh sixth
+$ cleave off shop live --to worker-0
+       0.389 s  live may leave; 3 containers stay
+       5.481 s  ready, after 2 copies beforehand
+       5.825 s  everything stands still
+       7.385 s  the rest goes on, and the copy mch_39928f9f4a2a20495920 is made
+       7.766 s  what left runs in the copy; it was away for 1954 ms
+      19.783 s  each half keeps paused placeholders for the other's containers
+      21.076 s  shop-live is a machine of its own: mch_39928f9f4a2a20495920
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_39928f9f4a2a20495920 eth0 --all
+      27.677 s  it runs on worker-0
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.19 s at most; 2477 pieces of sound from number 107 on, all of them and in order
+    copy-later: 400 pictures from number 1100 on, all of them and in order; none for 0.05 s at most; 727 pieces of sound from number 1857 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.07 s at most, and jumped by 0.04 s at most
+    orders in each second: 40 63 50 45 55 57 51 49 46 57 48 44 73 54 41 55 48 45 31 36 9 129 57 65 57 61 57 50 44 54 52 64 52 60 44 53 51 47 62 54 64 57 45 42 44 40 52 50 58 47 41 58 51 
+       6.606 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 2542.48 ended with 224
+    and now it is started anew: who is on air: at 2555.82 ended with 0
+    started anew: copy: 514 pictures from number 950 on, 36 missing; none for 3.03 s at most; 949 pieces of sound from number 1571 on, 64 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.21 s at most, and jumped by 23.93 s at most
+sixth: OK moved, away for 1954 ms; on air 60 s; player still for 0.07 s; 2826 orders
+    (37 GiB free, 18:54:42)
+## OFF="--to worker-0" LAST=120 ./live.sh long-2
+$ cleave off shop live --to worker-0
+       0.108 s  live may leave; 3 containers stay
+       3.983 s  ready, after 2 copies beforehand
+       4.308 s  everything stands still
+       5.213 s  the rest goes on, and the copy mch_7f07688af9fb8b739526 is made
+       5.498 s  what left runs in the copy; it was away for 1174 ms
+      16.387 s  each half keeps paused placeholders for the other's containers
+      17.670 s  shop-live is a machine of its own: mch_7f07688af9fb8b739526
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_7f07688af9fb8b739526 eth0 --all
+      35.437 s  it runs on worker-0
+    copy: 2900 pictures from number 100 on, all of them and in order; none for 2.44 s at most; 5061 pieces of sound from number 107 on, all of them and in order
+    copy-later: 1700 pictures from number 1300 on, all of them and in order; none for 0.05 s at most; 2977 pieces of sound from number 2191 on, all of them and in order
+    hls: 2899 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.08 s at most, and jumped by 0.04 s at most
+    orders in each second: 49 51 47 49 39 44 52 45 50 53 49 62 52 41 40 43 38 41 45 8 109 61 37 73 57 45 48 55 60 40 34 49 53 41 38 44 48 0 38 135 51 16 0 138 130 11 26 112 65 61 49 41 53 38 51 62 56 61 61 64 57 58 45 46 48 55 50 45 41 50 42 54 61 46 66 76 45 57 37 49 46 49 55 63 47 40 56 49 53 41 41 55 60 52 55 59 53 45 45 52 58 43 55 51 42 65 54 48 55 47 46 40 54 47 
+       6.445 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 2751.51 ended with 187
+    and now it is started anew: who is on air: at 2764.79 ended with 0
+    started anew: copy: 515 pictures from number 2450 on, 35 missing; none for 3.02 s at most; 954 pieces of sound from number 4153 on, 61 missing
+    started anew: hls: 499 pictures from number 2400 on, 100 missing
+    started anew: play: the picture stood still for 1.20 s at most, and jumped by 23.93 s at most
+long-2: OK moved, away for 1174 ms; on air 120 s; player still for 0.08 s; 5779 orders
+    (36 GiB free, 18:58:11)
+## OFF="--to worker-0" ./live.sh seventh
+$ cleave off shop live --to worker-0
+       0.117 s  live may leave; 3 containers stay
+       7.583 s  ready, after 4 copies beforehand
+       7.904 s  everything stands still
+       9.092 s  the rest goes on, and the copy mch_170ccd2287a5e2340037 is made
+       9.717 s  what left runs in the copy; it was away for 1856 ms
+      21.619 s  each half keeps paused placeholders for the other's containers
+      23.058 s  shop-live is a machine of its own: mch_170ccd2287a5e2340037
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_170ccd2287a5e2340037 eth0 --all
+      76.033 s  it runs on worker-0
+seventh: NO TRIAL: the broadcast was over
+seventh: FAILED: somebody has missed something
+    copy: 1344 pictures from number 100 on, 57 missing; none for 4.14 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: no pictures of this video; no pieces of sound of this video
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 6.88 s at most, and jumped by 0.04 s at most
+    orders in each second: 56 44 55 42 60 47 47 50 56 47 54 47 43 44 49 42 59 41 51 40 60 50 21 100 47 48 47 55 58 55 49 47 54 43 47 44 50 49 48 46 18 12 148 41 51 36 69 55 56 1 90 3 
+       9.239 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 2933.66 ended with 224
+    and now it is started anew: who is on air: at 2946.75 ended with 0
+    started anew: copy: 520 pictures from number 950 on, 30 missing; none for 2.84 s at most; 949 pieces of sound from number 1583 on, 52 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.21 s at most, and jumped by 23.93 s at most
+seventh: BAD 1 moved, away for 1856 ms; on air 60 s; player still for 6.88 s; 2556 orders
+    (33 GiB free, 19:01:13)
+## OFF="--to worker-0" ./off.sh again-1

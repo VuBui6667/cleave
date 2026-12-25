@@ -20,12 +20,13 @@ New connections have to work, from the app and by the published port. Every cont
 be in, in both machines, and no disk, point, network, journal or file of Cleave may be left but those of the tunnel.
 Then `cleave part` ends that too, and once more new connections have to work and everything has to be in its place.
 
-The numbers are those of 25 December 2026, when what three reviews had found was mended: 62 trials with `lab/off.sh` and
-33 with `lab/more.sh`. Three times there was no room for the copy, and in one trial an empty second database came up;
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 65 trials with `lab/off.sh`, 36
+with `lab/more.sh`, and 18 with `lab/live.sh`, which have [a section of their own](#a-live-stream). Of the first 101 all
+but eleven were right. Three times there was no room for the copy, and in one trial an empty second database came up;
 both are told below. In seven of the first trials in which the two machines were to part something was not as the script
 expected: twice that was a fault of Cleave's, and five times one of the script. [trials](trials/README.md) tells each,
-and has the logs. The other 84 were right. Cleave can part two machines since the 43 trials of the last two logs.
-Earlier builds had gone through some forty trials before all that, of which there is no log here.
+and has the logs. Cleave can part two machines since the seventh of these logs. Earlier builds had gone through some
+forty trials before all that, of which there is no log here.
 
 ## What came out
 
@@ -42,7 +43,10 @@ afterwards the app gets fewer transfers through than before, while the copy's me
 lives where; then it catches up. One of the sixteen is not in the two lines about app and report: they had to wait for
 six seconds before the command had even begun, because the lab's disk was nearly full.
 
-In the trials with `lab/off.sh` the app made more than 250,000 transfers altogether, and each of them was in the
+When the tunnel had been changed, as the first broadcast [showed to be needed](#what-was-mended), the database left
+three times more, and was away for 1.0 s, 1.1 s and, on one server, 0.9 s. The app waited for 1.5, 2.3 and 1.3 s.
+
+In the trials with `lab/off.sh` the app made more than 270,000 transfers altogether, and each of them was in the
 database once.
 
 The live move is Virtax's own. Four of the sixteen databases moved to the other worker afterwards, while everybody was
@@ -142,6 +146,71 @@ Refused, before anything was changed:
 | the database, `--to` a worker that is not there | there is no worker nowhere |
 | the database, `--to` a control node | ctl-0 is not a worker |
 
+## A live stream
+
+`lab/live.sh`. Beside the shop, in the same machine, runs a server for live video, nginx with its RTMP module out of
+Alpine's packages. It is started by a compose file of its own, and keeps everything in memory. It leaves in the middle
+of a broadcast, while the shop takes 50 orders a second.
+
+- **Who is on air** sends a video of one minute, at the speed of life: 25 pictures a second, 1.1 Mbit/s, on one
+  connection. It must not end before the video does.
+- **A viewer by RTMP** writes down the checksum of every packet of picture and sound that comes, and when it comes.
+- **A viewer by HLS** fetches the video piece by piece over HTTP, as a browser does, and writes down the checksum of
+  every picture.
+- **mpv**, a usual player, watches by HLS too. It must not stand still for half a second, and not jump.
+- **One more viewer by RTMP** comes only after the move, by the address that the shop has always had.
+
+From where a viewer began to watch until the end, everything has to have come, once and in order, but for the very last
+piece: `ffmpeg` keeps that one back until it sees what comes after it. Every order takes something from the stock and is
+written down. At the end there have to be as many as were sent, and what was sold and what is left have to be what was
+there at first.
+
+When it is over the two part, and the second half of the same video is sent again. This time nobody uses Cleave, and the
+server is started anew, `docker compose restart`. Everybody comes again without being asked: who is on air after two
+seconds, as OBS does, and the viewers after one.
+
+| | The server moves (14 broadcasts) | It is started anew (16 times) |
+| --- | --- | --- |
+| Whoever is on air | sends on, by the same connection | is thrown out, and connects again |
+| A viewer by RTMP misses | nothing | 26 to 85 pictures, 1.0 to 3.4 s |
+| The longest time without a picture for this one | 1.0 to 3.1 s | 2.6 to 5.0 s |
+| A viewer by HLS misses | nothing | 100 pictures, 4 s |
+| mpv stands still for | 0.05 to 0.11 s | 1.2 to 1.3 s |
+
+The server was away for 1.1 to 2.3 s. In five of the 14 the command was killed, at five steps, and its second process
+did the rest: the server moved twice, and three times it stayed where it was, and nobody missed anything either way. The
+shop took some 2,750 orders in each minute, and all of them are there.
+
+**Those are the broadcasts in which nobody missed anything.** There were four more. The first showed a fault of ours,
+which is told [below](#what-was-mended), and our script spoilt the second. In the other two, `long` and `seventh`,
+nobody lost a connection and the viewer by HLS got every picture, but the viewer by RTMP missed 24 and 57, and mpv stood
+still for 1.4 and 6.9 s. That was not at the hand-over but later, while the new machine moved to the other worker. Both
+workers and all machines share one small host here, and it did not keep up: in `long` the shop took no order either for
+two seconds, and in `seventh` the host had 1.5 GiB in its swap, and the move took 53 s instead of 7 to 18. A viewer who
+then falls behind misses pictures, because nginx leaves some out for whoever does not keep up. By hand we have seen the
+same without Cleave and without Virtax: when the way to a viewer was closed for 2.5 s, the server left out 53 of 750.
+
+**What stands in.** The server, the connections and the player are real. A test picture with a clock stands in for the
+camera, `ffmpeg` for the program of whoever is on air, and `pgbench` for those who buy. All of them run in one machine
+beside the shop's, on the same Virtax network. By hand, and without Virtax, we also had OBS 30 send to that server and
+let the server stand still for 1.2 s, as during a move: OBS dropped no picture, and noticed nothing.
+
+**What a viewer notices.** Who watches by RTMP has nothing in store, and sees the pause. In the broadcast of
+[demo-live.tsv](trials/demo-live.tsv), which the picture in the README shows, the video came 2.0 s late at most when the
+server was handed over, and 2.5 s late when the new machine moved to the other worker, twenty seconds later. Each time
+it had caught up some seconds afterwards. A player that watches by HLS has several seconds in store, and shows nothing
+of it.
+
+**When it is not worth it.** Programs that send connect again by themselves, and for a small broadcast some seconds may
+not matter. Large platforms have two of everything, or can ask the client to go elsewhere: Facebook [wrote][goaway] that
+it can take up to 20 seconds until a client notices that its server has gone and comes again, and that what is live in
+the meantime is lost, so they added a message to the protocol. That needs clients that know the message. With Cleave
+nobody has to know anything. But the tunnel has to stay until the broadcast is over: when the two part, or one of them
+is started anew, it ends. Until then the packets of the stream go by way of the old machine. The work is done in the new
+one, and new viewers can come to that one directly.
+
+[goaway]: https://engineering.fb.com/2021/10/19/open-source/rtmp-go-away/
+
 ## When the two part
 
 The tunnel is for what is open. After it, new connections go by Cleave's two small programs, the stand-in in the one
@@ -198,7 +267,7 @@ we found while mending that, has been mended, and each of it has a test:
 - **A half that died in the copy just then** pulled the tunnel's cable when it began again.
 - **A full disk** ended the half that everything waited for, because it could not write into its log.
 
-The first live stream (below) showed one more. **Whoever sent much from outside** to a service that had left sent it
+The first of the broadcasts above showed one more. **Whoever sent much from outside** to a service that had left sent it
 into nothing: a packet that fills the network does not fit into the tunnel, and nobody told the sender. The clients from
 outside had only asked short questions before, and got long answers. Now the machine tells them, and `tests/off.sh` has
 clients that send much, by the port of either machine.

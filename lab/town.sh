@@ -17,7 +17,7 @@ make() { # name, image, size..., -- command
     disk=$(vx disk from-image "docker.io/library/$image" --name "$name-boot" --label $LABEL --json | id); vx disk wait "$disk" >&2
     vx machine create "$disk" --name "$name" --label $LABEL --net "eth0=$NET" --known-as "eth0=$name" --json "$@" | id
 }
-make guest postgres:17-alpine --memory 256M -- sleep 1000000 >"$T/guest" & BESIDE=$!
+make guest postgres:17-alpine --memory 512M -- sleep 1000000 >"$T/guest" & BESIDE=$!
 HOST=$(make shop docker:28-dind --cpus 2 --memory "${MEMORY:-2G}" --env DOCKER_TLS_CERTDIR= -- sh -c 'mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup
     dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000')
 wait $BESIDE

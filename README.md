@@ -12,9 +12,53 @@ to be prepared in them.
 - **`cleave lift`** takes a client's session out of a PostgreSQL server, or all of its sessions, as long as they only
   read: a backup that is hours from its end, say, also a `pg_dump -j` with its many connections.
 - **`cleave off`** takes whole Docker containers out of a machine, with all the connections that they have open: a
-  database that needs a machine of its own, say.
+  database that needs a machine of its own, say, or a server for live video in the middle of a broadcast.
 
 An entry for the Virtax Holiday Hackathon 2026.
+
+## Example: a server leaves while it is on air
+
+A shop sells on a live stream. The server that the video goes through runs in the shop's machine, beside its database,
+and now so many watch that it needs a machine of its own. But all that it knows is in its memory: who is on air, who
+watches, the last seconds of the video. There is no replica that could take over. It could be started anew somewhere
+else, and that throws everybody out, in the middle of the sale.
+
+```
+$ cleave off shop live --to worker-0
+   0.127 s  live may leave; 3 containers stay
+   4.222 s  ready, after 2 copies beforehand
+   4.782 s  everything stands still
+   5.590 s  the rest goes on, and the copy mch_1e91516ef43610a4d79b is made
+   5.944 s  what left runs in the copy; it was away for 1189 ms
+  17.097 s  each half keeps paused placeholders for the other's containers
+  18.421 s  shop-live is a machine of its own: mch_1e91516ef43610a4d79b
+            A tunnel joins the two for what is open between them, until one of them
+            starts again or you say `cleave part shop`. Then new connections are led
+            from one to the other, and shop-live speaks to the outside by itself, once
+            it may: vx machine egress mch_1e91516ef43610a4d79b eth0 --all
+  36.447 s  it runs on worker-0
+```
+
+The server runs in another machine now, on the other worker. Whoever was on air is still on air, by the same connection,
+and nobody who watched had to connect again. The shop took 2,801 orders in that minute, and all are there. For
+comparison the second half of the same video was sent once more, and this time the server was started anew. Everybody
+came again without being asked, as usual programs do:
+
+| | Moved by Cleave | Started anew |
+| --- | --- | --- |
+| Whoever is on air | sends on, by the same connection | is thrown out, and connects again after two seconds |
+| A viewer by RTMP, picture by picture | gets all 1,400 pictures, at most 2.5 s late | misses 83 of 550 |
+| A viewer by HLS, as in a browser | gets all pictures | misses 100 of 600, four seconds |
+| A usual player, by HLS | stands still for 0.11 s at most | stands still for 1.25 s |
+
+![How late each half second of the video came to a viewer: when the server moved all of it came, and when it was started anew 83 pictures never did](docs/live.png)
+
+Until the broadcast is over the packets go by way of the shop's machine. Then `cleave part` ends that too, and each of
+the two machines can be started anew without the other.
+
+The server is nginx with its RTMP module, and the player is mpv. A test video stands in for the camera, and programs for
+those who watch and buy. Fourteen of sixteen broadcasts went like this one, and in two a viewer missed something: how it
+was tried, what happened there, and when it is not worth it, is in [docs/off.md](docs/off.md#a-live-stream).
 
 ## How it works
 
@@ -131,7 +175,8 @@ What we have found nowhere:
 
 - **An open connection goes to the copy of a machine, and the original runs on with all the others.**
 - **The programs at both ends are the usual ones.** There is no proxy in front, nothing linked into the program, and no
-  driver that connects again. The trials use `pg_dump`, `psql`, `pgbench`, PostgreSQL and Redis out of their images.
+  driver that connects again. The trials use `pg_dump`, `psql`, `pgbench`, PostgreSQL and Redis out of their images, and
+  nginx, `ffmpeg` and mpv out of their packages.
 - **Two halves of one machine agree on who is who**, although at the moment of the copy they are the same in every bit,
   and even if the command that made the copy is dead by then. The rules are one small function, and a test takes it
   through every state that it can reach, with messages lost, late and doubled, and with each side dying at any point.
@@ -160,7 +205,7 @@ Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work)
 | Move the container with CRIU | all of it may go, and CRIU can restore all that it uses | one client of a server has to go, and the others stay |
 
 Cleave is at its best with a long read that would have to begin again from the start, and with a service that has its
-state in memory only: one of those that we moved is a Redis that writes nothing to disk.
+state in memory only: a server for live video, say, or a Redis that writes nothing to disk.
 
 ## Run it
 
@@ -211,13 +256,14 @@ waits until you run it.
 ### See both happen
 
 On a cluster of your own, with everything that was sent compared at the end. The scripts make machines for themselves,
-with a label by which `clean.sh` finds them, and touch no others. They need `vx`, `cleave`, `jq` and `bc`, and of the
-worker 30 GiB of disk to spare and 4.3 GiB of memory (2.5 with `MEMORY=1G lab/town.sh`).
+with a label by which `clean.sh` finds them, and touch no others. They need `vx`, `cleave`, `jq` and `bc`, `live.sh`
+also `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of memory (2.5 with `MEMORY=1G lab/town.sh`).
 
 ```
 lab/world.sh && lab/lift.sh first          # on the worker: a pg_dump leaves its database
 lab/clean.sh                               # takes these machines away again
 lab/town.sh && LAST=60 lab/off.sh first    # wherever vx runs: a database leaves its app
+lab/live.sh on-air                         # and a server for live video, on air
 lab/clean.sh
 ```
 
@@ -234,26 +280,31 @@ On Virtax 0.1.19, in labs on GitHub's runners: two processors, nested KVM, and e
 or two workers, which share one computer there. The clients were busy all the while. At the end of each trial the dump
 or the stream was compared byte for byte, and the money was counted. These are the trials of 25 December 2026, after
 three reviews had found a dozen faults, which were mended first. [docs/trials](docs/trials) has the log of every one,
-with three more faults that they showed, and `lab/count.py` counts.
+with four more faults that they showed, and `lab/count.py` counts.
 
-- **`lift`, 112 times**: 62 dumps, each against an undisturbed one of the same snapshot, and 50 long answers to a
-  `psql`, each handed over at a random moment. The connection was held for 0.8 s as a rule, and for 1.3 s at most, and
+- **`lift`, 113 times**: 63 dumps, each against an undisturbed one of the same snapshot, and 50 long answers to a
+  `psql`, each handed over at a random moment. The connection was held for 0.8 s as a rule, and for 1.5 s at most, and
   every client got every byte. In one trial we stopped the copy after the hand-over, to see that `pg_dump` does not wait
   for ever: it ended with an error after 3.1 s.
 - **`lift` with a whole `pg_dump -j`, 25 times**, with three, four or seven sessions that left together. Their
   connections were held for 1.2 to 1.8 s. 23 times all files were those of an undisturbed dump. Twice the dump was
   faster than Cleave and came to the table that the `ALTER TABLE` was waiting for. There it ended with an error, as it
   does without Cleave, and Cleave left everything as it was.
-- **`off`, 95 times**, with an app that transfers money and, mostly, a report and a client from outside. The service was
-  away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 250,000 transfers none was
-  lost or booked twice. Three times the small lab had no memory left for the copy: Cleave gave up, and everything went
-  on where it was. In one trial an empty second database came up beside the real one, for the reason that the first
+- **`off`, 101 times**, with an app that transfers money and, mostly, a report and a client from outside. The service
+  was away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 270,000 transfers none
+  was lost or booked twice. Three times the small lab had no memory left for the copy: Cleave gave up, and everything
+  went on where it was. In one trial an empty second database came up beside the real one, for the reason that the first
   limit below gives, and in two the machines could not part, which is mended. In five the script had expected something
   else.
-- **In 22 of these the two machines then parted**: 17 times by `cleave part`, and five times because a machine or a
-  container was started anew. The app found the database by its old name each time, no container ran twice, and nothing
-  was left of the tunnel.
-- **In 82 of all these trials the command was killed**, at every step there is, and in 21 of them the second process as
+- **`off` in the middle of a broadcast, 18 times**, as in the example above. In the first one the video did not get
+  through to the copy any more, which is mended, and our script spoilt the second. In the other 16 nobody lost a
+  connection, and in 14 of them every picture came. Twice the lab's small host did not keep up while the new machine
+  moved to the other worker: a viewer who fell behind missed 24 and 57 pictures, and the player stood still for 1.4 and
+  6.9 s.
+- **In 28 of the 101 the two machines then parted**: 22 times by `cleave part`, and six times because a machine or a
+  container was started anew. So they did after each broadcast from the third on. The app found the database by its old
+  name each time, no container ran twice, and nothing was left of the tunnel.
+- **In 87 of all these trials the command was killed**, at every step there is, and in 21 of them the second process as
   well; there the script ran `cleave settle` some seconds later. The connection or the service always ended up in one
   place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only where nobody was left before the
   decision did somebody wait for longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which

@@ -19,8 +19,8 @@ A trial passes if
 
 `lab/lift-all.sh` runs most of the following, one trial after the other.
 
-The numbers are those of 25 December 2026, when what three reviews had found was mended: 62 lifts of a dump and 50 of a
-stream, and 25 of [a whole `pg_dump -j`](#a-whole-pg_dump--j). All 112 of the first two kinds were right, which for one
+The numbers are those of 25 December 2026, when what three reviews had found was mended: 63 lifts of a dump and 50 of a
+stream, and 25 of [a whole `pg_dump -j`](#a-whole-pg_dump--j). All 113 of the first two kinds were right, which for one
 of them means that the dump ended with an error, because there we had [stopped its copy](#the-copy-dies). The logs are
 in [trials](trials). Earlier builds had gone through some sixty before that, of which there is no log here.
 
@@ -110,7 +110,8 @@ elsewhere.
 When `lift` had learned to take several sessions, single ones were tried here again. Of ten dumps, with four versions of
 PostgreSQL, nine left, held for 741 to 903 ms, and one for 1284 ms; in the tenth trial the command was killed while it
 held the connection, and the dump ended at home. `lab/lift-many.sh` was right in 10 of 10, held for 816 ms in the middle
-and for 901 ms at most.
+and for 901 ms at most. The last dump of all, on a new server, was held for longer than any before it, 1526 ms, and was
+right too.
 
 ## A whole `pg_dump -j`
 

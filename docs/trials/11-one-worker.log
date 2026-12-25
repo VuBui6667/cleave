@@ -1,0 +1,65 @@
+## ./world.sh 2>&1 | tail -n 1
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+    (50 GiB free, 19:32:16)
+## ./lift.sh first
+       0.105 s  backend 68, 10.64.0.2:5432=10.64.0.3:47762: read only, and may leave
+      10.606 s  ready to hold
+      10.606 s  held: nobody speaks on the connection
+      12.133 s  given to the copy mch_8a1d69f647f4b8df1764, held for 1526 ms
+      12.357 s  ended at the original: its locks are free
+      30.306 s  the client has hung up
+      32.095 s  the copy is removed
+first: OK silence 1.89 s, ALTER through 12.61 s after the command, longest shop pause 13 s
+    (49 GiB free, 19:33:05)
+## ./clean.sh
+│ Waiting for the machine mch_97b35fcbe65d2085f2f1 to be stopped…
+│ Waiting for the machine mch_79f1e67692d5c38e2b82 to be stopped…
+the world is gone
+there is no town
+    (50 GiB free, 19:33:17)
+## ./town.sh 2>&1 | tail -n 1
+GUEST=mch_df3156e665f5eabc82a9
+    (49 GiB free, 19:34:00)
+## LAST=60 ./off.sh first
+       0.085 s  db may leave; 2 containers stay
+      16.906 s  ready, after 3 copies beforehand
+      17.192 s  everything stands still
+      17.862 s  the rest goes on, and the copy mch_6dec3d81280b3eb5eb18 is made
+      18.126 s  what left runs in the copy; it was away for 947 ms
+      31.680 s  each half keeps paused placeholders for the other's containers
+      33.371 s  shop-db is a machine of its own: mch_6dec3d81280b3eb5eb18
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_6dec3d81280b3eb5eb18 eth0 --all
+    tps 1:93 2:90 3:103 4:114 5:82 6:52 7:163 8:107 9:111 10:81 11:100 12:95 13:96 14:89 15:97 16:108 17:84 18:102 19:88 20:63 21:53 22:0 23:73 24:209 25:192 26:79 27:96 28:90 29:103 30:94 31:85 32:92 33:87 34:85 35:93 36:170 37:98 38:108 39:100 40:88 41:103 42:95 43:109 44:92 45:104 46:91 47:93 48:104 49:111 50:88 51:126 52:91 53:97 54:82 55:85 56:115 57:88 58:92 59:96 60:107 
+       4.693 s  shop and shop-db have parted
+first: OK moved, away for 947 ms; silence: app 1.26 (0.37), report 1.43, outside 1.17 (0.22) s; 5919 transactions
+    (47 GiB free, 19:35:24)
+## ./live.sh on-air
+$ cleave off shop live 
+       0.087 s  live may leave; 3 containers stay
+       5.386 s  ready, after 2 copies beforehand
+       5.714 s  everything stands still
+       6.430 s  the rest goes on, and the copy mch_7469b73b6a815ab8078c is made
+       6.890 s  what left runs in the copy; it was away for 1197 ms
+      16.384 s  each half keeps paused placeholders for the other's containers
+      17.627 s  shop-live is a machine of its own: mch_7469b73b6a815ab8078c
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_7469b73b6a815ab8078c eth0 --all
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.11 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 650 pictures from number 850 on, all of them and in order; none for 0.06 s at most; 1191 pieces of sound from number 1393 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.05 s at most, and jumped by 0.04 s at most
+    orders in each second: 56 46 46 57 38 57 53 44 42 50 63 45 56 53 49 50 56 47 44 67 19 97 51 63 51 56 37 46 45 50 26 47 56 39 51 55 50 56 59 43 53 42 45 36 38 39 53 57 50 44 48 44 42 49 
+       5.837 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 226.00 ended with 187
+    and now it is started anew: who is on air: at 239.01 ended with 0
+    started anew: copy: 522 pictures from number 950 on, 28 missing; none for 2.75 s at most; 964 pieces of sound from number 1571 on, 49 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.20 s at most, and jumped by 23.93 s at most
+on-air: OK moved, away for 1197 ms; on air 60 s; player still for 0.05 s; 2690 orders
+    (45 GiB free, 19:37:51)
+## ./clean.sh
+there is no world
+│ Waiting for the machine mch_df3156e665f5eabc82a9 to be stopped…
+│ Waiting for the machine mch_5d80b56ea53fc2363ea6 to be stopped…
+│ Waiting for the machine mch_7469b73b6a815ab8078c to be stopped…
+the town is gone
+    (48 GiB free, 19:38:24)

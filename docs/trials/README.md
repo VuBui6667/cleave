@@ -17,10 +17,16 @@ lab/count.py docs/trials/*.log
 | `5-one-worker.log` | 25 December 2026, 10:05 to 10:21 | one server | the same; it begins with the lines of the README's "See both happen" |
 | `6-one-worker.log` | 25 December 2026, 13:57 to 14:30 | one server | the commit that brought this file here: `lift` takes several sessions |
 | `7-two-workers.log` | 25 December 2026, 16:02 to 16:44 | two workers | work on the parting of two machines; from the line `=== the build of the trials that count` on it is the commit that brought this file here |
-| `8-two-workers.log` | 25 December 2026, 16:53 to 17:27 | two workers | the same commit; the README's example for `off` is in it, after `## ./example.sh`, a few lines that ran just these commands |
+| `8-two-workers.log` | 25 December 2026, 16:53 to 17:27 | two workers | the same commit; the README's example for the database is in it, after `## ./example.sh`, a few lines that ran just these commands |
+| `9-two-workers.log` | 25 December 2026, 18:12 to 19:01 | two workers | live streams. Up to `first: BAD` it is the build of the eighth file, and from `second` on the one with the mend that `first` showed to be needed. The last order was cut off when we stopped the lab |
+| `10-two-workers.log` | 25 December 2026, 19:07 to 19:23 | two workers | the commit that brought this file here: two more live streams, and once more some of the earlier kinds, as the tunnel had changed |
+| `11-one-worker.log` | 25 December 2026, 19:31 to 19:38 | one server | the same: the lines of the README's "See both happen", as they stand there |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
-saw. The example for `lift` in the README and both pictures are made of these.
+saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
+`fifth` in the ninth file: when each picture came to the viewers of the broadcast, in seconds after the command, by its
+number in the video, and what mpv's clock said; `moved` is the broadcast in which the server leaves, `restarted` the one
+in which it is started anew.
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -30,6 +36,19 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+
+In the tenth and the eleventh file there is none. In the ninth there are five:
+
+- **`first: BAD`**: a fault of ours. What came from outside in large pieces, as a video does, never got through the
+  tunnel ([more](../off.md#what-was-mended)). Mended before the second.
+- **`second: BAD`**: the script's fault. It had not ended those who took part in the first one, and both wrote into the
+  same files. So this trial says nothing.
+- **`third: BAD`**: the script's too. It asked for the very last piece of the video, which `ffmpeg` keeps back until it
+  sees what comes after it. Everything before that had come, so this one was right.
+- **`long: BAD` and `seventh: BAD`**: the lab's small host did not keep up while the new machine moved to the other
+  worker, and a viewer who fell behind missed 24 and 57 pictures ([more](../off.md#a-live-stream)). `seventh` says `NO
+  TRIAL` as well: the broadcast was over before the move was. At that time the host had 1.5 GiB in its swap, so we went
+  on in a new lab. The same was tried again with `long-2`, `eighth` and `ninth`, and all of them were right.
 
 In the seventh file, where the two machines part for the first time, seven trials are among them. Each was tried again
 until it was right:

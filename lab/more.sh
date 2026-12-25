@@ -64,6 +64,10 @@ speed() { # one select after the other, from the app: how long each takes
     run "$HOST" docker exec shop-app-1 pgbench -n -S -c 1 -T 4 2>&1 | sed -n 's/^latency average = //p'
 }
 UP=" running unless-stopped" OUT=" paused unless-stopped"
+much() { # machine, container: what it sends fills every packet, by one tunnel or by two
+    [ "$(run "$1" docker exec "$2" sh -c 'head -c 3000000 /dev/zero | tr "\0" x | fold -w 1000 | timeout 20 psql -XqAt -c "create temp table much (x text)" -c "copy much from stdin" -c "select sum(length(x)) from much"' 2>&1)" = 3000000 ] ||
+        fail "$2 in $1 cannot send much to the database"
+}
 case $1 in
 app)
     anew; load 40; sleep 5; off "$HOST" app
@@ -88,7 +92,8 @@ twice)
     [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$OUT" ] || fail "at home: $(states "$HOST")"
     [ "$(states "$DB")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "in the first copy: $(states "$DB")"
     [ "$(states "$REPORT")" = "/shop-app-1$OUT,/shop-db-1$OUT,/shop-report-1$UP" ] || fail "in the second copy: $(states "$REPORT")"
-    part "$REPORT"; two "$REPORT"; asks "$REPORT" shop-report-1; asks "$HOST" shop-app-1
+    much "$HOST" shop-app-1; much "$REPORT" shop-report-1
+    part "$REPORT"; two "$REPORT"; asks "$REPORT" shop-report-1; asks "$HOST" shop-app-1; much "$HOST" shop-app-1
     [ "$(halves "$HOST")" = joined ] || fail "the first is joined to: $(halves "$HOST")"
     part "$HOST"; two "$HOST" "$DB" "$REPORT"; asks "$REPORT" shop-report-1; asks "$HOST" shop-app-1; money "$DB"
     ;;
