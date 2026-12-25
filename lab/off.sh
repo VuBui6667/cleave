@@ -52,6 +52,7 @@ if [ -n "${MOVE:-}" ]; then
     say "after $((SECONDS - BEGUN)) s the copy runs on $(vx machine get "$(copy)" --json | jq -r .on)"
 fi
 [ -n "$DIE" ] || [ $((CODE != 0)) = "${GIVE_UP:-0}" ] || fail "off ended with $CODE"
+[ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/off" || fail "it was not killed at $DIE: it did not come that far"
 for one in $APP $REPORT $GUESTS; do timeout $((BEGUN + LAST + 60 - SECONDS)) tail --pid="$one" -f /dev/null || fail "a client hangs"; done
 [ "$KILL" = one ] || cleave settle
 for _ in $(seq 60); do [ -z "$(journals)" ] && break; sleep 0.5; done

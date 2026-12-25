@@ -79,9 +79,10 @@ It works through `vx`, which has to be signed in, or to find `VIRTAX_API` and `V
 `vx` is, should it not be in the `PATH`, as may be the case for root.
 
 **`cleave lift MACHINE --app NAME`** (or `--pid PID`) runs as root on the machine's worker. The session has to be on a
-PostgreSQL server (tried with 14, 17, 18 and 19), in a `READ ONLY` transaction, over TCP and IPv4, such as every
-`pg_dump`. Anything else is refused before anything is touched. The machine needs `sh` and `psql`, which every image of
-PostgreSQL has.
+PostgreSQL server, 14 or later and on x86-64, in a `READ ONLY` transaction, over TCP and IPv4, such as that of a
+`pg_dump`. It may go on until that transaction ends, and ends with it. Anything else is refused before anything is
+touched, and so is the first session of a `pg_dump -j`, on whose locks the others rely. The machine needs `sh` and
+`psql`, which every image of PostgreSQL has.
 
 **`cleave off MACHINE SERVICE...`** runs wherever `vx` does. The services are those of a compose project, or containers
 by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs Docker with cgroup v2.
@@ -103,20 +104,22 @@ in five to eight minutes. See [lab/README.md](lab/README.md).
 
 ## What has been tried
 
-On Virtax 0.1.19, on a GitHub runner (2 processors, nested KVM), under load, with every byte and every sum compared.
+On Virtax 0.1.19, on a GitHub runner (2 processors, nested KVM; its two workers share that one computer), under load,
+with every byte and every sum compared. These are the trials of 25 December, after three reviews had found a dozen
+faults and these had been mended. Earlier builds had gone through some hundred trials.
 
-- **`lift`, 61 times**: 31 dumps against a twin, and 30 streams at random moments. The connection was held for 0.7 to
-  1.3 s. Every file and every checksum was right, except for one dump whose copy we stopped on purpose: its client was
-  told within 2.4 s.
-- **`off`, 42 times**, with an app that transfers money and, mostly, a report and a client from outside, all of them
-  busy. The service was away for 1.1 s as a rule, and for 2.3 s at most. No connection broke, every sum was right, and
-  of more than 180,000 transfers none was lost or booked twice. Eight times the copy then moved to the other server,
-  live.
-- **31 of these were killed**, at every step there is, eight of them together with whoever would have tidied up. The
+- **`lift`, 69 times**: 39 dumps against a twin, and 30 streams at random moments. The connection was held for 0.8 s as
+  a rule, and for 1.1 s at most. Every file and every checksum was right, except for one dump whose copy we stopped on
+  purpose: its client was told within 3.1 s.
+- **`off`, 37 times**, with an app that transfers money and, mostly, a report and a client from outside, all of them
+  busy. The service was away for one second as a rule, and for 1.5 s at most. No connection broke, every sum was right,
+  and of more than 100,000 transfers none was lost or booked twice. Three times the small lab had no room for the copy,
+  and everything went on where it was.
+- **39 of these were killed**, at every step there is, eight of them together with whoever would have tidied up. The
   connection or the service always ended up in one place, and nothing was left behind.
 - **Without Virtax**: a test takes the rules of the two halves through all 1,533 states that they can get into, and
   finds five mistakes planted in them. Another cuts 500 real TCP connections at random moments, and every byte arrives
-  once.
+  once. Both commands go from beginning to end with a real PostgreSQL and a real Docker, and are killed at every step.
 
 Everything that was tried, what went wrong and what was not tried: [docs/lift.md](docs/lift.md),
 [docs/off.md](docs/off.md). What we learned about Virtax on the way: [docs/found.md](docs/found.md).
@@ -124,12 +127,17 @@ Everything that was tried, what went wrong and what was not tried: [docs/lift.md
 ## What it does not do
 
 - It never lets a session that may write leave by `lift`: its writes would be lost with the copy.
+- `lift` moves one session. A `pg_dump -j` has several that belong together, and stays.
 - After `lift` the original has to stay on its worker until the client has hung up.
 - After `off` the two machines are linked as long as both run. After a restart of either, the app has to be told the
   database's new address.
+- Compose does not know that something has left. In the old machine `docker compose up`, `restart`, and `down` and `up`
+  fail for it, and start no second one; to take it out of the compose file is left to you. If its volume has no name,
+  `down` and `up` make a new, empty one, as they always do.
+- After `off` what runs in the machine outside of containers goes on in both, in the copy without a way to the outside.
 - IPv4 only, one network card, and for `off` one Docker network and no volume shared with those that stay.
 - The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command
-  has to wait: from 5 to 33 s in our lab, with 1 or 2 GiB. A capture made beforehand saves most of this.
+  has to wait: from 5 to 31 s in our lab, with 1 or 2 GiB. A capture made beforehand saves most of this.
 
 The whole list is in [docs/design.md](docs/design.md#limits).
 
@@ -140,10 +148,18 @@ cargo test --release           # the rules of the two halves, through everything
 sudo tests/halves.sh           # two halves in network namespaces: moving, giving up, dying
 sudo tests/valve.py 500        # 500 real TCP connections, cut at random moments
 sudo tests/backend.sh          # what lift asks of a PostgreSQL backend, with a real server
+sudo tests/lift.sh             # lift from beginning to end: a real PostgreSQL, killed at every step, Virtax away
+sudo tests/off.sh              # off from beginning to end: a real Docker, killed at every step, started anew
 ```
 
-They need no Virtax, only Linux 6.6 or later, and root for all but the first. `valve.py` also leaves out one safeguard
-after the other, and has to notice. The trials with Virtax are in `lab/`.
+They need no Virtax, only Linux 6.6 or later, and root for all but the first. The last three want PostgreSQL's own
+server programs, Docker with compose, `jq` and a static `busybox`:
+`sudo apt-get install postgresql jq nftables busybox-static`. In the last two network namespaces play the machines, and
+a program that answers as `vx` does plays Virtax; what only a copy of memory can show is tried in `lab/`.
+
+`valve.py` also leaves out one safeguard after the other, and has to notice. To see whether the others do, we have
+broken the program in more than a hundred places, one at a time: where no test failed, one was added, unless the line
+turned out to make no difference.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 

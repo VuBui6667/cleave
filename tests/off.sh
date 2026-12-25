@@ -119,11 +119,11 @@ Y
     page "$n" 0
     dockerd "$n"
 }
-dockerd() { # a or b
-    # shellcheck disable=SC2016
-    inside "$1" sh -c '
-        echo $$ >/sys/fs/cgroup/init/cgroup.procs
-        exec setsid dockerd --exec-opt native.cgroupdriver=cgroupfs --pidfile /run/docker.pid --shutdown-timeout 1' >>"$T/$1.dockerd" 2>&1 &
+dockerd() { # a or b, and more words for it
+    { # It goes into its group from here: whoever is inside may not cross the border.
+        echo $BASHPID >"$GROUPS_/$1/init/cgroup.procs"
+        inside "$1" setsid dockerd "${@:2}" --exec-opt native.cgroupdriver=cgroupfs --pidfile /run/docker.pid --shutdown-timeout 1
+    } >>"$T/$1.dockerd" 2>&1 &
     for _ in $(seq 150); do inside "$1" docker info >/dev/null 2>&1 && return; sleep 0.1; done
     tail -20 "$T/$1.dockerd"; return 1
 }
@@ -151,6 +151,7 @@ if [ "${3:-}" != "" ]; then # it is inside
     BASE=$3 BAD=0; T=$(mktemp -d "$BASE/world.XXXXXX")
     GROUPS_=$(awk '$3 == "cgroup2" {print $2; exit}' /proc/mounts)/cleave-$$; mkdir "$GROUPS_"
     export T PLAY=$T/play PLAY_TEST=$ME CLEAVE_VX=$HERE/vx.py; mkdir "$PLAY"
+    unset XDG_RUNTIME_DIR # Docker would use it, and it is not there: each machine has a /run of its own
     trap clean EXIT
     ip link set lo up; mount -t tmpfs none /run/netns; mkdir -p /var/lib/cleave; mount -t tmpfs none /var/lib/cleave
     ip link add wire type bridge; ip link set wire up; ip addr add 10.9.0.1/24 dev wire
@@ -205,6 +206,8 @@ world_whole() {
     echo "== somebody starts it where it no longer lives"
     inside a docker unpause shop-report-1 >/dev/null
     fails "up" "cannot start a paused container" compose a up -d
+    fails "up of the app, which depends on it" "cannot start a paused container" compose a up -d --force-recreate app
+    compose a up -d --no-deps --force-recreate app >/dev/null 2>&1
     is "the app still reaches the only one" "$(ask a)" "b 1"
     fails "restart" "/shop_data/_data: no such file or directory" compose a restart -t 0 db
     has "where its data was it says where it is" "$(inside a readlink /var/lib/docker/volumes/shop_data/_data)" "$LEFT"
@@ -236,12 +239,23 @@ world_restart() {
     echo "== Docker starts again afterwards, in the original"; shop
     off; settled; no_dockerd a; dockerd a; sleep 1
     is "the database is not started" "$(of a)" "app running always db exited no report running unless-stopped"
-    is "the app reaches it by its address, and no longer by its name" "$(ask a 172.30.0.2) $(ask a)" "b 1 nc: timed out"
+    is "the app reaches it by its address, and no longer by its name" "$(ask a 172.30.0.2) $(ask a | sed 's/^nc: .*/not/')" "b 1 not"
+    fails "up" "/shop_data/_data: no such file or directory" compose a up -d
+    is "it still is not started" "$(of a)" "app running always db exited no report running unless-stopped"
     echo "== and in the copy"
     no_dockerd b; dockerd b; sleep 1
     is "the database runs, and nobody else" "$(of b)" "app exited no db running always report exited no"
     is "it has begun anew, on its own data" "$(visit 10.9.0.3)" "b 2"
     is "and the app reaches it" "$(ask a 172.30.0.2)" "b 2"
+}
+
+world_live_restore() {
+    echo "== Docker starts again afterwards, and its containers run on meanwhile"; shop
+    for n in a b; do no_dockerd $n; dockerd $n --live-restore; done; sleep 1
+    off || cat "$T/said"; settled; no_dockerd a
+    is "without it the database is reached" "$(visit 10.9.0.2)" "b 2"
+    dockerd a --live-restore; sleep 1; is "and afterwards by its name" "$(ask a)" "b 2"
+    is "it still is not started" "$(of a)" "app running always db paused no report running unless-stopped"
 }
 
 world_killed_before() {

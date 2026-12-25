@@ -15,30 +15,36 @@ A trial passes if
 - the `ALTER` goes through, and the shop takes orders again;
 - no machine, disk, point, network, journal, file or entry in the valve is left of it.
 
-`lab/lift-all.sh` runs all of the following, one trial after the other.
+`lab/lift-all.sh` runs most of the following, one trial after the other.
+
+The numbers are those of 25 December 2026, when the faults below had been mended: 39 lifts of a dump, 30 of a stream,
+and all 69 were right. Earlier builds had gone through some sixty before that.
 
 ## What came out
 
 | `lab/lift.sh` | Held | Longest silence of the dump | The `ALTER` was through |
 | --- | --- | --- | --- |
-| whole | 897 ms | 1.0 s | after 2.6 s |
-| whole | 687 ms | 0.9 s | after 2.9 s |
-| whole | 952 ms | 1.9 s | after 2.1 s |
-| the client is outside of Virtax, and came in by a public port | 749 ms | 1.0 s | after 2.8 s |
-| the same again | 803 ms | 1.0 s | after 2.7 s |
-| `--detach`: the command comes back at once | 956 ms | 1.8 s | after 2.3 s |
-| `--patience 0`: gives up, and the dump ends at home | | 0.4 s | with the dump's end |
+| whole | 816 ms | 1.0 s | after 2.0 s |
+| whole | 783 ms | 1.0 s | after 1.9 s |
+| whole | 827 ms | 1.0 s | after 2.1 s |
+| whole, the first copy of its machine, four times | 815 to 1064 ms | 0.9 to 1.2 s | after 6.7 to 11.8 s |
+| the client is outside of Virtax, and came in by a public port | 755 ms | 1.4 s | after 2.0 s |
+| the same again | 846 ms | 1.4 s | after 1.9 s |
+| `--detach`: the command comes back at once | 799 ms | 0.9 s | after 2.1 s |
+| the same again | 966 ms | 1.2 s | after 2.3 s |
+| `--patience 0`: gives up, and the dump ends at home | | 0.2 s | with the dump's end |
 
 The last column counts from the command. The shop takes orders again at that moment, and works off those that had
 waited.
 
-The first time that a machine is copied Virtax saves all of its memory. On six new machines it took from 5 to 12 s until
-the command was ready to hold, instead of one second, and the shop waited for as long. The dump did not: it was held for
-no longer than otherwise. A machine that has been captured before, for whatever reason, does not have this wait.
+**The first copy of a machine.** Virtax then saves all of its memory. On eight new machines it took from 5 to 11 s until
+the command was ready to hold, instead of 0.6 to 1.7 s, and the shop waited for as long. The dump did not: it was held
+for no longer than otherwise. A machine that has been captured before, for whatever reason, does not have this wait.
 
-**Other versions of PostgreSQL.** `lab/versions.sh 14 18 19-alpine`: a machine of its own for each, one whole lift, and
-one with the command killed after the decision. All six were right, held for 0.7 to 1.3 s. 14 and 18 are the images made
-of Debian, 17 and 19 those of Alpine.
+**Other versions of PostgreSQL.** `lab/versions.sh 14 18 19-alpine 16`: a machine of its own for each, one whole lift,
+and one with the command killed after the decision. All eight were right, held for 0.8 to 1.0 s. 14, 16 and 18 are the
+images made of Debian, 17 and 19 those of Alpine. 15 was only tried without Virtax, in `tests/backend.sh` and
+`tests/lift.sh`.
 
 ## Killed at every step
 
@@ -47,34 +53,33 @@ backup ends at home and the `ALTER` has to wait for it; after the decision it en
 
 | Killed when | The dump ended | Its longest silence |
 | --- | --- | --- |
-| the journal was written | at home | 0.2 s |
-| the first capture was made | at home | 0.2 s |
-| the connection was held | at home | 0.2 s |
+| the journal was written | at home | 0.1 s |
+| the first capture was made | at home | 0.1 s |
+| the connection was held | at home | 0.1 s, 0.1 s, 0.2 s |
 | the second capture was made | at home | 0.4 s |
-| the copy was started | at home | 0.5 s |
-| the fence was up | at home | 0.5 s |
-| the copy had answered | at home | 1.7 s |
-| the connection was given | in the copy | 1.0 s |
-| the original had ended its run | in the copy | 1.0 s |
-| the connection was held; a client by a public port | at home | 0.3 s |
+| the copy was started | at home | 0.4 s |
+| the fence was up | at home | 0.4 s |
+| the copy had answered | at home | 1.6 s |
+| the connection was given | in the copy | 1.0 s, 1.1 s, 1.2 s, 1.2 s |
+| the original had ended its run | in the copy | 0.9 s |
 | the connection was given; a client by a public port | in the copy | 1.1 s |
-| the connection was held, and the second process as well | at home | 6.7 s |
-| the connection was given, and the second process as well | in the copy | 1.8 s |
+| the connection was held, and the second process as well | at home | 6.4 s |
+| the connection was given, and the second process as well | in the copy | 1.0 s, 1.2 s |
 
-In the last two nothing happened for five seconds, until somebody said `cleave settle`.
+In the last three nothing happened for five seconds, until somebody said `cleave settle`.
 
 ## Again and again
 
 `lab/lift-many.sh` lifts one stream after the other, each at a random moment: a `psql` that reads 700,000 numbered
 lines, whose checksum is known. A second client asks the same database something every 20 ms.
 
-30 of 30 were right, and nothing was left behind.
+20 of 20 were right, and later 10 of 10, and nothing was left behind.
 
-| | Median | At most |
+| Median, and at most | 20 in a row | 10 in a row |
 | --- | --- | --- |
-| The connection was held | 845 ms | 1264 ms |
-| The stream was silent for its client | 730 ms | 1550 ms |
-| The second client waited for an answer | 140 ms | 200 ms |
+| The connection was held | 786 ms, 964 ms | 824 ms, 1024 ms |
+| The stream was silent for its client | 590 ms, 960 ms | 760 ms, 1120 ms |
+| The second client waited for an answer | 100 ms, 130 ms | 110 ms, 160 ms |
 
 A client may notice less than the connection is held, as long as it has something left to read.
 
@@ -85,11 +90,11 @@ held yet.
 ## The copy dies
 
 Two seconds after the hand-over the copy is stopped. The dump must not wait for ever, and it does not: it was told
-within 2.4 s, `pg_dump: error: Dumping the contents of table "orders" failed: PQgetResult() failed.`
+within 3.1 s, `pg_dump: error: Dumping the contents of table "orders" failed: PQgetCopyData() failed.`
 
 ## Refused
 
-Six sessions that must not leave, and nothing was left behind:
+`lab/refuse.sh`: twelve sessions that must not leave. Nothing was touched, and nothing was left behind.
 
 | The session | The answer |
 | --- | --- |
@@ -97,10 +102,36 @@ Six sessions that must not leave, and nothing was left behind:
 | has written | the session has written: it has a transaction id |
 | holds an advisory lock | the session holds locks above ACCESS SHARE, 1 of them |
 | runs a statement outside of a transaction block | the session's transaction is not READ ONLY |
-| comes from inside the machine | the session comes from inside the machine |
+| has not read anything yet | the session's transaction has not read anything yet |
+| is within a savepoint | the session is within a savepoint |
+| writes a file | the session writes /tmp/written |
+| writes to a program | the session has started a program |
+| is the first of a `pg_dump -j` | other sessions read by its snapshot, as those of `pg_dump -j` do, and rely on its locks |
+| comes from inside the machine, by 127.0.0.1 | the session comes from inside the machine, or by another way than its card |
+| comes from inside the machine, by its own address | the same |
 | is not there | no such session |
 
-## What went wrong
+## What was mended
+
+Three reviews went through all of it, as a judge, a newcomer and an engineer would. What they found in `lift`, and what
+we found while mending that, has been mended, and each of it has a test:
+
+- **The first session of a `pg_dump -j` could be lifted**, if somebody chose it with `--pid`. The others then read
+  without its locks, and the dump ended well with rows missing. It is refused.
+- **A session went on after its transaction**, in the copy: it read old data, and with `synchronous_commit` off was even
+  told that it had written. Now it ends with its transaction.
+- **`--patience` was no limit** when Virtax itself took its time: a client could wait for 26 s with `--patience 3`. Now
+  the connection goes home in time, whatever else happens.
+- **Whoever comes after a killed command tried only once**, and an outage of three seconds was enough to leave the copy
+  there. Now it tries until it is done.
+- **It said that the locks are free** when they were not yet. Now it says so when they are, and that they are not.
+- **A session from inside the machine was let go** if it had come by the machine's own address, or out of a container in
+  it. The way back that the kernel would take decides now.
+- **`COPY … TO PROGRAM` was let go** on Virtax's own kernel, which does not list a process's children where others do.
+  Only the lab could show that.
+- **Several commands at once** could be in each other's way when the valve was put on a tap for the first time.
+
+## What went wrong in the first trials
 
 - **One of the first eight whole lifts gave up and undid itself.** The kernel makes the directory of a new tap before
   the files in it, and the command read one of them in between. It now waits for the file, and looks before the decision

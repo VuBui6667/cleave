@@ -17,7 +17,8 @@ try "not read only" "$CLIENT" db -c 'begin'
 try "has written" "$CLIENT" db -c 'begin' -c "insert into orders(note) values ('no')"
 try "holds a stronger lock" "$CLIENT" db -c 'begin read only' -c 'select pg_advisory_lock(1)'
 try "no transaction block, but a statement that could write" "$CLIENT" db
-try "from inside the machine" "$DB" 127.0.0.1 -c 'begin read only'
+try "from inside the machine" "$DB" 127.0.0.1 -c 'begin read only' -c 'select 1'
+try "from inside the machine, by its own address" "$DB" db -c 'begin read only' -c 'select 1'
 try "has not read anything yet" "$CLIENT" db -c 'begin read only' -c '\! sleep 7'
 try "within a savepoint" "$CLIENT" db -c 'begin read only' -c 'savepoint one'
 try "writes a file" "$CLIENT" db -c 'begin read only' -c "copy (select g, pg_sleep(0.01) from generate_series(1, 600) g) to '/tmp/written'"
@@ -25,7 +26,10 @@ try "writes to a program" "$CLIENT" db -c 'begin read only' -c "copy (select g, 
 # The first of the sessions of a parallel dump: it holds the locks and the
 # snapshot for the others, and says so to nobody.
 vx machine exec --no-terminal "$CLIENT" -- timeout 20 sh -c 'rm -rf /tmp/parts; pg_dump -h db -U postgres -t orders -Z 0 -j 2 -Fd -f /tmp/parts; rm -rf /tmp/parts' >/dev/null 2>&1 &
-sleep 2; LEADER=$(vx machine exec --no-terminal "$DB" -- psql -U postgres -XAtqc "select pid from pg_stat_activity where application_name = 'pg_dump' order by backend_start limit 1")
+for _ in $(seq 40); do
+    LEADER=$(vx machine exec --no-terminal "$DB" -- psql -U postgres -XAtqc "select min(pid) filter (where backend_start = first) from (select *, min(backend_start) over () as first from pg_stat_activity where application_name = 'pg_dump') as dump having count(*) > 1")
+    [ -z "$LEADER" ] || break; sleep 0.2
+done
 answer=$(cleave lift db --pid "$LEADER" --detach 2>&1) && echo "BAD, let go: the leader of pg_dump -j" || echo "refused, the leader of pg_dump -j: $(tail -n 1 <<<"$answer")"
 wait
 answer=$(cleave lift db --app nobody 2>&1) && echo "BAD" || echo "refused, no such session: $answer"

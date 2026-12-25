@@ -12,7 +12,8 @@ wrong. The client has to get every byte once, from the right half.
     sudo tests/valve.py [CUTS] [--program PATH]
 
 It uses /sys/fs/bpf/cleave: not for a worker where the valve is in use. After
-the cuts it leaves out one safeguard after the other, and has to notice.
+the cuts it leaves out one safeguard after the other, and has to notice; and it
+asks of one connection who may speak on it, and what the valve leaves alone.
 """
 
 import argparse, ctypes, fcntl, os, random, socket, struct, subprocess, sys, time
@@ -82,7 +83,7 @@ def machine(name, address, others):
 
 
 def tidy():
-    for name in ("client", "original", "copy"):
+    for name in ("client", "original", "copy", "another"):
         ip("link", "del", f"{TAG}{name[:2]}", quiet=True)
         ip("netns", "del", f"{TAG}-{name}", quiet=True)
     ip("link", "del", TAG, quiet=True)
@@ -258,6 +259,103 @@ def cut(number, taps, places, leave_out=None):
 
 
 SIDES = {}
+WRONG, RIGHT = 77, 78  # how far a frame may still go: tells the ones that may not come by from the ones that have to
+
+
+def spoken(address, port, to, to_port, ttl, offset=0):
+    """Somebody says something on a connection that need not be theirs."""
+    raw = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
+    ends = socket.inet_aton(address), socket.inet_aton(to)
+    segment = struct.pack("!HHIIBBHHH", port, to_port, 1, 1, 5 << 4, 16, 1, 0, 0)
+    raw.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, offset, ttl, TCP, 0, *ends) + segment, (to, 0))
+
+
+def asks():
+    """Somebody asks for a hardware address, which Virtax itself answers. It says who asks where others say how far."""
+    raw = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+    raw.bind(("eth0", 0))
+    raw.send(b"\xff" * 6 + b"\2" * 6 + bytes.fromhex("0806 0001 0800 06 04 0001") + bytes([RIGHT]) + bytes(37))
+
+
+class Ear:
+    """Hears what a tap brings to its machine, if it goes that far or carries a mark."""
+
+    def __init__(self, tap, ttl):
+        words = [(0x20, 0, 0, 0xFFFFF014), (0x15, 0, 2, 0)]  # a mark?
+        words += [(0x30, 0, 0, 22), (0x15, 0, 1, ttl), (6, 0, 0, 0xFFFF), (6, 0, 0, 0)]
+        words = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *word) for word in words))
+        self.sock = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+        self.sock.setsockopt(socket.SOL_SOCKET, 26, struct.pack("HP", 6, ctypes.addressof(words)))  # SO_ATTACH_FILTER
+        self.sock.bind((tap, 3))  # ETH_P_ALL: only this one shows what goes out
+        self.sock.setblocking(False)
+
+    def heard(self):
+        frames = 0
+        try:
+            while True:
+                frames += self.sock.recvfrom(1 << 16)[1][2] == socket.PACKET_OUTGOING
+        except BlockingIOError:
+            return frames
+
+
+def refused(why, *words):
+    done = subprocess.run([PROGRAM, *map(str, words)], capture_output=True, text=True)
+    if not done.returncode or why not in done.stderr:
+        raise Wrong(f"{' '.join(map(str, words))}: {done.stderr.strip() or 'it is done'}, and not: {why}")
+
+
+def manners(number, taps, places):
+    """One connection, and who may say and hear what while it changes hands."""
+    taps["another"], places["another"] = machine("another", "10.8.0.4", [CLIENT])
+    cleave("fence", taps["another"])
+    ip("link", "set", taps["another"], "up")
+    with places["original"]:
+        door = socket.create_server((ORIGINAL, 5431))
+    with places["client"]:
+        sock = socket.create_connection((ORIGINAL, 5431))
+    served, _ = door.accept()
+    port = sock.getsockname()[1]
+    at_client, at_original = Ear(taps["client"], WRONG), Ear(taps["original"], WRONG)
+    client_whole, whole = Ear(taps["client"], RIGHT), Ear(taps["original"], RIGHT)
+    try:
+        refused("there is no cut", "give", number, taps["copy"], COPY)
+        cleave("hold", number, taps["original"], f"{ORIGINAL}:5431={CLIENT}:{port}")
+        refused(f"belongs to cut {number} already", "hold", number + 1, taps["original"], f"{ORIGINAL}:5431={CLIENT}:{port}")
+        for end in (sock, served):  # neither hears the other, however often it is said again
+            end.setsockopt(socket.IPPROTO_IP, socket.IP_TTL, WRONG)
+            end.sendall(b"one of us is not there")
+        with places["client"]:  # a later part of something cut up is no segment, whatever is in it
+            spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, offset=1)
+        time.sleep(0.5)
+        if whole.heard() != 1:
+            raise Wrong("a part of something else does not come by while a connection is held")
+        cleave("give", number, taps["copy"], COPY)
+        refused("are not held", "give", number, taps["copy"], COPY)
+        refused("are not held", "home", number)
+        for name in ("original", "another"):  # who has lost it, and who never had it
+            with places[name]:
+                spoken(ORIGINAL, 5431, CLIENT, port, WRONG)
+        time.sleep(1)  # the original says it again too
+        with places["copy"]:
+            spoken(ORIGINAL, 5431, CLIENT, port, RIGHT)
+            asks()
+        time.sleep(0.1)
+        if client_whole.heard() != 2:
+            raise Wrong("what the copy may say does not get through: its connection, and who has an address")
+        if frames := at_client.heard():
+            raise Wrong(f"{frames} frames have come to the client that are not the copy's, or carry a mark")
+        if frames := at_original.heard():
+            raise Wrong(f"{frames} frames have come to the original that are not for it")
+        cleave("guard", taps["another"])  # comes before what is there: it hears of what the fence lets nobody have
+        cleave("hold", number + 2, taps["another"], f"10.8.0.4:1={CLIENT}:1")
+        with places["another"]:
+            spoken("10.8.0.4", 1, CLIENT, 1, RIGHT)
+        if f"{number + 2} said while held, dropped" not in cleave("show"):
+            raise Wrong("the valve does not come first at a tap")
+    finally:
+        sock.close(), served.close(), door.close()
+        for one in (number, number + 2):
+            subprocess.run([PROGRAM, "forget", str(one)], capture_output=True)
 
 
 def many(cuts, at_once=16):
@@ -312,6 +410,12 @@ def main():
             + (f"{len(wrong)} wrong (seed {seed}), such as: {wrong[0]}" if wrong else "every byte once, from the right half")
         )
         bad |= bool(wrong)
+        try:
+            manners(first - 3, taps, places)
+            print("nobody speaks out of turn, and what is not of a connection comes by")
+        except Wrong as wrong:
+            print(f"wrong: {wrong}")
+            bad = True
         for leave_out in ("the hold", "the fence"):
             if leave_out == "the fence":
                 tidy()

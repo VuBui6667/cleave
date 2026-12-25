@@ -69,6 +69,7 @@ else
     [ "$a$b" = 00 ] && [ "$m1" = "$m2" ] || fail "the file: $(tail -n 1 "$R/twin") / $(tail -n 3 "$R/lifted")"
 fi
 [ -n "$DIE" ] || [ $((CODE != 0)) = "${GIVE_UP:-0}" ] || fail "lift ended with $CODE"
+[ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/lift" || fail "it was not killed at $DIE: it did not come that far"
 for _ in $(seq 40); do [ -z "$(sudo sh -c 'ls /var/lib/cleave/*.json' 2>/dev/null)" ] && break; sleep 0.5; done
 LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
 [ "$LEFT" = 0 ] && [ -z "$(sudo sh -c 'ls /var/lib/cleave/*.json' 2>/dev/null)" ] || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log' 2>/dev/null)"

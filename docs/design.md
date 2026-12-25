@@ -41,27 +41,50 @@ Nobody sees half of it, and it survives the command that made it.
 1. **Check** that the session may leave (below). For this the program itself goes into the machine, one static binary,
    so that nothing has to be installed there.
 2. **Give the machine its own address a second time**, on its loopback. Virtax's init takes the old address off the
-   copy's network card; the connection lives on through the second one.
+   copy's network card; the connection lives on through the second one. The copy must not ask its neighbours in the
+   name of the old one, so for as long as it is there the machine asks only by the address of its card.
 3. **Capture once while everything runs**, so that the next capture has little to save.
-4. **Hold**: the owner is nobody. Frames are dropped in both directions, and TCP keeps what is not answered.
+4. **Hold**: the owner is nobody. Frames are dropped in both directions, and TCP keeps what is not answered. This lasts
+   for `--patience` seconds at most (10). Then a thread that waits for nothing else sends the connection home, even if
+   Virtax does not answer or the command's own terminal is stopped.
 5. **Capture, and start the copy**, on the same worker, on an empty network and with no way out. The fence goes up on
    its tap before it has sent a frame. If the tap's counter says otherwise the copy is thrown away and made again:
    nothing has been decided.
-6. **In the copy**: is the session still there, and still read only? From here on the database can confirm no write.
+6. **In the copy**: is the session still there, and may it still leave? From here on it ends with this transaction (see
+   below). The original is asked too, whether the session is still in the same transaction.
 7. **Give**: the owner is the copy. Its frames get the original's hardware address and go in at the original's tap, so
    that Virtax's rules, its address translation and its published ports apply to them as before. What comes back is
    turned around the same way.
 8. **The original ends its run of the session.** The locks are free. What it still says on the connection is dropped.
+   Should it not end at once, it is told again until it does.
 9. When the client has hung up, the copy is removed.
 
 **What may leave.** The copy's database lives on a copy of the disk, and nothing that it writes would ever come back. So
-the session has to be in a `READ ONLY` transaction, without a transaction id and without a lock above `ACCESS SHARE`.
-PostgreSQL shows the last two in its views. The first is in no view: it is a variable in the backend's memory, and is
-read there, at the place that the symbols of PostgreSQL's own program give. A session with a second TCP connection is
-refused as well, since the copy could not go on with it.
+the session has to be in a `READ ONLY` transaction
+
+- that has no transaction id and no lock above `ACCESS SHARE`;
+- that is not within a savepoint, where it may be read only for the moment, and has read something. Before that it could
+  still say `READ WRITE`, and would see another moment than at home;
+- by whose snapshot no other session reads. The first session of a `pg_dump -j` holds the locks for the others, and
+  stays;
+- that writes no file (`COPY … TO '/a/file'`) and has started no program (`COPY … TO PROGRAM`);
+- with one TCP connection, which comes from outside, by the card that has the machine's address.
+
+PostgreSQL shows some of this in its views. The rest is in variables of the backend, and is read in its memory, at the
+places that the symbols of PostgreSQL's own program give. All of it is looked at twice: before anything is touched, and
+in the copy, before the decision.
+
+**It ends with its transaction.** A client that has got its rows could go on and begin another transaction, in a machine
+that is about to be thrown away. It would read what was, or write something and be told that it is done. So the copy
+sees to it that there is no other one. The function that every transaction of PostgreSQL begins with is overwritten in
+the memory of this one backend, with the few instructions that PostgreSQL itself obeys when somebody terminates a
+session; and an `idle_session_timeout` of a millisecond ends one that says nothing more. A `pg_dump` has hung up by
+then. A `psql` that asks for more is told `terminating connection due to administrator command`, or `… due to
+idle-session timeout`, and connects again, as after a restart.
 
 **After a crash** the map says what to do. Before the decision everything is undone, and the original goes on. After it
-the rest of the steps is done; each can be done twice.
+the rest of the steps is done; each can be done twice. Several lifts may go on at the same time, also from one machine:
+they take turns where they touch the same thing, and the second address stays until the last one is over.
 
 ## `off`
 
@@ -81,22 +104,32 @@ card and a cable of its own. If the cable is pulled in one half and a tunnel put
 that their neighbour is now in another machine: it has the same address, the same hardware address, the same
 connections, the same processes.
 
-1. **Check** that they can be parted: they share no volume, no namespace and no socket of Docker with those that stay,
-   and are on one bridge network.
+1. **Check** that they can be parted: they share no namespace, no socket of Docker and no files that one of them writes
+   with those that stay, and are on one bridge network.
 2. **Bring the program into the machine.** It is one static binary, and from here on a process that stays, *the half*.
-   When the machine is copied there will be two.
+   When the machine is copied there will be two. A machine has one `off` at a time; the next is refused until it is
+   over.
 3. **Capture until a capture has little to carry**, five times at most, while everything runs.
 4. **Stand still.** The half pulls the cables of those that leave, freezes every container by its cgroup, and takes the
    addresses of the parted sides out of each other's neighbour tables. That last thing makes the kernel keep what is
-   sent meanwhile, instead of sending it into nothing and trying again a second later.
+   sent meanwhile, instead of sending it into nothing and trying again a second later. It is also told to ask for an
+   address for a minute; by itself it gives up after three seconds, and tells the programs.
 5. **Capture.** Now there are two halves in which everything stands still. The original's other containers go on as soon
    as the point is ready; those that leave stand still in both.
 6. **The halves agree** on who goes on (next section).
-7. The copy takes the original's addresses off its bridge, pulls the cables of the others, opens its end of a VXLAN
-   tunnel and thaws those that left. The original puts its own end where their cables were.
+7. The copy looks whether everything in it stands still, as the original has left it; if not it says no, and everything
+   goes on at home. It takes the original's addresses off its bridge, pulls the cables of the others, opens its end of a
+   VXLAN tunnel (UDP port 14789) and, once it has them, thaws those that left. The original puts its own end where their
+   cables were. Each end sends only from its own machine's address, and never learns another one: whoever copies one of
+   the two machines later copies its end too, which is dead there.
 8. **Tidying up.** On both sides the others stay as paused containers with their cables pulled, because Docker answers
    for the names of paused containers but not of removed ones. The restart policies are set so that each container comes
-   back in one place only.
+   back in one place only. The copy gets an address of its own on the containers' network, so that whoever comes to it
+   by a published port finds the way.
+9. **Nobody shall start one of them a second time**, on the data that it left behind. In place of its program there is
+   now Cleave's own, which says where the container lives and ends with an error. The data of the Docker volumes that
+   only it used has another name (`_data.left`), with a link to nowhere where it was: Docker starts nothing on that,
+   neither the old container nor a new one.
 
 The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the tunnel
 goes along, because it is a connection between two addresses that Virtax keeps. `--to WORKER` does that at the end. The
@@ -127,6 +160,14 @@ Nobody outside is needed for this. If the command and everybody around it dies w
 among themselves: either the copy arrives and has them, or the original's patience ends (10 s, `--patience`) and
 everything goes on where it was. Whoever comes later finds the decision on the original's disk and tidies up.
 
+Somebody may copy the same machine for a reason of their own, just then. That copy, too, wakes up as a half and asks for
+the containers. So the command tells the original which copy is meant, and it listens to no other. Is nobody there to
+say so, it takes the first one that has asked for a second.
+
+Once it is decided there is no way back, so what then does not work is tried again until it does: Docker may be slow to
+answer, the machine may start anew in between. A decision that cannot be written, because the disk is full or broken,
+has not been made, and everything goes on at home.
+
 **The rules are a function** from a phase and an event to a new phase and things to do (`src/protocol.rs`), with no
 clock, no file and no socket in it. The running halves call this very function, and so does a test that takes it through
 everything that can happen: every message lost, late, doubled or out of order; the command, either half and either
@@ -137,9 +178,12 @@ mistakes, among them the copy that goes by its clock alone.
 ## The one who comes after
 
 Both commands begin by writing down what they are about to do, and start a second process that waits for a lock the
-command holds. The kernel gives it the lock when the command ends, however it ends. It then reads what has been decided
-and undoes or finishes. Everything made for a hand-over bears its name, so that it is found without a list. `cleave
-settle` does the same by hand, should both have been killed.
+command holds. The kernel gives it the lock when the command ends, however it ends: also when somebody closes its
+terminal. It then reads what has been decided and undoes or finishes. Everything made for a hand-over bears its name, so
+that it is found without a list. If Virtax does not answer it tries again, for as long as it takes, and writes down why
+in `/var/lib/cleave` (or `~/.local/state/cleave`, if the command did not run as root).
+
+`cleave settle` does the same by hand, should both have been killed. What somebody is still at it leaves alone.
 
 ## Why not something simpler
 
@@ -155,19 +199,32 @@ settle` does the same by hand, should both have been killed.
 **Both**: TCP over IPv4; machines with one network card. The first copy of a machine takes as long as Virtax needs to
 save all of its memory. Everything goes on meanwhile, but whoever waits for the command waits for that too.
 
-**`lift`**: PostgreSQL, read-only transactions. The original has to stay on its worker while the connection is away; if
-it moves or stops, that client gets a reset or hears nothing more, but never wrong data. The copy stays on the same
-worker.
+**`lift`**:
+
+- PostgreSQL 14 or later on x86-64, and read-only transactions. We have used 14 to 19.
+- The original has to stay on its worker while the connection is away; if it moves or stops, that client gets a reset or
+  hears nothing more, but never wrong data. The copy stays on the same worker.
+- What the client still does within its transaction happens in the copy. In `READ COMMITTED`, where each statement
+  sees what is there when it begins, that is what was there when the machine was copied. A `COPY … TO '/a/file'` that
+  begins only then writes the file into the copy, and it is gone with it.
+- A machine that is stopped while a session is away keeps a directory of a few megabytes, `/var/lib/cleave/session-…`.
 
 **`off`**:
 
-- Docker with cgroup v2; what leaves is on one bridge network and shares no volume with what stays.
+- Docker with cgroup v2; what leaves is on one bridge network and shares nothing that either writes with what stays.
 - The link between the two machines lives as long as both run. After a restart of either, each container comes back in
   its own half, but they no longer find each other by the old name: then the app has to be told the new machine's
   address. Until then the original carries the traffic, also that of published ports.
-- Compose does not know that something has left. As long as its old half is paused, `docker compose up` refuses to start
-  it, with an error. After a restart of the machine the old half is stopped instead, and `up` would start it, on the old
-  data: before that the services that left have to come out of the compose file.
+- Docker answers for the old name only while the container is there, paused. After Docker itself was started anew, or
+  after somebody has tried to `restart` what has left, it is reached by its address and no longer by its name. With
+  Docker's `live-restore` nothing changes when Docker is started anew.
+- Compose does not know that something has left. `docker compose up`, `restart` or `down` and `up` in the old machine
+  fail for it, with an error, and start no second one: before and after a restart of Docker. So does `up app`, if the
+  app `depends_on` it; `up --no-deps app` works. The clean way is to take it out of the compose file, as the command
+  says at the end.
+- Two things are not put aside. A directory of the machine that was mounted into the container stays where it is, in
+  both machines. And a database with a volume that has no name gets a new, empty one after `docker compose down` and
+  `up`, as it always does.
 - Docker keeps the memory of the paused containers. `docker rm -f` frees it, and with it goes the name.
 - Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the outside
   (`--egress none`), so that they do nothing twice there; the containers that left reach the outside through the

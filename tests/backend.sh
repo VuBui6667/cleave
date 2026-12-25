@@ -48,13 +48,19 @@ ip link set lo up; mkdir -p /run/netns /var/lib/cleave; mount -t tmpfs none /run
 ip netns add client; ip link add eth0 type veth peer name eth0 netns client
 ip addr add 10.9.0.2/24 dev eth0; ip -n client addr add 10.9.0.1/24 dev eth0; ip link set eth0 up; ip -n client link set eth0 up
 chmod 755 "$T"; chown postgres "$T"; postgres initdb -D data -A trust >/dev/null; echo "host all all 10.9.0.0/24 trust" >>"$T/data/pg_hba.conf"
+cp -r "$T/data" "$T/fresh"; cp "$BIN/postgres" "$T/program"
 postgres pg_ctl -D data -l log -w -o "-k $T -c listen_addresses='*'" start >/dev/null
 sql "create extension dblink; create table orders(id int); insert into orders values (1), (2), (3)"
+install -d -o postgres "$T/elsewhere"; sql "create tablespace elsewhere location '$T/elsewhere'"
+sql "create table others tablespace elsewhere as select * from orders; create extension file_fdw; create server files foreign data wrapper file_fdw;
+    create foreign table lines(line text) server files options (filename '$T/lines')"; seq 9999 >"$T/lines"; chmod 644 "$T/lines"
 BEGIN="begin read only" READS="select count(*) from orders"
 
 echo "== who may leave"
 client good "" "$BEGIN" "$READS" "$WAITS"; waits good
 is "one that only reads may: its connection" "$(look good)" "10.9.0.2:5432=10.9.0.1:$(of good client_port)"
+client reads "" "$BEGIN" "declare all_of_it cursor for select * from lines" "fetch all_of_it" "select count(*) from others" "$WAITS"; waits reads
+is "so may one that reads a file, and what is kept on another disk" "$(look reads)" "10.9.0.2:5432=10.9.0.1:$(of reads client_port)"
 client writes "" "begin" "$READS" "$WAITS"
 stays "one that may write" writes "the session's transaction is not READ ONLY"
 client within "" "begin" "$READS" "savepoint one" "set transaction read only" "$WAITS"
@@ -71,6 +77,43 @@ client calls "" "$BEGIN" "select dblink_connect('host=10.9.0.2 user=postgres')" 
 stays "one with a second connection" calls "the session has 2 TCP connections, and only one can go with it"
 PGAPPNAME=near psql -h "$T" -U postgres -Xqc "$BEGIN" -c "$READS" -c "$WAITS" >/dev/null 2>&1 &
 stays "one that has none" near "the session has 0 TCP connections, and only one can go with it"
+
+echo "== not every PostgreSQL is known"
+odd() { # what, a name, what it becomes, why it stays: its program calls something by another name, or does not call it at all
+    local of=${T:?}/${1// /-} pid xact; mkdir "$of"; cp -r "$T/fresh" "$of/data"; PORT=$((PORT + 1))
+    python3 - "$T/program" "$of/postgres" "$2" "$3" <<'P'
+import struct, sys
+program, name, new = bytearray(open(sys.argv[1], "rb").read()), sys.argv[3].encode() + b"\0", sys.argv[4].encode()
+start, (size, count) = struct.unpack_from("<Q", program, 40)[0], struct.unpack_from("<HH", program, 58)
+sections = [struct.unpack_from("<IIQQQQIIQQ", program, start + size * i) for i in range(count)]
+symbols = next(one for one in sections if one[1] == 11)
+names = sections[symbols[6]][4]
+for at in range(symbols[4], symbols[4] + symbols[5], 24):
+    word, place = struct.unpack_from("<I4xQ", program, at)
+    if program.startswith(name, names + word):
+        break
+else:
+    sys.exit("no such name")
+if new:
+    program[names + word : names + word + len(new)] = new
+else:
+    for _, _, flags, address, offset, length, *_ in sections:
+        at = program.find(b"\xe8", offset) if flags & 4 else -1
+        while 0 <= at < offset + length - 5:
+            if address + at - offset + 5 + struct.unpack_from("<i", program, at + 1)[0] == place:
+                program[at : at + 5] = b"\x0f\x1f\x44\0\0"  # nothing, in as many bytes
+            at = program.find(b"\xe8", at + 1)
+open(sys.argv[2], "wb").write(program)
+P
+    chmod 755 "$of/postgres"; chown -R postgres "$of"; mount --bind "$of/postgres" "$BIN/postgres" # where it finds the rest, and for nobody else
+    postgres pg_ctl -D "$of/data" -l "$of/log" -w -o "-p $PORT -k $T -c listen_addresses='*'" start >/dev/null; export PGPORT=$PORT
+    client "$1" "" "$BEGIN" "select 1" "$WAITS"; waits "$1"
+    pid=$(of "$1" pid) xact=$(sql "select virtualtransaction from pg_locks where pid = $(of "$1" pid) and virtualxid = virtualtransaction")
+    is "$1: its sessions stay" "$(backend look "$pid" "$of/data" "$xact")" "Error: $4"; unset PGPORT
+}
+PORT=5432
+odd "one that is too old" IdleSessionTimeout IdleSessionTimeouT "this PostgreSQL has no IdleSessionTimeout: it has to be version 14 or later"
+odd "one that was built differently" AtStart_GUC "" "this PostgreSQL is built in a way that is not known here: nothing calls its AtStart_GUC"
 
 echo "== the address is there a second time, for as long as somebody needs it"
 mkdir /var/lib/cleave/one /var/lib/cleave/two; echo 1 >/proc/sys/net/ipv4/conf/all/arp_announce

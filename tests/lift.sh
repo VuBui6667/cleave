@@ -35,15 +35,20 @@ play() {
         case " $* " in
         *" receive "*)
             [ ! -e "$PLAY/not-received" ] || { cat "$PLAY/not-received" >&2; return 1; }
+            if [ -e "$PLAY/another-tap" ]; then # of the same name
+                rm "$PLAY/another-tap"; tap=$("$CLEAVE" tap "$id")
+                ip link del "$tap"; ip link add "$tap" type veth peer name peer; ip link set "$tap" master wire up
+            fi
             begins received ;;
-        *" has "*) if [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-${*: -1}" ]; then echo false; else echo true; fi ;;
+        *" has "*) if [ -e "$PLAY/says-nothing" ]; then rm "$PLAY/says-nothing"; elif [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-${*: -1}" ]; then echo false; else echo true; fi ;;
         esac ;;
     capture:*) # at the second one the connection is held
         [ ! -e "$PLAY/captured" ] || begins held
         touch "$PLAY/captured" ;;
     create:*)
         tap=$("$CLEAVE" tap "$id")
-        ip netns add "$id"; ip -n "$id" link add eth0 type veth peer name "$tap" netns "/proc/$$/ns/net"
+        ip netns add "$id"; ip netns exec "$id" sh -c 'cd /proc/sys/net/ipv6/conf/default && echo 1 >disable_ipv6' 2>/dev/null || :
+        ip -n "$id" link add eth0 type veth peer name "$tap" netns "/proc/$$/ns/net" # and it says nothing by itself
         ip link set "$tap" master wire up; ip -n "$id" link set eth0 up
         if [ -s "$PLAY/speaks" ]; then # before there is a fence
             sed -i 1d "$PLAY/speaks"; ip -n "$id" addr add "$1/24" dev eth0; ip netns exec "$id" bash -c ': </dev/tcp/10.9.0.1/9' 2>/dev/null || :
@@ -168,6 +173,20 @@ world_patience() {
     is "the client still gets its answer" "$(ask dump "$MORE")" 3
     is "in time" "$((SECONDS - since < 6))" 1
     wait $LIFT && is "the command gives up" "it does not" "it does"
+    is "in time as well" "$((SECONDS - since < 10))" 1
+    stays dump "the copy was not ready within 2 s"; settled
+}
+
+world_unheard() {
+    echo "== while the connection is held nobody reads what the command says: a stopped terminal"; server; running dump
+    mkfifo "$T/terminal"; exec 9<>"$T/terminal" # it takes the first two lines, and then no more
+    python3 -c "import fcntl, os; fcntl.fcntl(9, fcntl.F_SETPIPE_SZ, 4096); os.write(9, bytes(4096 - 140))"
+    lift --app dump --patience 2 >&9 2>"$T/said" & LIFT=$!
+    until "$CLEAVE" show 2>/dev/null | grep -q "owned by nobody"; do sleep 0.02; done; local since=$SECONDS
+    is "the client still gets its answer" "$(ask dump "$MORE")" 3
+    is "in time" "$((SECONDS - since < 6))" 1
+    is "the command had come so far, and waits" "$(tr -d '\0' <&9 2>/dev/null & sleep 0.5; kill $!)" ""
+    wait $LIFT && is "it gives up when it goes on" "it does not" "it does"
     stays dump "the copy was not ready within 2 s"; settled
 }
 
@@ -182,7 +201,15 @@ world_outage() {
     is "then it has ended in the original" "$(of dump pid)" ""
     has "and goes on in the copy" "$("$CLEAVE" show)" "owned by the copy"
     touch "$PLAY/outage"; sleep 2; mv "$PLAY/outage" "$PLAY/was-outage"
+    touch "$PLAY/says-nothing"; while [ -e "$PLAY/says-nothing" ]; do sleep 0.05; done; sleep 1
+    is "only a no is a no: the copy is still there" "$(made machine | wc -w)" 2
     touch "$PLAY/hung-up"; settled
+    echo "== nor when the command is killed while the connection is held"; rm "$PLAY/hung-up" "$PLAY/captured"; running other
+    echo 20 >"$PLAY/held-slow-point-wait"; "$CLEAVE" lift db --app other --patience 60 >"$T/said" 2>&1 & LIFT=$!
+    said "nobody speaks"; touch "$PLAY/outage"; kill -9 $LIFT; wait $LIFT 2>/dev/null || :
+    is "the client gets its answer" "$(ask other "$MORE")" 3
+    has "whatever else is still to be done" "$("$CLEAVE" show)" "owned by the original"
+    mv "$PLAY/outage" "$PLAY/was-outage"; settled
 }
 
 refused() { # name, why
@@ -202,6 +229,8 @@ world_refused() {
     is "nobody has touched the machine" "$(inside ls /var/lib/cleave)$(grep -c " capture " "$PLAY/calls")" 0
     FROM=inside client itself 127.0.0.1; ask itself "$READS" >/dev/null; refused itself "the session comes from inside the machine"; stays itself ""
     FROM=inside client self; ask self "$READS" >/dev/null; refused self "the session comes from inside the machine"; stays self ""
+    inside ip addr add 10.9.0.77/24 dev eth0; client other 10.9.0.77; ask other "$READS" >/dev/null
+    refused other "PostgreSQL and the kernel do not agree on the session's connection"; stays other ""
     ip netns add box; ip -n box link add eth0 type veth peer name box netns "$(cat "$PLAY/machine")"
     inside ip addr add 172.30.0.1/24 dev box; inside ip link set box up
     ip -n box addr add 172.30.0.2/24 dev eth0; ip -n box link set eth0 up; ip -n box route add default via 172.30.0.1
@@ -239,6 +268,9 @@ world_late() {
     echo 1 >"$PLAY/speaks"; leaves dump
     is "after one time there is another copy" "$(grep -c "the fence was late: another copy" "$T/said") $(made machine)" "1 $(made network) $(made network) db"
     touch "$PLAY/hung-up"; wait $LIFT || cat "$T/said"; settled
+    echo "== the copy gets another card when the fence is up"; rm "$PLAY/hung-up"; running other; touch "$PLAY/another-tap"
+    lift --app other >"$T/said" 2>&1 && is "it stays" "it does not" "it does"
+    stays other "is another device than the one the fence is on"; settled
 }
 
 world_stubborn() {
@@ -248,6 +280,10 @@ world_stubborn() {
     is "nothing else is said" "$(grep -c "its locks are free" "$T/said")" 0
     kill -CONT "$pid"; said "it has ended at the original now"; is "until it has" "$(of dump pid)" ""
     touch "$PLAY/hung-up"; wait $LIFT || cat "$T/said"; settled
+    echo "== and the client hangs up before it has"; rm "$PLAY/hung-up"; running other; pid=$(of other pid); kill -STOP "$pid"
+    leaves other; touch "$PLAY/hung-up"; wait $LIFT && is "the command says that it is not over" "it does not" "it does"
+    has "and why" "$(tail -1 "$T/said")" "it still holds its locks there"
+    kill -CONT "$pid"; settled; is "then it has ended" "$(of other pid)" ""
 }
 
 world_detach() {
@@ -257,8 +293,11 @@ world_detach() {
         rm -rf /sys/fs/bpf/cleave
         seq 8 | xargs -P 8 -I{} "$CLEAVE" guard "$("$CLEAVE" tap mch_0)" >"$T/said" 2>&1 || is "many can put the valve there at a time" "$(cat "$T/said")" ""
     done
-    lift --app one --detach >"$T/said" 2>&1 & LIFT=$!
-    lift --app two --detach >"$T/two.said" 2>&1 || cat "$T/two.said"; wait $LIFT || cat "$T/said"
+    exec 8>>/var/lib/cleave/0.lock; flock 8 # somebody else is choosing a number
+    lift --app one --detach >"$T/said" 2>&1 8>&- & LIFT=$!
+    lift --app two --detach >"$T/two.said" 2>&1 8>&- & TWO=$!
+    sleep 1; is "one at a time chooses its number" "$(compgen -G "/var/lib/cleave/*.json")" ""; exec 8>&-
+    wait $TWO || cat "$T/two.said"; wait $LIFT || cat "$T/said"
     is "both are in a copy" "$("$CLEAVE" show | grep -c "owned by the copy")" 2
     touch "$PLAY/hung-up-$flow"; until [ "$(ls /var/lib/cleave/*.json | wc -l)" = 1 ]; do sleep 0.1; done
     is "the first is over: the address is still needed" "$(inside ip -o -4 addr show lo | grep -c inet)" 2
@@ -285,10 +324,14 @@ world_terminal() {
 world_on_its_way() {
     echo "== the command is killed, and its last order is on its way"; server; running dump
     echo 0.8 >"$PLAY/late-machine-create"
-    lift --app dump --patience 60 >"$T/said" 2>&1 & LIFT=$!
+    "$CLEAVE" lift db --app dump --patience 60 >"$T/said" 2>&1 & LIFT=$! # and no shell between
     until grep -qs "machine create" "$PLAY/calls"; do sleep 0.02; done; kill -9 $LIFT; wait $LIFT 2>/dev/null || :
     settled; sleep 1; is "nor does anything come later" "$(made machine)" db
     is "the session goes on in the original" "$(ask dump "$MORE")" 3
+    echo "== nor does what it waits for outlive it"; echo 60 >"$PLAY/slow-machine-capture"
+    "$CLEAVE" lift db --app dump --patience 60 >"$T/said" 2>&1 & LIFT=$! # and no shell between
+    while [ -e "$PLAY/slow-machine-capture" ]; do sleep 0.02; done; kill -9 $LIFT; wait $LIFT 2>/dev/null || :
+    sleep 0.2; is "it has ended" "$(pgrep -f "vx.py machine capture")" ""; settled
 }
 
 world_gone() {
