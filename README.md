@@ -67,7 +67,7 @@ How it works, and why it is safe: [docs/design.md](docs/design.md).
 
 ## Run it
 
-It needs Virtax 0.1.19 or later, and to be built Rust, clang and the headers of libbpf:
+It needs Virtax (we have used 0.1.19), and to be built Rust, clang and the headers of libbpf:
 
 ```
 sudo apt-get install clang libbpf-dev
@@ -88,11 +88,12 @@ by name, and leave together. `--to WORKER` then moves the copy there, live. The 
 killed.
 
 **To see both happen** on a cluster of your own, with everything that was sent compared at the end (this needs `jq` and
-`bc`, and leaves its machines there):
+`bc`):
 
 ```
 lab/world.sh && lab/lift.sh first             # on a worker: a database, a client, and a pg_dump that leaves
 lab/town.sh && LAST=60 lab/off.sh first       # wherever vx runs: a compose project, and its database leaves
+lab/clean.sh                                  # takes the machines of both away again
 ```
 
 No Virtax at hand? `lab/start 2` borrows a runner of GitHub Actions and installs it there: two workers with nested KVM,
@@ -106,7 +107,7 @@ On Virtax 0.1.19, on a GitHub runner (2 processors, nested KVM), under load, wit
   1.3 s. Every file and every checksum was right, except for one dump whose copy we stopped on purpose: its client was
   told within 2.4 s.
 - **`off`, 39 times**, with an app that transfers money, a report and a client from outside busy all the while. The
-  service was away for 1.1 s, and 1.7 s at most. No connection broke, every sum was right, and of more than 180,000
+  service was away for 1.1 s as a rule, and for 2.3 s at most. No connection broke, every sum was right, and of more than 180,000
   transfers none was lost or booked twice. Eight times the copy then moved to the other server, live.
 - **28 of these were killed**, at every step there is, eight of them together with whoever would have tidied up. The
   connection or the service always ended up in one place, and nothing was left behind.

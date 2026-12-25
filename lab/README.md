@@ -8,7 +8,7 @@ lab/start 2                       # a runner with Virtax and two workers; about 
 lab/do 600 <<'X'                  # runs there, in a checkout of the work tree as it is here, for up to 600 seconds
 cargo build --release && sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
 lab/world.sh && lab/lift.sh first
-lab/town.sh && lab/off.sh first
+lab/town.sh && LAST=60 lab/off.sh first
 X
 echo stop | lab/do                # the runner goes; without this after 25 minutes of silence, or two hours
 ```
@@ -29,12 +29,14 @@ Timings are those of a small and busy host.
 | `lift.sh NAME [STEP]` | one lift against a twin, with the command killed at STEP |
 | `lift-all.sh` | whole, killed at each step, with nobody left, given up, with a copy that dies, refused |
 | `lift-many.sh COUNT` | one after the other at random moments, with a client beside it |
+| `versions.sh TAG…` | `lift` with other versions of PostgreSQL |
 | `refuse.sh` | sessions that must not leave |
 | `town.sh` | the machines for `off`: a compose project with app, database and report; a client outside |
 | `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after |
 | `off-all.sh` | whole, killed at each step, with nobody left, given up |
-| `more.sh WHICH` | the app leaves; two leave together; one after the other; both machines started anew; what must not leave |
+| `more.sh WHICH` | the app leaves; two leave together; one after the other; both machines started anew; a Redis from another project; what must not leave |
 | `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; `OUTSIDE=1` for `lift.sh` and `off.sh` |
+| `clean.sh` | takes the machines of `world.sh` and `town.sh` away again |
 | `queue.sh` | runs what is written into `~/queue`, line after line, so that the lab is never idle |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down |
 

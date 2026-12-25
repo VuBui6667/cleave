@@ -10,11 +10,13 @@ give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 journals() { ls ~/.local/state/cleave/*.json 2>/dev/null; }
 called() { vx machine list --json | jq -r --arg name "$1" '.machines[] | select(.name == $name) | .id'; }
 address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .address'; }
+network() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .network'; }
 states() { run "$1" docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' $(run "$1" docker ps -aq) | sort | paste -sd, ; }
-# The shop as on its first day: every machine but the two of the town is gone,
-# and so is what earlier trials left in the host.
+# The shop as on its first day: every machine on the town's network but its two
+# is gone, and so is what earlier trials left in the host.
 anew() {
-    for old in $(vx machine list --json | jq -r '.machines[] | select(.name | startswith("host-")) | .id'); do
+    for old in $(vx machine list --json | jq -r '.machines[].id'); do
+        [ "$old" != "$HOST" ] && [ "$old" != "$GUEST" ] && [ "$(network "$old")" = "$NET" ] || continue
         vx machine stop "$old"; vx machine wait "$old" stopped; vx machine remove "$old" --disks all
     done >/dev/null 2>&1
     run "$HOST" sh -c 'cd /shop; for t in $(ls /sys/class/net | grep ^cleave-); do ip link del $t; done

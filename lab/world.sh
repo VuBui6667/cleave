@@ -2,10 +2,10 @@
 # The world a crossing happens in: a PostgreSQL machine, a machine for its
 # clients, and a table worth dumping. Once a lab.
 # The database is on the worker where this runs: `cleave lift` works on the
-# machine's own tap.
+# machine's own tap. POSTGRES=18 for another tag of the image postgres.
 set -euo pipefail
 [ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env"
-W=$HOME/world; mkdir -p "$W"; ROWS=${ROWS:-400000}
+W=$HOME/world; mkdir -p "$W"; ROWS=${ROWS:-400000} POSTGRES=${POSTGRES:-17-alpine}
 [ ! -f "$W/ids" ] || { cat "$W/ids"; exit 0; }
 id() { jq -r .id; }
 HERE=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
@@ -13,7 +13,8 @@ HERE=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(
 [ -n "$HERE" ] || { echo "this has to run on a worker"; exit 1; }
 NET=$(vx network create --name shop --json | id)
 for who in db client; do
-    disk=$(vx disk from-image docker.io/library/postgres:17-alpine --name "$who-boot" --json | id)
+    [ $who = db ] || POSTGRES=${POSTGRES%-alpine}-alpine
+    disk=$(vx disk from-image "docker.io/library/postgres:$POSTGRES" --name "$who-boot" --json | id)
     vx disk wait "$disk"
     [ $who = db ] && command=(--on "$HERE") memory=1G || { command=(-- sleep 1000000); memory=512M; }
     machine=$(vx machine create "$disk" --name $who --cpus 1 --memory $memory --net "eth0=$NET" --known-as "eth0=$who" \

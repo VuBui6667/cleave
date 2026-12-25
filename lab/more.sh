@@ -6,6 +6,8 @@
 # twice    the database leaves, and then the report leaves too
 # restart  the database leaves, and then both machines are started anew: from
 #          here on they are two, and the app is told the new address
+# store    from another project beside it: a Redis that keeps nothing on disk
+#          leaves a client that counts, and one that only listens
 # refused  what must not leave
 #
 # The clients run inside their containers and write there: whoever leaves takes
@@ -70,6 +72,40 @@ restart)
     say "the new address, from outside: $(run "$GUEST" psql -h "$(address "$COPY")" -p 5433 -U postgres -XAtc 'select count(*) from pgbench_history' 2>&1)"
     THERE=$(run "$HOST" docker exec -e PGHOST="$(address "$COPY")" -e PGPORT=5433 shop-app-1 psql -XAtc 'select count(*) from pgbench_history' 2>&1)
     [ "$THERE" = "$TRANSFERS" ] || fail "the app does not reach it there: $THERE"
+    ;;
+store)
+    anew; COUNT_TO=4000
+    run "$HOST" mkdir -p /till
+    give "$HOST" /till/compose.yaml <<'Y'
+name: till
+x-redis: &redis {image: "redis:8-alpine", restart: unless-stopped}
+services:
+  store: {<<: *redis, command: 'redis-server --save "" --appendonly no'}
+  clerk: {<<: *redis, command: sleep 1000000}
+Y
+    clerk() { run "$HOST" docker exec "$@"; }
+    run "$HOST" docker compose -f /till/compose.yaml up -d --quiet-pull >"$R/up" 2>&1
+    for _ in $(seq 60); do [ "$(clerk till-clerk-1 redis-cli -h store ping 2>/dev/null)" = PONG ] && break; sleep 0.5; done
+    load 40
+    clerk -d till-clerk-1 sh -c 'redis-cli -h store subscribe news >/tmp/news 2>&1'
+    clerk -d till-clerk-1 sh -c "(echo client id; i=0; while [ \$i -lt $COUNT_TO ]; do echo incr n; i=\$((i + 1)); sleep 0.01; done
+        echo client id; echo publish news hello) | redis-cli -h store >/tmp/count 2>&1; echo ended >>/tmp/count"
+    sleep 3; off host store
+    [ "$(awk '/away for/ {print int($1)}' "$R/off")" -lt 30 ] || fail "no trial: it left when the clerk had counted to the end"
+    COPY=$(called host-store); loaded "$HOST" "$HOST"
+    for _ in $(seq 60); do clerk till-clerk-1 grep -q '^ended' /tmp/count && break; sleep 1; done
+    clerk till-clerk-1 cat /tmp/count >"$R/count"; clerk till-clerk-1 cat /tmp/news >"$R/news"
+    # The same connection from the first answer to the last, and in between
+    # every number once, one after the other. Then the one who listened.
+    awk -v to=$COUNT_TO 'NR == 1 {id = $1} NR > 1 && NR <= to + 1 && $1 != NR - 1 {bad = 1} NR == to + 2 && $1 != id {bad = 1}
+        END {exit bad || NR != to + 4}' "$R/count" || fail "the clerk: $(tail -n 5 "$R/count" | paste -sd' ')"
+    grep -q '^hello$' "$R/news" || fail "the listener: $(paste -sd' ' "$R/news")"
+    [ "$(run "$COPY" docker exec till-store-1 redis-cli get n)" = $COUNT_TO ] || fail "the store has counted differently"
+    [ "$(clerk till-clerk-1 redis-cli -h store get n)" = $COUNT_TO ] || fail "no new connection to the store"
+    SHOP="/shop-app-1$UP,/shop-db-1$UP,/shop-report-1$UP"
+    [ "$(states "$HOST")" = "$SHOP,/till-clerk-1$UP,/till-store-1$OUT" ] || fail "at home: $(states "$HOST")"
+    [ "$(states "$COPY")" = "${SHOP//$UP/$OUT},/till-clerk-1$OUT,/till-store-1$UP" ] || fail "in the copy: $(states "$COPY")"
+    say "counted to $COUNT_TO, and the listener has heard"
     ;;
 refused)
     anew
