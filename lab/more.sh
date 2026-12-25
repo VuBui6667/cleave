@@ -8,6 +8,10 @@
 #          here on they are two, and the app is told the new address
 # store    from another project beside it: a Redis that keeps nothing on disk
 #          leaves a client that counts, and one that only listens
+# later    somebody makes a copy of each of the two afterwards, on the same
+#          network: neither has a part in what goes on between them
+# again    somebody starts the database where it no longer lives
+# lifted   the machine has its address a second time, as a lift leaves it
 # refused  what must not leave
 #
 # The clients run inside their containers and write there: whoever leaves takes
@@ -106,6 +110,44 @@ Y
     [ "$(states "$HOST")" = "$SHOP,/till-clerk-1$UP,/till-store-1$OUT" ] || fail "at home: $(states "$HOST")"
     [ "$(states "$COPY")" = "${SHOP//$UP/$OUT},/till-clerk-1$OUT,/till-store-1$UP" ] || fail "in the copy: $(states "$COPY")"
     say "counted to $COUNT_TO, and the listener has heard"
+    ;;
+later)
+    anew; load 60; sleep 3; off host db
+    COPY=$(called host-db)
+    for machine in "$HOST" "$COPY"; do
+        POINT=$(vx machine capture "$machine" --name later --json | jq -r .id); vx point wait "$POINT"
+        DISK=$(vx disk copy "$(vx point get "$POINT" --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name later --json | jq -r .id); vx disk wait "$DISK"
+        LATER=$(vx machine create "$DISK" --point "$POINT" --name later --on "$(vx machine get "$machine" --json | jq -r .on)" --net "eth0=$NET" --json | jq -r .id)
+        vx machine wait "$LATER" running; vx point remove "$POINT"
+        say "a copy of $machine: $LATER at $(address "$LATER"), $(states "$LATER")"
+    done 2>&1 | grep -v '^ *$'
+    loaded "$HOST" "$COPY"; asks "$HOST" shop-app-1; asks "$HOST" shop-report-1
+    for LATER in $(called later); do
+        THERE=$(run "$LATER" docker exec shop-db-1 psql -U postgres -XAtc 'select count(*) from pgbench_history' 2>&1)
+        say "$LATER has seen: $THERE"; [ "$THERE" != "$TRANSFERS" ] || fail "$LATER has all of them"
+        run "$LATER" timeout 5 docker exec -e PGCONNECT_TIMEOUT=3 shop-app-1 psql -XAtc 'select 1' >/dev/null 2>&1 && fail "the app in $LATER finds a database"
+    done
+    ;;
+again)
+    anew; load 15; sleep 2; off host db
+    COPY=$(called host-db); loaded "$HOST" "$COPY"; WAS=$SUMS
+    no() { # what, where, command: it fails, and starts no second one
+        if run "$2" "${@:3}" >"$R/said" 2>&1; then fail "$1 does not fail"; else say "$1: $(grep -m 1 -iE 'cannot|error|no such' "$R/said" | cut -c1-200)"; fi
+        [ -z "$(run "$HOST" docker ps -q --filter name=shop-db-1 --filter status=running)" ] || fail "$1: it runs twice"
+        [ -z "$(run "$COPY" docker ps -q --filter name=shop-app-1 --filter status=running)" ] || fail "$1: the app runs twice"
+    }
+    UP="docker compose -f /shop/compose.yaml"
+    no "up at home" "$HOST" $UP up -d; asks "$HOST" shop-app-1
+    no "up in the copy" "$COPY" $UP up -d; asks "$HOST" shop-app-1
+    no "restart at home" "$HOST" $UP restart -t 1 db
+    THERE=$(run "$HOST" docker exec -e PGHOST="$(run "$COPY" docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' shop-db-1)" shop-app-1 psql -XAtc 'select count(*) from pgbench_history' 2>&1)
+    [ "$THERE" = "$TRANSFERS" ] || fail "the app does not reach it by its address: $THERE"
+    run "$HOST" $UP down -t 1 >/dev/null 2>&1; no "down and up at home" "$HOST" $UP up -d
+    money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"
+    ;;
+lifted)
+    anew; run "$HOST" ip addr add "$(address "$HOST")/32" dev lo; load 40; sleep 3; off host db
+    COPY=$(called host-db); loaded "$HOST" "$COPY"; asks "$HOST" shop-app-1; run "$HOST" ip addr del "$(address "$HOST")/32" dev lo
     ;;
 refused)
     anew

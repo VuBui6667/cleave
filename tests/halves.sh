@@ -19,6 +19,9 @@ GROUPS_=$(awk '$3 == "cgroup2" {print $2; exit}' /proc/mounts)/$W
 is() { # what, what it is, what it shall be
     if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "BAD  $1: '$2', not '$3'"; BAD=1; fi
 }
+has() { # what, a text, what is in it
+    if [[ "$2" == *"$3"* ]]; then echo "ok   $1"; else echo "BAD  $1: no '$3' in '$2'"; BAD=1; fi
+}
 half() { # half, order: speaks to a half
     local n=$1; shift
     PATH=$T/bin:$PATH CLEAVE_MEMORY=$T/$n.mem nsenter --net="/run/netns/$W-$n" "$CLEAVE" half "$T/$n/${CUT:-half}" "$@"
@@ -96,6 +99,7 @@ ends() { # half, container: its processes die, and Docker takes its cgroup away
     until rmdir "${GROUPS_:?}/${half:?}/${one:?}" 2>/dev/null; do sleep 0.02; done
 }
 clean() {
+    fsfreeze -u "$T/mnt"; umount "$T/mnt"
     for g in "$GROUPS_"/*/*/; do echo 0 >"$g/cgroup.freeze"; xargs -r kill -9 <"$g/cgroup.procs"; done
     fuser -k "$T"/?/*/lock; sleep 0.1
     find "${GROUPS_:?}" -depth -type d -exec rmdir {} +
@@ -162,12 +166,20 @@ world_no_page() {
     is "what was said meanwhile has waited" "$(cat "$T/kept")" "a:0 a:1 a:2 a:3 "
 }
 
+says_no() { # why: the copy finds something that should not be
+    local since=$SECONDS; decide
+    is "all go on in the original, at once" "$(stands)$(still a)$((SECONDS - since < 10))" home001
+    has "and it is said why" "$(cat "$T/stands")" "$1"
+    is "the database answers" "$(ask a-3 1 0.5)" "a:0 "
+}
 world_unknown() {
     begin "the copy finds a container that nobody knew"
-    both 30; mkdir "$GROUPS_/b/$(printf 'c%.0s' {1..64})"; decide
-    is "all go on in the original, at once" "$(stands)$(still a)" home00
-    is "and it is said why" "$(cut -d' ' -f3-7 "$T/stands")" "a container has come meanwhile:"
-    is "none in the copy" "$(still b)" 11
+    both 60; mkdir "$GROUPS_/b/$(printf 'c%.0s' {1..64})"; says_no "a container has come meanwhile: cccc"
+    is "none runs in the copy" "$(still b)" 11
+}
+world_something_runs() {
+    begin "the copy finds that not everything stands still there"
+    both 60; echo 0 >"$GROUPS_/b/$APP/cgroup.freeze"; says_no "something runs in the copy"
 }
 
 world_somebody_else() {
@@ -177,10 +189,68 @@ world_somebody_else() {
     is "the database answers" "$(ask a-3 1 0.5)" "a:0 "
 }
 
+world_another_copy() {
+    begin "somebody else has a copy of the very same moment"
+    both 10; machine c; prepare c 10; half c still >/dev/null; page c 1; decide; awake
+    plug c; address c 10.9.0.4; sleep 0.5
+    is "it asks for them too, and does not get them" "$(still a)$(still b)$(still c)" 100111
+    is "and cannot be woken by anybody" "$(half c wake 2>&1)" "Error: not now: wake"
+    is "the app goes on with the first" "$(ask a-3 2 0.5)" "b:0 b:1 "
+}
+
 world_nobody_says_which() {
     begin "nobody is there to say which copy it is"
     both 10; arrives; sleep 1.5
     is "it is the one that asks" "$(half a home | cut -d' ' -f1)$(still a)$(still b)" moved-10.9.0.31001
+}
+
+asks() { for n in a a-3 b b-2; do ip netns exec "$W-$n" cat /proc/sys/net/ipv4/neigh/eth0/mcast_solicit; done | xargs; }
+world_long() {
+    begin "it takes longer than a kernel asks who has an address"
+    both 20; is "so it asks for longer" "$(asks)" "60 60 60 60"
+    ask a-3 2 6 >"$T/kept" & KEPT=$!; sleep 3.5; decide; wait $KEPT
+    is "what is said to one who was never spoken to before has waited" "$(cat "$T/kept")" "b:0 b:1 "
+    over; is "in the end the kernel asks as before" "$(asks)" "3 3 3 3"
+}
+
+world_nobody_thaws() {
+    begin "the copy comes, and nobody has said that the rest may go on"
+    machine b; prepare a 10; prepare b 10; twin; half a still >/dev/null; decide; awake
+    is "it goes on when it is decided" "$(stands)$(still a)$(still b)" moved-10.9.0.31001
+    is "and has the database" "$(ask a-3 2 0.5)" "b:0 b:1 "
+}
+
+world_disk_is_full() {
+    begin "the disk takes nothing any more when it is to be decided"
+    (trap '' XFSZ; both 10) # whoever writes gets an error, and is not killed
+    prlimit --fsize=0 --pid "$(fuser "$T/a/half/lock" 2>/dev/null | tr -d ' ')"; decide
+    is "nothing has changed" "$(stands)$(still a)$(still b)" home0011
+    is "the database answers" "$(ask a-3 1 0.5)" "a:0 "
+}
+
+world_disk() {
+    begin "a half lives, and what it decides is on the disk before anybody hears of it"
+    prepare a 10; local half file; half=$(fuser "$T/a/half/lock" 2>/dev/null | tr -d ' ')
+    file=$(find "/proc/$half/fd" -lname '*/decision' -printf '%f')
+    is "whatever else has to go when there is no memory left, the half does not" "$(cat "/proc/$half/oom_score_adj")" \
+        "$(sh -c 'echo -1000 >/proc/self/oom_score_adj; cat /proc/self/oom_score_adj' 2>/dev/null)" # not everybody may say so
+    is "the file is open for that" "$(($(awk '/flags/ {print $2}' "/proc/$half/fdinfo/$file") & 010000))" $((010000)) # O_DSYNC
+}
+
+anew() { die "$1"; sed -i 's/"boot":"[^"]*"/"boot":"another"/' "$T/$1/half/places"; } # the machine has started again
+world_starts_anew_at_home() {
+    begin "the original starts again while all stand still"
+    prepare a 60; half a still >/dev/null; anew a
+    is "they are at home" "$(half a home | cut -d' ' -f1)" home
+    is "Docker has to start the one that had no policy" "$(tail -2 "$T/docker" | xargs)" "update --restart=always $DB start $DB"
+}
+world_both_start_anew() {
+    begin "both start again after the decision"
+    both 10; decide; awake; anew a; anew b
+    is "the copy is told again" "$(half b wake)" awake
+    is "and starts them" "$(tail -1 "$T/docker")" "start $DB"
+    half a "part b" >/dev/null; is "whoever is behind stays stopped in the original" "$(tail -1 "$T/docker")" "stop -t 0 $DB"
+    half b "part a" >/dev/null; is "and in the copy" "$(tail -1 "$T/docker")" "stop -t 0 $APP"
 }
 
 world_half_dies() {
@@ -191,7 +261,7 @@ world_half_dies() {
 }
 
 clone() { # of whom, whose cable is pulled there: what a copy of its memory brings along, but for its address
-    machine c; address c 10.9.0.4
+    machine c; address c 10.9.0.4; ip -n "$W-c-3" neigh add 172.30.0.2 lladdr 02:00:00:00:00:02 dev eth0 # the memory knows it
     ip -n "$W-$1" -d link show cleave-1267 >"$T/tunnel" 2>/dev/null
     # shellcheck disable=SC2046
     ip -n "$W-c" link add dev cleave-1267 type vxlan id 4711 dstport 14789 \
@@ -209,8 +279,20 @@ import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.sendto(b'
 world_clone_of_the_original() {
     begin "somebody copies the original later"
     both 10; decide; awake; over; clone a port2
+    ip netns exec "$W-b-2" nft 'add table ip x; add chain ip x in { type filter hook input priority 0; }; add rule ip x in udp dport 7 counter'
     is "the app there does not reach the database" "$(ask c-3 2 0.4)" ""
+    has "which hears nothing of it" "$(ip netns exec "$W-b-2" nft list chain ip x in)" "counter packets 0 "
     is "the app here does" "$(ask a-3 2 0.4)" "b:0 b:1 "
+}
+
+world_stray() {
+    begin "somebody else says something into the tunnel, in the name of who has left"
+    both 10; decide; awake; over; machine c; address c 10.9.0.4; plug c
+    ask a-3 1 0.3 >/dev/null # so that nobody has to ask where it is
+    ip netns exec "$W-c" python3 -c "
+import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.sendto(b'\\x08\\0\\0\\0' + (4711 << 8).to_bytes(4) + b'\\xff' * 6 + bytes([2, 0, 0, 0, 0, 2]) + b'\\x88\\xb5' + bytes(46), ('10.9.0.2', 14789))"
+    is "the app does not look for it there" "$(ask a-3 2 0.5)" "b:0 b:1 "
 }
 
 world_firewall() {
@@ -249,8 +331,22 @@ world_no_docker() {
     prepare a 10; half a still >/dev/null; touch "$T/broken"
     is "all go on" "$(half a home | cut -d' ' -f1)$(still a)" home00
     is "but it is not over" "$(half a end 2>&1 | grep -c 'Error: going on: docker update')" 1
-    rm "$T/broken"; half a end >/dev/null
-    is "until Docker has the policy" "$(tail -1 "$T/docker")$(ls "$T/a")" "update --restart=always $DB"
+    rm "$T/broken" "$T/docker"; sleep 2; is "Docker is asked again, by itself" "$(cat "$T/docker")" "update --restart=always $DB"
+    half a end >/dev/null; is "and then it is over" "$(ls "$T/a")" ""
+}
+
+world_second_half() {
+    begin "a half is started beside the one that works"
+    prepare a 60; half a still >/dev/null; half a serve & sleep 0.5; is "it goes at once" "$(jobs -r)" ""
+    is "the first one works" "$(half a home | cut -d' ' -f1)$(still a)" home00
+}
+
+world_not_still() {
+    begin "something does not stand still"
+    prepare a 60; truncate -s 4M "$T/disk"; mkfs.ext4 -qO ^has_journal "$T/disk"; mkdir "$T/mnt"; mount -o loop "$T/disk" "$T/mnt"; fsfreeze -f "$T/mnt"
+    (echo $BASHPID >"$GROUPS_/a/$APP/cgroup.procs"; exec touch "$T/mnt/waits for its disk") & sleep 0.3
+    is "nobody leaves" "$(half a still 2>&1)" "Error: not everything stands still"
+    is "all go on" "$(still a)$(ask a-3 1 0.5)" "00a:0 "
 }
 
 world_two_at_once() {

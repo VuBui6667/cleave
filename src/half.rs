@@ -184,7 +184,7 @@ impl Record {
             Ok(()) => choice,
             Err(error) => {
                 // Nobody has heard of it, so nobody has moved.
-                eprintln!("the decision cannot be written: {error}");
+                note!("the decision cannot be written: {error}");
                 let _ = write(Decision::Home);
                 Decision::Home
             }
@@ -215,8 +215,6 @@ pub struct Half {
     /// To the other half.
     line: Option<Wire>,
     waiting: Vec<UnixStream>,
-    /// The kernel asks for hardware addresses for longer than it would.
-    patient: bool,
     /// The copy has taken the containers' place in the network.
     arrived: bool,
     /// Where the copy is that was made for this, and since when somebody says
@@ -390,7 +388,7 @@ pub fn serve(place: &Path) -> Result<()> {
 
 /// What only helps, and is not to be in the way when it does not work.
 fn try_to<T>(what: &str, done: Result<T>) -> Option<T> {
-    done.map_err(|error| eprintln!("{what}: {error:#}")).ok()
+    done.map_err(|error| note!("{what}: {error:#}")).ok()
 }
 
 impl Half {
@@ -411,7 +409,6 @@ impl Half {
             known_to_staying: vec![],
             line: None,
             waiting: vec![],
-            patient: false,
             arrived: false,
             copy: None,
             asked: None,
@@ -498,7 +495,7 @@ impl Half {
             );
             changes.drain();
             if let Err(error) = self.look() {
-                eprintln!("{error:#}");
+                note!("{error:#}");
             }
             if ready[2] {
                 self.listen();
@@ -587,7 +584,7 @@ impl Half {
         if let Err(error) = &done {
             let why = format!("{error:#}");
             if why != before {
-                eprintln!("{why}");
+                note!("{why}");
             }
             self.due = Some((act, why, Instant::now()));
         }
@@ -612,9 +609,6 @@ impl Half {
             }
         }
         self.happens(Event::Again);
-        if self.patient && matches!(self.phase, Phase::Decided(_)) {
-            self.ask_patiently(false)?;
-        }
         if let Some((_, _, since)) = &self.due
             && since.elapsed() >= Duration::from_secs(1)
         {
@@ -625,12 +619,11 @@ impl Half {
 
     /// For how long the kernel asks for a hardware address. By default it
     /// gives up after three seconds, and tells programs that nobody is there.
-    fn ask_patiently(&mut self, patient: bool) -> Result<()> {
-        self.patient = patient;
+    fn ask_patiently(&self, patient: bool) -> Result<()> {
         let times = if patient { "60" } else { "3" };
-        let there = |one: &&Container| one.is_there();
-        let stay = self.facts.stay.iter().filter(there).map(|one| one.process);
-        for process in stay.chain([std::process::id()]) {
+        let all = self.facts.leave.iter().chain(&self.facts.stay);
+        let all = all.filter(|one| one.is_there()).map(|one| one.process);
+        for process in all.chain([std::process::id()]) {
             let done = netlink::inside(process, || {
                 for link in Netlink::open()?.links()? {
                     let path = format!("/proc/sys/net/ipv4/neigh/{}/mcast_solicit", link.name);
@@ -702,6 +695,7 @@ impl Half {
             }
             ("end", Phase::Decided(_) | Phase::Awake) => {
                 self.carry_out()?;
+                self.ask_patiently(false)?; // by now everybody has been found
                 if let Some(line) = self.line.take() {
                     let removed = self.here.remove_link(line.link);
                     try_to("removing the line", removed.map_err(Error::from));
@@ -1002,4 +996,33 @@ fn wait(all: &[i32], patience: Duration) -> Vec<bool> {
     // SAFETY: as many descriptors as is said.
     unsafe { libc::poll(all.as_mut_ptr(), all.len() as libc::nfds_t, patience) };
     all.iter().map(|one| one.revents != 0).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_is_given_that_nobody_has() {
+        let network = u32::from(Ipv4Addr::new(172, 18, 0, 0));
+        let machine = Ipv4Addr::new(10, 64, 0, 3);
+        let mut taken = vec![Ipv4Addr::new(172, 18, 0, 1)];
+        let first = free(network, 29, machine, &taken).unwrap();
+        assert!(first >= Ipv4Addr::new(172, 18, 0, 3), "from the upper half");
+        assert_ne!(
+            Some(first),
+            free(network, 29, Ipv4Addr::new(10, 64, 0, 4), &taken),
+            "another machine gets another one"
+        );
+        while let Some(own) = free(network, 29, machine, &taken) {
+            assert!(!taken.contains(&own));
+            taken.push(own);
+        }
+        // Six of eight: not the network's own, nor everybody's.
+        taken.sort_unstable();
+        let all = (1..=6).map(|host| Ipv4Addr::from(network + host));
+        assert_eq!(taken, all.collect::<Vec<_>>());
+        assert_eq!(free(network, 32, machine, &[]), None);
+        assert_eq!(free(network, 31, machine, &[]), None);
+    }
 }

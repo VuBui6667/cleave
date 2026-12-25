@@ -24,14 +24,14 @@ impl Clock {
     }
 
     pub fn say(&self, what: impl std::fmt::Display) {
-        println!("{:8.3} s  {what}", self.0.elapsed().as_secs_f64());
+        say!("{:8.3} s  {what}", self.0.elapsed().as_secs_f64());
     }
 }
 
 /// A place where the tests kill this program.
 pub fn step(name: &str) {
     if std::env::var("CLEAVE_DIE_AT").is_ok_and(|at| at == name) {
-        eprintln!("killed at: {name}");
+        note!("killed at: {name}");
         // SAFETY: kill and getpid have no conditions.
         unsafe { libc::kill(libc::getpid(), libc::SIGKILL) };
     }
@@ -187,7 +187,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
             Err(_) => Err(anyhow!("somebody is at it")),
         };
         if let Err(error) = done {
-            eprintln!("cut {number}: {error:#}");
+            note!("cut {number}: {error:#}");
             open += 1;
         }
     }
@@ -202,7 +202,7 @@ pub fn come_after(number: u32) {
     while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold)) {
         let error = format!("{error:#}");
         if error != before {
-            eprintln!("{error}");
+            note!("{error}");
             before = error;
         }
         thread::sleep(pause);

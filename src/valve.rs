@@ -3,7 +3,7 @@
 //! keeps its owner when this program ends or is killed.
 
 use std::fmt;
-use std::fs;
+use std::fs::{self, File};
 use std::io;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};
@@ -181,9 +181,17 @@ fn index(tap: &str) -> Result<u32> {
     Ok(u32::try_from(number(tap, "ifindex")?)?)
 }
 
-/// Loads the programs with the maps that are already pinned, or pins new ones.
-fn load() -> Result<Ebpf> {
+/// Whoever has this is the only one to pin something, or to say to whom a
+/// connection belongs: there may be more commands at a time.
+fn turn() -> Result<File> {
     fs::create_dir_all(PINS).with_context(|| format!("making {PINS}"))?;
+    let turn = File::open(PINS)?;
+    turn.lock()?;
+    Ok(turn)
+}
+
+/// Loads the programs with the maps that are already pinned, or pins new ones.
+fn load(_turn: &File) -> Result<Ebpf> {
     let pins = Path::new(PINS);
     let mut loader = EbpfLoader::new();
     for map in [FLOWS, CUTS, SEEN] {
@@ -223,7 +231,8 @@ fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Resu
 /// Puts the valve on the tap of a machine whose connections may leave. Open
 /// until a connection is held.
 pub fn guard_original(tap: &str) -> Result<()> {
-    let mut ebpf = load()?;
+    let turn = turn()?;
+    let mut ebpf = load(&turn)?;
     attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
     attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
 }
@@ -241,7 +250,7 @@ pub struct Fence {
 
 /// Puts a copy behind the fence as soon as its tap is there.
 pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
-    let mut ebpf = load()?;
+    let mut ebpf = load(&turn()?)?;
     let program: &mut SchedClassifier = ebpf
         .program_mut("copy_out")
         .context("no program copy_out")?
@@ -313,6 +322,7 @@ pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
     let Some(first) = flows.first() else {
         bail!("no connection to hold");
     };
+    let _turn = turn()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     if cuts.get(&cut, 0).is_ok() {
         bail!("there is a cut {cut} already");
@@ -380,6 +390,7 @@ pub fn home(cut: u32) -> Result<()> {
 
 /// Forgets a cut whose connections are over.
 pub fn forget(cut: u32) -> Result<()> {
+    let _turn = turn()?;
     let mut flows = table::<FlowKey, u32>(FLOWS)?;
     let over: Vec<FlowKey> = flows
         .iter()
@@ -415,10 +426,10 @@ pub fn show() -> Result<()> {
             1 => "nobody",
             _ => "the copy",
         };
-        println!("cut {cut}: owned by {owner}");
+        say!("cut {cut}: owned by {owner}");
         for (flow, of) in flows.iter().filter_map(Result::ok) {
             if of == cut {
-                println!("  {}", Flow::from(flow));
+                say!("  {}", Flow::from(flow));
             }
         }
     }
@@ -430,7 +441,7 @@ pub fn show() -> Result<()> {
     #[expect(clippy::cast_precision_loss, reason = "for people to read")]
     let ago = |at: u64| now.saturating_sub(at) as f64 / 1e6;
     for (key, seen) in all {
-        println!(
+        say!(
             "{:>6} {:<40} {:>8} frames {:>12} bytes, from {:>10.1} to {:>10.1} ms ago",
             key.place,
             WHAT.get(key.what as usize).unwrap_or(&"?"),

@@ -342,6 +342,17 @@ impl Netlink {
         Ok(own.find_map(|one| one.own))
     }
 
+    /// The link by which an address is reached.
+    pub fn way(&mut self, to: Ipv4Addr) -> Result<Option<u32>> {
+        let mut body = [0; 12]; // family, bits of the address, and what else a route has
+        body[..2].copy_from_slice(&[2, 32]);
+        let question = Message::new(libc::RTM_GETROUTE, libc::NLM_F_ACK, &body);
+        let answer = self.ask(question.with(1, &to.octets()))?;
+        let mut route = answer.iter().filter_map(|body| body.get(12..));
+        let by = route.find_map(|body| attributes(body).find(|(kind, _)| *kind == 4));
+        Ok(by.map(|(_, link)| number(link)))
+    }
+
     /// Gives a link an address, with that many bits of it for the network. That
     /// it has it already is no error.
     pub fn add_address(&mut self, index: u32, address: Ipv4Addr, bits: u8) -> Result<()> {

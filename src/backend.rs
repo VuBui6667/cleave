@@ -67,10 +67,23 @@ pub struct Session {
 pub fn run(errand: &Errand) -> Result<String> {
     match errand {
         Errand::Look { session } => {
-            let memory = Memory::of(session.pid)?;
-            session.may_leave(&memory)?;
-            memory.can_end()?;
-            Ok(connection(session.pid)?.to_string())
+            let look = || {
+                let memory = Memory::of(session.pid)?;
+                session.may_leave(&memory)?;
+                memory.can_end()?;
+                let flow = connection(session.pid)?;
+                ensure!(
+                    is_outside(flow)?,
+                    "the session comes from inside the machine, or by another way than its card"
+                );
+                Ok(flow)
+            };
+            let flow = look().or_else(|error| {
+                // One that ends while it is looked at has nothing to show.
+                ensure!(session.is_there()?, "the session has ended");
+                Err(error)
+            })?;
+            Ok(flow.to_string())
         }
         Errand::Keep { address, place } => {
             let all = place.parent().context("no place")?;
@@ -132,6 +145,17 @@ fn loopback(here: &mut Netlink) -> Result<u32> {
     Ok(loopback.context("the machine has no loopback")?.index)
 }
 
+/// Whether the client is beyond the card that has the connection's address.
+/// What goes another way is not seen outside, where a connection is handed over.
+fn is_outside(flow: Flow) -> Result<bool> {
+    let mut here = Netlink::open()?;
+    let loopback = loopback(&mut here)?; // which may have that address too
+    let way = here.way(*flow.peer.ip())?;
+    let own = here.addresses()?.into_iter();
+    let mut own = own.filter(|one| one.own == Some(*flow.machine.ip()) && one.link != loopback);
+    Ok(own.any(|one| Some(one.link) == way))
+}
+
 fn receive(session: &Session, flow: Flow, address: Ipv4Addr, end: Instant) -> Result<()> {
     let mut here = Netlink::open()?;
     let mut has = |address| -> Result<bool> {
@@ -139,10 +163,7 @@ fn receive(session: &Session, flow: Flow, address: Ipv4Addr, end: Instant) -> Re
         Ok(all.iter().any(|one| one.own == Some(address)))
     };
     until(end, "the copy does not get its address", || has(address))?;
-    ensure!(
-        fs::exists(format!("/proc/{}", session.pid))?,
-        "the session had ended by itself"
-    );
+    ensure!(session.is_there()?, "the session had ended by itself");
     ensure!(
         has(*flow.machine.ip())? && connection(session.pid)? == flow,
         "the connection is not in the copy"
@@ -168,6 +189,10 @@ fn until(end: Instant, or: &str, mut done: impl FnMut() -> Result<bool>) -> Resu
 }
 
 impl Session {
+    fn is_there(&self) -> Result<bool> {
+        Ok(fs::exists(format!("/proc/{}", self.pid))?)
+    }
+
     /// It only reads, will go on doing so, and nobody else needs it.
     fn may_leave(&self, memory: &Memory) -> Result<()> {
         ensure!(
@@ -197,12 +222,24 @@ impl Session {
         if let Some(file) = self.writes()? {
             bail!("the session writes {}", file.display());
         }
-        let programs = format!("/proc/{0}/task/{0}/children", self.pid);
-        ensure!(
-            fs::read_to_string(programs).unwrap_or_default().is_empty(),
-            "the session has started a program"
-        );
+        ensure!(!self.has_children()?, "the session has started a program");
         Ok(())
+    }
+
+    /// Not every kernel has a list of them.
+    fn has_children(&self) -> Result<bool> {
+        for process in fs::read_dir("/proc")?.flatten() {
+            let Ok(is) = fs::read_to_string(process.path().join("stat")) else {
+                continue; // not one, or gone
+            };
+            // Behind its name, in which there may be anything: how it is, and
+            // whose child.
+            let behind = is.rsplit(')').next().unwrap_or_default();
+            if behind.split_whitespace().nth(1) == Some(&self.pid.to_string()) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// A file outside of PostgreSQL's own that it writes: the rest of it would
@@ -268,7 +305,7 @@ impl Memory {
 
     fn of(process: u32) -> Result<Self> {
         let path = format!("/proc/{process}/exe");
-        let program = ReadCache::new(File::open(&path).context("the session has ended")?);
+        let program = ReadCache::new(File::open(&path)?);
         let program = Program::parse(&program).context("reading PostgreSQL's program")?;
         let base = if program.kind() == ObjectKind::Dynamic {
             let name = fs::read_link(&path)?.to_string_lossy().into_owned();

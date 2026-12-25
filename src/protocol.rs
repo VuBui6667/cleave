@@ -585,7 +585,7 @@ mod tests {
     #[test]
     fn whatever_happens_they_run_in_one_half() {
         let worlds = explore(Mistake::None).unwrap_or_else(|way| panic!("{way}"));
-        println!("{} worlds", worlds.len());
+        say!("{} worlds", worlds.len());
         assert!(worlds.iter().any(|world| world.runs() == (false, true)));
     }
 

@@ -23,9 +23,10 @@ vx machine exec --no-terminal --input "$HOST" -- sh -c 'mkdir -p /shop; cat >/sh
 name: shop
 x-pg: &pg {image: "postgres:17-alpine", restart: unless-stopped, environment: {POSTGRES_HOST_AUTH_METHOD: trust, PGHOST: db, PGUSER: postgres}}
 services:
-  db: {<<: *pg, environment: {POSTGRES_HOST_AUTH_METHOD: trust}, ports: ["5433:5432"]}
+  db: {<<: *pg, environment: {POSTGRES_HOST_AUTH_METHOD: trust}, ports: ["5433:5432"], volumes: ["data:/var/lib/postgresql/data"]}
   app: {<<: *pg, command: sleep 1000000}
   report: {<<: *pg, command: sleep 1000000}
+volumes: {data: {}}
 Y
 run docker compose -f /shop/compose.yaml up -d --quiet-pull >&2
 for _ in $(seq 60); do run docker exec shop-app-1 psql -XAtc 'select 1' >/dev/null 2>&1 && break; sleep 1; done

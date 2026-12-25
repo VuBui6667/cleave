@@ -137,10 +137,6 @@ fn find(machine: &str, address: Ipv4Addr, user: &str, which: &str) -> Result<Awa
     let peer: Ipv4Addr = peer
         .parse()
         .with_context(|| format!("the session comes from {peer}, not over IPv4"))?;
-    ensure!(
-        !peer.is_loopback(),
-        "the session comes from inside the machine"
-    );
     ensure!(begun == "t", "the session is in no transaction");
     ensure!(
         no_id == "t",
@@ -225,7 +221,7 @@ impl Held {
             if !*over {
                 *over = true;
                 if let Err(error) = valve::home(cut) {
-                    eprintln!("sending the connection home: {error:#}");
+                    note!("sending the connection home: {error:#}");
                 }
                 vx::stop();
             }
@@ -399,9 +395,9 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<bool> {
     match (&ended, clock) {
         (Ok(true), Some(clock)) => clock.say("ended at the original: its locks are free"),
         (Ok(true), None) => {}
-        (Ok(false), _) => eprintln!("the original's run of the session does not end yet: {LOCKS}"),
+        (Ok(false), _) => note!("the original's run of the session does not end yet: {LOCKS}"),
         (Err(error), _) => {
-            eprintln!("ending the original's run of the session: {error:#}: {LOCKS}");
+            note!("ending the original's run of the session: {error:#}: {LOCKS}");
         }
     }
     step("ended");
@@ -427,14 +423,13 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         loop {
             let has = ["has", &away.flow.to_string()];
             match errand(&copy, &away.place, LONG, &has).flatten() {
-                Ok(has) if has == "true" => {}
-                Ok(_) => break,
+                Ok(has) if has == "false" => break,
                 Err(_) if !vx::runs(&copy)? => break,
-                Err(_) => {}
+                _ => {}
             }
             if !ended && end(cut, away).unwrap_or(false) {
                 ended = true;
-                eprintln!("it has ended at the original now");
+                note!("it has ended at the original now");
             }
             thread::sleep(Duration::from_secs(1));
         }
@@ -466,7 +461,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
 fn leave(cut: &Cut, away: &Away) -> Result<()> {
     let (machine, place, address) = (&cut.machine, &away.place, away.flow.machine.ip());
     if !vx::runs(machine)? {
-        eprintln!("{machine} does not run: {place} is left in it");
+        note!("{machine} does not run: {place} is left in it");
         return Ok(());
     }
     vx::inside(

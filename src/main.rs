@@ -1,6 +1,18 @@
 //! Hands an open connection, and the work behind it, from a running Virtax
 //! machine to its copy.
 
+#![deny(clippy::print_stdout, clippy::print_stderr)]
+
+/// Says something, unless nobody can hear it: a terminal that is gone or a log
+/// on a full disk is no reason to stop halfway.
+macro_rules! say {
+    ($($what:tt)*) => {{ let _ = std::io::Write::write_fmt(&mut std::io::stdout(), format_args!("{}\n", format_args!($($what)*))); }};
+}
+/// The same for what is not an answer.
+macro_rules! note {
+    ($($what:tt)*) => {{ let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("{}\n", format_args!($($what)*))); }};
+}
+
 mod backend;
 mod container;
 mod cut;
@@ -12,6 +24,7 @@ mod protocol;
 mod valve;
 mod vx;
 
+use std::io::Write;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -92,10 +105,15 @@ enum Command {
     Show,
 }
 
+/// Whoever has asked gets the answer, or hears that there is none.
+fn answer(text: &str) -> Result<()> {
+    Ok(writeln!(std::io::stdout(), "{text}")?)
+}
+
 fn main() -> Result<()> {
     // Where a container lived, in the place of its program.
     if let Ok(text) = std::fs::read_to_string(container::LEFT) {
-        eprint!("{text}");
+        note!("{}", text.trim_end());
         std::process::exit(1);
     }
     match Arguments::parse().command {
@@ -109,18 +127,18 @@ fn main() -> Result<()> {
         Command::Half { place, order } => match &*order {
             "prepare" => half::prepare(&place)?,
             "serve" => half::serve(&place)?,
-            order => println!("{}", half::ask(&place, order)?),
+            order => answer(&half::ask(&place, order)?)?,
         },
-        Command::Backend(errand) => println!("{}", backend::run(&errand)?),
+        Command::Backend(errand) => answer(&backend::run(&errand)?)?,
         Command::Tap {
             machine,
             net,
             prefix,
-        } => println!("{}", valve::tap_name(&prefix, &machine, &net)),
+        } => answer(&valve::tap_name(&prefix, &machine, &net))?,
         Command::Guard { tap } => valve::guard_original(&tap)?,
         Command::Fence { tap, patience } => {
             let fence = valve::fence(&tap, Duration::from_millis(patience))?;
-            println!(
+            say!(
                 "the fence is up on {tap}, waited {:.1} ms, {} frames had passed",
                 fence.waited.as_secs_f64() * 1e3,
                 fence.before

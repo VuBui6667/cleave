@@ -359,7 +359,7 @@ pub fn off(order: &Order) -> Result<()> {
         // What the original has decided stands, whatever went wrong here.
         Err(error) => match settle(&cut, away) {
             Ok(Some(copy)) => {
-                eprintln!("after the decision: {error:#}");
+                note!("after the decision: {error:#}");
                 copy
             }
             Ok(None) => {
@@ -380,9 +380,9 @@ pub fn off(order: &Order) -> Result<()> {
     files.sort_unstable();
     files.dedup();
     if !files.is_empty() {
-        println!(
+        say!(
             "            Left to you: take {what} out of {} in {}, and everything else out of it in {}. \
-             Until then `docker compose up` may start a second one of them, on old data.",
+             Until then `docker compose up` may start a second one of them, on old data or on none.",
             files.join(" and "),
             away.from,
             away.to_be
@@ -532,7 +532,7 @@ fn finish(cut: &Cut, away: &Away, to: Ipv4Addr, clock: Option<&Clock>) -> Result
     ] {
         let parted = tell(cut, machine, long, &format!("part {other}"))?;
         for note in parted.lines().skip(1) {
-            eprintln!("in {name}, left as it was: {note}");
+            note!("in {name}, left as it was: {note}");
         }
     }
     if let Some(clock) = clock {

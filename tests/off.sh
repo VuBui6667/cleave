@@ -50,7 +50,10 @@ play() {
     case $what:$id in
     exec:mch_0)
         [ -e "$PLAY/made" ] || twin "$@" &
-        case ${*: -1} in still) touch "$PLAY/still" ;; home) rm -f "$PLAY/still" ;; esac
+        case ${*: -1} in
+        still) touch "$PLAY/still"; for one in "$PLAY"/then-*; do [ ! -e "$one" ] || mv "$one" "$PLAY/${one##*/then-}"; done ;;
+        home) rm -f "$PLAY/still" ;;
+        esac
         local ended=0; inside a "$@" <"$PLAY_INPUT" || ended=$?
         wait; return $ended ;;
     exec:*) inside b "$@" <"$PLAY_INPUT" ;;
@@ -128,13 +131,16 @@ no_dockerd() { # a or b
     # shellcheck disable=SC2016
     inside "$1" sh -c 'kill $(cat /run/docker.pid); while [ -e /run/docker.pid ]; do sleep 0.1; done'
 }
+after() { # those who come after the commands of this world
+    for one in $(pgrep -f 'settle --until-done'); do ! grep -qsz "^PLAY=$PLAY$" "/proc/$one/environ" || echo "$one"; done
+}
 clean() {
     set +e
     for _ in 1 2 3; do
         find "$GROUPS_" -name cgroup.freeze | while read -r at; do echo 0 >"$at"; done
         find "$GROUPS_" -name cgroup.procs -exec cat {} + | xargs -r kill -9; sleep 0.2
     done
-    fuser -k "$T"/?/cleave/*/lock; kill -9 $(jobs -p)
+    fuser -k "$T"/?/cleave/*/lock; kill -9 $(jobs -p) $(after)
     find "$GROUPS_" -depth -type d -exec rmdir {} +
     rm -rf "${T:?}"
 } >/dev/null 2>&1
@@ -174,7 +180,8 @@ off() { # into $T/said
     { "$CLEAVE" off shop db "$@" >"$T/said" 2>&1; } 2>/dev/null # and no word of the shell's when it is killed
 }
 settled() { # nobody is at it any more, and nothing is left of it
-    for _ in $(seq 300); do ls /var/lib/cleave/*.json >/dev/null 2>&1 || break; sleep 0.1; done
+    for _ in $(seq 600); do compgen -G "/var/lib/cleave/*.json" >/dev/null || break; sleep 0.1; done
+    cat /var/lib/cleave/*.log 2>/dev/null || :
     is "nothing is left of it" "$(ls /var/lib/cleave | grep -v '\.lock$')$(ls "$T/a/cleave")$(made point)$(made network)" ""
 }
 gone() { # it is parted: the database is in b, and everything else in a
@@ -190,6 +197,7 @@ world_whole() {
     echo "== it leaves"; shop
     is "the app reaches the database" "$(ask a) $(ask b)" "a 1 b 1"
     off; has "it is said what is left to do" "$(cat "$T/said")" "take db out of /mnt/shop/compose.yaml in shop, and everything else out of it in shop-db"
+    is "the original was told which copy is its" "$(grep -c " wait 10.9.0.3$" "$PLAY/calls")" 1
     settled; is "nor in the copy" "$(ls "$T/b/cleave")" ""
     gone
     is "with its disk" "$(made disk)" "shop-db"
@@ -256,9 +264,7 @@ world_killed_created() {
 world_alone() {
     echo "== so is the one who comes after it: the two halves are alone"; shop
     CLEAVE_DIE_AT=created off & OFF=$!; local one=
-    until [ -n "$one" ]; do
-        for one in $(pgrep -f 'cleave settle --until-done') ''; do grep -qsz "^PLAY=$PLAY$" "/proc/$one/environ" && break; done
-    done
+    until [ -n "$one" ]; do one=$(after); done
     kill -9 "$one"; wait $OFF 2>/dev/null || :
     for _ in $(seq 50); do [ "$(visit 10.9.0.2)" != "b 1" ] || break; done
     is "they agree that it has left" "$(visit 10.9.0.2) $(ask a)" "b 1 b 1"
@@ -291,6 +297,64 @@ world_refused() {
     wait $FIRST || cat "$T/said"; settled; gone
 }
 
+world_slow() {
+    echo "== the copy takes longer than everything may stand still"; shop
+    echo 3 >"$PLAY/then-slow-point-wait"
+    off --patience 2 && is "it gives up" "it does not" "it does"
+    has "and says why" "$(cat "$T/said")" "making the copy took longer than 2 s"
+    is "no machine is made of what runs again" "$(grep -c "machine create" "$PLAY/calls")" 0
+    settled; is "all go on in the original" "$(of a) $(ask a)" "$WHOLE a 1"
+}
+
+stays() { # what, why
+    "$CLEAVE" off shop "$1" >"$T/said" 2>&1 && is "$1 stays" "it does not" "it does"
+    has "$1 stays, and it is said why" "$(cat "$T/said")" "$2"
+}
+world_not_every() {
+    echo "== not every container may leave"; shop
+    run() { local name=$1; shift; inside a docker run -d --name "$name" "$@" base sleep 100000 >/dev/null; }
+    stays nobody "no container is called nobody"
+    stays report "report is paused"
+    run host --network host; stays host "host shares the machine's network"
+    run pid --network shop_default --pid host; stays pid "pid shares the machine's processes"
+    run agent --network shop_default -v /run/docker.sock:/var/run/docker.sock; stays agent "agent talks to the machine's Docker"
+    run two --network shop_default; inside a docker network create other >/dev/null; inside a docker network connect other two
+    stays two "what leaves has to be on one network, and is on 2: other, shop_default"
+    run none --network none; stays none "the network none is not a bridge but null"
+    run reader --network shop_default -v shop_data:/data:ro
+    stays db "shop-db-1 and reader share files, /var/lib/docker/volumes/shop_data/_data: they can only leave together"
+    inside a docker rm -f host pid agent two none reader >/dev/null; for n in a b; do inside $n docker start near >/dev/null; done
+    stays db "shop-db-1 and near share a network, processes or memory: they can only leave together"
+    is "nobody has touched the machine" "$(ls "$T/a/cleave")$(grep -c " capture " "$PLAY/calls")" 0
+    echo "== together they may"
+    "$CLEAVE" off shop db near --name shop-db >"$T/said" 2>&1 || cat "$T/said"; settled; gone
+    is "the other one too" "$(for n in a b; do inside $n docker inspect -f '{{.State.Status}}' near; done | xargs)" "paused running"
+}
+
+world_shared_volume() {
+    echo "== one that is paused has the same volume"; shop
+    for n in a b; do inside $n sh -c 'docker start archive && docker pause archive' >/dev/null; done
+    off || cat "$T/said"; settled; gone
+    inside a docker restart -t 0 archive >/dev/null; is "it has its files when it starts again" "$(inside a docker exec archive cat /data/log)" started
+}
+
+world_slow_copy() {
+    echo "== the point is there, and it takes a while until a machine is made of it"; shop
+    echo 3 >"$PLAY/then-slow-machine-create"; off & OFF=$!
+    until grep -qs "machine create" "$PLAY/calls"; do sleep 0.05; done; sleep 0.5
+    is "the rest goes on meanwhile" "$(inside a timeout 1 docker exec shop-app-1 sh -c "echo it does")" "it does"
+    wait $OFF || cat "$T/said"; settled; gone
+}
+
+world_not_its_own() {
+    echo "== the program of one that leaves is not in its own files"; shop
+    for n in a b; do inside $n sh -c 'mkdir /mnt/tools; cp "$(command -v busybox)" /mnt/tools/sleep; docker start tool' >/dev/null; done
+    "$CLEAVE" off shop tool >"$T/said" 2>&1 || cat "$T/said"; settled
+    has "it is said that nobody keeps it from starting here" "$(cat "$T/said")" "in shop, left as it was: the program of tool: /tools/sleep is not in the container's own files"
+    is "and nothing is changed there" "$(inside a cmp /mnt/tools/sleep "$(command -v busybox)" && inside a ls -A /mnt/tools)" sleep
+    is "it has left" "$(for n in a b; do inside $n docker inspect -f '{{.State.Status}}' tool; done | xargs)" "paused running"
+}
+
 world_job() {
     echo "== other containers come to their end meanwhile"; shop
     for n in a b; do inside $n docker run -d --rm --name job --network shop_default base sleep 3 >/dev/null; done
@@ -314,6 +378,10 @@ world_template() { # a Docker that knows the shop, and has not started it
     mkdir -p "$root/bin" "$root/etc" "$root/proc" "$root/tmp"; cp "$(command -v busybox)" "$root/bin/"
     for tool in sh nc cat wc sleep; do ln -s busybox "$root/bin/$tool"; done
     machine a; tar -C "$root" -c . | inside a docker import - base; compose a create
+    # What takes part in a move has the same number in both machines, so it is made here.
+    inside a docker create --name near --network container:shop-db-1 base sleep 100000
+    inside a docker create --name archive --network shop_default -v shop_data:/data base sleep 100000
+    inside a docker create --name tool --network shop_default -v /mnt/tools:/tools base /tools/sleep 100000
     no_dockerd a; cp -a "$T/a/docker" "$BASE/template"
 }
 if [ -n "${3:-}" ]; then "world_$2"; exit $BAD; fi

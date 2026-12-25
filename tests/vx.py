@@ -5,7 +5,8 @@ Machines, disks, points and networks are names in a file. What happens to a mach
 called with `play`, what is asked, and of whom.
 
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
-and with `slow-KIND-WHAT` it takes as many seconds longer as the file says.
+and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `late-KIND-WHAT` it is done after
+as many seconds, whatever becomes of the one who asked for it, who is not told.
 """
 import fcntl, ipaddress, json, os, subprocess, sys, time
 
@@ -59,6 +60,15 @@ if os.path.exists(here(f"fail-{kind}-{what}")):
 if os.path.exists(here(f"slow-{kind}-{what}")):
     seconds = float(open(here(f"slow-{kind}-{what}")).read())
     os.unlink(here(f"slow-{kind}-{what}"))
+    time.sleep(seconds)
+
+if os.path.exists(here(f"late-{kind}-{what}")):
+    seconds = float(open(here(f"late-{kind}-{what}")).read())
+    os.unlink(here(f"late-{kind}-{what}"))
+    if os.fork():
+        time.sleep(60)
+        sys.exit("error: the cluster does not answer")
+    os.setsid()
     time.sleep(seconds)
 
 match kind, what:
