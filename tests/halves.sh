@@ -66,6 +66,9 @@ while True: said, who = s.recvfrom(99); s.sendto(b'$n:' + said, who)"
         ) >/dev/null 2>&1 & disown
         c=$((c + 1))
     done
+    ip netns add "$W-$n-4"; ip -n "$W-$n" link add port4 type veth peer name eth0 netns "$W-$n-4" # its door, for afterwards
+    ip -n "$W-$n" link set port4 master br0 up; ip -n "$W-$n-4" link set eth0 up
+    ip netns exec "$W-$n-4" sleep 1000 >/dev/null 2>&1 & echo $! >"$T/$n.door"; disown
     page "$n" 0
 }
 pid() { # half, container
@@ -74,8 +77,8 @@ pid() { # half, container
 }
 prepare() { # half, patience
     mkdir -p "$T/$1/${CUT:-half}"
-    local one='{"id":"%s","name":"%s","process":%s,"policy":"%s","programs":[],"volumes":[]}'
-    printf '{"word":"%s","address":"10.9.0.2","card":"eth0","tunnel":4711,"patience":%s,"leave":['"$one"'],"stay":['"$one"'],"asleep":[],"taken":[]}' \
+    local one='{"id":"%s","name":"%s","process":%s,"policy":"%s","programs":[],"volumes":[],"address":null,"known_as":"","ports":[]}'
+    printf '{"word":"%s","address":"10.9.0.2","card":"eth0","tunnel":4711,"patience":%s,"leave":['"$one"'],"stay":['"$one"'],"asleep":[],"network":"shop","taken":[]}' \
         "${WORD:-w}" "$2" "$DB" db "$(pid "$1" "$DB")" always "$APP" app "$(pid "$1" "$APP")" no >"$T/$1/${CUT:-half}/facts"
     half "$1" prepare
 }
@@ -92,7 +95,7 @@ decide() { # the copy comes, and the original's decision is in $T/stands
 }
 stands() { cut -d' ' -f1 "$T/stands"; }
 awake() { for _ in $(seq 100); do [ "$(still b)" = 01 ] && break; sleep 0.02; done; }
-over() { half a "part b" >/dev/null; half b "part a" >/dev/null; half a end >/dev/null; half b end >/dev/null; }
+over() { for order in "keep other" join; do half a "$order" >/dev/null; half b "$order" >/dev/null; done; }
 ends() { # half, container: its processes die, and Docker takes its cgroup away
     local half=${1:?} one=${2:?}
     xargs -r kill -9 <"$GROUPS_/$half/$one/cgroup.procs"
@@ -101,7 +104,7 @@ ends() { # half, container: its processes die, and Docker takes its cgroup away
 clean() {
     fsfreeze -u "$T/mnt"; umount "$T/mnt"
     for g in "$GROUPS_"/*/*/; do echo 0 >"$g/cgroup.freeze"; xargs -r kill -9 <"$g/cgroup.procs"; done
-    fuser -k "$T"/?/*/lock; sleep 0.1
+    fuser -k "$T"/?/*/lock; xargs kill <<<"$(cat "$T"/*.door)"; sleep 0.1
     find "${GROUPS_:?}" -depth -type d -exec rmdir {} +
     for n in a b c; do ip link del "w$n$$"; done
     ip netns | awk -v w="$W-" 'index($1, w) == 1 {print $1}' | xargs -rn1 ip netns del
@@ -112,8 +115,12 @@ begin() { # what it is about
     T=$(mktemp -d); mkdir "$T/bin" "$GROUPS_"
     cat >"$T/bin/docker" <<D
 #!/bin/sh
-echo "\$@" >>$T/docker
 n=\${CLEAVE_MEMORY%.mem} n=\${n##*/} # who asks
+case "\$1" in
+    inspect) [ "\$2" != -f ] || cat $T/\$n.door; exit;;
+    ps | info) exit;;
+esac
+echo "\$@" >>$T/docker
 [ "\$1" != pause ] || echo "\$2: \$(for one in \$(cat $GROUPS_/\$n/\$2/cgroup.procs); do cut -d' ' -f3 /proc/\$one/stat; done | sort -u)" >$T/paused
 [ ! -e $T/broken ]
 D
@@ -138,15 +145,71 @@ world_moves() {
     is "it stands" "$(half a home | cut -d' ' -f1)" moved-10.9.0.3
     die a; is "another half knows it" "$(half a home | cut -d' ' -f1)" moved-10.9.0.3
     is "the copy itself does not reach it yet" "$(ask b 1 0.3 2>/dev/null)" ""
-    half a "part b" >/dev/null; is "Docker is told" "$(tail -1 "$T/docker")" "pause $DB"
+    half a "keep b" >/dev/null; is "Docker is told" "$(tail -1 "$T/docker")" "pause $DB"
     is "who runs no instruction until then" "$(cat "$T/paused")" "$DB: T"
-    half b "part a" >/dev/null; is "the policy is back" "$(tail -2 "$T/docker" | head -1)" "update --restart=always $DB"
+    half b "keep a" >/dev/null; is "the policy is back" "$(tail -2 "$T/docker" | head -1)" "update --restart=always $DB"
     is "the app is asleep in the copy" "$(tail -1 "$T/docker") $(still b)" "pause $APP 01"
     is "the copy reaches it, by an address of its own" "$(ask b 1 0.5)" "b:0 "
     is "and the app still does" "$(ask a-3 1 0.5)" "b:0 "
-    half a end >/dev/null; half b end >/dev/null; is "nothing is left" "$(ls "$T/a" "$T/b" | xargs)" "$T/a: $T/b:"
-    is "but the tunnel" "$(for n in a b; do ip -n "$W-$n" -br link | grep -o '^cleave-[0-9a-f]*'; done | xargs)" "cleave-1267 cleave-1267"
+    half a join >/dev/null; half b join >/dev/null
+    is "the halves have only the tunnel left" "$(tunnels)" "cleave-1267 cleave-1267"
     is "the app reaches it" "$(ask a-3 1 0.5)" "b:0 "
+    is "the doors' cables are pulled" "$(door a) $(door b)" "disabled disabled"
+    die a; is "another half knows that they are joined" "$(half a who)" "original 10.9.0.3"
+    is "another one may begin" "$(CUT=next prepare a 5 2>&1; ls "$T/a" | xargs)" "half next"
+    is "it gives nobody an address that somebody has on the other side" "$(python3 -c "
+import json; given = [one for off in ('half', 'next') for one in json.load(open(f'$T/a/{off}/places'))['given']]
+print(len(set(given + ['172.30.0.1', '172.30.0.2', '172.30.0.3'])))")" 9
+    CUT=next half a home >/dev/null; CUT=next half a end >/dev/null
+    is "nobody can take it back" "$(half a home | cut -d' ' -f1) $(half a still 2>&1)" "moved-10.9.0.3 Error: not now: still"
+}
+tunnels() { for n in a b; do ip -n "$W-$n" -br link | grep -o '^cleave-[0-9a-f]*'; done | xargs; }
+door() { bridge -n "$W-$1" link show dev port4 | grep -o 'state [a-z]*' | cut -d' ' -f2; }
+way() { ip -n "$W-$1" -o -4 addr show dev br0 | awk '{print $4}' | xargs; ip netns exec "$W-$1" nft list ruleset | grep -c masquerade; }
+
+world_parts() {
+    begin "the two part"
+    both 10; decide; awake; over; ask a-3 1 0.5 >/dev/null
+    is "nobody is told to do it who is only asked" "$(half b who) $(half b open)" "copy 10.9.0.2 "
+    is "the copy" "$(half b part)" parted
+    is "nothing is left of its half" "$(ls "$T/b")" ""
+    is "Docker starts the stand-in of whom somebody may need" "$(tail -1 "$T/docker")" "kill $APP"
+    is "the network is its own again" "$(way b | xargs)" "172.30.0.1/24 0"
+    is "its door is open" "$(door b)" forwarding
+    is "the original still has its half" "$(half a who) $(tunnels)" "original 10.9.0.3 cleave-1267"
+    is "the original" "$(half a part)" parted
+    is "nothing is left of that" "$(ls "$T/a")$(tunnels)" ""
+    is "Docker starts the other's stand-in" "$(tail -1 "$T/docker")" "restart -t 0 $DB"
+    is "it stays parted, whoever asks" "$(half a part) $(half a wake)" "home home"
+    is "the network has not changed there" "$(way a | xargs) $(door a)" "172.30.0.1/24 0 forwarding"
+    is "whom the app knew there it has to look for" "$(ip -n "$W-a-3" neigh show 172.30.0.2 | grep -c lladdr)" 0
+}
+world_parts_without_docker() {
+    begin "Docker does not answer when the two part"
+    both 10; decide; awake; over; sed -i 's/ps | info) exit/ps | info) [ ! -e ${0%\/bin*}\/broken ]; exit/' "$T/bin/docker"; touch "$T/broken"
+    has "it is said" "$(half b part 2>&1)" "Error: docker info"
+    is "the tunnel has gone, and the half has not" "$(tunnels) $(half b who)" "cleave-1267 copy 10.9.0.2"
+    rm "$T/broken"; for _ in $(seq 30); do [ -n "$(ls "$T/b")" ] || break; sleep 0.1; done
+    is "it does the rest by itself" "$(ls "$T/b") $(door b)" " forwarding"
+}
+world_joined_is_copied() {
+    begin "somebody copies a machine that is joined to another"
+    both 10; decide; awake; over; page b 2; sleep 1.5
+    is "as long as it has the same address it may have hibernated" "$(half b who) $(ask a-3 1 0.5)" "copy 10.9.0.2 b:0 "
+    ip -n "$W-b" addr flush dev eth0; sleep 1.2; is "it may be about to get another one" "$(half b who)" "copy 10.9.0.2"
+    mkdir "$T/b/next"; touch "$T/b/next/places"; ip -n "$W-b" addr add 10.9.0.4/24 dev eth0; sleep 1.5
+    is "if it was the next off, that one is not disturbed" "$(ls "$T/b" | xargs) $(tunnels)" "half next cleave-1267 cleave-1267"
+    touch "$T/b/next/joined"; sleep 1.5; rm -r "$T/b/next"
+    is "the copy's own copy is joined to nobody" "$(ls "$T/b")" ""
+    is "and leaves alone what is there, but for its end of the tunnel" "$(tail -1 "$T/docker") $(door b) $(tunnels)" "pause $APP disabled cleave-1267"
+}
+world_joined_starts_anew() {
+    begin "a machine starts again that is joined to another"
+    both 10; decide; awake; over; anew a
+    is "whoever asks hears how it went" "$(half a home | cut -d' ' -f1)" moved-10.9.0.3
+    is "and nothing is left" "$(ls "$T/a")" ""
+    anew b; machine c; mkdir "$T/b/next"; CUT=next prepare b 5 >/dev/null 2>&1 || :
+    is "the next one takes away what the other has left" "$(ls "$T/b" | grep -c half)" 0
 }
 
 world_nobody_comes() {
@@ -270,8 +333,8 @@ world_both_start_anew() {
     both 10; decide; awake; anew a; anew b
     is "the copy is told again" "$(half b wake)" awake
     is "and starts them" "$(tail -1 "$T/docker")" "start $DB"
-    half a "part b" >/dev/null; is "whoever is behind stays stopped in the original" "$(tail -1 "$T/docker")" "stop -t 0 $DB"
-    half b "part a" >/dev/null; is "and in the copy" "$(tail -1 "$T/docker")" "stop -t 0 $APP"
+    half a "keep b" >/dev/null; is "whoever is behind stays stopped in the original" "$(tail -1 "$T/docker")" "stop -t 0 $DB"
+    half b "keep a" >/dev/null; is "and in the copy" "$(tail -1 "$T/docker")" "stop -t 0 $APP"
 }
 
 world_half_dies() {

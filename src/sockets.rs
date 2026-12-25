@@ -1,0 +1,249 @@
+//! What processes have open, as the kernel lists it in /proc. The kernel of a
+//! Virtax machine has no other way to ask it, and none to end a connection from
+//! outside: so it is ended by one who holds it.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fs::{self, File};
+use std::io;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+
+use crate::relay::Listens;
+
+/// Established, or ended by one side while the other still has something to say.
+const OPEN: [&str; 4] = ["01", "04", "05", "08"];
+const LISTENS: &str = "0A";
+
+/// A TCP socket of a network.
+struct Tcp {
+    state: String,
+    own: (IpAddr, u16),
+    remote: IpAddr,
+}
+
+/// An address and a port as /proc writes them: words of the machine's own
+/// order, in hexadecimal.
+fn end(text: &str) -> Option<(IpAddr, u16)> {
+    let (address, port) = text.split_once(':')?;
+    let words = address.as_bytes().chunks(8).map(|word| {
+        let word = u32::from_str_radix(std::str::from_utf8(word).ok()?, 16).ok()?;
+        Some(word.to_ne_bytes())
+    });
+    let bytes = words.collect::<Option<Vec<_>>>()?.concat();
+    let address = match <[u8; 4]>::try_from(&bytes[..]) {
+        Ok(four) => Ipv4Addr::from(four).into(),
+        Err(_) => IpAddr::from(Ipv6Addr::from(<[u8; 16]>::try_from(&bytes[..]).ok()?)),
+    };
+    Some((address.to_canonical(), u16::from_str_radix(port, 16).ok()?))
+}
+
+/// The TCP sockets in the network of a process, by their numbers.
+fn tcp(process: u32) -> HashMap<u64, Tcp> {
+    let mut all = HashMap::new();
+    for kind in ["tcp", "tcp6"] {
+        let table = fs::read_to_string(format!("/proc/{process}/net/{kind}")).unwrap_or_default();
+        all.extend(table.lines().skip(1).filter_map(|line| {
+            let words: Vec<_> = line.split_whitespace().collect();
+            let socket = Tcp {
+                state: (*words.get(3)?).to_owned(),
+                own: end(words.get(1)?)?,
+                remote: end(words.get(2)?)?.0,
+            };
+            Some((words.get(9)?.parse().ok()?, socket))
+        }));
+    }
+    all
+}
+
+/// The sockets that a process holds: their numbers, and its own for them.
+fn held(process: u32) -> Vec<(u64, i32)> {
+    let all = fs::read_dir(format!("/proc/{process}/fd"));
+    let all = all.into_iter().flatten().flatten().filter_map(|entry| {
+        let is = fs::read_link(entry.path()).ok()?;
+        let number = is.to_str()?.strip_prefix("socket:[")?.strip_suffix(']')?;
+        let own = entry.file_name().to_str()?.parse().ok()?;
+        Some((number.parse().ok()?, own))
+    });
+    all.collect()
+}
+
+/// Where these processes of one container listen, for others than themselves.
+pub fn listens(processes: &[u32]) -> Listens {
+    let (mut ports, mut sockets) = (BTreeSet::new(), BTreeMap::new());
+    let Some(first) = processes.first() else {
+        return Listens::default();
+    };
+    let tcp = tcp(*first);
+    let named = fs::read_to_string(format!("/proc/{first}/net/unix")).unwrap_or_default();
+    let named = named.lines().filter_map(|line| {
+        let words: Vec<_> = line.split_whitespace().collect();
+        let flags = u32::from_str_radix(words.get(3)?, 16).ok()?;
+        let path = words.get(7).filter(|path| path.starts_with('/'))?;
+        (flags & 0x10000 != 0).then_some((words.get(6)?.parse::<u64>().ok()?, *path))
+    });
+    let named: HashMap<_, _> = named.collect();
+    for process in processes {
+        let held = held(*process);
+        let its = held.iter().filter_map(|(number, _)| tcp.get(number));
+        let its = its.filter(|one| one.state == LISTENS && !one.own.0.is_loopback());
+        let its: BTreeSet<u16> = its.map(|one| one.own.1).collect();
+        if let Some(port) = its.first() {
+            let paths = held.iter().filter_map(|(number, _)| named.get(number));
+            sockets.extend(paths.map(|path| (Path::new(path).to_owned(), *port)));
+        }
+        ports.extend(its);
+    }
+    Listens {
+        ports: ports.into_iter().collect(),
+        sockets: sockets.into_iter().collect(),
+    }
+}
+
+/// A connection, and one who holds it.
+pub struct Open {
+    number: u64,
+    process: u32,
+    own: i32,
+    pub remote: Ipv4Addr,
+}
+
+/// The number of the network that a process is in.
+pub fn network(process: u32) -> Option<u64> {
+    let is = fs::metadata(format!("/proc/{process}/ns/net"));
+    is.ok().map(|is| is.ino())
+}
+
+/// The connections of all processes that are in such a network, and with such a
+/// one at the other end; each of them once.
+pub fn open(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
+    let mut networks = HashMap::new();
+    let mut all = BTreeMap::new();
+    let processes = fs::read_dir("/proc").into_iter().flatten().flatten();
+    for process in processes.filter_map(|entry| entry.file_name().to_str()?.parse().ok()) {
+        let Some(network) = network(process) else {
+            continue; // it has ended, or is one of the kernel's
+        };
+        let tcp = networks.entry(network).or_insert_with(|| tcp(process));
+        for (number, own) in held(process) {
+            if let Some(Tcp {
+                state,
+                remote: IpAddr::V4(remote),
+                ..
+            }) = tcp.get(&number)
+                && OPEN.contains(&state.as_str())
+                && which(network, *remote)
+            {
+                all.entry(number).or_insert(Open {
+                    number,
+                    process,
+                    own,
+                    remote: *remote,
+                });
+            }
+        }
+    }
+    all.into_values().collect()
+}
+
+impl Open {
+    /// Ends the connection in both directions, as its holder could: whoever
+    /// reads there, at either end, is told that it is over.
+    pub fn end(&self) -> io::Result<()> {
+        let done = |result: i64| match i32::try_from(result) {
+            Ok(result) if result >= 0 => Ok(result),
+            _ => Err(io::Error::last_os_error()),
+        };
+        // SAFETY: neither call has conditions, and each gives a descriptor of
+        // our own.
+        let mine = unsafe {
+            let holder = done(libc::syscall(libc::SYS_pidfd_open, self.process, 0))?;
+            let holder = OwnedFd::from_raw_fd(holder);
+            let mine = libc::syscall(libc::SYS_pidfd_getfd, holder.as_raw_fd(), self.own, 0);
+            OwnedFd::from_raw_fd(done(mine)?)
+        };
+        // By now its holder may call something else by that number.
+        let is = File::from(mine.try_clone()?).metadata()?.ino();
+        if is != self.number {
+            return Err(io::ErrorKind::NotFound.into());
+        }
+        // SAFETY: shutdown has no conditions.
+        done(unsafe { libc::shutdown(mine.as_raw_fd(), libc::SHUT_RDWR) }.into())?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::{TcpListener, TcpStream};
+    use std::os::unix::net::UnixListener;
+
+    #[test]
+    fn an_address_is_read_as_the_kernel_writes_it() {
+        let v4 = "10.9.0.3".parse().unwrap();
+        let word = u32::from_ne_bytes([10, 9, 0, 3]);
+        assert_eq!(end(&format!("{word:08X}:1538")), Some((v4, 5432)));
+        let mapped = format!("{:024}{word:08X}:1538", 0);
+        let mapped = mapped.replacen(&"0".repeat(8), "00000000", 1);
+        let mark = u32::from_ne_bytes([0, 0, 0xff, 0xff]);
+        let mapped = format!("{}{mark:08X}{}", &mapped[..16], &mapped[24..]);
+        assert_eq!(end(&mapped), Some((v4, 5432)));
+        assert_eq!(end("nothing"), None);
+    }
+
+    #[test]
+    fn it_is_known_where_a_process_listens() {
+        let [open, own] = ["0.0.0.0:0", "127.0.0.1:0"].map(|at| TcpListener::bind(at).unwrap());
+        let port = |one: &TcpListener| one.local_addr().unwrap().port();
+        let path = std::env::temp_dir().join(format!("cleave-test-{}", std::process::id()));
+        let named = UnixListener::bind(&path).unwrap();
+        let found = listens(&[std::process::id()]);
+        std::fs::remove_file(&path).unwrap();
+        assert!(found.ports.contains(&port(&open)));
+        assert!(
+            !found.ports.contains(&port(&own)),
+            "nobody else comes there"
+        );
+        let of_it = found.sockets.iter().find(|(at, _)| *at == path);
+        assert_eq!(of_it.map(|(_, port)| *port), found.ports.first().copied());
+        drop(named);
+    }
+
+    #[test]
+    fn a_connection_is_found_and_ended() {
+        let at = TcpListener::bind("127.0.0.77:0").unwrap();
+        let mut one = TcpStream::connect(at.local_addr().unwrap()).unwrap();
+        let (mut other, _) = at.accept().unwrap();
+        let own = network(std::process::id()).unwrap();
+        let to: Ipv4Addr = "127.0.0.77".parse().unwrap();
+        let found = open(|network, remote| network == own && remote == to);
+        assert_eq!(found.len(), 1, "only one has this one at its other end");
+        found[0].end().unwrap();
+        for end in [&mut one, &mut other] {
+            assert_eq!(io::Read::read(end, &mut [0]).unwrap(), 0);
+        }
+    }
+
+    #[test]
+    fn one_that_waits_for_the_last_answer_is_open() {
+        let at = TcpListener::bind("127.0.0.78:0").unwrap();
+        let mut one = TcpStream::connect(at.local_addr().unwrap()).unwrap();
+        let (other, _) = at.accept().unwrap();
+        one.shutdown(std::net::Shutdown::Write).unwrap();
+        let to: Ipv4Addr = "127.0.0.78".parse().unwrap();
+        let found = open(|_, remote| remote == to);
+        assert_eq!(found.len(), 1);
+        found[0].end().unwrap();
+        assert_eq!(io::Read::read(&mut one, &mut [0]).unwrap(), 0);
+        // By the same number its holder has something else now.
+        let another = TcpListener::bind("127.0.0.1:0").unwrap();
+        let stale = Open {
+            own: another.as_raw_fd(),
+            ..found.into_iter().next().unwrap()
+        };
+        assert!(stale.end().is_err());
+        drop(other);
+    }
+}

@@ -60,9 +60,8 @@ struct Container {
     is: container::Container,
     /// It stands still, and will in both halves.
     asleep: bool,
-    /// Its name in the compose file, and where this is.
+    /// Its name in the compose file.
     service: Option<String>,
-    file: Option<String>,
     /// Whose network, processes and memory it uses.
     modes: [String; 3],
     mounts: Vec<Mount>,
@@ -71,8 +70,9 @@ struct Container {
 }
 
 struct Mount {
-    /// Where in the machine it is.
+    /// Where in the machine it is, and where in the container.
     source: String,
+    at: String,
     writes: bool,
     /// Docker's own, in a directory of the machine.
     volume: bool,
@@ -102,16 +102,13 @@ impl Container {
             Some(other) => other.to_owned(),
         };
         let mounts = list("/Mounts").filter(|mount| mount["Type"] != "tmpfs");
+        let ports = value.pointer("/NetworkSettings/Ports");
+        let ports = ports.and_then(Value::as_object).into_iter().flatten();
+        let ports = ports.filter_map(|(port, _)| port.strip_suffix("/tcp")?.parse().ok());
         let networks = value.pointer("/NetworkSettings/Networks");
         let networks = networks.and_then(Value::as_object).into_iter().flatten();
         let labels = &value["Config"]["Labels"];
-        let label = |name: &str| {
-            Some(
-                labels[format!("com.docker.compose.{name}")]
-                    .as_str()?
-                    .into(),
-            )
-        };
+        let service = labels["com.docker.compose.service"].as_str();
         // What Docker starts is a path, or is looked for as in a shell.
         let program = Path::new(text("/Path").unwrap_or_default());
         let mut all = list("/Config/Env").filter_map(|one| one.as_str()?.strip_prefix("PATH="));
@@ -130,20 +127,23 @@ impl Container {
             is: container::Container {
                 id: vx::text(value, "Id")?,
                 process: u32::try_from(value["State"]["Pid"].as_u64().context("no process")?)?,
+                known_as: name.clone(),
                 name,
                 policy,
                 programs,
                 volumes: vec![],
+                address: None,
+                ports: ports.collect(),
             },
             asleep: status == "paused",
-            service: label("service"),
-            file: label("project.config_files"),
+            service: service.map(str::to_owned),
             modes: ["NetworkMode", "PidMode", "IpcMode"]
                 .map(|mode| value["HostConfig"][mode].as_str().unwrap_or("").to_owned()),
             mounts: mounts
                 .filter_map(|mount| {
                     Some(Mount {
                         source: mount["Source"].as_str()?.trim_end_matches('/').to_owned(),
+                        at: mount["Destination"].as_str()?.to_owned(),
                         writes: mount["RW"] != false,
                         volume: mount["Type"] == "volume" && mount["Driver"] == "local",
                     })
@@ -176,8 +176,9 @@ impl Container {
             .map(|(one, _)| &*one.source)
     }
 
-    /// What its half has to know, among these that live on elsewhere.
-    fn fact(&self, others: &[&[Self]]) -> container::Container {
+    /// What its half has to know, among these that live on elsewhere. The
+    /// network is that of those that leave, and `all` are all that there are.
+    fn fact(&self, others: &[&[Self]], network: &str, all: &[&[Self]]) -> container::Container {
         let used = |volume: &Mount| {
             let mut mounts = others
                 .iter()
@@ -190,8 +191,20 @@ impl Container {
             .mounts
             .iter()
             .filter(|mount| mount.volume && !used(mount));
+        let volumes = volumes.map(|volume| container::Volume {
+            source: volume.source.clone().into(),
+            at: volume.at.clone().into(),
+        });
+        // One in the network of another has no name of its own there.
+        let host = self.modes[0].strip_prefix("container:").and_then(|host| {
+            let mut all = all.iter().copied().flatten();
+            all.find(|other| other.is.id == host || other.is.name == host)
+        });
+        let on = self.networks.iter().find(|(name, _)| name == network);
         container::Container {
-            volumes: volumes.map(|volume| volume.source.clone().into()).collect(),
+            volumes: volumes.collect(),
+            address: on.and_then(|(_, own)| *own),
+            known_as: host.map_or(&self.is.name, |host| &host.is.name).clone(),
             ..self.is.clone()
         }
     }
@@ -212,7 +225,8 @@ struct Parts {
     leave: Vec<Container>,
     stay: Vec<Container>,
     asleep: Vec<Container>,
-    /// The addresses that are taken on the network of those that leave.
+    /// The network of those that leave, and the addresses that are taken there.
+    network: String,
     taken: Vec<Ipv4Addr>,
 }
 
@@ -303,11 +317,18 @@ fn part(machine: &str, services: &[String]) -> Result<Parts> {
         driver == "bridge",
         "the network {network} is not a bridge but {driver}"
     );
+    let network = network.to_owned();
+    // Docker starts them in this order: nobody before the one whose network it
+    // uses.
+    for all in [&mut leave, &mut stay] {
+        all.sort_by_key(|one| one.modes[0].starts_with("container:"));
+    }
     let all = leave.iter().chain(&stay).chain(&asleep);
     let taken = all.flat_map(|one| &one.networks);
-    let taken = taken.filter(|(name, _)| name == network);
+    let taken = taken.filter(|(name, _)| *name == network);
     Ok(Parts {
         taken: taken.filter_map(|(_, own)| *own).collect(),
+        network,
         leave,
         stay,
         asleep,
@@ -372,22 +393,14 @@ pub fn off(order: &Order) -> Result<()> {
         "{} is a machine of its own: {copy}",
         away.to_be
     ));
-    let mut files: Vec<&str> = parts
-        .leave
-        .iter()
-        .filter_map(|one| one.file.as_deref())
-        .collect();
-    files.sort_unstable();
-    files.dedup();
-    if !files.is_empty() {
-        say!(
-            "            Left to you: take {what} out of {} in {}, and everything else out of it in {}. \
-             Until then `docker compose up` may start a second one of them, on old data or on none.",
-            files.join(" and "),
-            away.from,
-            away.to_be
-        );
-    }
+    say!(
+        "            A tunnel joins the two for what is open between them, until one of them starts \
+         again or you say `cleave part {}`. Then new connections are led from one to the other, \
+         and {} speaks to the outside by itself, once it may: vx machine egress {copy} {} --all",
+        away.from,
+        away.to_be,
+        machine.net
+    );
     // Started there, it would first have to bring all of its memory over, and
     // what left would stand still meanwhile.
     if let Some(worker) = &order.to {
@@ -413,8 +426,10 @@ fn cross(
     let mut word = [0; 16];
     File::open("/dev/urandom")?.read_exact(&mut word)?;
     let (leave, stay, asleep) = (&*parts.leave, &*parts.stay, &*parts.asleep);
-    let facts = |all: &[Container], others: &[&[Container]]| {
-        all.iter().map(|one| one.fact(others)).collect()
+    let all = [leave, stay, asleep];
+    let facts = |some: &[Container], others: &[&[Container]]| {
+        let fact = |one: &Container| one.fact(others, &parts.network, &all);
+        some.iter().map(fact).collect()
     };
     let facts = Facts {
         word: word.iter().map(|byte| format!("{byte:02x}")).collect(),
@@ -425,6 +440,7 @@ fn cross(
         leave: facts(leave, &[stay, asleep]),
         stay: facts(stay, &[leave]),
         asleep: facts(asleep, &[leave]),
+        network: parts.network.clone(),
         taken: parts.taken.clone(),
     };
     vx::bring(id, &place(cut), &serde_json::to_string(&facts)?)?;
@@ -530,8 +546,8 @@ fn finish(cut: &Cut, away: &Away, to: Ipv4Addr, clock: Option<&Clock>) -> Result
         (&copy, &away.to_be, &away.from),
         (&cut.machine, &away.from, &away.to_be),
     ] {
-        let parted = tell(cut, machine, long, &format!("part {other}"))?;
-        for note in parted.lines().skip(1) {
+        let kept = tell(cut, machine, long, &format!("keep {other}"))?;
+        for note in kept.lines().skip(1) {
             note!("in {name}, left as it was: {note}");
         }
     }
@@ -547,13 +563,14 @@ fn finish(cut: &Cut, away: &Away, to: Ipv4Addr, clock: Option<&Clock>) -> Result
     step("named");
     cut.clean()?;
     for machine in [&copy, &cut.machine] {
-        over(cut, machine)?;
+        tell(cut, machine, long, "join")?;
     }
+    step("joined");
     cut.end()?;
     Ok(copy)
 }
 
-/// Ends a half, if there is one, and once it has nothing left to do.
+/// Ends the original's half when nobody has left, if there is one.
 fn over(cut: &Cut, machine: &str) -> Result<()> {
     let place = place(cut);
     let end = format!(

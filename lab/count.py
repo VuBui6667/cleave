@@ -15,7 +15,7 @@ OFF = re.compile(
     r"silence: app (?P<app>[\d.]+) \([\d.]+\), report (?P<report>[\d.]*), outside (?P<outside>[\d.]+) \([\d.]+\) s; (?P<transfers>\d*) transactions"
 )
 MANY = re.compile(r"(?P<name>[\w.-]+): (?P<good>\d+) of (?P<all>\d+) lifts right, (?P<left>\d+) things left behind; (?P<rest>.*)")
-MORE = re.compile(r"(?P<name>app|two|twice|restart|store|later|again|lifted): (?P<said>OK|BAD)$")
+MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|store|later|again|lifted): (?P<said>OK|BAD)$")
 WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
 
 lifts, parallel, offs, many, more, wrong, refused = [], [], [], [], [], [], 0

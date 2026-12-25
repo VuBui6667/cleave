@@ -64,8 +64,9 @@ COPY=$(copy); [ $END != either ] || { [ -n "$COPY" ] && END=moved || END=home; }
 nothing_left
 UP=" running unless-stopped"; ALL="/shop-app-1$UP,/shop-db-1$UP,/shop-report-1$UP"
 [ $END = home ] && [ "$(states "$HOST")" != "$ALL" ] && fail "at home: $(states "$HOST")"
-[ $END = moved ] && [ "$(states "$HOST")" != "${ALL/db-1$UP/db-1 paused no}" ] && fail "at home: $(states "$HOST")"
-[ $END = moved ] && [ "$(states "$COPY")" != "/shop-app-1 paused no,/shop-db-1$UP,/shop-report-1 paused no" ] && fail "in the copy: $(states "$COPY")"
+OUT=" paused unless-stopped"
+[ $END = moved ] && [ "$(states "$HOST")" != "${ALL/db-1$UP/db-1$OUT}" ] && fail "at home: $(states "$HOST")"
+[ $END = moved ] && [ "$(states "$COPY")" != "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] && fail "in the copy: $(states "$COPY")"
 
 grep progress "$R/app" | awk '{printf "%s:%d ", int($2), $4} END {print ""}' | sed 's/^/    tps /'; grep -E 'error|FATAL|aborted' "$R/app"
 SLOW=$(run "$HOST" docker exec shop-app-1 sh -c 'cat /tmp/each*' | sort -n -k5 -k6 | awk '{t = $5 + $6 / 1e6; d = t - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = t} END {printf "%.2f (%.2f)", m, n}')
@@ -73,6 +74,10 @@ SLOW=$(run "$HOST" docker exec shop-app-1 sh -c 'cat /tmp/each*' | sort -n -k5 -
 [ "$(sed -n 1p "$R/guest")" = "$(sed -n 2p "$R/guest")" ] && [ "$(awk '/answers/ {print $2}' "$R/guest")" = $((LAST * 10 - 28)) ] || fail "from outside: $(cat "$R/guest")"
 money "$THERE"
 COUNT=$(sed -n 's/.*actually processed: \([0-9]*\).*/\1/p' "$R/app"); [ "$COUNT" = "$TRANSFERS" ] || fail "the app counts ${COUNT:-no} transactions, the database $TRANSFERS"
-[ "$(run "$HOST" docker exec shop-app-1 psql -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from the app"
-[ "$(guest psql -h "$FRONT" -p "$DOOR" -U postgres -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from outside"
+comes() { [ "$(guest psql -h "$FRONT" -p "$DOOR" -U postgres -XAtc 'select 1' 2>&1)" = 1 ] || fail "no new connection from outside$1"; }
+asks "$HOST" shop-app-1; comes ""
+if [ $END = moved ]; then # and then the tunnel goes, and all of it is there still
+    cleave part "$HOST" 2>&1 | sed 's/^/    /'; parted "$HOST" "$COPY"; asks "$HOST" shop-app-1; comes ", with no tunnel"
+    for one in "$HOST" "$COPY"; do [ "$(states "$one")" = "$ALL" ] || fail "parted, $one: $(states "$one")"; done
+fi
 echo "$NAME${DIE:+ killed at $DIE ($KILL)}: ${BAD:+BAD }${BAD:-OK} $END${AWAY:+, away for $AWAY ms}; silence: app $SLOW, report $(awk '/silence/ {print $2}' "$R/report"), outside $(awk '/silence/ {printf "%s (%s)", $4, $5}' "$R/guest") s; $TRANSFERS transactions"

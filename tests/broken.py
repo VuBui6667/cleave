@@ -19,7 +19,7 @@ import argparse, os, re, shutil, subprocess, sys, tempfile, time
 TREE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PROGRAM = "target/x86_64-unknown-linux-musl/release/cleave"
 TESTS = {
-    "unit": ["cargo", "test", "--release"],
+    "unit": ["timeout", "600", "cargo", "test", "--release"],
     "halves": ["timeout", "120", "tests/halves.sh", PROGRAM],
     "backend": ["timeout", "120", "tests/backend.sh", PROGRAM],
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
@@ -29,6 +29,10 @@ TESTS = {
 WHICH = {
     "src/protocol.rs": ["unit", "halves"],
     "src/half.rs": ["unit", "halves", "off"],
+    "src/half/joined.rs": ["halves", "off"],
+    "src/part.rs": ["off"],
+    "src/relay.rs": ["unit", "off"],
+    "src/sockets.rs": ["unit", "off"],
     "src/netlink.rs": ["halves", "off"],
     "src/main.rs": ["halves"],
     "src/container.rs": ["halves", "off"],

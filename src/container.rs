@@ -1,9 +1,12 @@
 //! Containers, seen from inside their machine: how they are stopped, what
 //! Docker is told of them, and what is left where they no longer live.
 
+use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, chroot, symlink};
+use std::net::Ipv4Addr;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, chroot};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
@@ -11,7 +14,11 @@ use std::thread;
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// Where a container says that it lives elsewhere.
+use crate::relay::{Door, Task};
+use crate::sockets;
+
+/// Where a container says that it lives elsewhere, and what this program is to
+/// do in its place.
 pub const LEFT: &str = "/.cleave";
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -25,7 +32,21 @@ pub struct Container {
     /// there.
     pub programs: Vec<PathBuf>,
     /// Docker's volumes that only it uses, and those that go where it goes.
-    pub volumes: Vec<PathBuf>,
+    pub volumes: Vec<Volume>,
+    /// Its address on the network of those that leave, if it is there.
+    pub address: Option<Ipv4Addr>,
+    /// Whose name leads to its network: its own, unless it shares another's.
+    pub known_as: String,
+    /// The ports of which Docker knows that it may listen there.
+    pub ports: Vec<u16>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Volume {
+    /// Where the machine has it.
+    pub source: PathBuf,
+    /// Where the container has it.
+    pub at: PathBuf,
 }
 
 impl Container {
@@ -34,6 +55,15 @@ impl Container {
     pub fn is_there(&self) -> bool {
         fs::read_to_string(format!("/proc/{}/cgroup", self.process))
             .is_ok_and(|group| group.contains(&self.id))
+    }
+
+    /// Where it says that it is, if only a stand-in is here.
+    pub fn lives_elsewhere(&self) -> Option<String> {
+        let task = fs::read(format!("/proc/{}/root{LEFT}", self.process)).ok()?;
+        match serde_json::from_slice(&task).ok()? {
+            Task::StandIn { text, .. } => Some(text),
+            Task::Door { .. } => Some(format!("{} is Cleave's own", self.name)),
+        }
     }
 
     /// Its cgroup: as far down its first process's path as its name goes.
@@ -67,87 +97,163 @@ impl Container {
     }
 
     /// It lives elsewhere, and here only its name does. Nothing may start it a
-    /// second time on what it left behind: neither itself nor a new one on its
-    /// volumes. Whoever tries is told where it is.
-    pub fn leave_behind(&self, text: &str) -> Result<()> {
-        for volume in &self.volumes {
-            set_aside(volume, text)
-                .with_context(|| format!("the volume {} of {}", volume.display(), self.name))?;
+    /// second time on what it left behind: neither itself, whose program gives
+    /// way to the stand-in, nor a new one on its volumes. Whoever tries is told
+    /// where it is. Gives whether the stand-in is there.
+    pub fn leave_behind(&self, text: &str, door: &Door) -> Result<bool> {
+        for Volume { source, .. } in &self.volumes {
+            set_aside(source, text)
+                .with_context(|| format!("the volume {} of {}", source.display(), self.name))?;
         }
         if !self.is_there() {
-            return Ok(());
+            return Ok(false);
         }
-        let own = File::open("/proc/self/exe")?;
+        let mut listens = sockets::listens(&processes(&self.group()?)?);
+        let known: BTreeSet<_> = listens.ports.iter().chain(&self.ports).copied().collect();
+        listens.ports = known.into_iter().collect();
+        let task = Task::StandIn {
+            text: text.to_owned(),
+            name: self.known_as.clone(),
+            listens,
+            doors: vec![door.clone()],
+        };
+        self.stand_in(&serde_json::to_string(&task)?, door)
+            .with_context(|| format!("the program of {}", self.name))?;
+        Ok(true)
+    }
+
+    /// Puts this very program in the place of the one that Docker starts, in
+    /// the container's own files and never in what is mounted there.
+    fn stand_in(&self, task: &str, door: &Door) -> Result<()> {
+        let mut own = File::open("/proc/self/exe")?;
         let mounts = fs::read_to_string(format!("/proc/{}/mountinfo", self.process))?;
         let mounts = mounts.lines().filter_map(|line| line.split(' ').nth(4));
         let mounts: Vec<&str> = mounts.filter(|at| *at != "/").collect();
-        within(self.process, || {
-            stand_in(own, &self.programs, &mounts, text)
+        let root = PathBuf::from(format!("/proc/{}/root", self.process));
+        let place = within(&root, || {
+            if fs::exists(LEFT)? {
+                // It says so already. If it had left before, and only the rest
+                // of its machine goes on elsewhere, there are two ways to it.
+                let mut task = serde_json::from_slice(&fs::read(LEFT)?)?;
+                if let Task::StandIn { doors, .. } = &mut task
+                    && !doors.contains(door)
+                {
+                    doors.push(door.clone());
+                    let new = format!("{LEFT}-new");
+                    fs::write(&new, serde_json::to_vec(&task)?)?;
+                    fs::rename(new, LEFT)?;
+                }
+                return Ok(None);
+            }
+            let program = self.programs.iter().find(|path| {
+                path.metadata()
+                    .is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
+            });
+            let program = program.context("it is not found")?;
+            let (directory, name) = program.parent().zip(program.file_name()).context("none")?;
+            let place = directory.canonicalize()?.join(name);
+            ensure!(
+                !mounts.iter().any(|at| place.starts_with(at)),
+                "{} is not in the container's own files",
+                place.display()
+            );
+            Ok(Some(place))
+        })?;
+        let Some(place) = place else {
+            return Ok(());
+        };
+        for Volume { at, .. } in &self.volumes {
+            let mut inner = mounts.iter().filter(|one| Path::new(one) != at);
+            ensure!(
+                !inner.any(|one| Path::new(one).starts_with(at)),
+                "something is mounted in its volume, at {}",
+                at.display()
+            );
+        }
+        // What the volume's place is now, a file, is only to be mounted on one.
+        let files = own_files(self.process)?;
+        let files = PathBuf::from(format!("/proc/self/fd/{}", files.as_raw_fd()));
+        within(&files, || {
+            for Volume { at, .. } in &self.volumes {
+                if fs::symlink_metadata(at).is_ok_and(|at| at.is_dir()) {
+                    fs::remove_dir_all(at)?;
+                }
+                File::create(at)?;
+            }
+            let new = place.with_file_name(".cleave-new");
+            let mut options = OpenOptions::new();
+            let mut file = options
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .mode(0o755)
+                .open(&new)?;
+            io::copy(&mut own, &mut file)?;
+            file.set_permissions(fs::Permissions::from_mode(0o755))?;
+            fs::write(LEFT, task)?;
+            Ok(fs::rename(new, &place)?)
         })
-        .with_context(|| format!("the program of {}", self.name))
     }
 }
 
-/// Runs something on a thread whose files are those of a process.
-fn within<T: Send>(process: u32, work: impl FnOnce() -> Result<T> + Send) -> Result<T> {
+/// Runs something on a thread that sees only what is in there.
+fn within<T: Send>(root: &Path, work: impl FnOnce() -> Result<T> + Send) -> Result<T> {
+    // In another thread /proc/self/fd is the same.
+    apart(|| {
+        chroot(root)?;
+        std::env::set_current_dir("/")?;
+        work()
+    })
+}
+
+/// Runs something on a thread that has a root and a directory of its own.
+fn apart<T: Send>(work: impl FnOnce() -> Result<T> + Send) -> Result<T> {
     thread::scope(|scope| {
         let there = scope.spawn(|| {
-            // SAFETY: from here on this thread has a root of its own.
+            // SAFETY: from here on this thread shares neither with others.
             if unsafe { libc::unshare(libc::CLONE_FS) } != 0 {
                 return Err(io::Error::last_os_error().into());
             }
-            chroot(format!("/proc/{process}/root"))?;
-            std::env::set_current_dir("/")?;
             work()
         });
         there.join().expect("no panic")
     })
 }
 
-/// Puts this very program in the place of the one that Docker starts, in the
-/// container's own files and never in what is mounted there.
-fn stand_in(mut own: File, programs: &[PathBuf], mounts: &[&str], text: &str) -> Result<()> {
-    if fs::exists(LEFT)? {
-        return Ok(()); // and it says so already
-    }
-    let program = programs.iter().find(|path| {
-        path.metadata()
-            .is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
-    });
-    let program = program.context("it is not found")?;
-    let (directory, name) = program.parent().zip(program.file_name()).context("none")?;
-    let place = directory.canonicalize()?.join(name);
-    ensure!(
-        !mounts.iter().any(|at| place.starts_with(at)),
-        "{} is not in the container's own files",
-        place.display()
-    );
-    let new = place.with_file_name(".cleave-new");
-    let mut options = OpenOptions::new();
-    let mut file = options
-        .create(true)
-        .write(true)
-        .truncate(true)
-        .mode(0o755)
-        .open(&new)?;
-    io::copy(&mut own, &mut file)?;
-    file.set_permissions(fs::Permissions::from_mode(0o755))?;
-    fs::write(LEFT, format!("{text}\n"))?;
-    Ok(fs::rename(new, place)?)
+/// The files of a container, without what is mounted among them: also those
+/// that a volume covers.
+fn own_files(process: u32) -> Result<OwnedFd> {
+    let mounts = File::open(format!("/proc/{process}/ns/mnt"))?;
+    apart(|| {
+        // SAFETY: an open descriptor; only this thread goes there.
+        if unsafe { libc::setns(mounts.as_raw_fd(), libc::CLONE_NEWNS) } != 0 {
+            return Err(io::Error::last_os_error().into());
+        }
+        let flags = libc::OPEN_TREE_CLONE | libc::OPEN_TREE_CLOEXEC;
+        // SAFETY: a path that ends, and a descriptor of our own.
+        let files =
+            unsafe { libc::syscall(libc::SYS_open_tree, libc::AT_FDCWD, c"/".as_ptr(), flags) };
+        match i32::try_from(files) {
+            // SAFETY: as above.
+            Ok(files) if files >= 0 => Ok(unsafe { OwnedFd::from_raw_fd(files) }),
+            _ => Err(io::Error::last_os_error().into()),
+        }
+    })
 }
 
-/// Gives a volume's data another name, and puts a link to nowhere in its place:
-/// Docker starts nothing on it.
+/// Gives a volume's data another name, and puts a file in its place, which says
+/// where it is. Docker mounts no file where a program has a directory: only the
+/// stand-in starts on it.
 fn set_aside(volume: &Path, text: &str) -> Result<()> {
-    let is = fs::symlink_metadata(volume);
-    if !is.is_ok_and(|is| is.is_dir()) {
-        return Ok(()); // it has been done
-    }
     let mut name = volume.file_name().context("no name")?.to_owned();
     name.push(".left");
-    fs::rename(volume, volume.with_file_name(&name))?;
-    let name = name.to_string_lossy();
-    symlink(format!("/{text} Its data until then: {name}"), volume)?;
+    if fs::symlink_metadata(volume).is_ok_and(|is| is.is_dir()) {
+        fs::rename(volume, volume.with_file_name(&name))?;
+    }
+    if !fs::exists(volume)? {
+        let name = name.to_string_lossy();
+        fs::write(volume, format!("{text} Its data until then: {name}\n"))?;
+    }
     Ok(())
 }
 
@@ -223,15 +329,22 @@ pub fn all_still(groups: &[PathBuf]) -> Result<bool> {
     Ok(true)
 }
 
-/// Sends SIGSTOP to every process of a cgroup and of those in it.
-pub fn stop_all(group: &Path) -> Result<()> {
-    for process in unless_gone(fs::read_to_string(group.join("cgroup.procs")))?.lines() {
-        // SAFETY: kill has no conditions.
-        unsafe { libc::kill(process.parse()?, libc::SIGSTOP) };
-    }
+/// Every process of a cgroup and of those in it.
+pub fn processes(group: &Path) -> Result<Vec<u32>> {
+    let all = unless_gone(fs::read_to_string(group.join("cgroup.procs")))?;
+    let mut all: Vec<_> = all.lines().map(str::parse).collect::<Result<_, _>>()?;
     let within = fs::read_dir(group).into_iter().flatten().flatten();
     for entry in within.filter(|entry| entry.path().is_dir()) {
-        stop_all(&entry.path())?;
+        all.extend(processes(&entry.path())?);
+    }
+    Ok(all)
+}
+
+/// Sends SIGSTOP to all of them.
+pub fn stop_all(group: &Path) -> Result<()> {
+    for process in processes(group)? {
+        // SAFETY: kill has no conditions.
+        unsafe { libc::kill(process.cast_signed(), libc::SIGSTOP) };
     }
     Ok(())
 }

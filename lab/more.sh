@@ -3,9 +3,14 @@
 #
 # app      the app leaves, and the database stays
 # two      the database and the report leave together
-# twice    the database leaves, and then the report leaves too
-# restart  the database leaves, and then both machines are started anew: from
-#          here on they are two, and the app is told the new address
+# twice    the database leaves, and then the report leaves too; then the third
+#          machine parts from the first, and at last the first from the second
+# part     the database leaves, and `cleave part` ends the tunnel: not while
+#          somebody has something open, unless told so
+# restart  the database leaves, and then both machines are started anew
+# first    only the old one is
+# second   only the new one is, while the app goes on
+# sleeps   the new machine hibernates, and wakes: the two are joined as before
 # store    from another project beside it: a Redis that keeps nothing on disk
 #          leaves a client that counts, and one that only listens
 # later    somebody makes a copy of each of the two afterwards, on the same
@@ -19,6 +24,7 @@
 set -uo pipefail
 NAME=${1:?}
 . "$(dirname "$0")/common.sh"
+BEFORE=0
 load() { # transfers from the app for so many seconds, by containers alone
     run "$HOST" docker exec -d shop-app-1 sh -c "pgbench -n -c 4 -R 100 -P 1 -T $1 >/tmp/app 2>&1; echo ended >>/tmp/app"
 }
@@ -28,14 +34,36 @@ loaded() { # the machine the app is in, and that of the database: all transfers 
     grep -E 'error|FATAL|aborted' "$R/app" && fail "the app"
     money "$2"
     COUNT=$(sed -n 's/.*actually processed: \([0-9]*\).*/\1/p' "$R/app")
-    [ "$COUNT" = "$TRANSFERS" ] || fail "the app counts ${COUNT:-no} transfers, the database $TRANSFERS"
+    [ "$COUNT" = $((TRANSFERS - BEFORE)) ] || fail "the app counts ${COUNT:-no} transfers, the database $TRANSFERS, $BEFORE of them before"
+    BEFORE=$TRANSFERS
     grep progress "$R/app" | awk '{printf "%d ", $4} END {print ""}' | sed 's/^/    tps /'
 }
 off() { cleave off "$@" >"$R/off" 2>&1 || fail "off ended with $?"; sed 's/^/    /' "$R/off"; }
-asks() { # machine, container: a new connection, by the database's name
-    [ "$(run "$1" docker exec "$2" psql -XAtc 'select 1' 2>&1)" = 1 ] || fail "$2 does not find the database"
+part() { cleave part "$@" >"$R/part" 2>&1 || fail "part ended with $?"; sed 's/^/    /' "$R/part"; }
+# Once they have parted, everybody has a name in both machines that answers.
+two() { # machine...
+    local one
+    parted "$@"
+    for one in "$@"; do [ "$(states "$one")" = "/shop-app-1$UP,/shop-db-1$UP,/shop-report-1$UP" ] || fail "parted, $one: $(states "$one")"; done
 }
-UP=" running unless-stopped" OUT=" paused no"
+starts_anew() { # machine...
+    local one
+    for one in "$@"; do
+        vx machine stop "$one"; vx machine wait "$one" stopped; vx machine start "$one"; vx machine wait "$one" running
+        for _ in $(seq 90); do run "$one" docker info >/dev/null 2>&1 && break; sleep 1; done
+    done >/dev/null 2>&1
+    # The machine was not asked to end anything: PostgreSQL has to read its log first.
+    for _ in $(seq 90); do run "$COPY" docker exec shop-db-1 pg_isready -qU postgres && break; sleep 1; done >/dev/null 2>&1
+    sleep 5
+}
+outside() { # machine: the client from outside comes by its published port
+    [ "$(run "$GUEST" psql -h "$(address "$1")" -p 5433 -U postgres -XAtc 'select count(*) from pgbench_history' 2>&1)" = "$TRANSFERS" ] || fail "no way from outside, by $1"
+}
+begun() { run "$1" docker inspect -f '{{.State.StartedAt}}' shop-app-1 shop-db-1 shop-report-1; }
+speed() { # one select after the other, from the app: how long each takes
+    run "$HOST" docker exec shop-app-1 pgbench -n -S -c 1 -T 4 2>&1 | sed -n 's/^latency average = //p'
+}
+UP=" running unless-stopped" OUT=" paused unless-stopped"
 case $1 in
 app)
     anew; load 40; sleep 5; off "$HOST" app
@@ -60,22 +88,60 @@ twice)
     [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$OUT" ] || fail "at home: $(states "$HOST")"
     [ "$(states "$DB")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "in the first copy: $(states "$DB")"
     [ "$(states "$REPORT")" = "/shop-app-1$OUT,/shop-db-1$OUT,/shop-report-1$UP" ] || fail "in the second copy: $(states "$REPORT")"
+    part "$REPORT"; two "$REPORT"; asks "$REPORT" shop-report-1; asks "$HOST" shop-app-1
+    [ "$(halves "$HOST")" = joined ] || fail "the first is joined to: $(halves "$HOST")"
+    part "$HOST"; two "$HOST" "$DB" "$REPORT"; asks "$REPORT" shop-report-1; asks "$HOST" shop-app-1; money "$DB"
+    ;;
+part)
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"; say "a select by the tunnel takes $(speed)"
+    run "$HOST" docker exec -d shop-report-1 sh -c '(echo "begin; lock pgbench_history in share mode;"; sleep 1000) | psql'; sleep 1
+    if cleave part "$HOST" >"$R/part" 2>&1; then fail "it parts although somebody has something open"; fi
+    sed 's/^/    /' "$R/part"; grep -qF 'shop-report-1 (1)' "$R/part" || fail "it does not say who"
+    asks "$HOST" shop-app-1; [ "$(halves "$HOST") $(halves "$COPY")" = "joined joined" ] || fail "it has begun"
+    begins=$(date +%s%N); part "$HOST" --cut; say "it took $((($(date +%s%N) - begins) / 1000000)) ms"
+    asks "$HOST" shop-app-1; two "$HOST" "$COPY"
+    [ "$(run "$COPY" docker exec shop-db-1 psql -U postgres -XAtc "select count(*) from pg_locks where relation = 'pgbench_history'::regclass")" = 0 ] || fail "the database has not heard that the report's session ended, and keeps its lock"
+    say "a select by the doors takes $(speed)"; load 15; loaded "$HOST" "$COPY"; outside "$HOST"; outside "$COPY"
+    WAS=$(begun "$HOST"; begun "$COPY")
+    for machine in "$HOST" "$COPY"; do run "$machine" docker compose -f /shop/compose.yaml up -d >"$R/up" 2>&1 || fail "up: $(cat "$R/up")"; done
+    [ "$(begun "$HOST"; begun "$COPY")" = "$WAS" ] || fail "up has started somebody anew"
+    ;;
+first)
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"; WAS=$SUMS; BEGUN=$(run "$COPY" docker inspect -f '{{.State.StartedAt}}' shop-db-1)
+    starts_anew "$HOST"; asks "$HOST" shop-app-1; two "$COPY" "$HOST"; asks "$HOST" shop-app-1
+    money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"; outside "$HOST"; outside "$COPY"
+    [ "$(run "$COPY" docker inspect -f '{{.State.StartedAt}}' shop-db-1)" = "$BEGUN" ] || fail "the database has started anew"
+    ;;
+second)
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"; WAS=$SUMS
+    run "$HOST" docker exec -d shop-app-1 sh -c 'while sleep 0.2; do read -r up _ </proc/uptime; echo "$up $(PGCONNECT_TIMEOUT=2 psql -XAtc "select 1" 2>&1 | head -1)"; done >/tmp/tries'
+    starts_anew "$COPY"; two "$COPY" "$HOST"; asks "$HOST" shop-app-1
+    money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"; outside "$HOST"; outside "$COPY"
+    say "the app was without a database for $(run "$HOST" docker exec shop-app-1 cat /tmp/tries | awk '$2 == 1 {if ($1 - l > m && l) m = $1 - l; l = $1} END {print m}') s"
+    ;;
+sleeps)
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"
+    run "$HOST" docker exec -d shop-app-1 sh -c '(echo "create temp table mine as select 42 as it;"; sleep 45; echo "select it from mine;") | psql -XAtq >/tmp/mine 2>&1; echo ended >>/tmp/mine'
+    sleep 2; vx machine hibernate "$COPY" --wait >"$R/sleeps" 2>&1 || fail "it does not hibernate: $(cat "$R/sleeps")"
+    vx machine wake "$COPY" >>"$R/sleeps" 2>&1; vx machine wait "$COPY" running; sleep 5
+    [ "$(halves "$HOST") $(halves "$COPY")" = "joined joined" ] || fail "they are not joined any more"
+    asks "$HOST" shop-app-1
+    for _ in $(seq 90); do run "$HOST" docker exec shop-app-1 grep -q ended /tmp/mine 2>/dev/null && break; sleep 1; done
+    [ "$(run "$HOST" docker exec shop-app-1 cat /tmp/mine | paste -sd' ')" = "42 ended" ] || fail "the session: $(run "$HOST" docker exec shop-app-1 cat /tmp/mine)"
+    part "$HOST"; two "$HOST" "$COPY"; asks "$HOST" shop-app-1
     ;;
 restart)
     anew; load 15; sleep 2; off "$HOST" db
     COPY=$(called shop-db); loaded "$HOST" "$COPY"; WAS=$SUMS
-    for machine in "$COPY" "$HOST"; do
-        vx machine stop "$machine"; vx machine wait "$machine" stopped
-        vx machine start "$machine"; vx machine wait "$machine" running
-        for _ in $(seq 90); do run "$machine" docker info >/dev/null 2>&1 && break; sleep 1; done
-    done >/dev/null 2>&1
-    sleep 5; UP=" running unless-stopped" OUT=" exited no"
-    [ "$(states "$HOST")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$UP" ] || fail "at home: $(states "$HOST")"
-    [ "$(states "$COPY")" = "/shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "in the copy: $(states "$COPY")"
+    starts_anew "$COPY" "$HOST"
     money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"
-    say "the new address, from outside: $(run "$GUEST" psql -h "$(address "$COPY")" -p 5433 -U postgres -XAtc 'select count(*) from pgbench_history' 2>&1)"
-    THERE=$(run "$HOST" docker exec -e PGHOST="$(address "$COPY")" -e PGPORT=5433 shop-app-1 psql -XAtc 'select count(*) from pgbench_history' 2>&1)
-    [ "$THERE" = "$TRANSFERS" ] || fail "the app does not reach it there: $THERE"
+    asks "$HOST" shop-app-1; asks "$HOST" shop-report-1; outside "$HOST"; outside "$COPY"
+    cleave part "$HOST" | sed 's/^/    /'; cleave part "$COPY" | sed 's/^/    /'; two "$HOST" "$COPY"
+    load 15; loaded "$HOST" "$COPY"
     ;;
 store)
     anew; COUNT_TO=4000
@@ -126,6 +192,7 @@ later)
         THERE=$(run "$LATER" docker exec shop-db-1 psql -U postgres -XAtc 'select count(*) from pgbench_history' 2>&1)
         say "$LATER has seen: $THERE"; [ "$THERE" != "$TRANSFERS" ] || fail "$LATER has all of them"
         run "$LATER" timeout 5 docker exec -e PGCONNECT_TIMEOUT=3 shop-app-1 psql -XAtc 'select 1' >/dev/null 2>&1 && fail "the app in $LATER finds a database"
+        [ -z "$(halves "$LATER")" ] || fail "$LATER thinks that it is joined"
     done
     ;;
 again)
@@ -133,16 +200,16 @@ again)
     COPY=$(called shop-db); loaded "$HOST" "$COPY"; WAS=$SUMS
     no() { # what, where, command: it fails, and starts no second one
         if run "$2" "${@:3}" >"$R/said" 2>&1; then fail "$1 does not fail"; else say "$1: $(grep -m 1 -iE 'cannot|error|no such' "$R/said" | cut -c1-200)"; fi
-        [ -z "$(run "$HOST" docker ps -q --filter name=shop-db-1 --filter status=running)" ] || fail "$1: it runs twice"
-        [ -z "$(run "$COPY" docker ps -q --filter name=shop-app-1 --filter status=running)" ] || fail "$1: the app runs twice"
+        [ -n "${GONE:-}" ] || [ "$(states "$HOST") $(states "$COPY")" = "/shop-app-1$UP,/shop-db-1$OUT,/shop-report-1$UP /shop-app-1$OUT,/shop-db-1$UP,/shop-report-1$OUT" ] || fail "$1: $(states "$HOST") $(states "$COPY")"
     }
-    UP="docker compose -f /shop/compose.yaml"
-    no "up at home" "$HOST" $UP up -d; asks "$HOST" shop-app-1
-    no "up in the copy" "$COPY" $UP up -d; asks "$HOST" shop-app-1
-    no "restart at home" "$HOST" $UP restart -t 1 db
-    THERE=$(run "$HOST" docker exec -e PGHOST="$(run "$COPY" docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' shop-db-1)" shop-app-1 psql -XAtc 'select count(*) from pgbench_history' 2>&1)
-    [ "$THERE" = "$TRANSFERS" ] || fail "the app does not reach it by its address: $THERE"
-    run "$HOST" $UP down -t 1 >/dev/null 2>&1; no "down and up at home" "$HOST" $UP up -d
+    COMPOSE="docker compose -f /shop/compose.yaml"
+    no "up at home" "$HOST" $COMPOSE up -d; asks "$HOST" shop-app-1
+    no "up in the copy" "$COPY" $COMPOSE up -d; asks "$HOST" shop-app-1
+    run "$HOST" $COMPOSE restart -t 1 db >"$R/said" 2>&1 || fail "restart at home: $(cat "$R/said")"
+    asks "$HOST" shop-app-1; parted "$HOST" "$COPY"; asks "$HOST" shop-app-1
+    GONE=yes; [ -z "$(run "$HOST" pgrep -x postgres)" ] || fail "restart at home: it runs twice"
+    run "$HOST" $COMPOSE down -t 1 >/dev/null 2>&1; no "down and up at home" "$HOST" $COMPOSE up -d
+    [ -z "$(run "$HOST" pgrep -x postgres)" ] || fail "down and up at home: it runs twice"
     money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"
     ;;
 lifted)

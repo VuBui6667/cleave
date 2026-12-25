@@ -77,9 +77,9 @@ computer. Timings are those of a small and busy host.
 | `versions.sh TAG…` | `lift` with other versions of PostgreSQL, a world for each |
 | `refuse.sh` | thirteen sessions that must not leave |
 | `town.sh` | the machines for `off`: a compose project with app, database and report; a client outside |
-| `off.sh NAME [STEP]` | one off, with everything busy; `KILL=both` leaves nobody to come after, here, in `lift.sh` and in `parallel.sh` |
+| `off.sh NAME [STEP]` | one off, with everything busy, and then `cleave part`; `KILL=both` leaves nobody to come after, here, in `lift.sh` and in `parallel.sh` |
 | `off-all.sh` | whole, killed at each step, with nobody left, given up |
-| `more.sh WHICH` | `app`, `two`, `twice`: others leave; `restart`: both machines started anew; `store`: a Redis from another project; `later`: both copied once more; `again`: started where it no longer lives; `lifted`: with its address a second time; `refused`: what must not leave |
+| `more.sh WHICH` | `app`, `two`, `twice`: others leave; `part`: `cleave part` while a session is open; `first`, `second`, `restart`: the old machine, the new one or both are started anew; `sleeps`: the new one hibernates and wakes; `store`: a Redis from another project; `later`: both copied once more; `again`: started where it no longer lives; `lifted`: with its address a second time; `refused`: what must not leave |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down; `off` wants two workers |
 | `clean.sh [world or town]` | takes the machines of `world.sh` and `town.sh` away again |
 | `count.py LOG…` | counts what the trials' own words come to; the logs behind our numbers are in [docs/trials](../docs/trials) |

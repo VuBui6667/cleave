@@ -12,7 +12,30 @@ called() {
         [ "$(network "$one")" != "$NET" ] || echo "$one"
     done
 }
-states() { run "$1" docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' $(run "$1" docker ps -aq) | sort | paste -sd, ; }
+# Its containers, and how they are, but for Cleave's doors.
+states() {
+    run "$1" docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' $(run "$1" docker ps -aq) |
+        grep -v '^/cleave-door-' | sort | paste -sd,
+}
+# What the halves have in a machine: `joined` for each that watches over a
+# tunnel. One whose machine has started again since takes itself away when asked.
+halves() {
+    run "$1" sh -c 'for one in /var/lib/cleave/*; do
+        [ ! -d "$one" ] || case $("$one/cleave" half "$one" who 2>&1) in "copy "* | "original "*) echo joined;; esac
+        [ ! -d "$one" ] || [ -e "$one/joined" ] || echo "$one"; done' | paste -sd' '
+}
+# Waits until these machines are joined to none, and says so if they stay so.
+parted() {
+    local one
+    for one in "$@"; do
+        for _ in $(seq 60); do [ -z "$(halves "$one")" ] && break; sleep 0.5; done
+        [ -z "$(halves "$one")" ] || fail "$one has not parted: $(run "$one" sh -c 'cat /var/lib/cleave/*/log')"
+        [ -z "$(run "$one" sh -c 'ls /sys/class/net | grep ^cleave-')" ] || fail "$one has a tunnel"
+    done
+}
+asks() { # machine, container: a new connection, by the database's name
+    [ "$(run "$1" docker exec -e PGCONNECT_TIMEOUT=10 "$2" psql -XAtc 'select 1' 2>&1)" = 1 ] || fail "$2 does not find the database"
+}
 # The shop as on its first day: every machine on the town's network but its two
 # is gone, and so is what earlier trials left in the host.
 anew() {
@@ -20,7 +43,8 @@ anew() {
         [ "$old" != "$HOST" ] && [ "$old" != "$GUEST" ] && [ "$(network "$old")" = "$NET" ] || continue
         vx machine stop "$old"; vx machine wait "$old" stopped; vx machine remove "$old" --disks all
     done >/dev/null 2>&1
-    run "$HOST" sh -c 'cd /shop; for t in $(ls /sys/class/net | grep ^cleave-); do ip link del $t; done
+    run "$HOST" sh -c 'for one in /var/lib/cleave/*/; do [ ! -d "$one" ] || { fuser -k "$one/lock"; rm -r "$one"; }; done
+        cd /shop; for t in $(ls /sys/class/net | grep ^cleave-); do ip link del $t; done
         docker rm -fv $(docker ps -aq); docker volume rm $(docker volume ls -q); docker compose up -d --force-recreate -t 1 || exit
         until docker exec shop-app-1 psql -XAtc "select 1"; do sleep 0.3; done; sleep 1; docker exec shop-app-1 pgbench -q -i -s 5' >"$R/anew" 2>&1 || { fail "the shop does not open"; exit 1; }
     # With less than 20 GiB free Virtax keeps every write waiting: that is no
@@ -31,7 +55,7 @@ anew() {
 nothing_left() {
     LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && [ -z "$(journals)" ] || fail "left behind: $LEFT, $(cat ~/.local/state/cleave/*.log 2>/dev/null)"
-    [ -z "$(run "$HOST" ls /var/lib/cleave)" ] || fail "left behind in the machine: $(run "$HOST" ls /var/lib/cleave)"
+    LEFT=$(halves "$HOST"); LEFT=${LEFT//joined/}; [ -z "${LEFT// /}" ] || fail "left behind in the machine: $LEFT"
 }
 # The money in the database that runs in a machine: four sums that have to be
 # equal, and the number of transfers.

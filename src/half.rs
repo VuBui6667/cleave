@@ -4,7 +4,10 @@
 //! everything for the instant of the copy, and lets the rest go on. In the
 //! copy it wakes those that left, at the far end of a tunnel that takes the
 //! place of their cables. Which half does what is decided in protocol.rs; here
-//! is how it is done.
+//! is how it is done. What comes afterwards, until the two machines part, is in
+//! joined.rs.
+
+mod joined;
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
@@ -21,9 +24,10 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Error, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::container::{self, Container, all_still, docker, freeze, policies};
+use crate::container::{Container, all_still, docker, freeze, policies};
 use crate::netlink::{self, Link, Mac, Neighbour, Netlink, Tunnel, Wire};
 use crate::protocol::{Act, Decision, Event, Phase, Word};
+use joined::Joined;
 
 const TICK: Duration = Duration::from_millis(10);
 
@@ -44,7 +48,9 @@ pub struct Facts {
     pub stay: Vec<Container>,
     /// Those that are paused, and stay so in both halves.
     pub asleep: Vec<Container>,
-    /// The addresses that containers have on the network of those that leave.
+    /// What Docker calls the network of those that leave, and the addresses
+    /// that containers have there.
+    pub network: String,
     pub taken: Vec<Ipv4Addr>,
 }
 
@@ -60,6 +66,17 @@ struct Places {
     leaving: Vec<PathBuf>,
     staying: Vec<PathBuf>,
     sleeping: Vec<PathBuf>,
+    /// The port of the machines' doors, once they have parted.
+    door: u16,
+    /// Addresses of the containers' network: for the original's door, for the
+    /// copy itself, and for the copy's door. As long as the two are joined all
+    /// of them are on one network.
+    given: Option<[Ipv4Addr; 3]>,
+    /// All that are known to be taken there, also in machines that this one is
+    /// joined to.
+    taken: Vec<Ipv4Addr>,
+    /// Which of the bridge's packets go through the machine's own filters.
+    filtered: Vec<(PathBuf, String)>,
 }
 
 /// The hardware address of what is a machine's own among the two halves, of
@@ -222,6 +239,8 @@ pub struct Half {
     /// to be it.
     copy: Option<Ipv4Addr>,
     asked: Option<Instant>,
+    /// All is over but the tunnel.
+    joined: Option<Joined>,
 }
 
 fn boot() -> Result<String> {
@@ -259,15 +278,23 @@ pub fn prepare(place: &Path) -> Result<()> {
     let all = place.parent().context("no place")?;
     let gate = File::open(all)?;
     gate.lock()?;
-    for other in fs::read_dir(all)?.flatten() {
-        ensure!(
-            other.path() == place || !other.path().join("places").exists(),
-            "another one is not over in this machine, {}: `cleave settle` ends it, where it was begun",
-            other.file_name().display()
+    for other in fs::read_dir(all)?.flatten().map(|entry| entry.path()) {
+        if joined::is_long_over(&other).unwrap_or(false) {
+            fs::remove_dir_all(other)?;
+        }
+    }
+    if let Some(other) = another(place)? {
+        bail!(
+            "another one is not over in this machine, {other}: `cleave settle` ends it, where it was begun"
         );
     }
 
     let facts: Facts = read(&place.join("facts"))?;
+    for one in &facts.leave {
+        if let Some(elsewhere) = one.lives_elsewhere() {
+            bail!("{elsewhere}");
+        }
+    }
     let mut here = Netlink::open()?;
     let links = here.links()?;
     let named = |name: &str| links.iter().find(|link| link.name == name);
@@ -298,6 +325,27 @@ pub fn prepare(place: &Path) -> Result<()> {
     let bridge = bridge.context("no bridge")?;
     let its = here.addresses()?;
     let its = its.iter().filter(|one| one.link == bridge.index);
+    let network = its
+        .map(|one| (one.own, one.bits))
+        .find_map(|(own, bits)| Some((own?, bits)));
+    let mut taken = facts.taken.clone();
+    taken.extend(network.map(|(gateway, _)| gateway));
+    for other in fs::read_dir(all)?.flatten() {
+        let its = other.path().join("places");
+        if other.path() != place && its.exists() {
+            taken.extend(read::<Places>(&its)?.taken);
+        }
+    }
+    let mut give = |(gateway, bits)| {
+        let network = joined::network_of(gateway, bits);
+        let free = free(network, bits, facts.tunnel, &taken).context("the network is full")?;
+        taken.push(free);
+        Ok::<_, Error>(free)
+    };
+    let given = match network {
+        Some(network) => Some([give(network)?, give(network)?, give(network)?]),
+        None => None,
+    };
     let groups = |all: &[Container]| all.iter().map(Container::group).collect::<Result<_>>();
     // Of the others, some may have ended since they were found.
     let others = |all: &[Container]| {
@@ -307,13 +355,19 @@ pub fn prepare(place: &Path) -> Result<()> {
     let places = Places {
         boot: boot()?,
         bridge: bridge.name.clone(),
-        network: its
-            .map(|one| (one.own, one.bits))
-            .find_map(|(own, bits)| Some((own?, bits))),
+        network,
+        given,
+        taken,
         cables: cables.iter().map(|cable| cable.name.clone()).collect(),
         leaving: groups(&facts.leave)?,
         staying: others(&facts.stay)?,
         sleeping: others(&facts.asleep)?,
+        door: joined::free_door()?,
+        filtered: ["iptables", "ip6tables"]
+            .map(|by| PathBuf::from(format!("/proc/sys/net/bridge/bridge-nf-call-{by}")))
+            .into_iter()
+            .filter_map(|path| fs::read_to_string(&path).ok().map(|is| (path, is)))
+            .collect(),
     };
     Record::make(place)?;
     // Whether the kernel makes such a tunnel is asked now, and not later.
@@ -328,6 +382,17 @@ pub fn prepare(place: &Path) -> Result<()> {
     }
     policies(&facts.leave, false)?;
     start(place)
+}
+
+/// The off other than this one that is on its way in this machine. One whose
+/// two machines are only joined any more is not.
+fn another(place: &Path) -> Result<Option<String>> {
+    let all = fs::read_dir(place.parent().context("no place")?)?;
+    let mut all = all.flatten().map(|entry| entry.path());
+    let other = all.find(|other| {
+        other != place && other.join("places").exists() && !other.join(joined::MARK).exists()
+    });
+    Ok(other.and_then(|other| Some(other.file_name()?.to_string_lossy().into_owned())))
 }
 
 /// Starts the half, away from whoever asked for it.
@@ -360,6 +425,11 @@ fn start(place: &Path) -> Result<()> {
 pub fn ask(place: &Path, order: &str) -> Result<String> {
     if !place.join("places").exists() {
         return Ok("home".into()); // nothing has begun
+    }
+    if joined::is_long_over(place)? {
+        let stands = Record::open(place)?.written;
+        fs::remove_dir_all(place)?;
+        return Ok(stands.map_or("parted".into(), |stands| stands.to_string()));
     }
     let mut half = UnixStream::connect(place.join("socket")).or_else(|_| {
         start(place)?;
@@ -413,10 +483,14 @@ impl Half {
             arrived: false,
             copy: None,
             asked: None,
+            joined: joined::read(place)?,
             place: place.to_owned(),
             facts: read(&place.join("facts"))?,
             places: read(&place.join("places"))?,
         };
+        if half.joined.is_some() {
+            return Ok(half);
+        }
         let own = half.own()?.unwrap_or(half.facts.address);
         let line = half.speak_from(own);
         try_to("the line to the other half", line);
@@ -488,14 +562,18 @@ impl Half {
                     changes.as_raw_fd(),
                     self.line.as_ref().map_or(-1, Wire::as_raw_fd),
                 ],
-                TICK * if matches!(self.phase, Phase::Asks(_)) {
-                    1
-                } else {
-                    5
+                TICK * match self.phase {
+                    _ if self.joined.is_some() => 100,
+                    Phase::Asks(_) => 1,
+                    _ => 5,
                 },
             );
             changes.drain();
-            if let Err(error) = self.look() {
+            if self.joined.is_some() {
+                if self.watch() {
+                    return Ok(());
+                }
+            } else if let Err(error) = self.look() {
                 note!("{error:#}");
             }
             if ready[2] {
@@ -520,7 +598,7 @@ impl Half {
                     Ok(answer) => write!(from, "{answer}"),
                     Err(error) => write!(from, "error: {error:#}"),
                 };
-                if order == "end" && answer.is_ok() {
+                if ["end", "part"].contains(&order) && answer.is_ok() {
                     return Ok(());
                 }
             }
@@ -667,6 +745,9 @@ impl Half {
 
     /// Orders from outside the machine.
     fn obey(&mut self, order: &str) -> Result<String> {
+        if self.joined.is_some() {
+            return self.obey_joined(order);
+        }
         let (order, other) = order.split_once(' ').unwrap_or((order, ""));
         match (order, &self.phase) {
             ("still", Phase::Whole) => {
@@ -690,22 +771,33 @@ impl Half {
                 self.carry_out()?;
                 Ok("awake".into())
             }
-            ("part", Phase::Decided(Decision::Moved(_)) | Phase::Awake) => {
+            ("keep", Phase::Decided(Decision::Moved(_)) | Phase::Awake) => {
                 self.carry_out()?;
-                self.part(other)
+                self.keep(other)
             }
-            ("end", Phase::Decided(_) | Phase::Awake) => {
-                self.carry_out()?;
-                self.ask_patiently(false)?; // by now everybody has been found
-                if let Some(line) = self.line.take() {
-                    let removed = self.here.remove_link(line.link);
-                    try_to("removing the line", removed.map_err(Error::from));
-                }
+            ("join", Phase::Decided(Decision::Moved(_)) | Phase::Awake) => {
+                self.be_quiet()?;
+                self.join()?;
+                Ok("joined".into())
+            }
+            ("end", Phase::Decided(Decision::Home)) => {
+                self.be_quiet()?;
                 fs::remove_dir_all(&self.place)?;
                 Ok("ended".into())
             }
             _ => bail!("not now: {order}"),
         }
+    }
+
+    /// What is only there for the crossing goes.
+    fn be_quiet(&mut self) -> Result<()> {
+        self.carry_out()?;
+        self.ask_patiently(false)?; // by now everybody has been found
+        if let Some(line) = self.line.take() {
+            let removed = self.here.remove_link(line.link);
+            try_to("removing the line", removed.map_err(Error::from));
+        }
+        Ok(())
     }
 
     /// What has been decided, after how many milliseconds, and why.
@@ -822,11 +914,8 @@ impl Half {
         self.here
             .remove_addresses(|one| one.link == bridge.index || one.own == Some(old))?;
         self.here.set_mac(bridge.index, mac(own))?;
-        for filter in ["iptables", "ip6tables"] {
-            let filter = format!("/proc/sys/net/bridge/bridge-nf-call-{filter}");
-            if Path::new(&filter).exists() {
-                fs::write(filter, "0")?;
-            }
+        for (filter, _) in &self.places.filtered {
+            fs::write(filter, "0")?;
         }
         self.tunnel(bridge, own, old)?;
         self.plug(true)?;
@@ -870,117 +959,18 @@ impl Half {
         }
         Ok(())
     }
-
-    /// When it is over: what lives in the other half, a machine of this name,
-    /// stays here asleep, with its cable pulled, so that Docker still knows its
-    /// name and its address. Gives what could not be done about it.
-    fn part(&mut self, other: &str) -> Result<String> {
-        let mut notes = vec![];
-        let mut note = |done: Result<()>| {
-            if let Err(error) = done {
-                notes.push(format!("{error:#}"));
-            }
-        };
-        let (facts, places) = (&self.facts, &self.places);
-        let there = match self.phase {
-            Phase::Decided(Decision::Moved(to)) => to,
-            _ => facts.address,
-        };
-        let copy = self.phase == Phase::Awake;
-        let (behind, groups) = if copy {
-            (
-                [&facts.stay[..], &facts.asleep].concat(),
-                [&places.staying[..], &places.sleeping].concat(),
-            )
-        } else {
-            (facts.leave.clone(), places.leaving.clone())
-        };
-        if copy {
-            policies(&facts.leave, true)?;
-            policies(&behind, false)?;
-        }
-        let restarted = self.restarted()?;
-        if restarted {
-            // Docker has started those that had a policy.
-            docker(&["stop", "-t", "0"], &behind)?;
-        }
-        // Docker can pause only what runs. So they are stopped first, and run
-        // no instruction in between.
-        for group in &groups {
-            container::stop_all(group)?;
-        }
-        for one in &behind {
-            let how = if copy { "stayed in" } else { "left for" };
-            let text = format!(
-                "{} is not here: with cleave it {how} the machine {other}, {there}, and runs there.",
-                one.name
-            );
-            note(one.leave_behind(&text));
-        }
-        if !restarted {
-            freeze(&groups, false)?;
-            let paused = docker(&["pause"], &behind);
-            freeze(&groups, true)?;
-            paused?;
-        }
-        if copy && !restarted {
-            note(self.open_door().context("the copy's own address"));
-        }
-        notes.insert(0, "parted".into());
-        Ok(notes.join("\n"))
-    }
-
-    /// In the copy: Docker leads who comes to a published port to the container,
-    /// but the way there is the network's old one, and it goes to the original.
-    /// With an address of the copy's own on the bridge there is a way.
-    fn open_door(&mut self) -> Result<()> {
-        let Some((gateway, bits)) = self.places.network else {
-            return Ok(()); // there has been none before
-        };
-        let own = self.own()?.context("it has none")?;
-        let links = self.here.links()?;
-        let bridge = links.iter().find(|link| link.name == self.places.bridge);
-        let bridge = bridge.context("the copy has no bridge")?;
-        let mut taken = self.facts.taken.clone();
-        taken.push(gateway);
-        let network = u32::from(gateway) & u32::MAX.checked_shl(u32::from(32 - bits)).unwrap_or(0);
-        let free = free(network, bits, own, &taken).context("the network is full")?;
-        self.here.add_address(bridge.index, free, bits)?;
-        let network = format!("{}/{bits}", Ipv4Addr::from(network));
-        masquerade(&bridge.name, &network)
-    }
 }
 
 /// An address of a network that Docker has given to nobody: from the upper
-/// half, where it comes last, and another one for each machine, since one that
-/// is asked after the copy has been made may leave copies on the same network.
-fn free(network: u32, bits: u8, machine: Ipv4Addr, taken: &[Ipv4Addr]) -> Option<Ipv4Addr> {
+/// half, where it comes last, and by a number that nobody else has, since
+/// another one may ask in a machine that is joined to this one by others.
+fn free(network: u32, bits: u8, number: u32, taken: &[Ipv4Addr]) -> Option<Ipv4Addr> {
     let size = 1_u32.checked_shl(32 - u32::from(bits))?;
     let last = size.checked_sub(2).filter(|last| *last > 0)?; // the very last is everybody's
-    let first = last - u32::from(machine) % (size / 2);
+    let first = last - number % (size / 2);
     let all = (1..=first).rev().chain((first + 1..=last).rev());
     all.map(|host| Ipv4Addr::from(network + host))
         .find(|address| !taken.contains(address))
-}
-
-/// What comes to these containers from outside of their network answers to this
-/// machine, and not to the original, which knows nothing of it.
-fn masquerade(bridge: &str, network: &str) -> Result<()> {
-    let run = |program: &str, words: &str| -> Result<()> {
-        let output = Command::new(program).args(words.split(' ')).output();
-        let output = output.with_context(|| program.to_owned())?;
-        let said = String::from_utf8_lossy(&output.stderr);
-        ensure!(output.status.success(), "{program}: {}", said.trim());
-        Ok(())
-    };
-    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j MASQUERADE");
-    let nft = format!(
-        "add table ip cleave; add chain ip cleave out {{ type nat hook postrouting priority 90; }}; \
-         add rule ip cleave out oifname {bridge} ip saddr != {network} masquerade"
-    );
-    run("iptables", &format!("-w -t nat -C {rule}"))
-        .or_else(|_| run("iptables", &format!("-w -t nat -I {rule}")))
-        .or_else(|error| run("nft", &nft).with_context(|| format!("{error:#}")))
 }
 
 /// Waits until one of them has something to say, and tells which.
@@ -1006,16 +996,15 @@ mod tests {
     #[test]
     fn an_address_is_given_that_nobody_has() {
         let network = u32::from(Ipv4Addr::new(172, 18, 0, 0));
-        let machine = Ipv4Addr::new(10, 64, 0, 3);
         let mut taken = vec![Ipv4Addr::new(172, 18, 0, 1)];
-        let first = free(network, 29, machine, &taken).unwrap();
+        let first = free(network, 29, 3, &taken).unwrap();
         assert!(first >= Ipv4Addr::new(172, 18, 0, 3), "from the upper half");
         assert_ne!(
             Some(first),
-            free(network, 29, Ipv4Addr::new(10, 64, 0, 4), &taken),
-            "another machine gets another one"
+            free(network, 29, 4, &taken),
+            "by another number it is another one"
         );
-        while let Some(own) = free(network, 29, machine, &taken) {
+        while let Some(own) = free(network, 29, 3, &taken) {
             assert!(!taken.contains(&own));
             taken.push(own);
         }
@@ -1023,7 +1012,7 @@ mod tests {
         taken.sort_unstable();
         let all = (1..=6).map(|host| Ipv4Addr::from(network + host));
         assert_eq!(taken, all.collect::<Vec<_>>());
-        assert_eq!(free(network, 32, machine, &[]), None);
-        assert_eq!(free(network, 31, machine, &[]), None);
+        assert_eq!(free(network, 32, 3, &[]), None);
+        assert_eq!(free(network, 31, 3, &[]), None);
     }
 }

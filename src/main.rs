@@ -20,7 +20,10 @@ mod half;
 mod lift;
 mod netlink;
 mod off;
+mod part;
 mod protocol;
+mod relay;
+mod sockets;
 mod valve;
 mod vx;
 
@@ -54,6 +57,9 @@ enum Command {
     /// Hand containers of a machine, with everything they have open, to a copy
     /// of the machine. Runs anywhere, with vx
     Off(off::Order),
+    /// End the tunnel that an off left between a machine and those that left it.
+    /// New connections are led to the other machine without it
+    Part(part::Order),
     /// Finish or undo what a killed lift or off left, whichever way it was
     /// decided
     Settle {
@@ -125,13 +131,13 @@ fn answer(text: &str) -> Result<()> {
 
 fn main() -> Result<()> {
     // Where a container lived, in the place of its program.
-    if let Ok(text) = std::fs::read_to_string(container::LEFT) {
-        note!("{}", text.trim_end());
-        std::process::exit(1);
+    if let Ok(task) = std::fs::read_to_string(container::LEFT) {
+        return relay::run(&task);
     }
     match Arguments::parse().command {
         Command::Lift(order) => lift::lift(&order)?,
         Command::Off(order) => off::off(&order)?,
+        Command::Part(order) => part::part(&order)?,
         Command::Settle {
             cut: Some(cut),
             until_done: true,

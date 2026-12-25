@@ -275,6 +275,16 @@ pub fn called(kind: &str, name: &str) -> Result<Vec<String>> {
         .collect())
 }
 
+/// The machine that runs at this address of a network, if there is one.
+pub fn at(network: &str, address: Ipv4Addr) -> Result<Option<Machine>> {
+    let all = json(&["machine", "list"])?;
+    let all = all["machines"].as_array();
+    let all = all.context("vx machine list has another shape")?;
+    let running = all.iter().filter(|one| one["phase"] == "running");
+    let mut running = running.filter_map(|one| Machine::running(one["id"].as_str()?).ok());
+    Ok(running.find(|one| one.network == network && one.address == address))
+}
+
 /// Whether a machine runs. In one that does not, or is gone, nobody can do
 /// anything.
 pub fn runs(machine: &str) -> Result<bool> {
