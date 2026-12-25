@@ -198,6 +198,11 @@ we found while mending that, has been mended, and each of it has a test:
 - **A half that died in the copy just then** pulled the tunnel's cable when it began again.
 - **A full disk** ended the half that everything waited for, because it could not write into its log.
 
+The first live stream (below) showed one more. **Whoever sent much from outside** to a service that had left sent it
+into nothing: a packet that fills the network does not fit into the tunnel, and nobody told the sender. The clients from
+outside had only asked short questions before, and got long answers. Now the machine tells them, and `tests/off.sh` has
+clients that send much, by the port of either machine.
+
 ## Learned on the way
 
 - **What stands still must not be sent to.** With only the cables pulled and the processes frozen, what the kernels

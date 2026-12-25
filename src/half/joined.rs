@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use super::{Half, Known, boot, carried, name, read as read_json, try_to};
+use super::{Half, Known, TUNNELS, boot, carried, name, read as read_json, try_to};
 use crate::container::{self, Container, docker, freeze, policies};
 use crate::netlink::{self, Neighbour, Netlink, TUNNEL_PORT};
 use crate::protocol::{Decision, Phase};
@@ -425,8 +425,17 @@ impl Half {
     fn remove_tunnel(&mut self) -> Result<()> {
         let tunnel = name(self.facts.tunnel);
         let links = self.here.links()?;
-        if let Some(tunnel) = links.iter().find(|link| link.name == tunnel) {
-            self.here.remove_link(tunnel.index)?;
+        let Some(tunnel) = links.iter().find(|link| link.name == tunnel) else {
+            return Ok(());
+        };
+        self.here.remove_link(tunnel.index)?;
+        // Everything fits onto the bridge again, unless another off has a
+        // tunnel there.
+        let mut others = links.iter().filter(|link| link.index != tunnel.index);
+        if let Some(bridge) = tunnel.master
+            && !others.any(|link| link.master == Some(bridge) && link.name.starts_with(TUNNELS))
+        {
+            self.here.set_mtu(bridge, self.places.mtu)?;
         }
         Ok(())
     }

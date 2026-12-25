@@ -146,7 +146,9 @@ connections, the same processes.
    goes on at home. It takes the original's addresses off its bridge, pulls the cables of the others, opens its end of a
    VXLAN tunnel (UDP port 14789) and, once it has them, thaws those that left. The original puts its own end where their
    cables were. Each end sends only from its own machine's address, and never learns another one: whoever copies one of
-   the two machines later copies its end too, which is dead there.
+   the two machines later copies its end too, which is dead there. A packet grows by 50 bytes in the tunnel, and one
+   that fills the network does not fit any more. So as long as there is a tunnel, each machine tells whoever sends from
+   outside that packets have to be smaller (its bridge has a smaller MTU), and TCP sends them again in pieces that fit.
 8. **Tidying up.** On both sides the others stay as paused containers with their cables pulled, because Docker answers
    for the names of paused containers but not of removed ones. The copy gets an address of its own on the containers'
    network, so that whoever comes to it by a published port finds the way. The original has chosen that one, and two

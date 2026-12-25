@@ -185,6 +185,9 @@ ask() { # the app of a or b, the database by its name or address
     inside "$1" docker exec shop-app-1 sh -c "echo | nc -w 2 ${2:-db} 5432" 2>&1 | head -1 || :
 }
 visit() { echo | timeout 3 busybox nc -w 2 "$1" 5432 2>&1 | head -1 || :; } # an address, from outside
+much() { # the same with more than fits into one packet, and into many
+    { head -c 300000 /dev/zero | tr '\0' x; echo; } | timeout 6 busybox nc -w 5 "$1" 5432 2>&1 | head -1 || :
+}
 of() { # a or b: its containers, how they are, and what happens to them should they end
     inside "$1" docker ps -a --filter name=shop- --format '{{.Names}}' | sort | while read -r one; do
         inside "$1" docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' "$one"
@@ -216,6 +219,8 @@ reached() { # how often the database has started
     is "the app reaches the database, ${2:-which was not started again}" "$(ask a)" "b $1"
     is "so does who comes to the original" "$(visit 10.9.0.2)" "b $1"
     is "or to the copy" "$(visit 10.9.0.3)" "b $1"
+    is "also who has much to say, to the original" "$(much 10.9.0.2)" "b $1"
+    is "or to the copy" "$(much 10.9.0.3)" "b $1"
 }
 gone() { # the database is in b, everything else in a, and a tunnel is between them
     is "there are two machines" "$(made machine)" "shop shop-db"
@@ -236,8 +241,12 @@ parted() { # how often the database has started, and how the report is in a
     is "so has the copy" "$(of b)" "app running always db running always report running unless-stopped"
     is "each has a door" "$(for n in a b; do inside $n docker ps --filter name=cleave-door --format '{{.Names}}'; done | xargs)" "cleave-door-14789 cleave-door-14789"
     is "each has the network that it had" "$(network b)" "$(network a)"
+    is "and lets packets in that are as large as before" "$(widest a) $(widest b)" "1500 1500"
     is "the database goes out from its own machine" "$(outside b db)" 10.9.0.3
     is "and the app from its own" "$(outside a app)" 10.9.0.2
+}
+widest() { # a or b: the largest packet on the shop's network that comes from or goes to the machine
+    ip -n "$1" -o link show type bridge | sed -n 's/^[0-9]*: br-[^ ]*: .*mtu \([0-9]*\).*/\1/p'
 }
 network() { # a or b: its bridge's address, what it changes on the way out, and what is filtered
     ip -n "$1" -o -4 addr show | sed -n 's/.* \(br-[^ ]*\) .*inet \([^ ]*\).*/\1 \2/p'
@@ -292,6 +301,8 @@ world_no_volume() {
     "$CLEAVE" off shop app --name other >"$T/said" 2>&1 || cat "$T/said"; settled
     is "it runs in the copy" "$(of b)" "app running always db paused always report paused unless-stopped"
     is "and reaches the database" "$(ask b)" "a 1"
+    is "whoever comes to the copy reaches the database too" "$(visit 10.9.0.3)" "a 1"
+    is "also who has much to say" "$(much 10.9.0.3)" "a 1"
     is "here it only has a name" "$(of a)" "app paused always db running always report paused unless-stopped"
     echo "== they part"
     "$CLEAVE" part other >"$T/said" 2>&1 || cat "$T/said"

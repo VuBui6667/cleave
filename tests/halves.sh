@@ -184,6 +184,16 @@ world_parts() {
     is "the network has not changed there" "$(way a | xargs) $(door a)" "172.30.0.1/24 0 forwarding"
     is "whom the app knew there it has to look for" "$(ip -n "$W-a-3" neigh show 172.30.0.2 | grep -c lladdr)" 0
 }
+fits() { for n in a b; do ip netns exec "$W-$n" cat /sys/class/net/br0/mtu; done | xargs; } # the largest packet
+world_large_packets() {
+    begin "not every packet fits into a tunnel"
+    both 10; is "as long as there is none" "$(fits)" "1500 1500"
+    decide; awake; over; is "who comes from outside is told what does" "$(fits)" "1450 1450"
+    CUT=next prepare a 5; is "what is right without a tunnel is known to the next off too" "$(jq .mtu "$T/a/next/places")" 1500
+    rm -r "$T/a/next"; ip -n "$W-a" link add cleave-2 type veth peer name other; ip -n "$W-a" link set cleave-2 master br0
+    half a part >/dev/null; half b part >/dev/null
+    is "it is so until the last one is gone" "$(fits)" "1450 1500"
+}
 world_parts_without_docker() {
     begin "Docker does not answer when the two part"
     both 10; decide; awake; over; sed -i 's/ps | info) exit/ps | info) [ ! -e ${0%\/bin*}\/broken ]; exit/' "$T/bin/docker"; touch "$T/broken"

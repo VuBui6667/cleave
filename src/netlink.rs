@@ -10,6 +10,9 @@ const LINKINFO: u16 = 18;
 const PROTINFO: u16 = 12 | 0x8000;
 /// Not the usual one, on which the machine may have tunnels of its own.
 pub const TUNNEL_PORT: u16 = 14789;
+/// By how much a packet grows in a tunnel: a hardware address for each end, and
+/// the heads of VXLAN, UDP and IPv4.
+pub const TUNNEL_HEADS: u32 = 14 + 8 + 8 + 20;
 /// The kind of our own frames: one that is kept free for experiments.
 const FRAME: u16 = 0x88b5;
 
@@ -37,8 +40,8 @@ pub struct Tunnel<'a> {
     pub to: Option<Ipv4Addr>,
     /// A hardware address of its own.
     pub mac: Option<Mac>,
-    /// The bridge it is a port of.
-    pub bridge: Option<&'a Link>,
+    /// The bridge it is a port of, by its index, and the largest packet there.
+    pub bridge: Option<(u32, u32)>,
 }
 
 /// An address of a link.
@@ -286,6 +289,13 @@ impl Netlink {
         self.order(Message::new(libc::RTM_NEWLINK, libc::NLM_F_ACK, &body).with(1, &mac))
     }
 
+    /// The largest packet that goes out by a link in one piece.
+    pub fn set_mtu(&mut self, index: u32, mtu: u32) -> Result<()> {
+        let body = link(0, index, None);
+        let order = Message::new(libc::RTM_NEWLINK, libc::NLM_F_ACK, &body);
+        self.order(order.with(4, &mtu.to_ne_bytes()))
+    }
+
     /// Whether a port of a bridge carries anything. Out of the bridge or into
     /// it nothing passes a port whose cable is pulled, and the bridge forgets
     /// whom it has seen there; what is behind the port notices nothing.
@@ -435,10 +445,10 @@ impl Tunnel<'_> {
         if let Some(mac) = self.mac {
             message = message.with(1, &mac);
         }
-        if let Some(bridge) = self.bridge {
-            message = message.with(10, &bridge.index.to_ne_bytes());
+        if let Some((bridge, mtu)) = self.bridge {
+            message = message.with(10, &bridge.to_ne_bytes());
             if new {
-                message = message.with(4, &bridge.mtu.to_ne_bytes());
+                message = message.with(4, &mtu.to_ne_bytes());
             }
         }
         message.within(LINKINFO, |info| {

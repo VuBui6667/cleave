@@ -311,8 +311,8 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 and `off.sh`, network namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax.
 What only a copy of memory can show is tried in `lab/`.
 
-`broken.py` makes 202 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 196 were noticed. Of the other six
+`broken.py` makes 206 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 200 were noticed. Of the other six
 it says why not: five change nothing that anybody could see for long, and one matters only when memory runs out.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)

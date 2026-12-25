@@ -677,11 +677,30 @@
 # noticed by halves: it gives nobody an address that somebody has on the other side: '6', not '9'
 --- a/src/half.rs
 +++ b/src/half.rs
-@@ -335,3 +335,3 @@
-         if other.path() != place && its.exists() {
--            taken.extend(read::<Places>(&its)?.taken);
-+            let _ = read::<Places>(&its)?.taken;
-         }
+@@ -341,3 +341,2 @@
+             let its: Places = read(&its)?;
+-            taken.extend(its.taken);
+             if its.bridge == bridge.name {
+
+# Who comes from outside is not told what fits into the tunnel
+# noticed by halves: who comes from outside is told what does: '1500 1500', not '1450 1450'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -886,3 +886,3 @@
+         let fits = carries.map_or(u32::MAX, |mtu| mtu.saturating_sub(TUNNEL_HEADS));
+-        if fits < bridge.mtu {
++        if fits < bridge.mtu && false {
+             self.here.set_mtu(bridge.index, fits)?;
+
+# The next off takes a network with a tunnel for one that has always been so narrow
+# noticed by halves: what is right without a tunnel is known to the next off too: '1450', not '1500'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -343,3 +343,3 @@
+             if its.bridge == bridge.name {
+-                mtu = its.mtu; // it has a tunnel already
++                mtu = mtu.min(its.mtu);
+             }
 
 # Two pin the valve at a time
 # noticed by lift: many can put the valve there at a time: 'Error: loading the valve
@@ -1869,14 +1888,13 @@
          }
 
 # The tunnel stays when the two part
-# noticed by halves: another one goes on: '11', not 'home00'
+# noticed by halves: and leaves alone what is there, but for its end of the tunnel: 'pause a… disabled cleave-1267 cleave-1267', not 'pause a… disabled cleave-1267'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -428,3 +428,3 @@
-         if let Some(tunnel) = links.iter().find(|link| link.name == tunnel) {
--            self.here.remove_link(tunnel.index)?;
-+            let _ = tunnel;
-         }
+@@ -430,3 +430,2 @@
+         };
+-        self.here.remove_link(tunnel.index)?;
+         // Everything fits onto the bridge again, unless another off has a
 
 # The parted copy goes out through the original
 # noticed by halves: the network is its own again: '172.30.0.251/24 1', not '172.30.0.1/24 0'
@@ -1964,6 +1982,26 @@
 -                Ok(true) => policies(std::slice::from_ref(one), true)?,
 +                Ok(true) => {}
                  Ok(false) => {}
+
+# The network stays narrow when the tunnel has gone
+# noticed by halves: it is so until the last one is gone: '1450 1450', not '1450 1500'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -437,3 +437,3 @@
+         {
+-            self.here.set_mtu(bridge, self.places.mtu)?;
++            let _ = (bridge, Netlink::set_mtu);
+         }
+
+# The network is wide again while another tunnel is there
+# noticed by halves: it is so until the last one is gone: '1500 1500', not '1450 1500'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -435,3 +435,3 @@
+         if let Some(bridge) = tunnel.master
+-            && !others.any(|link| link.master == Some(bridge) && link.name.starts_with(TUNNELS))
++            && !others.any(|link| link.master == Some(bridge) && link.name.starts_with(TUNNELS) && false)
+         {
 
 # What is open through the tunnel does not matter
 # noticed by off: without a word does not fail

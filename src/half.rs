@@ -25,7 +25,7 @@ use anyhow::{Context, Error, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::container::{Container, all_still, docker, freeze, policies};
-use crate::netlink::{self, Link, Mac, Neighbour, Netlink, Tunnel, Wire};
+use crate::netlink::{self, Link, Mac, Neighbour, Netlink, TUNNEL_HEADS, Tunnel, Wire};
 use crate::protocol::{Act, Decision, Event, Phase, Word};
 use joined::Joined;
 
@@ -59,6 +59,8 @@ pub struct Facts {
 struct Places {
     boot: String,
     bridge: String,
+    /// The largest packet there, as long as it has no tunnel.
+    mtu: u32,
     /// The bridge's address, and how many bits of it are the network's.
     network: Option<(Ipv4Addr, u8)>,
     cables: Vec<String>,
@@ -90,9 +92,12 @@ fn whose([_, _, a, b, c, d]: Mac) -> Ipv4Addr {
     Ipv4Addr::new(a, b, c, d)
 }
 
+/// How the names of all our tunnels begin.
+const TUNNELS: &str = "cleave-";
+
 /// What a tunnel with this number is called.
 fn name(tunnel: u32) -> String {
-    format!("cleave-{tunnel:x}")
+    format!("{TUNNELS}{tunnel:x}")
 }
 
 /// The hardware addresses that a network knew. While they are forgotten the
@@ -328,12 +333,16 @@ pub fn prepare(place: &Path) -> Result<()> {
     let network = its
         .map(|one| (one.own, one.bits))
         .find_map(|(own, bits)| Some((own?, bits)));
-    let mut taken = facts.taken.clone();
+    let (mut taken, mut mtu) = (facts.taken.clone(), bridge.mtu);
     taken.extend(network.map(|(gateway, _)| gateway));
     for other in fs::read_dir(all)?.flatten() {
         let its = other.path().join("places");
         if other.path() != place && its.exists() {
-            taken.extend(read::<Places>(&its)?.taken);
+            let its: Places = read(&its)?;
+            taken.extend(its.taken);
+            if its.bridge == bridge.name {
+                mtu = its.mtu; // it has a tunnel already
+            }
         }
     }
     let mut give = |(gateway, bits)| {
@@ -355,6 +364,7 @@ pub fn prepare(place: &Path) -> Result<()> {
     let places = Places {
         boot: boot()?,
         bridge: bridge.name.clone(),
+        mtu,
         network,
         given,
         taken,
@@ -854,14 +864,30 @@ impl Half {
 
     /// Puts our end of the tunnel in the place of the cables.
     fn tunnel(&mut self, bridge: &Link, own: Ipv4Addr, to: Ipv4Addr) -> Result<()> {
-        Ok(self.here.tunnel(&Tunnel {
+        self.here.tunnel(&Tunnel {
             name: &name(self.facts.tunnel),
             number: self.facts.tunnel,
             own,
             to: Some(to),
             mac: None,
-            bridge: Some(bridge),
-        })?)
+            bridge: Some((bridge.index, self.places.mtu)),
+        })?;
+        // Not every packet fits into it. A container is told so by the tunnel.
+        // Whoever comes from outside would not be: what the tunnel says does
+        // not find the way back through the machine. So the machine says it,
+        // before it lets the packet onto the bridge.
+        let addresses = self.here.addresses()?;
+        let with_it = |link: &&Link| {
+            let mut its = addresses.iter().filter(|one| one.link == link.index);
+            its.any(|one| one.own == Some(own))
+        };
+        let links = self.here.links()?;
+        let carries = links.iter().filter(with_it).map(|link| link.mtu).min();
+        let fits = carries.map_or(u32::MAX, |mtu| mtu.saturating_sub(TUNNEL_HEADS));
+        if fits < bridge.mtu {
+            self.here.set_mtu(bridge.index, fits)?;
+        }
+        Ok(())
     }
 
     /// The rest goes on, with those that left at the far end of the tunnel.
