@@ -211,6 +211,34 @@ mod tests {
         drop(named);
     }
 
+    /// A server written for Go 1.24 or later asks for MPTCP, and speaks TCP with
+    /// whoever does not know it.
+    #[test]
+    fn a_server_that_listens_for_mptcp_is_like_the_others() {
+        // SAFETY: neither call has conditions, and the first gives a descriptor
+        // of our own.
+        let at = unsafe {
+            let at = libc::socket(libc::AF_INET, libc::SOCK_STREAM, libc::IPPROTO_MPTCP);
+            if at < 0 {
+                return; // a kernel without it, where Go takes TCP
+            }
+            assert_eq!(libc::listen(at, 1), 0);
+            TcpListener::from_raw_fd(at)
+        };
+        let port = at.local_addr().unwrap().port();
+        let found = listens(&[std::process::id()]);
+        assert!(found.ports.contains(&port));
+        let mut one = TcpStream::connect(("127.0.0.79", port)).unwrap();
+        let (mut other, _) = at.accept().unwrap();
+        let to: Ipv4Addr = "127.0.0.79".parse().unwrap();
+        let found = open(|_, remote| remote == to);
+        assert_eq!(found.len(), 1);
+        found[0].end().unwrap();
+        for end in [&mut one, &mut other] {
+            assert_eq!(io::Read::read(end, &mut [0]).unwrap(), 0);
+        }
+    }
+
     #[test]
     fn a_connection_is_found_and_ended() {
         let at = TcpListener::bind("127.0.0.77:0").unwrap();
