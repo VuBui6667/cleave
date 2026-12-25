@@ -1,9 +1,11 @@
 //! Virtax, by its own command line.
 
 use std::fs::File;
+use std::io::Read;
 use std::net::Ipv4Addr;
 use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::{Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,10 +26,69 @@ fn command(words: &[&str]) -> Command {
     command
 }
 
-pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
-    let output = command(words)
-        .output()
+/// Those that run now.
+struct AtWork {
+    all: Vec<Child>,
+    is_over: bool,
+}
+
+fn at_work() -> MutexGuard<'static, AtWork> {
+    static AT_WORK: Mutex<AtWork> = Mutex::new(AtWork {
+        all: vec![],
+        is_over: false,
+    });
+    AT_WORK.lock().expect("no panic")
+}
+
+/// Ends all that run, and lets none begin: there is no time left for them.
+pub fn stop() {
+    let mut at_work = at_work();
+    at_work.is_over = true;
+    for one in &mut at_work.all {
+        let _ = one.kill();
+    }
+}
+
+/// They may begin again.
+pub fn go_on() {
+    at_work().is_over = false;
+}
+
+fn output(command: &mut Command) -> Result<Output> {
+    let command = command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut now = at_work();
+    ensure!(!now.is_over, "there is no time left");
+    let mut child = command
+        .spawn()
         .context("vx does not start: it has to be in the PATH, or CLEAVE_VX to say where it is")?;
+    let id = child.id();
+    let (out, err) = (child.stdout.take(), child.stderr.take());
+    now.all.push(child);
+    drop(now);
+    let (mut stdout, mut stderr) = (vec![], vec![]);
+    thread::scope(|scope| {
+        scope.spawn(|| err.expect("piped").read_to_end(&mut stderr));
+        out.expect("piped").read_to_end(&mut stdout)
+    })?;
+    // It stays among them until it is over, so that it can still be ended.
+    loop {
+        let mut now = at_work();
+        let at = now.all.iter().position(|one| one.id() == id);
+        let at = at.expect("only this one takes it out");
+        if now.all[at].try_wait()?.is_some() {
+            return Ok(Output {
+                status: now.all.swap_remove(at).wait()?,
+                stdout,
+                stderr,
+            });
+        }
+        drop(now);
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
+pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
+    let output = output(&mut command(words))?;
     if !output.status.success() {
         bail!(
             "vx {}: {}",
@@ -54,7 +115,7 @@ pub fn bring(machine: &str, place: &str, facts: &str) -> Result<()> {
         place,
         facts,
     ]);
-    let output = bring.stdin(File::open("/proc/self/exe")?).output()?;
+    let output = output(bring.stdin(File::open("/proc/self/exe")?))?;
     ensure!(
         output.status.success(),
         "bringing cleave into the machine: {}",
@@ -208,6 +269,17 @@ pub fn called(kind: &str, name: &str) -> Result<Vec<String>> {
         .filter(|one| one["name"] == name)
         .filter_map(|one| Some(one["id"].as_str()?.to_owned()))
         .collect())
+}
+
+/// Whether a machine runs. In one that does not, or is gone, nobody can do
+/// anything.
+pub fn runs(machine: &str) -> Result<bool> {
+    let all = json(&["machine", "list"])?;
+    let all = all["machines"].as_array();
+    let all = all.context("vx machine list has another shape")?;
+    Ok(all
+        .iter()
+        .any(|one| one["id"] == machine && one["phase"] == "running"))
 }
 
 /// Tries until it works or the time is up.

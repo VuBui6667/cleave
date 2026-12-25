@@ -1,0 +1,286 @@
+#!/usr/bin/env bash
+# `cleave lift`, all of it, with a real PostgreSQL and without Virtax.
+#
+# A set of namespaces plays the machine, and PostgreSQL runs in it. Memory
+# cannot be copied here: a copy is a tap and an address, and says of the session
+# what the test wants to hear. What it would do in earnest is asked in
+# backend.sh; that a connection goes on is shown in valve.py, and in lab/, where
+# there is a Virtax.
+#
+#     sudo tests/lift.sh [PROGRAM [WORLD]]
+#
+# Every world is one thing that may happen, and they run at the same time.
+set -euo pipefail
+ME=$(realpath "$0") HERE=$(dirname "$(realpath "$0")")
+[ "${1:-}" = play ] || CLEAVE=$(realpath "${1:-$HERE/../target/x86_64-unknown-linux-musl/release/cleave}")
+BIN=${PGBIN:-$(printf "%s\n" /usr/lib/postgresql/*/bin | sort -V | tail -n 1)}
+
+is() { # what, what it is, what it shall be
+    if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "BAD  $1: '$2', not '$3'"; BAD=1; fi
+}
+has() { # what, a text, what is in it
+    if [[ "$2" == *"$3"* ]]; then echo "ok   $1"; else echo "BAD  $1: no '$3' in '$2'"; BAD=1; fi
+}
+inside() { # the machine, a command
+    nsenter --target "$(cat "$PLAY/machine")" --mount --net -- env PGHOST="$T" "$@"
+}
+
+# --- what the played vx wants of the machines: mch_0 is the one that there is
+
+play() {
+    local what=$1 id=$2 tap; shift 2
+    case $what:$id in
+    exec:mch_0) inside "$@" <"$PLAY_INPUT" ;;
+    exec:*)
+        case " $* " in
+        *" receive "*)
+            [ ! -e "$PLAY/not-received" ] || { cat "$PLAY/not-received" >&2; return 1; }
+            begins received ;;
+        *" has "*) if [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-${*: -1}" ]; then echo false; else echo true; fi ;;
+        esac ;;
+    capture:*) # at the second one the connection is held
+        [ ! -e "$PLAY/captured" ] || begins held
+        touch "$PLAY/captured" ;;
+    create:*)
+        tap=$("$CLEAVE" tap "$id")
+        ip netns add "$id"; ip -n "$id" link add eth0 type veth peer name "$tap" netns "/proc/$$/ns/net"
+        ip link set "$tap" master wire up; ip -n "$id" link set eth0 up
+        if [ -s "$PLAY/speaks" ]; then # before there is a fence
+            sed -i 1d "$PLAY/speaks"; ip -n "$id" addr add "$1/24" dev eth0; ip netns exec "$id" bash -c ': </dev/tcp/10.9.0.1/9' 2>/dev/null || :
+        fi ;;
+    remove:mch_*) ip netns del "$id" 2>/dev/null || : ;; # it may never have come to be
+    esac
+}
+begins() { # from now on what is called so disturbs the played vx
+    for one in "$PLAY/$1"-*; do [ ! -e "$one" ] || mv "$one" "$PLAY/${one##*/"$1"-}"; done
+}
+if [ "${1:-}" = play ]; then shift; play "$@"; exit; fi
+
+# --- the machine, and who comes to it
+
+server() {
+    export PLAY=$T/play PLAY_TEST=$ME CLEAVE_VX=$HERE/vx.py CLEAVE; mkdir "$PLAY"
+    echo '{"made": 0, "machine": {"mch_0": {"name": "db", "address": "10.9.0.2", "on": "worker-0", "phase": "running"}},
+        "disk": {}, "point": {}, "network": {}}' >"$PLAY/state"
+    ip link add wire type bridge; ip link set wire up; ip addr add 10.9.0.1/24 dev wire
+    unshare --net --mount --propagation private sh -c 'mount -t tmpfs none /var/lib/cleave; exec sleep infinity' &
+    until [ "$(cat "/proc/$!/comm")" = sleep ]; do sleep 0.01; done; echo $! >"$PLAY/machine"
+    ip link add "$("$CLEAVE" tap mch_0)" type veth peer name eth0 netns $!
+    ip link set "$("$CLEAVE" tap mch_0)" master wire up
+    inside ip link set lo up; inside ip link set eth0 address 02:00:0a:09:00:02 up; inside ip addr add 10.9.0.2/24 dev eth0
+    inside sh -c 'echo 1 >/proc/sys/net/ipv4/conf/all/arp_announce'
+    chmod 755 "$T"; cp -a "$BASE/data" "$T/data"; chown postgres "$T"
+    inside runuser -u postgres -- "$BIN/pg_ctl" -D "$T/data" -l "$T/log" -w -o "-k $T -c listen_addresses=*" start >/dev/null
+}
+sql() { psql -h "$T" -U postgres -XAtqc "$1" 2>&1; } # beside the machine's network
+of() { sql "select $2 from pg_stat_activity where application_name = '$1'"; }
+client() { # its name: from outside, it is spoken to with `ask`
+    mkfifo "$T/$1.in"; touch "$T/$1.out"
+    PGAPPNAME=$1 psql -h "${2:-10.9.0.2}" -U postgres -XAtq -v VERBOSITY=terse <"$T/$1.in" >>"$T/$1.out" 2>&1 &
+    eval "exec {TO_$1}>'$T/$1.in'"
+    ask "$1" "select" >/dev/null
+}
+ask() { # a client, a statement
+    local to=TO_$1 before; before=$(wc -l <"$T/$1.out")
+    printf '%s;\n\\echo --\n' "$2" >&"${!to}"
+    for _ in $(seq 400); do
+        ! tail -n "+$((before + 1))" "$T/$1.out" | grep -q '^--$' || break
+        sleep 0.05
+    done
+    tail -n "+$((before + 1))" "$T/$1.out" | sed '/^--$/d' | xargs
+}
+READS="begin read only; select count(*) from orders"
+MORE="select count(*) from orders"
+lift() { "$CLEAVE" lift db "$@"; }
+said() { # waits until it is
+    for _ in $(seq 1000); do ! grep -qs "$1" "$T/said" || return 0; sleep 0.02; done
+    echo "BAD  it does not say '$1', but: $(cat "$T/said")"; exit 1
+}
+
+vx() { "$HERE/vx.py" "$@"; }
+made() { vx "$1" list --json | jq -r '.[][].name' | sort | xargs; } # what there is of a kind, by name
+settled() { # nobody is at it any more, and nothing is left of it
+    for _ in $(seq 300); do ls /var/lib/cleave/*.json >/dev/null 2>&1 || break; sleep 0.1; done
+    is "nothing is left of it" "$(ls /var/lib/cleave | grep -v '\.lock$')$(made machine)$(made disk)$(made point)$(made network)$("$CLEAVE" show 2>/dev/null | grep ^cut)" db
+    is "nor in the machine" "$(inside ls /var/lib/cleave) $(inside ip -o -4 addr show lo | grep -c inet) $(inside cat /proc/sys/net/ipv4/conf/all/arp_announce)" " 1 1"
+}
+
+running() { # name: a client that is in the middle of a transaction
+    client "$1"; ask "$1" "$READS" >/dev/null
+}
+leaves() { # name, further words: until the connection is given
+    lift --app "$@" >"$T/said" 2>&1 & LIFT=$!
+    said "given to the copy"
+}
+stays() { # name, why
+    has "$1: nothing has changed" "$(cat "$T/said")" "Error: nothing has changed: the session stays where it was"
+    has "and it is said why" "$(cat "$T/said")" "$2"
+    is "it goes on" "$(ask "$1" "$MORE")" 3
+}
+
+world_whole() {
+    echo "== it leaves"; server; client dump
+    is "it reads, and a statement waits for it" "$(ask dump "$READS")" 3
+    sql "alter table orders add note text" >"$T/alter" & ALTER=$!
+    until [ "$(sql "select count(*) from pg_locks where not granted")" = 1 ]; do sleep 0.05; done
+    local pid port; pid=$(of dump pid) port=$(of dump client_port)
+    leaves dump; said "its locks are free"; wait $ALTER
+    is "the statement is done" "$(sql "select count(note) from orders")" 0
+    is "the original's run of the session has ended" "$(of dump pid)" ""
+    is "the connection is the copy's" "$("$CLEAVE" show | head -2 | xargs)" "cut 1: owned by the copy 10.9.0.2:5432=10.9.0.1:$port"
+    has "which was asked for this very session" "$(grep " receive " "$PLAY/calls")" "receive $pid $T/data"
+    "$CLEAVE" settle >"$T/settle" 2>&1 && is "nobody settles what goes on" "somebody does" "nobody does"
+    has "nobody settles what goes on" "$(cat "$T/settle")" "somebody is at it"
+    touch "$PLAY/hung-up"; wait $LIFT || is "it ends well" "it does not" "it does"
+    has "it ends when the client has hung up" "$(tail -1 "$T/said")" "the copy is removed"
+    settled
+}
+
+BEFORE=(journal ready held captured created fenced checked) AFTER=(given ended)
+world_killed() {
+    echo "== the command is killed at every step, while others are at it"; server; local killed=()
+    for step in "${BEFORE[@]}" "${AFTER[@]}"; do running "$step"; done
+    for step in "${BEFORE[@]}" "${AFTER[@]}"; do
+        CLEAVE_DIE_AT=$step lift --app "$step" --patience 60 >"$T/$step.said" 2>&1 & killed+=($!)
+    done
+    wait "${killed[@]}" 2>/dev/null || :
+    for step in "${BEFORE[@]}"; do
+        has "$step: it is killed" "$(cat "$T/$step.said")" "killed at: $step"
+        is "the session goes on in the original" "$(ask "$step" "$MORE")" 3
+    done
+    for step in "${AFTER[@]}"; do
+        has "$step: it is killed" "$(cat "$T/$step.said")" "killed at: $step"
+        for _ in $(seq 100); do [ "$(of "$step" pid)" != "" ] || break; sleep 0.1; done
+        is "the session has ended in the original" "$(of "$step" pid)" ""
+    done
+    is "and goes on in the copy" "$("$CLEAVE" show | grep -c "owned by the copy")" 2
+    touch "$PLAY/hung-up"; settled
+    echo "== after all that it leaves as if nothing had been"
+    rm "$PLAY/hung-up"; leaves held; touch "$PLAY/hung-up"; wait $LIFT || cat "$T/said"; settled
+}
+
+world_patience() {
+    echo "== Virtax takes its time while the connection is held"; server; running dump
+    echo 20 >"$PLAY/held-slow-point-wait"
+    lift --app dump --patience 2 >"$T/said" 2>&1 & LIFT=$!
+    said "nobody speaks"; local since=$SECONDS
+    is "the client still gets its answer" "$(ask dump "$MORE")" 3
+    is "in time" "$((SECONDS - since < 6))" 1
+    wait $LIFT && is "the command gives up" "it does not" "it does"
+    stays dump "the copy was not ready within 2 s"; settled
+}
+
+world_outage() {
+    echo "== Virtax does not answer for a while, just after the decision"; server; running dump
+    touch "$PLAY/received-outage"
+    leaves dump; wait $LIFT && is "the command says that it is not over" "it does not" "it does"
+    has "it is said how it stands" "$(cat "$T/said")" "Error: the session has left; cut 1 is not settled yet, and is tried again until it is"
+    has "and that the original is not rid of it" "$(cat "$T/said")" "it still holds its locks there"
+    sleep 2; mv "$PLAY/outage" "$PLAY/was-outage"
+    for _ in $(seq 100); do [ "$(of dump pid)" != "" ] || break; sleep 0.1; done
+    is "then it has ended in the original" "$(of dump pid)" ""
+    has "and goes on in the copy" "$("$CLEAVE" show)" "owned by the copy"
+    touch "$PLAY/outage"; sleep 2; mv "$PLAY/outage" "$PLAY/was-outage"
+    touch "$PLAY/hung-up"; settled
+}
+
+refused() { # name, why
+    lift --app "$1" >"$T/said" 2>&1 && is "$1 is refused" "it is not" "it is"
+    has "$1 is refused, and it is said why" "$(cat "$T/said")" "$2"
+}
+world_refused() {
+    echo "== not every session may leave"; server
+    refused nobody "no such session"
+    client idle; refused idle "the session is in no transaction"
+    client one; ask one "set application_name = 'two'" >/dev/null; client two; refused two "2 such sessions; say which with --pid: "
+    client writer; ask writer "begin; insert into orders values (4)" >/dev/null; refused writer "it has a transaction id"
+    client locks; ask locks "begin read only; select pg_advisory_lock(1)" >/dev/null; refused locks "the session holds locks above ACCESS SHARE, 1 of them"
+    client near "$T"; ask near "$READS" >/dev/null; refused near "the session comes from a local socket, not over IPv4"
+    is "nobody has touched the machine" "$(inside ls /var/lib/cleave)$(grep -c " capture " "$PLAY/calls")" 0
+    client may; ask may "begin; $MORE" >/dev/null; refused may "the session's transaction is not READ ONLY"; stays may ""
+    client leader; ask leader "begin isolation level repeatable read read only; select pg_export_snapshot()" >/dev/null
+    refused leader "other sessions read by its snapshot"; stays leader ""
+    settled
+}
+
+meanwhile() { # name, what it does, why it stays
+    running "$1"; rm -f "$PLAY/captured"; echo 1.5 >"$PLAY/slow-machine-capture"
+    lift --app "$1" >"$T/said" 2>&1 & LIFT=$!
+    until [ -e "$PLAY/slow-machine-capture" ] && sleep 0.05 || grep -qs "look" "$PLAY/calls"; do sleep 0.05; done
+    while [ -e "$PLAY/slow-machine-capture" ]; do sleep 0.02; done
+    ask "$1" "$2" >/dev/null; wait $LIFT && is "$1 stays" "it does not" "it does"
+    stays "$1" "the session has changed meanwhile"; has "namely" "$(cat "$T/said")" "$3"
+}
+world_meanwhile() {
+    echo "== the session does something after it was looked at"; server
+    meanwhile locks "select pg_advisory_lock(1)" "the session holds locks above ACCESS SHARE"
+    meanwhile another "commit; begin read only; select 1" "it is in another transaction"
+    meanwhile over "commit" "the session is in no transaction"
+    echo "== the copy says no"; running dump
+    echo "Error: the session has changed meanwhile: the session writes /tmp/dump" >"$PLAY/not-received"
+    lift --app dump >"$T/said" 2>&1 && is "it stays" "it does not" "it does"
+    stays dump "the session writes /tmp/dump"; settled
+}
+
+world_late() {
+    echo "== the copy speaks before there is a fence"; server; running dump
+    printf '1\n2\n3\n' >"$PLAY/speaks"
+    lift --app dump >"$T/said" 2>&1 && is "it gives up" "it does not" "it does"
+    stays dump "the fence was late three times"; settled
+    echo 1 >"$PLAY/speaks"; leaves dump
+    is "after one time there is another copy" "$(grep -c "the fence was late: another copy" "$T/said") $(made machine)" "1 $(made network) $(made network) db"
+    touch "$PLAY/hung-up"; wait $LIFT || cat "$T/said"; settled
+}
+
+world_stubborn() {
+    echo "== the original's run of the session does not end"; server; running dump
+    local pid; pid=$(of dump pid); kill -STOP "$pid"
+    leaves dump; said "does not end yet: it still holds its locks there"
+    is "nothing else is said" "$(grep -c "its locks are free" "$T/said")" 0
+    kill -CONT "$pid"; said "it has ended at the original now"; is "until it has" "$(of dump pid)" ""
+    touch "$PLAY/hung-up"; wait $LIFT || cat "$T/said"; settled
+}
+
+world_detach() {
+    echo "== the command does not wait, and two leave at a time"; server; running one; running two
+    local flow; flow=10.9.0.2:5432=10.9.0.1:$(of one client_port)
+    lift --app one --detach >"$T/said" 2>&1 & LIFT=$!
+    lift --app two --detach >"$T/two.said" 2>&1 || cat "$T/two.said"; wait $LIFT || cat "$T/said"
+    is "both are in a copy" "$("$CLEAVE" show | grep -c "owned by the copy")" 2
+    touch "$PLAY/hung-up-$flow"; until [ "$(ls /var/lib/cleave/*.json | wc -l)" = 1 ]; do sleep 0.1; done
+    is "the first is over: the address is still needed" "$(inside ip -o -4 addr show lo | grep -c inet)" 2
+    touch "$PLAY/hung-up"; settled
+}
+
+world_gone() {
+    echo "== the machine is stopped while the session is away"; server; running dump
+    leaves dump; said "its locks are free"; vx machine stop mch_0
+    touch "$PLAY/hung-up"; wait $LIFT || is "it ends well" "it does not" "it does"
+    has "what is left in the machine is said" "$(cat "$T/said")" "mch_0 does not run: /var/lib/cleave/session-"
+    is "nothing else is" "$(ls /var/lib/cleave | grep -v '\.lock$')$(made machine)$(made disk)$(made point)$(made network)" db
+}
+
+# --- all worlds, each with its own network, mounts and processes, of which nothing stays
+
+world_template() {
+    chmod 755 "$BASE"; install -d -o postgres "$BASE/data"
+    (cd "$BASE"; runuser -u postgres -- "$BIN/initdb" -D data -A trust; echo "host all all 10.9.0.0/24 trust" >>data/pg_hba.conf
+        echo "create table orders(id int); insert into orders select generate_series(1, 3)" |
+            runuser -u postgres -- "$BIN/postgres" --single -D data postgres)
+}
+if [ -n "${3:-}" ]; then
+    BASE=$3 BAD=0; T=$(mktemp -d "$BASE/world.XXXXXX"); export T
+    ip link set lo up; mount -t sysfs none /sys; mount -t bpf none /sys/fs/bpf
+    mkdir -p /run/netns /var/lib/cleave; mount -t tmpfs none /run/netns; mount -t tmpfs none /var/lib/cleave
+    "world_$2"; exit $BAD
+fi
+BASE=$(mktemp -d "${TMPDIR:-/tmp}/cleave-lift.XXXXXX"); trap 'rm -rf "${BASE:?}"' EXIT
+world() { timeout -s KILL 100 unshare --net --mount --pid --fork --kill-child --mount-proc --propagation private "$ME" "$CLEAVE" "$1" "$BASE"; }
+export -f world; export ME CLEAVE BASE
+world_template >"$BASE/said" 2>&1 || { cat "$BASE/said"; exit 1; }
+if [ -n "${2:-}" ]; then world "$2"; exit; fi
+mkdir "$BASE/all"
+declare -F | sed -n 's/^declare -f world_//p' | grep -v template |
+    xargs -P "$(nproc)" -I{} bash -c 'world {} >"$BASE/all/{}" 2>&1 || echo "BAD  {} ended with $?" >>"$BASE/all/{}"'
+cat "$BASE"/all/*
+! grep -q '^BAD' "$BASE"/all/* && echo "all well"

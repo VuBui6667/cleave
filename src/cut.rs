@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Error, Result, anyhow, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::{lift, off, valve, vx};
@@ -72,13 +72,16 @@ fn path(number: u32) -> PathBuf {
     journals().join(format!("{number}.json"))
 }
 
+fn door(number: u32) -> Result<File> {
+    let mut options = OpenOptions::new();
+    let options = options.create(true).append(true);
+    Ok(options.open(journals().join(format!("{number}.lock")))?)
+}
+
 fn hold(number: u32) -> Result<Hold> {
-    let file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(journals().join(format!("{number}.lock")))?;
-    file.lock()?;
-    Ok(file)
+    let door = door(number)?;
+    door.lock()?;
+    Ok(door)
 }
 
 impl Cut {
@@ -109,7 +112,7 @@ impl Cut {
         // this program ends, however it ends.
         let log = File::create(path.with_extension("log"))?;
         Command::new(std::env::current_exe()?)
-            .args(["settle", &number.to_string()])
+            .args(["settle", "--until-done", &number.to_string()])
             .env_remove("CLEAVE_DIE_AT")
             .process_group(0)
             .stdin(Stdio::null())
@@ -144,6 +147,14 @@ impl Cut {
         Ok(())
     }
 
+    /// What to say when it could not be settled at once.
+    pub fn stays_open(&self, why: &Error) -> String {
+        format!(
+            "cut {} is not settled yet, and is tried again until it is: {why:#}",
+            self.number
+        )
+    }
+
     /// Nothing is left to do.
     pub fn end(&self) -> Result<()> {
         let path = path(self.number);
@@ -155,32 +166,51 @@ impl Cut {
 
 /// Finishes or undoes what killed commands left.
 pub fn settle(only: Option<u32>) -> Result<()> {
-    let numbers: Vec<u32> = match only {
-        Some(number) => vec![number],
-        None => fs::read_dir(journals())
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|entry| {
-                let name = entry.file_name();
-                name.to_str()?.strip_suffix(".json")?.parse().ok()
-            })
-            .collect(),
-    };
+    if let Some(number) = only {
+        return settle_one(number, &hold(number)?);
+    }
+    let journals = fs::read_dir(journals()).into_iter().flatten().flatten();
+    let mut numbers: Vec<u32> = journals
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            name.to_str()?.strip_suffix(".json")?.parse().ok()
+        })
+        .collect();
+    numbers.sort_unstable();
     let mut open = 0;
     for number in numbers {
-        // One whose machine does not answer is not in the way of the others.
-        if let Err(error) = settle_one(number) {
+        // One whose machine does not answer is not in the way of the others,
+        // nor is one that is still going on.
+        let door = door(number)?;
+        let done = match door.try_lock() {
+            Ok(()) => settle_one(number, &door),
+            Err(_) => Err(anyhow!("somebody is at it")),
+        };
+        if let Err(error) = done {
             eprintln!("cut {number}: {error:#}");
             open += 1;
         }
     }
-    ensure!(open == 0, "{open} could not be settled");
+    ensure!(open == 0, "{open} not settled");
     Ok(())
 }
 
-fn settle_one(number: u32) -> Result<()> {
-    let _own = hold(number)?;
+/// The one who comes after: whatever is in the way now, may not be for long.
+pub fn come_after(number: u32) {
+    let mut pause = Duration::from_secs(1);
+    let mut before = String::new();
+    while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold)) {
+        let error = format!("{error:#}");
+        if error != before {
+            eprintln!("{error}");
+            before = error;
+        }
+        thread::sleep(pause);
+        pause = Duration::from_mins(1).min(pause * 2);
+    }
+}
+
+fn settle_one(number: u32, _own: &Hold) -> Result<()> {
     let Ok(text) = fs::read(path(number)) else {
         return Ok(()); // it came to its end by itself
     };

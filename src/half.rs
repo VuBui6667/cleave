@@ -7,8 +7,8 @@
 //! is how it is done.
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Read, Seek, Write};
-use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::net::Ipv4Addr;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -21,12 +21,11 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Error, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::netlink::{self, Link, Neighbour, Netlink};
+use crate::container::{self, Container, all_still, docker, freeze, policies};
+use crate::netlink::{self, Link, Mac, Neighbour, Netlink, Tunnel, Wire};
 use crate::protocol::{Act, Decision, Event, Phase, Word};
 
 const TICK: Duration = Duration::from_millis(10);
-/// The bridge's own address in the copy: its old one is the original's.
-const ELSEWHERE: netlink::Mac = [0x02, 0xc1, 0xea, 0x7e, 0, 1];
 
 /// What both halves know, from outside.
 #[derive(Serialize, Deserialize, Clone)]
@@ -36,66 +35,47 @@ pub struct Facts {
     /// The original's own address, and the card that has it.
     pub address: Ipv4Addr,
     pub card: String,
+    /// The number of the containers' tunnel. That of the line on which the
+    /// halves speak differs from it in the last bit.
     pub tunnel: u32,
     /// Seconds from standing still until the original goes on by itself.
     pub patience: u64,
     pub leave: Vec<Container>,
     pub stay: Vec<Container>,
-    /// The ids of those that are paused, and stay so in both halves.
-    pub asleep: Vec<String>,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-pub struct Container {
-    pub id: String,
-    pub process: u32,
-    /// Its restart policy.
-    pub policy: String,
+    /// Those that are paused, and stay so in both halves.
+    pub asleep: Vec<Container>,
+    /// The addresses that containers have on the network of those that leave.
+    pub taken: Vec<Ipv4Addr>,
 }
 
 /// Where in the machine everything is; found once, before anything is touched.
 #[derive(Serialize, Deserialize)]
 struct Places {
     boot: String,
-    port: u16,
     bridge: String,
+    /// The bridge's address, and how many bits of it are the network's.
+    network: Option<(Ipv4Addr, u8)>,
     cables: Vec<String>,
+    /// Their cgroups.
     leaving: Vec<PathBuf>,
     staying: Vec<PathBuf>,
+    sleeping: Vec<PathBuf>,
 }
 
-/// The processes of a container, to be stopped together.
-struct Group {
-    freeze: File,
-    events: File,
+/// The hardware address of what is a machine's own among the two halves, of
+/// which it tells the machine's address.
+fn mac(own: Ipv4Addr) -> Mac {
+    let [a, b, c, d] = own.octets();
+    [0x02, 0xc1, a, b, c, d]
 }
 
-impl Group {
-    fn open(path: &Path) -> Result<Self> {
-        let open = |name: &str, write| {
-            let path = path.join(name);
-            OpenOptions::new()
-                .read(!write)
-                .write(write)
-                .open(&path)
-                .with_context(|| format!("{}", path.display()))
-        };
-        Ok(Self {
-            freeze: open("cgroup.freeze", true)?,
-            events: open("cgroup.events", false)?,
-        })
-    }
+fn whose([_, _, a, b, c, d]: Mac) -> Ipv4Addr {
+    Ipv4Addr::new(a, b, c, d)
+}
 
-    fn freeze(&mut self, still: bool) -> Result<()> {
-        Ok(self.freeze.write_all(if still { b"1" } else { b"0" })?)
-    }
-
-    fn is_still(&mut self) -> Result<bool> {
-        let mut events = String::new();
-        self.events.rewind()?;
-        self.events.read_to_string(&mut events)?;
-        Ok(events.lines().any(|line| line == "frozen 1"))
-    }
+/// What a tunnel with this number is called.
+fn name(tunnel: u32) -> String {
+    format!("cleave-{tunnel:x}")
 }
 
 /// The hardware addresses that a network knew. While they are forgotten the
@@ -109,6 +89,14 @@ struct Known {
 }
 
 impl Known {
+    fn new(network: Netlink, only: Option<&Vec<Ipv4Addr>>) -> Self {
+        Self {
+            network,
+            only: only.cloned(),
+            forgotten: vec![],
+        }
+    }
+
     fn forget(&mut self) -> Result<()> {
         for one in self.network.neighbours()? {
             if self
@@ -219,81 +207,68 @@ pub struct Half {
     away: Duration,
     /// Why they have not left.
     why: String,
+    /// What was decided and has not been carried out, why, and since when.
+    due: Option<(Act, String, Instant)>,
     here: Netlink,
-    leaving: Vec<Group>,
-    staying: Vec<Group>,
     known_to_leaving: Vec<Known>,
     known_to_staying: Vec<Known>,
-    copy: UdpSocket,
+    /// To the other half.
+    line: Option<Wire>,
     waiting: Vec<UnixStream>,
     /// The kernel asks for hardware addresses for longer than it would.
     patient: bool,
     /// The copy has taken the containers' place in the network.
     arrived: bool,
+    /// Where the copy is that was made for this, and since when somebody says
+    /// to be it.
+    copy: Option<Ipv4Addr>,
+    asked: Option<Instant>,
 }
 
 fn boot() -> Result<String> {
     Ok(fs::read_to_string("/proc/sys/kernel/random/boot_id")?)
 }
 
-fn docker(words: &[&str], containers: &[Container]) -> Result<()> {
-    if containers.is_empty() {
-        return Ok(());
-    }
-    let output = Command::new("docker")
-        .args(words)
-        .args(containers.iter().map(|one| &one.id))
-        .output()?;
-    ensure!(
-        output.status.success(),
-        "docker {}: {}",
-        words.join(" "),
-        String::from_utf8_lossy(&output.stderr).trim()
-    );
-    Ok(())
+fn read<T: for<'a> Deserialize<'a>>(path: &Path) -> Result<T> {
+    let text = fs::read(path).with_context(|| format!("{}", path.display()))?;
+    Ok(serde_json::from_slice(&text)?)
 }
 
-/// Should the machine start again while those that leave are away, Docker must
-/// not start them beside the others: until it is over they have no policy.
-fn policies(leave: &[Container], own: bool) -> Result<()> {
-    for one in leave.iter().filter(|one| one.policy != "no") {
-        let policy = if own { &one.policy } else { "no" };
-        docker(
-            &["update", &format!("--restart={policy}")],
-            std::slice::from_ref(one),
-        )?;
-    }
-    Ok(())
-}
-
-/// The cgroup of a container: as far down its first process's path as the
-/// container's name goes.
-fn group(one: &Container) -> Result<PathBuf> {
-    let mounts = fs::read_to_string("/proc/mounts")?;
-    let all = mounts.lines().find_map(|line| {
-        let words: Vec<_> = line.split(' ').collect();
-        (words.get(2) == Some(&"cgroup2")).then(|| words[1])
-    });
-    let root = Path::new(all.context("the machine has no cgroups of the second kind")?);
-    let all = fs::read_to_string(format!("/proc/{}/cgroup", one.process))?;
-    let path = all
-        .lines()
-        .find_map(|line| line.strip_prefix("0::"))
-        .context("no cgroup")?;
-    let named = Path::new(path)
-        .ancestors()
-        .filter(|at| {
-            at.file_name()
-                .is_some_and(|name| name.to_string_lossy().contains(&one.id))
-        })
-        .last()
-        .with_context(|| format!("container {} is in the cgroup {path}", one.id))?;
-    Ok(root.join(named.strip_prefix("/")?))
+/// A line between the two halves, beside the containers' tunnel: another one of
+/// the same kind, by the same port. So whoever is heard here has shown that the
+/// tunnel will carry. The copy knows where the original is, which answers.
+fn line(here: &mut Netlink, facts: &Facts, own: Ipv4Addr) -> Result<u32> {
+    let number = facts.tunnel ^ 1;
+    let name = name(number);
+    here.tunnel(&Tunnel {
+        name: &name,
+        number,
+        own,
+        to: (own != facts.address).then_some(facts.address),
+        mac: Some(mac(own)),
+        bridge: None,
+    })?;
+    let links = here.links()?;
+    let line = links.iter().find(|link| link.name == name);
+    Ok(line.context("it is gone again")?.index)
 }
 
 /// Finds everything, and starts the half that stays when this ends.
 pub fn prepare(place: &Path) -> Result<()> {
-    let facts: Facts = serde_json::from_slice(&fs::read(place.join("facts"))?)?;
+    // What another one has moved is not where this one would look for it. So
+    // there is one at a time.
+    let all = place.parent().context("no place")?;
+    let gate = File::open(all)?;
+    gate.lock()?;
+    for other in fs::read_dir(all)?.flatten() {
+        ensure!(
+            other.path() == place || !other.path().join("places").exists(),
+            "another one is not over in this machine, {}: `cleave settle` ends it, where it was begun",
+            other.file_name().display()
+        );
+    }
+
+    let facts: Facts = read(&place.join("facts"))?;
     let mut here = Netlink::open()?;
     let links = here.links()?;
     let named = |name: &str| links.iter().find(|link| link.name == name);
@@ -322,30 +297,36 @@ pub fn prepare(place: &Path) -> Result<()> {
     };
     let bridge = links.iter().find(|link| link.index == bridge);
     let bridge = bridge.context("no bridge")?;
-    // Whether the kernel makes such a tunnel is asked now, and not later.
-    let trial = format!("cleave-{:x}", facts.tunnel);
-    here.add_tunnel(&trial, facts.tunnel, facts.address, bridge)
-        .context("the machine's kernel makes no VXLAN tunnel")?;
-    if let Some(trial) = here.links()?.iter().find(|link| link.name == trial) {
-        here.remove_link(trial.index)?;
-    }
-    let groups = |all: &[Container]| all.iter().map(group).collect::<Result<Vec<_>>>();
+    let its = here.addresses()?;
+    let its = its.iter().filter(|one| one.link == bridge.index);
+    let groups = |all: &[Container]| all.iter().map(Container::group).collect::<Result<_>>();
+    // Of the others, some may have ended since they were found.
+    let others = |all: &[Container]| {
+        let there = all.iter().filter(|one| one.is_there());
+        there.map(Container::group).collect::<Result<_>>()
+    };
     let places = Places {
         boot: boot()?,
-        port: UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?
-            .local_addr()?
-            .port(),
         bridge: bridge.name.clone(),
+        network: its
+            .map(|one| (one.own, one.bits))
+            .find_map(|(own, bits)| Some((own?, bits))),
         cables: cables.iter().map(|cable| cable.name.clone()).collect(),
         leaving: groups(&facts.leave)?,
-        staying: groups(&facts.stay)?,
+        staying: others(&facts.stay)?,
+        sleeping: others(&facts.asleep)?,
     };
-    for path in places.leaving.iter().chain(&places.staying) {
-        Group::open(path).context("no way to stop a container")?;
-    }
     Record::make(place)?;
-    fs::write(place.join("places.new"), serde_json::to_vec(&places)?)?;
-    fs::rename(place.join("places.new"), place.join("places"))?;
+    // Whether the kernel makes such a tunnel is asked now, and not later.
+    let line = line(&mut here, &facts, facts.address)
+        .context("the machine's kernel makes no VXLAN tunnel")?;
+    let new = place.join("places.new");
+    let written = fs::write(&new, serde_json::to_vec(&places)?)
+        .and_then(|()| fs::rename(&new, place.join("places")));
+    if let Err(error) = written {
+        here.remove_link(line)?;
+        return Err(error.into());
+    }
     policies(&facts.leave, false)?;
     start(place)
 }
@@ -407,13 +388,15 @@ pub fn serve(place: &Path) -> Result<()> {
     Half::open(place)?.run(&orders)
 }
 
+/// What only helps, and is not to be in the way when it does not work.
+fn try_to<T>(what: &str, done: Result<T>) -> Option<T> {
+    done.map_err(|error| eprintln!("{what}: {error:#}")).ok()
+}
+
 impl Half {
     /// Opens all that is needed later, so that nothing has to be looked for
     /// when time counts. What is no longer there is left out.
     fn open(place: &Path) -> Result<Self> {
-        let facts: Facts = serde_json::from_slice(&fs::read(place.join("facts"))?)?;
-        let places: Places = serde_json::from_slice(&fs::read(place.join("places"))?)?;
-        let open = |all: &[PathBuf]| all.iter().flat_map(|path| Group::open(path)).collect();
         let record = Record::open(place)?;
         let (phase, acts) = Phase::begin(record.written);
         let mut half = Self {
@@ -422,20 +405,23 @@ impl Half {
             since: None,
             away: Duration::ZERO,
             why: String::new(),
+            due: None,
             here: Netlink::open()?,
-            leaving: open(&places.leaving),
-            staying: open(&places.staying),
             known_to_leaving: vec![],
             known_to_staying: vec![],
-            copy: UdpSocket::bind((Ipv4Addr::UNSPECIFIED, places.port))?,
+            line: None,
             waiting: vec![],
             patient: false,
             arrived: false,
+            copy: None,
+            asked: None,
             place: place.to_owned(),
-            facts,
-            places,
+            facts: read(&place.join("facts"))?,
+            places: read(&place.join("places"))?,
         };
-        half.copy.set_nonblocking(true)?;
+        let own = half.own()?.unwrap_or(half.facts.address);
+        let line = half.speak_from(own);
+        try_to("the line to the other half", line);
         if !half.restarted()? {
             half.meet()?;
         }
@@ -448,46 +434,50 @@ impl Half {
         Ok(self.places.boot != boot()?)
     }
 
-    /// Opens the networks of all containers.
-    fn meet(&mut self) -> Result<()> {
-        let own = |one: &Container| -> Result<Vec<Ipv4Addr>> {
-            Ok(netlink::inside(one.process, || {
-                let mut there = Netlink::open()?;
-                let links = there.links()?;
-                let addresses = links.iter().map(|link| there.address(link.index));
-                addresses.collect::<std::io::Result<Vec<_>>>()
-            })?
-            .into_iter()
-            .flatten()
-            .filter(|address| !address.is_loopback())
-            .collect())
-        };
-        let mut gone = vec![];
-        for one in &self.facts.leave {
-            gone.extend(own(one)?);
-        }
-        let open = |one: &Container| netlink::inside(one.process, Netlink::open);
-        for one in &self.facts.leave {
-            self.known_to_leaving.push(Known {
-                network: open(one)?,
-                only: None,
-                forgotten: vec![],
-            });
-        }
-        let itself = Netlink::open()?;
-        let others = self.facts.stay.iter().map(open);
-        for network in others.chain([Ok(itself)]) {
-            self.known_to_staying.push(Known {
-                network: network?,
-                only: Some(gone.clone()),
-                forgotten: vec![],
-            });
+    /// The machine's own address, now.
+    fn own(&mut self) -> Result<Option<Ipv4Addr>> {
+        let links = self.here.links()?;
+        let card = links.iter().find(|link| link.name == self.facts.card);
+        Ok(match card {
+            Some(card) => self.here.address(card.index)?,
+            None => None,
+        })
+    }
+
+    /// Makes our end of the line, from this address.
+    fn speak_from(&mut self, own: Ipv4Addr) -> Result<()> {
+        let link = line(&mut self.here, &self.facts, own)?;
+        if self.line.as_ref().is_none_or(|line| line.link != link) {
+            self.line = Some(Wire::open(link)?);
         }
         Ok(())
     }
 
-    fn links(&mut self) -> Result<Vec<Link>> {
-        Ok(self.here.links()?)
+    /// Opens the networks of all containers. One that cannot be opened has to
+    /// say again what is lost meanwhile, and is not in the way.
+    fn meet(&mut self) -> Result<()> {
+        let open = |all: &[Container]| -> Vec<Netlink> {
+            let there = all.iter().filter(|one| one.is_there());
+            let open = there.map(|one| {
+                let network = netlink::inside(one.process, Netlink::open);
+                network.with_context(|| format!("the network of {}", one.name))
+            });
+            open.filter_map(|one| try_to("while everything stands still", one))
+                .collect()
+        };
+        let mut leaving = open(&self.facts.leave);
+        let staying = open(&self.facts.stay);
+        let mut gone = vec![];
+        for network in &mut leaving {
+            let its = network.addresses()?.into_iter().filter_map(|one| one.own);
+            gone.extend(its.filter(|address| !address.is_loopback()));
+        }
+        let known = |network| Known::new(network, Some(&gone));
+        self.known_to_staying = staying.into_iter().map(known).collect();
+        self.known_to_staying.push(known(Netlink::open()?));
+        let all = leaving.into_iter().map(|network| Known::new(network, None));
+        self.known_to_leaving = all.collect();
+        Ok(())
     }
 
     fn run(mut self, orders: &UnixListener) -> Result<()> {
@@ -497,8 +487,8 @@ impl Half {
             let ready = wait(
                 &[
                     orders.as_raw_fd(),
-                    self.copy.as_raw_fd(),
                     changes.as_raw_fd(),
+                    self.line.as_ref().map_or(-1, Wire::as_raw_fd),
                 ],
                 TICK * if matches!(self.phase, Phase::Asks(_)) {
                     1
@@ -510,7 +500,7 @@ impl Half {
             if let Err(error) = self.look() {
                 eprintln!("{error:#}");
             }
-            if ready[1] {
+            if ready[2] {
                 self.listen();
             }
             if ready[0]
@@ -520,7 +510,10 @@ impl Half {
                 let _ = from.set_read_timeout(Some(Duration::from_secs(1)));
                 let _ = BufReader::new(&from).read_line(&mut order);
                 let order = order.trim();
-                if order == "wait" && !matches!(self.phase, Phase::Decided(_)) {
+                if let Some(copy) = order.strip_prefix("wait")
+                    && !matches!(self.phase, Phase::Decided(_))
+                {
+                    self.copy = copy.trim().parse().ok();
                     self.waiting.push(from);
                     continue;
                 }
@@ -529,7 +522,7 @@ impl Half {
                     Ok(answer) => write!(from, "{answer}"),
                     Err(error) => write!(from, "error: {error:#}"),
                 };
-                if order == "end" {
+                if order == "end" && answer.is_ok() {
                     return Ok(());
                 }
             }
@@ -544,14 +537,12 @@ impl Half {
 
     fn act(&mut self, acts: Vec<Act>) {
         for act in acts {
-            let (what, done) = match act {
+            match act {
                 Act::Stop => {
-                    let stopped = self.stop();
-                    if let Err(error) = stopped {
+                    if let Err(error) = self.stop() {
                         self.why = format!("{error:#}");
                         self.happens(Event::GiveUp);
                     }
-                    continue;
                 }
                 Act::Decide(choice) => {
                     let stands = self.record.write(choice);
@@ -563,36 +554,55 @@ impl Half {
                     for mut one in self.waiting.drain(..) {
                         let _ = write!(one, "{stands}");
                     }
-                    continue;
                 }
-                Act::GoOn => ("going on", self.go_on()),
-                Act::LetGo(to) => ("letting go", self.let_go(to)),
-                Act::Take => ("taking them", self.take()),
                 Act::Say(word, to) => {
-                    let to = (to.unwrap_or(self.facts.address), self.places.port);
+                    let to = mac(to.unwrap_or(self.facts.address));
                     let word = format!("{} {word}", self.facts.word);
                     // It is said again until there is an answer.
-                    let _ = self.copy.send_to(word.as_bytes(), to);
-                    continue;
+                    if let Some(line) = &self.line {
+                        let _ = line.say(to, word.as_bytes());
+                    }
                 }
-            };
-            if let Err(error) = done {
-                eprintln!("{what}: {error:#}");
+                Act::GoOn | Act::LetGo(_) | Act::Take => {
+                    self.due = Some((act, String::new(), Instant::now()));
+                    let _ = self.carry_out();
+                }
             }
         }
+    }
+
+    /// Does what has been decided. There is no way back: what does not work
+    /// stays due, and is tried again until it does.
+    fn carry_out(&mut self) -> Result<()> {
+        let Some((act, before, _)) = self.due.clone() else {
+            return Ok(());
+        };
+        let (what, done) = match act {
+            Act::GoOn => ("going on", self.go_on()),
+            Act::LetGo(to) => ("letting go", self.let_go(to)),
+            _ => ("taking them", self.take()),
+        };
+        self.due = None;
+        let done = done.context(what);
+        if let Err(error) = &done {
+            let why = format!("{error:#}");
+            if why != before {
+                eprintln!("{why}");
+            }
+            self.due = Some((act, why, Instant::now()));
+        }
+        done
     }
 
     /// What has changed by itself: the machine's address, or the time.
     fn look(&mut self) -> Result<()> {
         if matches!(self.phase, Phase::Still { .. }) {
-            let links = self.links()?;
-            let card = links.iter().find(|link| link.name == self.facts.card);
-            let address = match card {
-                Some(card) => self.here.address(card.index)?,
-                None => None,
-            };
-            if address.is_some_and(|own| own != self.facts.address) {
-                let taken = self.arrive(&links).map_err(|error| format!("{error:#}"));
+            let own = self.own()?;
+            if let Some(own) = own.filter(|own| *own != self.facts.address) {
+                let line = self.speak_from(own); // whatever there will be to say
+                let taken = line.and_then(|()| self.nobody_runs());
+                let taken = taken.and_then(|()| self.arrive(own));
+                let taken = taken.map_err(|error| format!("{error:#}"));
                 self.happens(Event::Carried(taken));
             } else if let Some((since, before)) = self.since
                 && since.elapsed() >= Duration::from_secs(self.facts.patience)
@@ -605,6 +615,11 @@ impl Half {
         if self.patient && matches!(self.phase, Phase::Decided(_)) {
             self.ask_patiently(false)?;
         }
+        if let Some((_, _, since)) = &self.due
+            && since.elapsed() >= Duration::from_secs(1)
+        {
+            let _ = self.carry_out(); // it has said why
+        }
         Ok(())
     }
 
@@ -612,39 +627,53 @@ impl Half {
     /// gives up after three seconds, and tells programs that nobody is there.
     fn ask_patiently(&mut self, patient: bool) -> Result<()> {
         self.patient = patient;
-        let times = if patient { 60 } else { 3 };
-        let stay = self.facts.stay.iter().map(|one| one.process);
+        let times = if patient { "60" } else { "3" };
+        let there = |one: &&Container| one.is_there();
+        let stay = self.facts.stay.iter().filter(there).map(|one| one.process);
         for process in stay.chain([std::process::id()]) {
-            netlink::inside(process, || {
+            let done = netlink::inside(process, || {
                 for link in Netlink::open()?.links()? {
                     let path = format!("/proc/sys/net/ipv4/neigh/{}/mcast_solicit", link.name);
-                    fs::write(path, times.to_string())?;
+                    fs::write(path, times)?;
                 }
                 Ok(())
-            })?;
+            });
+            match done {
+                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error.into()),
+                _ => {}
+            }
         }
         Ok(())
     }
 
     /// What the other half says.
     fn listen(&mut self) {
-        let mut buffer = [0; 1024];
-        while let Ok((length, from)) = self.copy.recv_from(&mut buffer) {
-            let said = String::from_utf8_lossy(&buffer[..length]).into_owned();
-            if let (Some((secret, word)), SocketAddr::V4(from)) = (said.split_once(' '), from)
+        while let Some((said, from)) = self.line.as_ref().and_then(Wire::hear) {
+            let from = whose(from);
+            // Somebody may have copied the machine for himself, just now. If
+            // nobody comes to say which copy it is, it is this one.
+            if matches!(self.phase, Phase::Still { .. }) && self.copy != Some(from) {
+                let asked = self.asked.get_or_insert_with(Instant::now);
+                if self.copy.is_some() || asked.elapsed() < Duration::from_secs(1) {
+                    continue;
+                }
+            }
+            let said = String::from_utf8_lossy(&said).into_owned();
+            if let Some((secret, word)) = said.split_once(' ')
                 && secret == self.facts.word
                 && let Ok(word) = word.parse()
             {
                 if let (Word::No(why), Phase::Still { .. }) = (&word, &self.phase) {
                     self.why.clone_from(why);
                 }
-                self.happens(Event::Heard(word, *from.ip()));
+                self.happens(Event::Heard(word, from));
             }
         }
     }
 
     /// Orders from outside the machine.
     fn obey(&mut self, order: &str) -> Result<String> {
+        let (order, other) = order.split_once(' ').unwrap_or((order, ""));
         match (order, &self.phase) {
             ("still", Phase::Whole) => {
                 self.happens(Event::Begin);
@@ -654,7 +683,7 @@ impl Half {
             // The rest goes on. Only the original is ever told so.
             ("thaw", Phase::Still { .. } | Phase::Decided(_)) => {
                 self.happens(Event::Original);
-                freeze(&mut self.staying, false)?;
+                freeze(&self.places.staying, false)?;
                 Ok("thawed".into())
             }
             ("home", Phase::Whole | Phase::Still { .. }) => {
@@ -664,13 +693,19 @@ impl Half {
             ("wait" | "home", Phase::Decided(_)) => Ok(self.stands()),
             ("wake", Phase::Asks(_) | Phase::Whole | Phase::Awake) => {
                 self.happens(Event::Wake);
+                self.carry_out()?;
                 Ok("awake".into())
             }
             ("part", Phase::Decided(Decision::Moved(_)) | Phase::Awake) => {
-                self.part()?;
-                Ok("parted".into())
+                self.carry_out()?;
+                self.part(other)
             }
-            ("end", _) => {
+            ("end", Phase::Decided(_) | Phase::Awake) => {
+                self.carry_out()?;
+                if let Some(line) = self.line.take() {
+                    let removed = self.here.remove_link(line.link);
+                    try_to("removing the line", removed.map_err(Error::from));
+                }
                 fs::remove_dir_all(&self.place)?;
                 Ok("ended".into())
             }
@@ -698,18 +733,31 @@ impl Half {
         for one in known.chain(&mut self.known_to_leaving) {
             one.forget()?;
         }
-        freeze(&mut self.leaving, true)?;
-        freeze(&mut self.staying, true)?;
+        freeze(&self.places.leaving, true)?;
+        freeze(&self.places.staying, true)?;
         let end = Instant::now() + Duration::from_secs(2);
-        while !(all_still(&mut self.leaving)? && all_still(&mut self.staying)?) {
+        while !self.all_still()? {
             ensure!(Instant::now() < end, "not everything stands still");
             thread::sleep(Duration::from_millis(1));
+        }
+        for one in &self.facts.leave {
+            ensure!(one.is_there(), "{} has ended or started anew", one.name);
         }
         Ok(())
     }
 
+    fn all_still(&self) -> Result<bool> {
+        let Places {
+            leaving,
+            staying,
+            sleeping,
+            ..
+        } = &self.places;
+        Ok(all_still(leaving)? && all_still(staying)? && all_still(sleeping)?)
+    }
+
     fn plug(&mut self, plugged: bool) -> Result<()> {
-        for link in self.links()? {
+        for link in self.here.links()? {
             if self.places.cables.contains(&link.name) {
                 self.here.set_cable(link.index, plugged)?;
             }
@@ -718,21 +766,26 @@ impl Half {
     }
 
     /// Puts our end of the tunnel in the place of the cables.
-    fn tunnel(&mut self, to: Ipv4Addr) -> Result<()> {
-        let name = format!("cleave-{:x}", self.facts.tunnel);
-        let links = self.links()?;
-        if links.iter().any(|link| link.name == name) {
-            return Ok(());
-        }
-        let bridge = links.iter().find(|link| link.name == self.places.bridge);
-        let bridge = bridge.context("the bridge is gone")?;
-        Ok(self.here.add_tunnel(&name, self.facts.tunnel, to, bridge)?)
+    fn tunnel(&mut self, bridge: &Link, own: Ipv4Addr, to: Ipv4Addr) -> Result<()> {
+        Ok(self.here.tunnel(&Tunnel {
+            name: &name(self.facts.tunnel),
+            number: self.facts.tunnel,
+            own,
+            to: Some(to),
+            mac: None,
+            bridge: Some(bridge),
+        })?)
     }
 
     /// The rest goes on, with those that left at the far end of the tunnel.
     fn let_go(&mut self, to: Ipv4Addr) -> Result<()> {
-        let tunnel = self.tunnel(to);
-        freeze(&mut self.staying, false)?;
+        let links = self.here.links()?;
+        let bridge = links.iter().find(|link| link.name == self.places.bridge);
+        let tunnel = match bridge {
+            Some(bridge) => self.tunnel(bridge, self.facts.address, to),
+            None => Ok(()), // somebody has removed the network, and all that was on it
+        };
+        freeze(&self.places.staying, false)?;
         for one in &mut self.known_to_staying {
             one.remember();
         }
@@ -742,8 +795,8 @@ impl Half {
     /// Everything goes on where it was.
     fn go_on(&mut self) -> Result<()> {
         let plugged = self.plug(true);
-        freeze(&mut self.leaving, false)?;
-        freeze(&mut self.staying, false)?;
+        let gone_on = freeze(&self.places.leaving, false);
+        freeze(&self.places.staying, false)?;
         let all = self.known_to_staying.iter_mut();
         for one in all.chain(&mut self.known_to_leaving) {
             one.remember();
@@ -752,53 +805,53 @@ impl Half {
         if self.restarted()? {
             docker(&["start"], &self.facts.leave)?;
         }
-        plugged
+        gone_on.and(plugged)
     }
 
-    /// In the copy: takes the place of those that leave.
-    fn arrive(&mut self, links: &[Link]) -> Result<()> {
-        ensure!(
-            all_still(&mut self.leaving)? && all_still(&mut self.staying)?,
-            "something runs in the copy"
-        );
-        self.nobody_else()?;
+    /// In the copy: takes the place of those that leave. It may be done again.
+    fn arrive(&mut self, own: Ipv4Addr) -> Result<()> {
+        let old = self.facts.address;
+        ensure!(own != old, "this is the original");
+        let links = self.here.links()?;
         let bridge = links.iter().find(|link| link.name == self.places.bridge);
         let bridge = bridge.context("the copy has no bridge")?;
-        for port in links
-            .iter()
-            .filter(|link| link.master == Some(bridge.index))
-        {
-            if !self.places.cables.contains(&port.name) {
+        let tunnel = name(self.facts.tunnel);
+        for port in &links {
+            let known = port.name == tunnel || self.places.cables.contains(&port.name);
+            if port.master == Some(bridge.index) && !known {
                 self.here.set_cable(port.index, false)?;
             }
         }
-        // The bridge's addresses are the original's, beyond the tunnel.
-        self.here.remove_addresses(bridge.index)?;
-        self.here.set_mac(bridge.index, ELSEWHERE)?;
+        // The bridge's addresses are the original's, beyond the tunnel. So is
+        // the machine's old one, wherever it is kept.
+        self.here
+            .remove_addresses(|one| one.link == bridge.index || one.own == Some(old))?;
+        self.here.set_mac(bridge.index, mac(own))?;
         for filter in ["iptables", "ip6tables"] {
             let filter = format!("/proc/sys/net/bridge/bridge-nf-call-{filter}");
             if Path::new(&filter).exists() {
                 fs::write(filter, "0")?;
             }
         }
-        self.tunnel(self.facts.address)?;
+        self.tunnel(bridge, own, old)?;
         self.plug(true)?;
         self.arrived = true;
         Ok(())
     }
 
-    /// A container that came after `prepare` would run in both halves.
-    fn nobody_else(&self) -> Result<()> {
-        let known = || self.places.leaving.iter().chain(&self.places.staying);
-        for parent in known().filter_map(|path| path.parent()) {
-            for entry in fs::read_dir(parent)?.flatten() {
+    /// In the copy: everything stands still, as the original has left it.
+    fn nobody_runs(&self) -> Result<()> {
+        ensure!(self.all_still()?, "something runs in the copy");
+        // A container that came after `prepare` would run in both halves.
+        let places = &self.places;
+        let known = [&*places.leaving, &places.staying, &places.sleeping].concat();
+        for parent in known.iter().filter_map(|path| path.parent()) {
+            for entry in fs::read_dir(parent).into_iter().flatten().flatten() {
                 let path = entry.path();
                 let name = entry.file_name().to_string_lossy().into_owned();
                 let mut words = name.split(|c: char| !c.is_ascii_hexdigit());
-                let new = words
-                    .any(|id| id.len() == 64 && !self.facts.asleep.iter().any(|one| one == id));
                 ensure!(
-                    !new || !path.is_dir() || known().any(|one| *one == path),
+                    !words.any(|id| id.len() == 64) || !path.is_dir() || known.contains(&path),
                     "a container has come meanwhile: {name}"
                 );
             }
@@ -813,72 +866,126 @@ impl Half {
             return docker(&["start"], &self.facts.leave);
         }
         if !self.arrived {
-            let links = self.links()?;
-            self.arrive(&links)?;
+            let own = self.own()?.context("the copy has no address")?;
+            self.arrive(own)?;
         }
-        freeze(&mut self.leaving, false)?;
+        freeze(&self.places.leaving, false)?;
         for one in &mut self.known_to_leaving {
             one.remember();
         }
         Ok(())
     }
 
-    /// When it is over: what lives in the other half stays here asleep, with
-    /// its cable pulled, so that Docker still knows its name and its address.
-    fn part(&mut self) -> Result<()> {
+    /// When it is over: what lives in the other half, a machine of this name,
+    /// stays here asleep, with its cable pulled, so that Docker still knows its
+    /// name and its address. Gives what could not be done about it.
+    fn part(&mut self, other: &str) -> Result<String> {
+        let mut notes = vec![];
+        let mut note = |done: Result<()>| {
+            if let Err(error) = done {
+                notes.push(format!("{error:#}"));
+            }
+        };
+        let (facts, places) = (&self.facts, &self.places);
+        let there = match self.phase {
+            Phase::Decided(Decision::Moved(to)) => to,
+            _ => facts.address,
+        };
         let copy = self.phase == Phase::Awake;
+        let (behind, groups) = if copy {
+            (
+                [&facts.stay[..], &facts.asleep].concat(),
+                [&places.staying[..], &places.sleeping].concat(),
+            )
+        } else {
+            (facts.leave.clone(), places.leaving.clone())
+        };
         if copy {
-            policies(&self.facts.leave, true)?;
-            policies(&self.facts.stay, false)?;
+            policies(&facts.leave, true)?;
+            policies(&behind, false)?;
         }
         let restarted = self.restarted()?;
-        let (groups, paths, containers) = if copy {
-            (&mut self.staying, &self.places.staying, &self.facts.stay)
-        } else {
-            (&mut self.leaving, &self.places.leaving, &self.facts.leave)
-        };
         if restarted {
             // Docker has started those that had a policy.
-            return docker(&["stop", "-t", "0"], containers);
+            docker(&["stop", "-t", "0"], &behind)?;
         }
         // Docker can pause only what runs. So they are stopped first, and run
         // no instruction in between.
-        for group in paths {
-            stop_all(group)?;
+        for group in &groups {
+            container::stop_all(group)?;
         }
-        freeze(groups, false)?;
-        match docker(&["pause"], containers) {
-            Err(error) if !error.to_string().contains("already paused") => Err(error),
-            _ => freeze(groups, true),
+        for one in &behind {
+            let how = if copy { "stayed in" } else { "left for" };
+            let text = format!(
+                "{} is not here: with cleave it {how} the machine {other}, {there}, and runs there.",
+                one.name
+            );
+            note(one.leave_behind(&text));
         }
+        if !restarted {
+            freeze(&groups, false)?;
+            let paused = docker(&["pause"], &behind);
+            freeze(&groups, true)?;
+            paused?;
+        }
+        if copy && !restarted {
+            note(self.open_door().context("the copy's own address"));
+        }
+        notes.insert(0, "parted".into());
+        Ok(notes.join("\n"))
+    }
+
+    /// In the copy: Docker leads who comes to a published port to the container,
+    /// but the way there is the network's old one, and it goes to the original.
+    /// With an address of the copy's own on the bridge there is a way.
+    fn open_door(&mut self) -> Result<()> {
+        let Some((gateway, bits)) = self.places.network else {
+            return Ok(()); // there has been none before
+        };
+        let own = self.own()?.context("it has none")?;
+        let links = self.here.links()?;
+        let bridge = links.iter().find(|link| link.name == self.places.bridge);
+        let bridge = bridge.context("the copy has no bridge")?;
+        let mut taken = self.facts.taken.clone();
+        taken.push(gateway);
+        let network = u32::from(gateway) & u32::MAX.checked_shl(u32::from(32 - bits)).unwrap_or(0);
+        let free = free(network, bits, own, &taken).context("the network is full")?;
+        self.here.add_address(bridge.index, free, bits)?;
+        let network = format!("{}/{bits}", Ipv4Addr::from(network));
+        masquerade(&bridge.name, &network)
     }
 }
 
-fn freeze(groups: &mut [Group], still: bool) -> Result<()> {
-    groups.iter_mut().try_for_each(|group| group.freeze(still))
+/// An address of a network that Docker has given to nobody: from the upper
+/// half, where it comes last, and another one for each machine, since one that
+/// is asked after the copy has been made may leave copies on the same network.
+fn free(network: u32, bits: u8, machine: Ipv4Addr, taken: &[Ipv4Addr]) -> Option<Ipv4Addr> {
+    let size = 1_u32.checked_shl(32 - u32::from(bits))?;
+    let last = size.checked_sub(2).filter(|last| *last > 0)?; // the very last is everybody's
+    let first = last - u32::from(machine) % (size / 2);
+    let all = (1..=first).rev().chain((first + 1..=last).rev());
+    all.map(|host| Ipv4Addr::from(network + host))
+        .find(|address| !taken.contains(address))
 }
 
-fn all_still(groups: &mut [Group]) -> Result<bool> {
-    for group in groups {
-        if !group.is_still()? {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-/// Sends SIGSTOP to every process of a cgroup and of those in it.
-fn stop_all(group: &Path) -> Result<()> {
-    for process in fs::read_to_string(group.join("cgroup.procs"))?.lines() {
-        // SAFETY: kill has no conditions.
-        unsafe { libc::kill(process.parse()?, libc::SIGSTOP) };
-    }
-    for entry in fs::read_dir(group)?.flatten() {
-        if entry.path().is_dir() {
-            stop_all(&entry.path())?;
-        }
-    }
-    Ok(())
+/// What comes to these containers from outside of their network answers to this
+/// machine, and not to the original, which knows nothing of it.
+fn masquerade(bridge: &str, network: &str) -> Result<()> {
+    let run = |program: &str, words: &str| -> Result<()> {
+        let output = Command::new(program).args(words.split(' ')).output();
+        let output = output.with_context(|| program.to_owned())?;
+        let said = String::from_utf8_lossy(&output.stderr);
+        ensure!(output.status.success(), "{program}: {}", said.trim());
+        Ok(())
+    };
+    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j MASQUERADE");
+    let nft = format!(
+        "add table ip cleave; add chain ip cleave out {{ type nat hook postrouting priority 90; }}; \
+         add rule ip cleave out oifname {bridge} ip saddr != {network} masquerade"
+    );
+    run("iptables", &format!("-w -t nat -C {rule}"))
+        .or_else(|_| run("iptables", &format!("-w -t nat -I {rule}")))
+        .or_else(|error| run("nft", &nft).with_context(|| format!("{error:#}")))
 }
 
 /// Waits until one of them has something to say, and tells which.

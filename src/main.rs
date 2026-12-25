@@ -2,6 +2,7 @@
 //! machine to its copy.
 
 mod backend;
+mod container;
 mod cut;
 mod half;
 mod lift;
@@ -38,8 +39,11 @@ enum Command {
     /// Finish or undo what a killed lift or off left, whichever way it was
     /// decided
     Settle {
-        /// Only this one, once nobody else is at it
+        /// Only this one, as soon as nobody else is at it
         cut: Option<u32>,
+        /// Again and again, until it is settled
+        #[arg(long, hide = true, requires = "cut")]
+        until_done: bool,
     },
     /// What runs inside the machine during an off
     #[command(hide = true)]
@@ -89,10 +93,19 @@ enum Command {
 }
 
 fn main() -> Result<()> {
+    // Where a container lived, in the place of its program.
+    if let Ok(text) = std::fs::read_to_string(container::LEFT) {
+        eprint!("{text}");
+        std::process::exit(1);
+    }
     match Arguments::parse().command {
         Command::Lift(order) => lift::lift(&order)?,
         Command::Off(order) => off::off(&order)?,
-        Command::Settle { cut } => cut::settle(cut)?,
+        Command::Settle {
+            cut: Some(cut),
+            until_done: true,
+        } => cut::come_after(cut),
+        Command::Settle { cut, .. } => cut::settle(cut)?,
         Command::Half { place, order } => match &*order {
             "prepare" => half::prepare(&place)?,
             "serve" => half::serve(&place)?,

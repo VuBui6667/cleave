@@ -7,6 +7,8 @@
 
 use std::fs::File;
 use std::io::Read;
+use std::net::Ipv4Addr;
+use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -15,8 +17,11 @@ use clap::Args;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::container;
 use crate::cut::{Clock, Cut, Work, step};
-use crate::half::{self, Facts};
+use crate::half::Facts;
+use crate::netlink::TUNNEL_PORT;
+use crate::protocol::Decision;
 use crate::vx::{self, Machine};
 
 const SHORT: Duration = Duration::from_millis(5);
@@ -44,34 +49,51 @@ pub struct Order {
 /// What one who comes after a crash has to know of an off.
 #[derive(Serialize, Deserialize)]
 pub struct Away {
+    /// What the original is called.
+    from: String,
     /// What the copy is called in the end.
     to_be: String,
 }
 
 struct Container {
-    id: String,
-    name: String,
+    /// What its half has to know.
+    is: container::Container,
     /// It stands still, and will in both halves.
     asleep: bool,
+    /// Its name in the compose file, and where this is.
     service: Option<String>,
-    pid: u32,
-    policy: String,
+    file: Option<String>,
     /// Whose network, processes and memory it uses.
     modes: [String; 3],
-    /// Where from, and whether it may write.
-    mounts: Vec<(String, bool)>,
-    networks: Vec<String>,
+    mounts: Vec<Mount>,
+    /// The networks it is on, and its address there.
+    networks: Vec<(String, Option<Ipv4Addr>)>,
+}
+
+struct Mount {
+    /// Where in the machine it is.
+    source: String,
+    writes: bool,
+    /// Docker's own, in a directory of the machine.
+    volume: bool,
 }
 
 impl Container {
     fn read(value: &Value) -> Result<Self> {
         let text = |at: &str| value.pointer(at).and_then(Value::as_str);
+        let list = |at: &str| {
+            value
+                .pointer(at)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+        };
         let name = text("/Name").context("a container without a name")?;
         let name = name.trim_start_matches('/').to_owned();
         let status = text("/State/Status").unwrap_or_default();
         ensure!(
             ["running", "paused"].contains(&status),
-            "container {name} is {status}"
+            "the container {name} is {status}"
         );
         let retries = value["HostConfig"]["RestartPolicy"]["MaximumRetryCount"].as_u64();
         let policy = match text("/HostConfig/RestartPolicy/Name") {
@@ -79,51 +101,98 @@ impl Container {
             Some("on-failure") => format!("on-failure:{}", retries.unwrap_or(0)),
             Some(other) => other.to_owned(),
         };
-        let all = |at: &str| value.pointer(at).cloned().unwrap_or_default();
-        let mounts = all("/Mounts");
-        let networks = all("/NetworkSettings/Networks");
+        let mounts = list("/Mounts").filter(|mount| mount["Type"] != "tmpfs");
+        let networks = value.pointer("/NetworkSettings/Networks");
+        let networks = networks.and_then(Value::as_object).into_iter().flatten();
+        let labels = &value["Config"]["Labels"];
+        let label = |name: &str| {
+            Some(
+                labels[format!("com.docker.compose.{name}")]
+                    .as_str()?
+                    .into(),
+            )
+        };
+        // What Docker starts is a path, or is looked for as in a shell.
+        let program = Path::new(text("/Path").unwrap_or_default());
+        let mut all = list("/Config/Env").filter_map(|one| one.as_str()?.strip_prefix("PATH="));
+        let all = all
+            .next_back()
+            .unwrap_or("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
+        let programs = if program.components().count() > 1 {
+            let from = text("/Config/WorkingDir").filter(|from| !from.is_empty());
+            vec![Path::new(from.unwrap_or("/")).join(program)]
+        } else {
+            all.split(':')
+                .map(|at| Path::new(at).join(program))
+                .collect()
+        };
         Ok(Self {
-            id: vx::text(value, "Id")?,
+            is: container::Container {
+                id: vx::text(value, "Id")?,
+                process: u32::try_from(value["State"]["Pid"].as_u64().context("no process")?)?,
+                name,
+                policy,
+                programs,
+                volumes: vec![],
+            },
             asleep: status == "paused",
-            service: value["Config"]["Labels"]["com.docker.compose.service"]
-                .as_str()
-                .map(str::to_owned),
-            pid: u32::try_from(value["State"]["Pid"].as_u64().context("no process")?)?,
-            policy,
+            service: label("service"),
+            file: label("project.config_files"),
             modes: ["NetworkMode", "PidMode", "IpcMode"]
                 .map(|mode| value["HostConfig"][mode].as_str().unwrap_or("").to_owned()),
             mounts: mounts
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|mount| mount["Type"] != "tmpfs")
                 .filter_map(|mount| {
-                    let source = mount["Source"].as_str()?.trim_end_matches('/');
-                    Some((source.to_owned(), mount["RW"] != false))
+                    Some(Mount {
+                        source: mount["Source"].as_str()?.trim_end_matches('/').to_owned(),
+                        writes: mount["RW"] != false,
+                        volume: mount["Type"] == "volume" && mount["Driver"] == "local",
+                    })
                 })
                 .collect(),
             networks: networks
-                .as_object()
-                .into_iter()
-                .flatten()
-                .map(|(name, _)| name.clone())
+                .map(|(name, on)| {
+                    let own = on["IPAddress"].as_str().and_then(|own| own.parse().ok());
+                    (name.clone(), own)
+                })
                 .collect(),
-            name,
         })
     }
 
     fn uses(&self, other: &Self) -> bool {
         self.modes.iter().any(|mode| {
             mode.strip_prefix("container:")
-                .is_some_and(|whose| whose == other.id || whose == other.name)
+                .is_some_and(|whose| whose == other.is.id || whose == other.is.name)
         })
     }
 
-    fn fact(&self) -> half::Container {
-        half::Container {
-            id: self.id.clone(),
-            process: self.pid,
-            policy: self.policy.clone(),
+    /// Whether both use the same files, and one of them may write.
+    fn shares(&self, other: &Self) -> Option<&str> {
+        let all = self
+            .mounts
+            .iter()
+            .flat_map(|one| other.mounts.iter().map(move |its| (one, its)));
+        all.filter(|(one, its)| one.writes || its.writes)
+            .find(|(one, its)| overlap(&one.source, &its.source))
+            .map(|(one, _)| &*one.source)
+    }
+
+    /// What its half has to know, among these that live on elsewhere.
+    fn fact(&self, others: &[&[Self]]) -> container::Container {
+        let used = |volume: &Mount| {
+            let mut mounts = others
+                .iter()
+                .copied()
+                .flatten()
+                .flat_map(|other| &other.mounts);
+            mounts.any(|its| overlap(&its.source, &volume.source))
+        };
+        let volumes = self
+            .mounts
+            .iter()
+            .filter(|mount| mount.volume && !used(mount));
+        container::Container {
+            volumes: volumes.map(|volume| volume.source.clone().into()).collect(),
+            ..self.is.clone()
         }
     }
 }
@@ -142,26 +211,35 @@ fn overlap(one: &str, other: &str) -> bool {
 struct Parts {
     leave: Vec<Container>,
     stay: Vec<Container>,
-    asleep: Vec<String>,
+    asleep: Vec<Container>,
+    /// The addresses that are taken on the network of those that leave.
+    taken: Vec<Ipv4Addr>,
 }
 
 /// Who leaves and who stays, if they can be parted.
 fn part(machine: &str, services: &[String]) -> Result<Parts> {
+    // Some may end while they are asked for.
     let running = vx::inside(
         machine,
-        "all=$(docker ps -q --no-trunc) && [ -z \"$all\" ] || docker inspect $all",
+        "all=$(docker ps -q --no-trunc) || exit; [ -z \"$all\" ] || docker inspect -f '{{json .}}' $all || :",
     )
     .context("asking the machine's Docker for its containers")?;
-    ensure!(!running.is_empty(), "no container runs in the machine");
-    let running: Vec<Value> = serde_json::from_str(&running).context("reading docker inspect")?;
-    let running = running.iter().map(Container::read);
+    let running: Vec<Value> = running
+        .lines()
+        .map(serde_json::from_str)
+        .collect::<Result<_, _>>()
+        .context("reading docker inspect")?;
+    let running = running
+        .iter()
+        .filter(|one| one["State"]["Status"] != "exited");
     let (asleep, mut stay): (Vec<_>, Vec<_>) = running
+        .map(Container::read)
         .collect::<Result<Vec<_>>>()?
         .into_iter()
         .partition(|one| one.asleep);
     let mut leave: Vec<Container> = vec![];
     for service in services {
-        let is = |one: &Container| one.name == *service || one.service.as_ref() == Some(service);
+        let is = |one: &Container| one.is.name == *service || one.service.as_ref() == Some(service);
         let found: Vec<usize> = (0..stay.len()).filter(|at| is(&stay[*at])).collect();
         match found[..] {
             [at] => leave.push(stay.swap_remove(at)),
@@ -172,7 +250,7 @@ fn part(machine: &str, services: &[String]) -> Result<Parts> {
                 found.len(),
                 found
                     .iter()
-                    .map(|at| &*stay[*at].name)
+                    .map(|at| &*stay[*at].is.name)
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
@@ -180,36 +258,33 @@ fn part(machine: &str, services: &[String]) -> Result<Parts> {
     }
 
     for one in &leave {
-        let name = &one.name;
+        let name = &one.is.name;
         for (mode, what) in one.modes.iter().zip(["network", "processes", "memory"]) {
             ensure!(mode != "host", "{name} shares the machine's {what}");
         }
-        for (path, _) in &one.mounts {
-            ensure!(
-                !path.ends_with("docker.sock"),
-                "{name} talks to the machine's Docker"
-            );
-        }
+        ensure!(
+            !one.mounts
+                .iter()
+                .any(|mount| mount.source.ends_with("docker.sock")),
+            "{name} talks to the machine's Docker"
+        );
         for other in &stay {
             ensure!(
                 !one.uses(other) && !other.uses(one),
                 "{name} and {} share a network, processes or memory: they can only leave together",
-                other.name
+                other.is.name
             );
-            for (path, writes) in &one.mounts {
-                for (its, it_writes) in &other.mounts {
-                    ensure!(
-                        !((*writes || *it_writes) && overlap(path, its)),
-                        "{name} and {} share files, {path}: they can only leave together",
-                        other.name
-                    );
-                }
+            if let Some(path) = one.shares(other) {
+                bail!(
+                    "{name} and {} share files, {path}: they can only leave together",
+                    other.is.name
+                );
             }
         }
     }
     let mut networks: Vec<&str> = leave
         .iter()
-        .flat_map(|one| one.networks.iter().map(String::as_str))
+        .flat_map(|one| one.networks.iter().map(|(name, _)| &**name))
         .collect();
     networks.sort_unstable();
     networks.dedup();
@@ -228,10 +303,14 @@ fn part(machine: &str, services: &[String]) -> Result<Parts> {
         driver == "bridge",
         "the network {network} is not a bridge but {driver}"
     );
+    let all = leave.iter().chain(&stay).chain(&asleep);
+    let taken = all.flat_map(|one| &one.networks);
+    let taken = taken.filter(|(name, _)| name == network);
     Ok(Parts {
+        taken: taken.filter_map(|(_, own)| *own).collect(),
         leave,
         stay,
-        asleep: asleep.into_iter().map(|one| one.id).collect(),
+        asleep,
     })
 }
 
@@ -264,6 +343,7 @@ pub fn off(order: &Order) -> Result<()> {
         }
     ));
     let away = Away {
+        from: machine.name.clone(),
         to_be: order
             .name
             .clone()
@@ -275,22 +355,39 @@ pub fn off(order: &Order) -> Result<()> {
     };
     step("journal");
     let copy = match cross(order, &clock, &cut, &machine, &parts) {
-        Ok(()) => finish(&cut, away, Some(&clock))?,
+        Ok(to) => finish(&cut, away, to, Some(&clock))?,
         // What the original has decided stands, whatever went wrong here.
-        Err(error) => match settle(&cut, away)? {
-            Some(copy) => {
+        Err(error) => match settle(&cut, away) {
+            Ok(Some(copy)) => {
                 eprintln!("after the decision: {error:#}");
                 copy
             }
-            None => {
+            Ok(None) => {
                 return Err(error.context("nothing has changed: everything runs where it was"));
             }
+            Err(open) => return Err(error.context(cut.stays_open(&open))),
         },
     };
     clock.say(format_args!(
         "{} is a machine of its own: {copy}",
         away.to_be
     ));
+    let mut files: Vec<&str> = parts
+        .leave
+        .iter()
+        .filter_map(|one| one.file.as_deref())
+        .collect();
+    files.sort_unstable();
+    files.dedup();
+    if !files.is_empty() {
+        println!(
+            "            Left to you: take {what} out of {} in {}, and everything else out of it in {}. \
+             Until then `docker compose up` may start a second one of them, on old data.",
+            files.join(" and "),
+            away.from,
+            away.to_be
+        );
+    }
     // Started there, it would first have to bring all of its memory over, and
     // what left would stand still meanwhile.
     if let Some(worker) = &order.to {
@@ -303,22 +400,32 @@ pub fn off(order: &Order) -> Result<()> {
     Ok(())
 }
 
-/// Up to the decision, and the decision.
-fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, parts: &Parts) -> Result<()> {
+/// Up to the decision, and the decision: the address where they are now.
+fn cross(
+    order: &Order,
+    clock: &Clock,
+    cut: &Cut,
+    machine: &Machine,
+    parts: &Parts,
+) -> Result<Ipv4Addr> {
     let id = &*machine.id;
     let long = Duration::from_secs(60);
     let mut word = [0; 16];
     File::open("/dev/urandom")?.read_exact(&mut word)?;
-    let facts = |all: &[Container]| all.iter().map(Container::fact).collect();
+    let (leave, stay, asleep) = (&*parts.leave, &*parts.stay, &*parts.asleep);
+    let facts = |all: &[Container], others: &[&[Container]]| {
+        all.iter().map(|one| one.fact(others)).collect()
+    };
     let facts = Facts {
         word: word.iter().map(|byte| format!("{byte:02x}")).collect(),
         address: machine.address,
         card: machine.net.clone(),
         tunnel: u32::from_be_bytes([0, word[0], word[1], word[2]]) | 1,
         patience: order.patience,
-        leave: facts(&parts.leave),
-        stay: facts(&parts.stay),
-        asleep: parts.asleep.clone(),
+        leave: facts(leave, &[stay, asleep]),
+        stay: facts(stay, &[leave]),
+        asleep: facts(asleep, &[leave]),
+        taken: parts.taken.clone(),
     };
     vx::bring(id, &place(cut), &serde_json::to_string(&facts)?)?;
     tell(cut, id, long, "prepare")?;
@@ -372,40 +479,46 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, parts: &Par
         copy.id
     ));
     step("created");
-    let stands = tell(cut, id, long, "wait")?;
+    // The original listens to nobody else.
+    let stands = tell(cut, id, patience + long, &format!("wait {}", copy.address))?;
     let mut stands = stands.splitn(3, ' ');
-    let decision = stands.next().unwrap_or_default();
+    let decision = stands.next().unwrap_or_default().parse()?;
     let away = stands.next().unwrap_or("?");
-    ensure!(
-        decision != "home",
-        "{}",
+    let Decision::Moved(to) = decision else {
         match stands.next() {
-            Some(why) => format!("the copy did not want them: {why}"),
-            None => format!("the copy did not come within {} s", order.patience),
+            Some(why) => bail!("the copy did not want them: {why}"),
+            None => bail!(
+                "the copy was not heard within {} s. Is there a firewall in the machine? \
+                 The two speak over UDP port {TUNNEL_PORT}",
+                order.patience
+            ),
         }
-    );
+    };
     step("decided");
     clock.say(format_args!(
         "what left runs in the copy; it was away for {away} ms"
     ));
-    Ok(())
+    Ok(to)
 }
 
-/// The machine that has what left: still under the cut's name, or already
-/// under its own.
-fn copy(cut: &Cut, away: &Away) -> Result<Option<String>> {
-    let mut found = vx::called("machine", &cut.name)?;
-    if found.is_empty() {
-        found = vx::called("machine", &away.to_be)?;
+/// The machine at this address, which has what left: still under the cut's
+/// name, or already under its own.
+fn copy(cut: &Cut, away: &Away, to: Ipv4Addr) -> Result<String> {
+    for name in [&cut.name, &away.to_be] {
+        for id in vx::called("machine", name)? {
+            if Machine::running(&id).is_ok_and(|one| one.address == to) {
+                return Ok(id);
+            }
+        }
     }
-    Ok(found.pop())
+    bail!("the copy does not run: the machine at {to}, which has what left")
 }
 
 /// After the decision: the copy becomes a machine of its own, whose id this
 /// gives. Every step may have been done before.
-fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<String> {
+fn finish(cut: &Cut, away: &Away, to: Ipv4Addr, clock: Option<&Clock>) -> Result<String> {
     let long = Duration::from_secs(60);
-    let copy = copy(cut, away)?.context("the copy is gone")?;
+    let copy = copy(cut, away, to)?;
     // It has heard it from the original. Should that one have died between the
     // decision and the word, it hears it from here.
     vx::until(long, SHORT, || tell(cut, &copy, long, "wake"))?;
@@ -413,8 +526,15 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<String> {
     // They have been away, and their memory comes to the copy as they ask for
     // it: for a moment nobody else is to keep the two machines busy.
     thread::sleep(BREATH);
-    tell(cut, &copy, long, "part")?;
-    tell(cut, &cut.machine, long, "part")?;
+    for (machine, name, other) in [
+        (&copy, &away.to_be, &away.from),
+        (&cut.machine, &away.from, &away.to_be),
+    ] {
+        let parted = tell(cut, machine, long, &format!("part {other}"))?;
+        for note in parted.lines().skip(1) {
+            eprintln!("in {name}, left as it was: {note}");
+        }
+    }
     if let Some(clock) = clock {
         clock.say("each half keeps the other's containers as names, paused");
     }
@@ -433,11 +553,11 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<String> {
     Ok(copy)
 }
 
-/// Ends a half, if there is one.
+/// Ends a half, if there is one, and once it has nothing left to do.
 fn over(cut: &Cut, machine: &str) -> Result<()> {
     let place = place(cut);
     let end = format!(
-        "[ ! -e '{place}/places' ] || '{place}/cleave' half '{place}' end; rm -rf '{place}'"
+        "[ ! -e '{place}/places' ] || '{place}/cleave' half '{place}' end || exit; rm -rf '{place}'"
     );
     vx::inside(machine, &end)?;
     Ok(())
@@ -456,8 +576,9 @@ pub fn settle(cut: &Cut, away: &Away) -> Result<Option<String>> {
     .context(
         "the original does not answer, and what it has decided is not known. When it runs again: cleave settle",
     )?;
-    if stands.starts_with("moved") {
-        return finish(cut, away, None).map(Some);
+    let decision = stands.split(' ').next().unwrap_or_default().parse()?;
+    if let Decision::Moved(to) = decision {
+        return finish(cut, away, to, None).map(Some);
     }
     cut.clean()?;
     over(cut, &cut.machine)?;

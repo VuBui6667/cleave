@@ -17,6 +17,7 @@ use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
 use aya::{Ebpf, EbpfLoader, Pod};
+use serde::{Deserialize, Serialize};
 
 static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/valve.bpf.o"));
 
@@ -26,7 +27,7 @@ const CUTS: &str = "CUTS";
 const SEEN: &str = "SEEN";
 
 /// A connection, from the machine's side.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Flow {
     pub machine: SocketAddrV4,
     pub peer: SocketAddrV4,

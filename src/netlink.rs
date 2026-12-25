@@ -1,7 +1,7 @@
 //! The kernel's networking, by the few messages that a half of a machine needs.
 
 use std::fs::File;
-use std::io::{Error, Result};
+use std::io::{Error, ErrorKind, Result};
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::thread;
@@ -9,7 +9,9 @@ use std::thread;
 const LINKINFO: u16 = 18;
 const PROTINFO: u16 = 12 | 0x8000;
 /// Not the usual one, on which the machine may have tunnels of its own.
-const TUNNEL_PORT: u16 = 14789;
+pub const TUNNEL_PORT: u16 = 14789;
+/// The kind of our own frames: one that is kept free for experiments.
+const FRAME: u16 = 0x88b5;
 
 pub type Mac = [u8; 6];
 
@@ -21,6 +23,32 @@ pub struct Link {
     pub master: Option<u32>,
     /// The other end of a pair, by its index where that one is.
     pub peer: Option<u32>,
+}
+
+/// Our end of a VXLAN tunnel, to be.
+pub struct Tunnel<'a> {
+    pub name: &'a str,
+    pub number: u32,
+    /// It sends from this address and from no other. Whoever copies the machine
+    /// later copies the tunnel too, but has another address: that end is dead.
+    pub own: Ipv4Addr,
+    /// Where the other end is. One that does not know it answers whoever
+    /// speaks to it; one that knows it is not told otherwise.
+    pub to: Option<Ipv4Addr>,
+    /// A hardware address of its own.
+    pub mac: Option<Mac>,
+    /// The bridge it is a port of.
+    pub bridge: Option<&'a Link>,
+}
+
+/// An address of a link.
+pub struct Address {
+    pub link: u32,
+    /// Nothing for one of IPv6.
+    pub own: Option<Ipv4Addr>,
+    /// How many bits of it are the network's.
+    pub bits: u8,
+    body: Vec<u8>,
 }
 
 /// Who has an address, on a link.
@@ -272,28 +300,15 @@ impl Netlink {
         )
     }
 
-    /// Our end of a VXLAN tunnel, as a port of a bridge.
-    pub fn add_tunnel(
-        &mut self,
-        name: &str,
-        number: u32,
-        to: Ipv4Addr,
-        bridge: &Link,
-    ) -> Result<()> {
-        let flags = libc::NLM_F_ACK | libc::NLM_F_CREATE | libc::NLM_F_EXCL;
-        self.order(
-            Message::new(libc::RTM_NEWLINK, flags, &link(0, 0, Some(true)))
-                .with(3, format!("{name}\0").as_bytes())
-                .with(4, &bridge.mtu.to_ne_bytes())
-                .with(10, &bridge.index.to_ne_bytes())
-                .within(LINKINFO, |info| {
-                    info.with(1, b"vxlan\0").within(2, |data| {
-                        data.with(1, &number.to_ne_bytes())
-                            .with(2, &to.octets())
-                            .with(15, &TUNNEL_PORT.to_be_bytes())
-                    })
-                }),
-        )
+    /// Makes our end of a tunnel. One that is there already goes from now on
+    /// from here to there, without a pause.
+    pub fn tunnel(&mut self, tunnel: &Tunnel) -> Result<()> {
+        match self.order(tunnel.message(true)) {
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+                self.order(tunnel.message(false))
+            }
+            done => done,
+        }
     }
 
     pub fn remove_link(&mut self, index: u32) -> Result<()> {
@@ -304,37 +319,49 @@ impl Netlink {
         ))
     }
 
-    /// The bodies of a link's addresses, of both families.
-    fn addresses(&mut self, index: u32) -> Result<Vec<Vec<u8>>> {
+    pub fn addresses(&mut self) -> Result<Vec<Address>> {
         let mut all = self.ask(Message::new(libc::RTM_GETADDR, libc::NLM_F_DUMP, &[0; 8]))?;
-        all.retain(|body| body.len() >= 8 && number(&body[4..8]) == index);
-        Ok(all)
+        all.retain(|body| body.len() >= 8);
+        let read = |body: Vec<u8>| {
+            let own = attributes(&body[8..]).find(|(kind, _)| *kind == 2);
+            let own = own.and_then(|(_, own)| <[u8; 4]>::try_from(own).ok());
+            Address {
+                link: number(&body[4..8]),
+                own: own.map(Ipv4Addr::from),
+                bits: body[1],
+                body,
+            }
+        };
+        Ok(all.into_iter().map(read).collect())
     }
 
     /// A link's first IPv4 address.
     pub fn address(&mut self, index: u32) -> Result<Option<Ipv4Addr>> {
-        Ok(self.addresses(index)?.iter().find_map(|body| {
-            let (_, own) = attributes(&body[8..]).find(|(kind, _)| *kind == 2)?;
-            Some(Ipv4Addr::from(<[u8; 4]>::try_from(own).ok()?))
-        }))
+        let all = self.addresses()?;
+        let mut own = all.iter().filter(|one| one.link == index);
+        Ok(own.find_map(|one| one.own))
     }
 
-    /// Gives a link an address, for itself alone.
-    pub fn add_address(&mut self, index: u32, address: Ipv4Addr) -> Result<()> {
-        let mut body = [2, 32, 0, 0, 0, 0, 0, 0]; // family, prefix, flags, scope, link
+    /// Gives a link an address, with that many bits of it for the network. That
+    /// it has it already is no error.
+    pub fn add_address(&mut self, index: u32, address: Ipv4Addr, bits: u8) -> Result<()> {
+        let mut body = [2, bits, 0, 0, 0, 0, 0, 0]; // family, bits, flags, scope, link
         body[4..].copy_from_slice(&index.to_ne_bytes());
         let flags = libc::NLM_F_ACK | libc::NLM_F_CREATE | libc::NLM_F_EXCL;
-        self.order(
-            Message::new(libc::RTM_NEWADDR, flags, &body)
-                .with(1, &address.octets())
-                .with(2, &address.octets()),
-        )
+        let message = Message::new(libc::RTM_NEWADDR, flags, &body)
+            .with(1, &address.octets())
+            .with(2, &address.octets());
+        match self.order(message) {
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(()),
+            done => done,
+        }
     }
 
-    pub fn remove_addresses(&mut self, index: u32) -> Result<()> {
-        for body in self.addresses(index)? {
-            let mut message = Message::new(libc::RTM_DELADDR, libc::NLM_F_ACK, &body[..8]);
-            for (kind, value) in attributes(&body[8..]).filter(|(kind, _)| [1, 2].contains(kind)) {
+    pub fn remove_addresses(&mut self, which: impl Fn(&Address) -> bool) -> Result<()> {
+        for one in self.addresses()?.iter().filter(|one| which(one)) {
+            let mut message = Message::new(libc::RTM_DELADDR, libc::NLM_F_ACK, &one.body[..8]);
+            let is = attributes(&one.body[8..]).filter(|(kind, _)| [1, 2].contains(kind));
+            for (kind, value) in is {
                 message = message.with(kind, value);
             }
             self.order(message)?;
@@ -383,6 +410,43 @@ impl Netlink {
     }
 }
 
+impl Tunnel<'_> {
+    /// An old one keeps its port and its MTU.
+    fn message(&self, new: bool) -> Message {
+        let flags = if new {
+            libc::NLM_F_CREATE | libc::NLM_F_EXCL
+        } else {
+            0
+        };
+        let body = link(0, 0, Some(true));
+        let mut message = Message::new(libc::RTM_NEWLINK, flags | libc::NLM_F_ACK, &body)
+            .with(3, format!("{}\0", self.name).as_bytes());
+        if let Some(mac) = self.mac {
+            message = message.with(1, &mac);
+        }
+        if let Some(bridge) = self.bridge {
+            message = message.with(10, &bridge.index.to_ne_bytes());
+            if new {
+                message = message.with(4, &bridge.mtu.to_ne_bytes());
+            }
+        }
+        message.within(LINKINFO, |info| {
+            info.with(1, b"vxlan\0").within(2, |mut data| {
+                data = data
+                    .with(1, &self.number.to_ne_bytes())
+                    .with(4, &self.own.octets());
+                if new {
+                    data = data.with(15, &TUNNEL_PORT.to_be_bytes());
+                }
+                if let Some(to) = self.to {
+                    data = data.with(2, &to.octets()).with(7, &[0]); // and learns of nobody
+                }
+                data
+            })
+        })
+    }
+}
+
 impl Neighbour {
     fn message(&self, kind: u16, flags: i32) -> Message {
         let mut body = [0; 12]; // family, link, state, flags, type
@@ -390,5 +454,94 @@ impl Neighbour {
         body[4..8].copy_from_slice(&self.link.to_ne_bytes());
         body[8] = 2; // reachable
         Message::new(kind, flags | libc::NLM_F_ACK, &body).with(1, &self.address.octets())
+    }
+}
+
+/// Speaks to the other ends of a link by hardware addresses alone. No address,
+/// no route and no filter that the machine has for its own packets is between
+/// them.
+pub struct Wire {
+    socket: OwnedFd,
+    pub link: u32,
+}
+
+impl AsRawFd for Wire {
+    fn as_raw_fd(&self) -> i32 {
+        self.socket.as_raw_fd()
+    }
+}
+
+impl Wire {
+    pub fn open(link: u32) -> Result<Self> {
+        // SAFETY: socket has no conditions, and gives a descriptor of our own.
+        let socket = unsafe {
+            let socket = libc::socket(
+                libc::AF_PACKET,
+                libc::SOCK_DGRAM | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
+                0, // it hears nothing before it is bound
+            );
+            if socket < 0 {
+                return Err(Error::last_os_error());
+            }
+            OwnedFd::from_raw_fd(socket)
+        };
+        let wire = Self { socket, link };
+        let (own, length) = wire.end([0; 6]);
+        // SAFETY: an address of the length that is said.
+        match unsafe { libc::bind(wire.as_raw_fd(), (&raw const own).cast(), length) } {
+            0 => Ok(wire),
+            _ => Err(Error::last_os_error()),
+        }
+    }
+
+    /// An address of this link, as the kernel wants it, and its length.
+    fn end(&self, mac: Mac) -> (libc::sockaddr_ll, libc::socklen_t) {
+        // SAFETY: all zeros is a valid address.
+        let mut end: libc::sockaddr_ll = unsafe { std::mem::zeroed() };
+        end.sll_family = u16::try_from(libc::AF_PACKET).expect("a small number");
+        end.sll_protocol = FRAME.to_be();
+        end.sll_ifindex = self.link.cast_signed();
+        end.sll_halen = 6;
+        end.sll_addr[..6].copy_from_slice(&mac);
+        let length = libc::socklen_t::try_from(size_of_val(&end)).expect("a small number");
+        (end, length)
+    }
+
+    pub fn say(&self, to: Mac, what: &[u8]) -> Result<()> {
+        let (to, length) = self.end(to);
+        // SAFETY: the bytes and the address are as long as is said.
+        let sent = unsafe {
+            libc::sendto(
+                self.as_raw_fd(),
+                what.as_ptr().cast(),
+                what.len(),
+                0,
+                (&raw const to).cast(),
+                length,
+            )
+        };
+        if sent < 0 {
+            return Err(Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    /// The next that has been said, and by whom.
+    pub fn hear(&self) -> Option<(Vec<u8>, Mac)> {
+        let mut buffer = vec![0_u8; 2048];
+        let (mut from, mut length) = self.end([0; 6]);
+        // SAFETY: there is as much room as is said.
+        let got = unsafe {
+            libc::recvfrom(
+                self.as_raw_fd(),
+                buffer.as_mut_ptr().cast(),
+                buffer.len(),
+                0,
+                (&raw mut from).cast(),
+                &raw mut length,
+            )
+        };
+        buffer.truncate(usize::try_from(got).ok()?);
+        Some((buffer, from.sll_addr[..6].try_into().ok()?))
     }
 }
