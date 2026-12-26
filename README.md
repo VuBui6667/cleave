@@ -325,7 +325,7 @@ another eight. [docs/trials](docs/trials) has the log of every trial, with five 
   not part, which is mended. In eight the script had expected something else.
 - **`off` in the middle of a broadcast, 25 times**, as in the example above. In the first one the video did not get
   through to the copy any more, and in another one Cleave gave up without need, and everything went on where it was;
-  both is mended. Our script spoilt the second. In the other 22 nobody lost a connection, and in 20 of them every
+  both are mended. Our script spoilt the second. In the other 22 nobody lost a connection, and in 20 of them every
   picture came. Twice the lab's small host did not keep up while the new machine moved to the other worker: a viewer who
   fell behind missed 24 and 57 pictures, and the player stood still for 1.4 and 6.9 s.
 - **In 52 of the 133 the two machines then parted**: 39 times by `cleave part`, and 13 times because a machine or a
