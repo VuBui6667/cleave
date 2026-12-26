@@ -281,7 +281,7 @@ def wall(address, many, pieces):
         for again in range(1000):
             try:
                 # The first ones are of different length, so that somebody always comes anew.
-                some = pieces if again else pieces * (1 + number % 5) // 5
+                some = pieces if again else pieces * (2 + number % 4) // 5
                 end = answers(address, number + 5 * again, some, tell)
             except Exception as error:
                 end = f"broken off: {error!r}"
