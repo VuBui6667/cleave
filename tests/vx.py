@@ -125,6 +125,7 @@ match kind, what:
         play("create", id, str(last + 1)) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))
     case "machine", "stop":
+        play("stop", rest[0])
         with State() as state:
             state[kind][rest[0]]["phase"] = "stopped"
     case ("machine" | "disk"), "update":

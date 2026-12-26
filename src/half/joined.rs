@@ -366,12 +366,16 @@ impl Half {
         let (behind, _) = self.behind();
         let mut all: Vec<(String, u32)> = vec![];
         for one in self.open_through()? {
-            let who = behind.iter().find(|who| who.address == Some(one.remote));
+            let who = behind
+                .iter()
+                .find(|who| who.address == Some(*one.flow.peer.ip()));
             let copys = self.places.given.map(|given| given[1]);
             let who = match who {
                 Some(who) => who.name.clone(),
-                None if copys == Some(one.remote) => format!("who came to {}", self.role().1),
-                None => one.remote.to_string(),
+                None if copys == Some(*one.flow.peer.ip()) => {
+                    format!("who came to {}", self.role().1)
+                }
+                None => one.flow.peer.ip().to_string(),
             };
             match all.iter_mut().find(|(known, _)| *known == who) {
                 Some((_, many)) => *many += 1,

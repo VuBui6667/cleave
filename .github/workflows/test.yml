@@ -1,6 +1,6 @@
 # What can be shown without Virtax: the rules by which the halves decide, the
 # two halves in network namespaces, the valve with real connections, what lift
-# asks of a PostgreSQL backend, and both commands from beginning to end, with a
+# asks of a PostgreSQL backend, and every command from beginning to end, with a
 # real Docker and a real PostgreSQL, on machines that are namespaces.
 name: test
 on:
@@ -25,4 +25,5 @@ jobs:
       - run: sudo tests/valve.py 300
       - run: sudo tests/backend.sh
       - run: sudo tests/lift.sh
+      - run: sudo tests/split.py
       - run: sudo tests/off.sh

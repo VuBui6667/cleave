@@ -723,7 +723,7 @@ impl Session {
 }
 
 /// Whether an open file is open for writing.
-fn is_written(info: &str) -> bool {
+pub fn is_written(info: &str) -> bool {
     let info = fs::read_to_string(info).unwrap_or_default();
     let flags = info.lines().find_map(|line| line.strip_prefix("flags:"));
     let flags = flags.and_then(|flags| i32::from_str_radix(flags.trim(), 8).ok());

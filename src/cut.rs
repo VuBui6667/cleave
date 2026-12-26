@@ -5,6 +5,8 @@
 //! without a list of what was made.
 
 use std::fs::{self, File, OpenOptions};
+use std::io::ErrorKind;
+use std::net::Ipv4Addr;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -14,7 +16,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Error, Result, anyhow, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::{lift, off, valve, vx};
+use crate::{lift, off, split, valve, vx};
 
 pub struct Clock(Instant);
 
@@ -53,6 +55,7 @@ pub struct Cut {
 pub enum Work {
     Lift(lift::Away),
     Off(off::Away),
+    Split(split::Away),
 }
 
 /// Whoever has this works on the cut; it is let go of when its holder dies.
@@ -81,6 +84,13 @@ fn door(number: u32) -> Result<File> {
     Ok(options.open(journals().join(format!("{number}.lock")))?)
 }
 
+/// The hold, if nobody has it.
+pub fn free(number: u32) -> Result<Option<Hold>> {
+    let door = door(number)?;
+    let is_free = door.try_lock().is_ok();
+    Ok(is_free.then_some(door))
+}
+
 fn hold(number: u32) -> Result<Hold> {
     let door = door(number)?;
     door.lock()?;
@@ -104,18 +114,38 @@ impl Cut {
             machine: machine.to_owned(),
             work,
         };
-        let path = path(number);
+        cut.write()?;
+        drop(gate);
+        cut.come_after()?;
+        Ok((cut, own))
+    }
+
+    /// The journal, for whoever comes after.
+    pub fn write(&self) -> Result<()> {
+        let path = path(self.number);
         let new = path.with_extension("new");
         let file = File::create(&new)?;
-        serde_json::to_writer(&file, &cut)?;
+        serde_json::to_writer(&file, self)?;
         file.sync_all()?;
         fs::rename(&new, &path)?;
-        drop(gate);
-        // The one who comes after: it waits for the hold, which it gets when
-        // this program ends, however it ends.
-        let log = File::create(path.with_extension("log"))?;
+        Ok(())
+    }
+
+    /// What the journal says, if there is one.
+    pub fn read(number: u32) -> Result<Option<Self>> {
+        match fs::read(path(number)) {
+            Ok(text) => Ok(Some(serde_json::from_slice(&text)?)),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// Starts the one who comes after: it waits for the hold, which it gets when
+    /// this program ends, however it ends.
+    pub fn come_after(&self) -> Result<()> {
+        let log = File::create(path(self.number).with_extension("log"))?;
         Command::new(std::env::current_exe()?)
-            .args(["settle", "--until-done", &number.to_string()])
+            .args(["settle", "--until-done", &self.number.to_string()])
             .env_remove("CLEAVE_DIE_AT")
             .process_group(0)
             .stdin(Stdio::null())
@@ -123,7 +153,25 @@ impl Cut {
             .stderr(log)
             .spawn()
             .context("starting the one who comes after")?;
-        Ok((cut, own))
+        Ok(())
+    }
+
+    /// Takes the address and the program out of the machine again.
+    pub fn leave(&self, place: &str, address: Ipv4Addr) -> Result<()> {
+        let machine = &self.machine;
+        if !vx::runs(machine)? {
+            note!("{machine} does not run: {place} is left in it");
+            return Ok(());
+        }
+        vx::inside(
+            machine,
+            &format!(
+                "cd '{place}' || exit 0; \
+                 [ ! -x cleave ] || ./cleave backend release {address} '{place}' && rm -rf '{place}'"
+            ),
+        )
+        .context("tidying up in the machine")?;
+        Ok(())
     }
 
     /// Removes everything that was made for the cut and still has its name.
@@ -170,7 +218,13 @@ impl Cut {
 /// Finishes or undoes what killed commands left.
 pub fn settle(only: Option<u32>) -> Result<()> {
     if let Some(number) = only {
-        return settle_one(number, &hold(number)?);
+        match Cut::read(number)? {
+            // Somebody stays with it as long as it stands.
+            Some(cut) if split::stands(&cut) && free(number)?.is_none() => {
+                return describe(&cut);
+            }
+            _ => return settle_one(number, &hold(number)?, false),
+        }
     }
     let all = fs::read_dir(journals()).into_iter().flatten().flatten();
     let mut numbers: Vec<u32> = all
@@ -191,10 +245,10 @@ pub fn settle(only: Option<u32>) -> Result<()> {
     for number in numbers {
         // One whose machine does not answer is not in the way of the others,
         // nor is one that is still going on.
-        let door = door(number)?;
-        let done = match door.try_lock() {
-            Ok(()) => settle_one(number, &door),
-            Err(_) => Err(anyhow!("somebody is at it")),
+        let done = match (free(number)?, Cut::read(number)?) {
+            (Some(own), _) => settle_one(number, &own, false),
+            (None, Some(cut)) if split::stands(&cut) => describe(&cut),
+            (None, _) => Err(anyhow!("somebody is at it")),
         };
         if let Err(error) = done {
             note!("cut {number}: {error:#}");
@@ -209,7 +263,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
 pub fn come_after(number: u32) {
     let mut pause = Duration::from_secs(1);
     let mut before = String::new();
-    while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold)) {
+    while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
         let error = format!("{error:#}");
         if error != before {
             note!("{error}");
@@ -220,12 +274,20 @@ pub fn come_after(number: u32) {
     }
 }
 
-fn settle_one(number: u32, _own: &Hold) -> Result<()> {
-    let Ok(text) = fs::read(path(number)) else {
+fn describe(cut: &Cut) -> Result<()> {
+    match &cut.work {
+        Work::Split(away) => split::describe(cut, away),
+        _ => Ok(()),
+    }
+}
+
+/// Settles one, and stays with it for as long as something may be left to do.
+fn settle_one(number: u32, _own: &Hold, stay: bool) -> Result<()> {
+    let Some(cut) = Cut::read(number)? else {
         return Ok(()); // it came to its end by itself
     };
-    let cut: Cut = serde_json::from_slice(&text)?;
     match &cut.work {
+        Work::Split(away) => split::settle(&cut, away, stay),
         Work::Lift(away) => lift::settle(&cut, away),
         Work::Off(away) => off::settle(&cut, away).map(drop),
     }

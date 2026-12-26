@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# A machine divides while its server is busy: half of those who are connected go
+# on with a copy of it. Nobody may lose his connection, or a byte.
+#
+# lab/split.sh NAME KIND [STEP]: with a STEP the command is killed there. KIND is
+# the server, each of them as it is, in a machine with one processor:
+#   answers   llama-server of llama.cpp: a language model, which MANY ask at once
+#   talks     the same server: MANY in each of PEOPLE machines ask, and ask again
+#             about the answer, each time by a new connection. The server has to
+#             remember them, so it divides with --together, unless SPLIT is empty
+#   shells    sshd: MANY work in a terminal, each with something that takes time
+#   files     nginx: MANY fetch a big file
+#   sums      one of ours, that keeps a sum for each client: every answer is
+#             checked. MANY and then LATER more
+# SHARE: which part of a processor, in percent, each of these machines has. A
+# lab at GitHub has one core with two threads: without a limit two machines get
+# no more from it than one, and nobody can be served faster. With it all of them
+# take turns on the last thread, and the rest is for others.
+# WITHOUT=1 does the same without dividing. LIKE=NAME compares with that one.
+# TIMES: how often it divides. ONE=1: only one of the clients leaves.
+set -uo pipefail
+NAME=${1:?} KIND=${2:?} DIE=${3:-} HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/here.sh"
+R=$LAB/crowd/$NAME; rm -rf "$R"; mkdir -p "$R"; BAD= LABEL=cleave-lab=crowd
+fail() { echo "$NAME: FAILED: $*"; BAD=1; }
+id() { jq -r .id; }
+at() { run "${1:-$CLIENT}" cut -d' ' -f1 /proc/uptime; }
+WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
+    while read -r name at; do ! ip -o -4 addr | grep -qF " $at/" || echo "$name"; done)
+FREE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+[ ! -f "$HOME/virtax/env" ] || [ "$FREE" -ge 22 ] || { echo "$NAME: NO TRIAL: $FREE GiB free"; exit 1; } # see common.sh
+
+machine() { # name, image, memory, and what runs in it
+    local disk name=$1 image=$2 memory=$3 first=$4; shift 4
+    disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $image" '[.disks[] | select(.name == $name)][0].id // empty')
+    [ -n "$disk" ] || { disk=$(vx disk from-image "$image" --name "of $image" --label $LABEL --json | id); }
+    vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "$name" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
+    vx machine create "$disk" --name "$name" --label $LABEL --on "$WORKER" --cpus 1 --memory "$memory" --net "eth0=$NET" --wait --json --command "$first" -- "$@" | id
+}
+cached() { [ -s "$LAB/$1" ] || curl -fsSL "$2" -o "$LAB/$1"; }
+
+# --- those who come, in a machine that stays
+
+NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+clients() { # name: its machine
+    local one; one=$(vx machine list --label $LABEL --json | jq -r --arg name "$1" '[.machines[] | select(.name == $name)][0].id // empty')
+    if [ -z "$one" ]; then
+        one=$(machine "$1" docker.io/library/python:3-alpine 256M sleep 1000000)
+        run "$one" sh -c 'apk add -q openssh-client && mkdir -p /crowd /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519' >"$R/client" 2>&1 || return
+    fi
+    for file in lab/crowd.py tests/split.py tests/repair.py; do give "$one" "/crowd/${file##*/}" <"$HERE/../$file"; done
+    echo "$one"
+}
+CLIENTS=(); if [ "$KIND" = talks ]; then PEOPLE=${PEOPLE:-6}; else PEOPLE=1; fi
+for one in clients $(seq -f 'clients-%.0f' 2 "$PEOPLE"); do
+    CLIENTS+=("$(clients "$one")") || { fail "no clients: $(tail -n 3 "$R/client")"; exit 1; }
+done
+CLIENT=${CLIENTS[0]}
+
+# --- the server, in a machine of its own for every trial
+
+# Virtual processors, by thread. One that comes while SHARE is set gets its part
+# of the last thread: a machine cannot limit itself, for its clock goes on while
+# another one runs.
+processors() { ps -eLo tid=,comm= | awk '$2 ~ /^virtax-cpu/ {print $1}'; }
+share() {
+    local at; at=/sys/fs/cgroup$(cut -d: -f3 "/proc/$1/cgroup"); at=${at%/lab-share-*}
+    sudo sh -c "mkdir -p $at/lab-share-$1 && cd $at/lab-share-$1 && { [ \"\$(cat cgroup.type)\" = threaded ] || echo threaded >cgroup.type; } &&
+        echo +cpu >../cgroup.subtree_control && echo $((SHARE * 200)) 20000 >cpu.max && echo $1 >cgroup.threads && taskset -pc $(($(nproc) - 1)) $1"
+}
+if [ -n "${SHARE:-}" ]; then
+    OTHERS=$(processors | paste -sd' ')
+    while sleep 0.05; do for one in $(processors); do [[ " $OTHERS " == *" $one "* ]] || { share "$one" && OTHERS+=" $one"; }; done; done >"$R/share" 2>&1 &
+    trap 'kill %1 2>/dev/null; sudo find /sys/fs/cgroup -name "lab-share-*" -type d -delete 2>/dev/null' EXIT
+fi
+
+FIRST=${FIRST:-12} # how long they are there before it divides
+case $KIND in
+answers | talks)
+    [ "$KIND" = answers ] || { MANY=${MANY:-2} EACH=${EACH:-80} SPLIT=${SPLIT---together}; }
+    MANY=${MANY:-32} EACH=${EACH:-250} PORT=8080; ALL=$((MANY * PEOPLE))
+    MODEL=${MODEL:-https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf} FILE=${MODEL##*/}
+    cached "$FILE" "$MODEL"
+    SERVER=$(machine box-$NAME ghcr.io/ggml-org/llama.cpp:server 1G sh -c "until [ -e /ready ]; do sleep 0.1; done
+        exec /app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $ALL --kv-unified -c $((ALL * 400)) -t 1")
+    give "$SERVER" /model.gguf <"$LAB/$FILE"; run "$SERVER" touch /ready
+    ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
+shells)
+    MANY=${MANY:-8} EACH=${EACH:-120} PORT=22
+    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'apk add -q openssh-server && ssh-keygen -A && until [ -e /root/.ssh/authorized_keys ]; do sleep 0.1; done
+        chmod 700 /root/.ssh; passwd -u root; exec /usr/sbin/sshd -D -e')
+    run "$SERVER" mkdir -p /root/.ssh; run "$CLIENT" cat /root/.ssh/id_ed25519.pub | give "$SERVER" /root/.ssh/authorized_keys
+    ready() { run "$SERVER" pgrep sshd; } ;;
+files)
+    MANY=${MANY:-12} PORT=80
+    SERVER=$(machine box-$NAME docker.io/library/nginx:alpine 512M nginx -g 'daemon off;')
+    run "$SERVER" sh -c 'head -c 200000000 /dev/urandom >/usr/share/nginx/html/file; sed -i "s/^}/  limit_rate 5m;\n}/" /etc/nginx/conf.d/default.conf; nginx -t 2>&1 && nginx -s reload' >"$R/nginx" 2>&1
+    EACH=$(run "$SERVER" sha256sum /usr/share/nginx/html/file | cut -d' ' -f1)
+    ready() { run "$SERVER" grep -q limit_rate /etc/nginx/conf.d/default.conf; } ;;
+sums)
+    MANY=${MANY:-200} LATER=${LATER:-60} EACH=30 PORT=7000
+    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
+    give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; run "$SERVER" touch /ready
+    ready() { run "$SERVER" test -e /tmp/play; } ;;
+*) echo "what is $KIND?" >&2; exit 1 ;;
+esac
+for _ in $(seq 240); do ready >/dev/null 2>&1 && break; sleep 0.5; done
+ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
+ADDRESS=$(address "$SERVER"); W=/crowd/$NAME CROWD=()
+
+for number in "${!CLIENTS[@]}"; do
+    one=${CLIENTS[$number]}; run "$one" rm -rf "$W"; run "$one" mkdir -p "$W"
+    LATE=$(bc <<<"$(at) - $(at "$one")")
+    case $KIND in
+    sums) run "$one" python3 /crowd/split.py crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" >"$R/crowd" 2>&1 & ;;
+    *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
+    esac
+    CROWD+=($!)
+done
+sleep "$FIRST"
+
+# --- it divides
+
+[ -z "${ONE:-}" ] || SPLIT="--peer $(address "$CLIENT"):$(run "$CLIENT" cat "$W/1.seen" | jq -r '.by? // empty' 2>/dev/null | head -n 1) ${SPLIT:-}"
+BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
+    echo "\$ cleave split box-$NAME --port $PORT ${SPLIT:-}"
+    CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT ${SPLIT:-} >"$R/split-$time" 2>&1; CODE=$?
+    sed 's/^/    /' "$R/split-$time"
+    [ -n "$DIE" ] || [ $CODE = 0 ] || fail "split ended with $CODE"
+    [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
+done
+sleep 1; ENDS=$(at)
+as_root show 2>/dev/null | sed -n 's/^\(cut .*\|.*new ones.*\)/    \1/p'
+for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 3 "$R/crowd")"; done
+if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
+    mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
+    python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"
+    sed 's/^/    /' "$R/sum"
+fi
+
+# --- and comes together again
+
+[ -n "${WITHOUT:-}" ] || as_root settle 2>&1 | sed 's/^/    /'
+for cut in $(sudo sh -c 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do
+    echo "\$ cleave drain $cut"; as_root drain "$cut" --within 5 2>&1 | sed 's/^/    /'
+done
+for _ in $(seq 60); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 0.5; done
+LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
+[ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
+LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"
+{ vx machine stop "$SERVER"; vx machine wait "$SERVER" stopped; vx machine remove "$SERVER" --disks all; } >/dev/null 2>&1
+[ -n "$BAD" ] || echo "$NAME: OK"

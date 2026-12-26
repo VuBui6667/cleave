@@ -14,9 +14,11 @@ macro_rules! note {
 }
 
 mod backend;
+mod clients;
 mod container;
 mod cut;
 mod half;
+mod held;
 mod lift;
 mod netlink;
 mod off;
@@ -24,6 +26,7 @@ mod part;
 mod protocol;
 mod relay;
 mod sockets;
+mod split;
 mod valve;
 mod vx;
 
@@ -51,6 +54,13 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Divide a machine: half of the clients that are connected go on with a copy
+    /// of it, on their open connections, and new ones go to both. Any server.
+    /// Runs as root on the machine's worker, with vx
+    Split(split::Order),
+    /// End a split: new clients go to the original, and the copy is removed when
+    /// those that it has are gone
+    Drain(split::Drain),
     /// Hand sessions of a PostgreSQL machine, on their open connections, to a
     /// copy of the machine. Runs as root on the machine's worker, with vx
     Lift(lift::Order),
@@ -75,6 +85,9 @@ enum Command {
     /// What runs inside the machine during a lift
     #[command(hide = true, subcommand)]
     Backend(backend::Errand),
+    /// What runs inside the machine and its copy during a split
+    #[command(hide = true, subcommand)]
+    Clients(clients::Errand),
     /// The name of a machine's tap on its worker
     #[command(hide = true)]
     Tap {
@@ -135,6 +148,8 @@ fn main() -> Result<()> {
         return relay::run(&task);
     }
     match Arguments::parse().command {
+        Command::Split(order) => split::split(&order)?,
+        Command::Drain(order) => split::drain(&order)?,
         Command::Lift(order) => lift::lift(&order)?,
         Command::Off(order) => off::off(&order)?,
         Command::Part(order) => part::part(&order)?,
@@ -149,6 +164,7 @@ fn main() -> Result<()> {
             order => answer(&half::ask(&place, order)?)?,
         },
         Command::Backend(errand) => answer(&backend::run(&errand)?)?,
+        Command::Clients(errand) => answer(&clients::run(&errand)?)?,
         Command::Tap {
             machine,
             net,

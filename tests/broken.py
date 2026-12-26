@@ -25,6 +25,7 @@ TESTS = {
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
     "lift": ["timeout", "240", "tests/lift.sh", PROGRAM],
     "off": ["timeout", "400", "tests/off.sh", PROGRAM],
+    "split": ["timeout", "120", "tests/split.py", PROGRAM],
 }
 WHICH = {
     "src/protocol.rs": ["unit", "halves"],
@@ -32,16 +33,19 @@ WHICH = {
     "src/half/joined.rs": ["halves", "off"],
     "src/part.rs": ["off"],
     "src/relay.rs": ["unit", "off"],
-    "src/sockets.rs": ["unit", "off"],
+    "src/sockets.rs": ["unit", "off", "split"],
+    "src/clients.rs": ["unit", "split"],
+    "src/split.rs": ["split"],
+    "src/held.rs": ["lift", "split"],
     "src/netlink.rs": ["halves", "off"],
     "src/main.rs": ["halves"],
     "src/container.rs": ["halves", "off"],
     "src/off.rs": ["off"],
     "src/backend.rs": ["unit", "backend", "lift"],
     "src/lift.rs": ["lift"],
-    "src/valve.rs": ["valve", "lift"],
-    "bpf/valve.bpf.c": ["valve"],
-    "src/cut.rs": ["lift", "off"],
+    "src/valve.rs": ["valve", "lift", "split"],
+    "bpf/valve.bpf.c": ["valve", "split"],
+    "src/cut.rs": ["lift", "off", "split"],
     "src/vx.rs": ["lift", "off"],
 }
 
@@ -60,7 +64,7 @@ def fails(test, tree):
     done = run(*TESTS[test], cwd=tree)
     if done.returncode == 0:
         return None
-    said = [line for line in (done.stdout + done.stderr).splitlines() if re.match("BAD|test .*FAILED|.*panicked|.*wrong", line)]
+    said = [line for line in (done.stdout + done.stderr).splitlines() if re.match("BAD|test .*FAILED|.*panicked|(?!ok ).*wrong", line)]
     said = re.sub(r"^BAD *", "", said[0])[:200] if said else f"ended with {done.returncode}"
     return re.sub("ended with (124|137)$", "does not end by itself", said)
 
