@@ -46,7 +46,11 @@ WHICH = {
     "src/valve.rs": ["valve", "lift", "split"],
     "bpf/valve.bpf.c": ["valve", "split"],
     "src/cut.rs": ["lift", "off", "split"],
-    "src/vx.rs": ["lift", "off"],
+    "src/vx.rs": ["lift", "off", "split"],
+    "src/valve/ways.rs": ["split"],
+    "src/far.rs": ["split"],
+    "bpf/far.bpf.c": ["split"],
+    "bpf/segment.h": ["valve", "split"],
 }
 
 arguments = argparse.ArgumentParser()
@@ -82,18 +86,21 @@ with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
     noticed = 0
     for title, patch in mistakes[part - 1 :: parts]:
         begun = time.monotonic()
-        done = run("patch", "-p1", "--forward", cwd=tree, input=patch)
+        changed = re.findall(r"^\+\+\+ b/(\S+)", patch, re.M)
+        whole = {path: open(f"{tree}/{path}").read() for path in changed}
+        done = run("patch", "-p1", "--forward", "--fuzz=0", cwd=tree, input=patch)
         assert done.returncode == 0, f"{title}: {done.stdout}{done.stderr}"
         built = run("cargo", "build", "--release", cwd=tree)
         if built.returncode:
             sys.exit(f"{title}: does not build:\n{built.stderr[-2000:]}")
-        tests = dict.fromkeys(test for path in re.findall(r"^\+\+\+ b/(\S+)", patch, re.M) for test in WHICH[path])
+        tests = dict.fromkeys(test for path in changed for test in WHICH[path])
         said = None
         for test in tests:
             if said := fails(test, tree):
                 break
         noticed += said is not None
         print(f"{title}\n    " + (f"noticed by {test}: {said}" if said else "nobody notices") + f" ({time.monotonic() - begun:.0f} s)", flush=True)
-        done = run("patch", "-p1", "--reverse", cwd=tree, input=patch)
-        assert done.returncode == 0, f"{title}: {done.stdout}{done.stderr}"
+        for path, text in whole.items():
+            with open(f"{tree}/{path}", "w") as file:
+                file.write(text)
     print(f"{noticed} of {len(mistakes[part - 1 :: parts])} noticed")

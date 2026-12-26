@@ -18,9 +18,10 @@ use serde::{Deserialize, Serialize};
 use crate::backend;
 use crate::clients::{Chosen, Who};
 use crate::cut::{self, Clock, Cut, Work, step};
+use crate::far;
 use crate::held::{Fenced, Held};
 use crate::lift::errand;
-use crate::valve::{self, Doors, Flow, Given, Owner};
+use crate::valve::{self, Doors, Flow, Given, Owner, ways};
 use crate::vx::{self, Machine};
 
 const LONG: Duration = Duration::from_secs(60);
@@ -29,6 +30,8 @@ const SHORT: Duration = Duration::from_millis(5);
 const LAST_WORDS: Duration = Duration::from_secs(60);
 /// The same while the copy is only waited for.
 const LAST_WORDS_NOW: Duration = Duration::from_secs(3);
+/// How often it is asked whether a copy on another worker still runs.
+const NOW_AND_THEN: Duration = Duration::from_secs(5);
 
 #[derive(Args)]
 pub struct Order {
@@ -51,6 +54,10 @@ pub struct Order {
     /// to end what has gone with them, where the server does not do so by itself
     #[arg(long, value_name = "COMMAND")]
     then: Option<String>,
+    /// The copy moves to this worker, live, as soon as it has its clients: for
+    /// when the machine's own has no room. They come to it by way of the original
+    #[arg(long, value_name = "WORKER")]
+    to: Option<String>,
     /// Give up, and leave everything as it was, when the connections have been
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
@@ -86,6 +93,9 @@ pub struct Away {
     /// What the original has yet to do.
     #[serde(default)]
     then: Option<String>,
+    /// Where the copy has yet to go.
+    #[serde(default)]
+    to: Option<String>,
     /// The copy is to go when nobody needs it any more.
     #[serde(default)]
     drains: bool,
@@ -149,6 +159,13 @@ pub fn split(order: &Order) -> Result<()> {
         "the machine runs on {}, and split has to run there",
         machine.worker
     );
+    if let Some(worker) = &order.to {
+        vx::is_worker(worker)?;
+        ensure!(
+            *worker != machine.worker,
+            "the machine runs on {worker}, and its copy does too without --to"
+        );
+    }
     let since = SystemTime::now().duration_since(UNIX_EPOCH)?;
     let ports: BTreeSet<u16> = order.port.iter().copied().collect();
     let away = Away {
@@ -161,6 +178,7 @@ pub fn split(order: &Order) -> Result<()> {
         shared: order.who.peer.is_empty(),
         copy: None,
         then: order.then.clone(),
+        to: order.to.clone(),
         drains: false,
         until: None,
     };
@@ -176,7 +194,7 @@ pub fn split(order: &Order) -> Result<()> {
             Err(open) => error.context(cut.stays_open(&open)),
         });
     }
-    after(&cut, away)
+    after(&cut, away, Some(&clock))
         .map_err(|open| anyhow!("the machine is divided; {}", cut.stays_open(&open)))?;
     step("ended");
     clock.say(match away.shared {
@@ -204,6 +222,11 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     let tap = &valve::tap_name("virtax-x", id, &machine.net);
     vx::bring(id, &away.place, "")?;
     may_divide(order, clock, &away.choose(id, &order.who)?)?;
+    if order.to.is_some() {
+        away.ask(id, LONG, &["can-go-far"])
+            .flatten()
+            .context("no way leads to the copy on another worker")?;
+    }
     valve::sweep();
     valve::guard_original(tap)?;
     // The copy's init wipes the net's addresses for its new one. On the
@@ -336,8 +359,42 @@ fn hand_over(
     Ok((copy.id, came))
 }
 
+/// Writes into the journal that something is done which must not be done again.
+fn is_done(cut: &Cut, change: impl FnOnce(&mut Away)) -> Result<()> {
+    let mut cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
+    if let Work::Split(away) = &mut cut.work {
+        change(away);
+    }
+    cut.write()
+}
+
+/// From now on the copy is reached as one machine reaches another. Everybody
+/// speaks meanwhile.
+fn go_far(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
+    let all = ways::understand(cut.number)?;
+    let all: Vec<String> = all
+        .iter()
+        .map(|(flow, way)| format!("{flow} {way}"))
+        .collect();
+    vx::write(
+        copy,
+        &format!("{}/{}", away.place, far::FILE),
+        &all.join("\n"),
+    )?;
+    let (address, own) = (
+        away.doors.address.to_string(),
+        Given::of(cut.number)?.address.to_string(),
+    );
+    let go = ["go-far", &away.place, "--address", &address, "--own", &own];
+    away.ask(copy, LONG, &go)??;
+    step("understood");
+    ways::take(cut.number)?;
+    step("far");
+    Ok(())
+}
+
 /// After the decision. May be done twice.
-fn after(cut: &Cut, away: &Away) -> Result<()> {
+fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     Given::of(cut.number)?.is_its_own()?;
     // At the original those who have left are gone, as they are for whoever
     // serves them there.
@@ -350,6 +407,11 @@ fn after(cut: &Cut, away: &Away) -> Result<()> {
             return Err(error.context("ending at the original who has left"));
         }
         _ => {}
+    }
+    let to = away.to.as_deref().zip(away.copy.as_deref());
+    let to = to.filter(|_| !away.drains);
+    if let Some((_, copy)) = to {
+        go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
     }
     if away.shared && !away.drains {
         valve::share(cut.number, &away.doors)?;
@@ -365,11 +427,22 @@ fn after(cut: &Cut, away: &Away) -> Result<()> {
         if let Err(error) = vx::inside(&cut.machine, then) {
             note!("what the original was to do then: {error:#}");
         }
-        let mut cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
-        if let Work::Split(away) = &mut cut.work {
-            away.then = None;
+        is_done(cut, |away| away.then = None)?;
+    }
+    if let Some((worker, copy)) = to {
+        match (vx::go(copy, worker), clock) {
+            (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
+            (Ok(()), None) => {}
+            // It is reached all the same, and can go later.
+            (Err(error), _) => {
+                note!(
+                    "the copy stays where it is until `vx machine move {copy} --to {worker}`: {error:#}"
+                );
+            }
         }
-        cut.write()?;
+        step("moved");
+        valve::sweep();
+        is_done(cut, |away| away.to = None)?;
     }
     Ok(())
 }
@@ -424,20 +497,33 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
     if valve::owner(cut.number) != Some(Owner::Copy) {
         return undo(cut, away);
     }
-    after(cut, away)?;
+    after(cut, away, None)?;
     if stay { tend(cut) } else { cut.come_after() }
 }
 
 /// Stays with a split until its copy is not needed any more, and removes it.
 fn tend(cut: &Cut) -> Result<()> {
     let mut was_there = true;
+    let mut asked = Instant::now();
     loop {
         // Whoever wants it to end writes that there.
         let now_is = Cut::read(cut.number)?.context("somebody else has ended it")?;
         let Work::Split(away) = &now_is.work else {
             bail!("another cut has its number");
         };
-        let is_there = valve::stands(cut.number)?;
+        let mut is_there = valve::stands(cut.number)?;
+        // Of a copy on another worker nothing is seen here. If Virtax does not
+        // answer, it runs for all that is known.
+        if ways::are_far(cut.number)?
+            && let Some(copy) = &away.copy
+        {
+            if asked.elapsed() < NOW_AND_THEN {
+                is_there &= was_there;
+            } else {
+                is_there &= vx::runs(copy).unwrap_or(true);
+                asked = Instant::now();
+            }
+        }
         if was_there && !is_there {
             valve::unshare(cut.number)?;
             note!("one of the two does not run any more: nobody new is sent to the copy");

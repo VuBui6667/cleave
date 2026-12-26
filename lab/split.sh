@@ -22,6 +22,7 @@
 # take turns on the last thread, and the rest is for others.
 # WITHOUT=1 does the same without dividing. LIKE=NAME compares with that one.
 # WATCH: no trial, but the page of watch.py, with these words for it.
+# TO=1: the copy goes to another worker, if the cluster has one.
 # TIMES: how often it divides. ONE=1: only one of the clients leaves.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} DIE=${3:-} HERE=$(cd "$(dirname "$0")" && pwd)
@@ -32,6 +33,8 @@ id() { jq -r .id; }
 at() { run "${1:-$CLIENT}" cut -d' ' -f1 /proc/uptime; }
 WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
     while read -r name at; do ! ip -o -4 addr | grep -qF " $at/" || echo "$name"; done)
+OTHER=$(vx node list --json | jq -r --arg here "$WORKER" '[.members[] | select(.kind == "worker" and .name != $here) | .name][0] // empty')
+[ -z "${TO:-}" ] || [ -n "$OTHER" ] || { echo "$NAME: NO TRIAL: there is no other worker"; exit 1; }
 FREE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
 [ ! -f "$HOME/virtax/env" ] || [ "$FREE" -ge 22 ] || { echo "$NAME: NO TRIAL: $FREE GiB free"; exit 1; } # see common.sh
 
@@ -183,6 +186,7 @@ fi
 [ -z "${ONE:-}" ] || SPLIT="--peer $(address "$CLIENT"):$(run "$CLIENT" cat "$W/1.seen" | jq -r '.by? // empty' 2>/dev/null | head -n 1) ${SPLIT:-}"
 BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
+    [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
     echo "\$ cleave split box-$NAME --port $PORT ${WORDS[*]}"
     CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
@@ -190,6 +194,7 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
 done
 sleep 1; ENDS=$(at)
+[ -z "${TO:-}${DIE:-}" ] || vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-")) | "    the copy is on \(.on)"'
 as_root show 2>/dev/null | sed -n 's/^\(cut .*\|.*new ones.*\)/    \1/p'
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 3 "$R/crowd")"; done
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else

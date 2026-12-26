@@ -1,8 +1,9 @@
 //! Virtax, by its own command line.
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek, Write};
 use std::net::Ipv4Addr;
+use std::os::fd::FromRawFd;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::{Mutex, MutexGuard};
@@ -102,23 +103,31 @@ pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
 /// Puts this very program into a machine, and a file beside it.
 pub fn bring(machine: &str, place: &str, facts: &str) -> Result<()> {
     let script = "mkdir -p \"$0\" && printf %s \"$1\" >\"$0/facts\" && cat >\"$0/cleave\" && chmod 700 \"$0/cleave\"";
-    let mut bring = command(&[
-        "machine",
-        "exec",
-        "--no-terminal",
-        "--input",
-        machine,
-        "--",
-        "sh",
-        "-c",
-        script,
-        place,
-        facts,
-    ]);
-    let output = output(bring.stdin(File::open("/proc/self/exe")?))?;
+    let program = File::open("/proc/self/exe")?;
+    feed(machine, program, &[script, place, facts]).context("bringing cleave into the machine")
+}
+
+/// Writes a file inside a machine.
+pub fn write(machine: &str, path: &str, text: &str) -> Result<()> {
+    // SAFETY: a name that ends; what comes back is a descriptor of ours, or none.
+    let mut file = match unsafe { libc::memfd_create(c"cleave".as_ptr(), libc::MFD_CLOEXEC) } {
+        -1 => return Err(std::io::Error::last_os_error().into()),
+        // SAFETY: it is open, and nobody else's.
+        file => unsafe { File::from_raw_fd(file) },
+    };
+    file.write_all(text.as_bytes())?;
+    file.rewind()?;
+    feed(machine, file, &["cat >\"$0\"", path]).with_context(|| format!("writing {path}"))
+}
+
+/// Runs a shell script inside a machine that reads something from here.
+fn feed(machine: &str, what: File, script: &[&str]) -> Result<()> {
+    let words = ["machine", "exec", "--no-terminal", "--input", machine];
+    let mut feed = command(&[&words[..], &["--", "sh", "-c"], script].concat());
+    let output = output(feed.stdin(what))?;
     ensure!(
         output.status.success(),
-        "bringing cleave into the machine: {}",
+        "{}",
         String::from_utf8_lossy(&output.stderr).trim()
     );
     Ok(())
@@ -283,6 +292,22 @@ pub fn at(network: &str, address: Ipv4Addr) -> Result<Option<Machine>> {
     let running = all.iter().filter(|one| one["phase"] == "running");
     let mut running = running.filter_map(|one| Machine::running(one["id"].as_str()?).ok());
     Ok(running.find(|one| one.network == network && one.address == address))
+}
+
+/// Whether there is a worker of that name to go to.
+pub fn is_worker(name: &str) -> Result<()> {
+    let node = json(&["node", "get", name]);
+    let node = node.with_context(|| format!("there is no worker {name}"))?;
+    ensure!(node["kind"] == "worker", "{name} is not a worker");
+    Ok(())
+}
+
+/// Moves a machine to another worker, live, unless it is there.
+pub fn go(machine: &str, worker: &str) -> Result<()> {
+    if json(&["machine", "get", machine])?["on"] != worker {
+        run(&["machine", "move", machine, "--to", worker, "--wait"])?;
+    }
+    Ok(())
 }
 
 /// Whether a machine runs. In one that does not, or is gone, nobody can do

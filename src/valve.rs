@@ -19,6 +19,8 @@ use aya::programs::tc::{TcAttach, TcAttachType};
 use aya::{Ebpf, EbpfLoader, Pod};
 use serde::{Deserialize, Serialize};
 
+pub mod ways;
+
 static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/valve.bpf.o"));
 
 const PINS: &str = "/sys/fs/bpf/cleave";
@@ -108,9 +110,11 @@ struct CutValue {
     copy_tap: u32,
     original_mac: [u8; 6],
     copy_mac: [u8; 6],
+    copy_address: [u8; 4],
+    how: u32,
 }
 
-// SAFETY: plain integers, 24 bytes without padding.
+// SAFETY: plain integers, 32 bytes without padding.
 unsafe impl Pod for CutValue {}
 
 /// Who has a connection, and how far it is.
@@ -256,7 +260,7 @@ const WHAT: [&str; 8] = [
 ];
 
 /// The hardware address Virtax gives the net device with this address.
-fn hardware(address: Ipv4Addr) -> [u8; 6] {
+pub fn hardware(address: Ipv4Addr) -> [u8; 6] {
     let [a, b, c, d] = address.octets();
     [0x02, 0x00, a, b, c, d]
 }
@@ -306,7 +310,16 @@ fn turn() -> Result<File> {
 fn load(_turn: &File) -> Result<Ebpf> {
     let pins = Path::new(PINS);
     let mut loader = EbpfLoader::new();
-    for map in [FLOWS, CUTS, SEEN, SHARES, HOMES, OWN] {
+    for map in [
+        FLOWS,
+        CUTS,
+        SEEN,
+        SHARES,
+        HOMES,
+        OWN,
+        ways::WAYS,
+        ways::FARS,
+    ] {
         loader.map_pin_path(map, pins.join(map));
     }
     loader.load(OBJECT).with_context(|| {
@@ -314,7 +327,15 @@ fn load(_turn: &File) -> Result<Ebpf> {
     })
 }
 
-fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Result<()> {
+/// Puts a program on a device, ahead of all others, for as long as its pin is
+/// there.
+pub fn attach(
+    ebpf: &mut Ebpf,
+    pins: &Path,
+    program: &str,
+    tap: &str,
+    kind: TcAttachType,
+) -> Result<()> {
     let classifier: &mut SchedClassifier = ebpf
         .program_mut(program)
         .with_context(|| format!("no program {program}"))?
@@ -332,7 +353,7 @@ fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Resu
         )
         .with_context(|| format!("attaching {program} to {tap}"))?;
     let link = FdLink::try_from(classifier.take_link(id)?)?;
-    let pin = Path::new(PINS).join(format!("{tap}-{program}"));
+    let pin = pins.join(format!("{tap}-{program}"));
     match fs::remove_file(&pin) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
         _ => {}
@@ -347,8 +368,9 @@ fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Resu
 pub fn guard_original(tap: &str) -> Result<()> {
     let turn = turn()?;
     let mut ebpf = load(&turn)?;
-    attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
-    attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
+    let pins = Path::new(PINS);
+    attach(&mut ebpf, pins, "original_out", tap, TcAttachType::Ingress)?;
+    attach(&mut ebpf, pins, "original_in", tap, TcAttachType::Egress)
 }
 
 /// What the fence found when it went up.
@@ -448,6 +470,8 @@ pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
         copy_tap: 0,
         original_mac: hardware(*first.machine.ip()),
         copy_mac: [0; 6],
+        copy_address: [0; 4],
+        how: 0,
     };
     cuts.insert(&cut, &value, 0)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
@@ -495,6 +519,7 @@ pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<
     value.owner = Owner::Copy as u32;
     value.copy_tap = copy_tap;
     value.copy_mac = hardware(copy);
+    value.copy_address = copy.octets();
     cuts.insert(&cut, &value, 0)?;
     Ok(())
 }
@@ -530,14 +555,16 @@ pub fn weed(cut: u32, over: Duration) -> Result<usize> {
     let mut flows = table::<FlowKey, Has>(FLOWS)?;
     let now = now();
     let all: Vec<(FlowKey, Has)> = flows.iter().filter_map(Result::ok).collect();
-    let mut left = 0;
+    let (mut left, mut gone) = (0, vec![]);
     for (flow, has) in all.into_iter().filter(|(_, has)| has.cut == cut) {
         if has.is_over() && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
             let _ = flows.remove(&flow);
+            gone.push(Flow::from(flow));
         } else {
             left += 1;
         }
     }
+    ways::leave(&gone);
     Ok(left)
 }
 
@@ -644,16 +671,15 @@ pub fn unshare(cut: u32) -> Result<()> {
 /// A copy that has been given its connections, where it can be found.
 pub struct Given {
     tap: u32,
-    address: Ipv4Addr,
+    pub address: Ipv4Addr,
 }
 
 impl Given {
     pub fn of(cut: u32) -> Result<Self> {
         let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
-        let [_, _, address @ ..] = value.copy_mac;
         Ok(Self {
             tap: value.copy_tap,
-            address: address.into(),
+            address: value.copy_address.into(),
         })
     }
 
@@ -664,13 +690,15 @@ impl Given {
     }
 }
 
-/// Whether both taps of a cut are there: its connections need both.
+/// Whether the taps of a cut are there that its connections need: both, or only
+/// the original's if the copy may be on another worker.
 pub fn stands(cut: u32) -> Result<bool> {
     let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+    let is_far = ways::are_far(cut)?;
     let all = fs::read_dir("/sys/class/net")?.flatten();
     let all = all.filter_map(|one| index(one.file_name().to_str()?).ok());
-    let there = all.filter(|one| [value.original_tap, value.copy_tap].contains(one));
-    Ok(there.count() == 2)
+    let there: Vec<u32> = all.collect();
+    Ok(there.contains(&value.original_tap) && (is_far || there.contains(&value.copy_tap)))
 }
 
 /// Forgets a cut whose connections are over.
@@ -687,6 +715,7 @@ pub fn forget(cut: u32) -> Result<()> {
             return Err(error.into());
         }
     }
+    ways::sweep()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     if let Ok(value) = cuts.get(&cut, 0)
         && let Ok(mut own) = table::<u32, [u8; 4]>(OWN)
@@ -723,7 +752,12 @@ pub fn show() -> Result<()> {
             1 => "nobody",
             _ => "the copy",
         };
-        say!("cut {cut}: owned by {owner}");
+        let how = match value.how {
+            0 => "",
+            1 => ", which may answer by the far way",
+            _ => ", by the far way",
+        };
+        say!("cut {cut}: owned by {owner}{how}");
         for (flow, has) in flows.iter().filter_map(Result::ok) {
             if has.cut == cut {
                 let over = if has.is_over() { ", over" } else { "" };
@@ -731,6 +765,7 @@ pub fn show() -> Result<()> {
             }
         }
     }
+    ways::show()?;
     for (door, share) in table::<Door, Share>(SHARES)?.iter().filter_map(Result::ok) {
         let (address, port) = (Ipv4Addr::from(door.machine), u16::from_be_bytes(door.port));
         let how = match share.together {

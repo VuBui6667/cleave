@@ -17,6 +17,7 @@ use clap::{Args, Subcommand};
 use serde::{Deserialize, Serialize};
 
 use crate::backend::is_written;
+use crate::far;
 use crate::netlink::Netlink;
 use crate::sockets::{self, Open};
 use crate::valve::Flow;
@@ -63,6 +64,17 @@ pub enum Errand {
         /// In seconds
         #[arg(long)]
         patience: u64,
+    },
+    /// Whether the machine's kernel takes the far end of the ways to a copy
+    CanGoFar,
+    /// In the copy: it answers by the far way, which leads to it wherever it is
+    GoFar {
+        place: PathBuf,
+        #[arg(long)]
+        address: Ipv4Addr,
+        /// The copy's own address
+        #[arg(long)]
+        own: Ipv4Addr,
     },
     /// In the copy: those as well that nobody had accepted by then
     Rest { place: PathBuf },
@@ -421,6 +433,12 @@ pub fn run(errand: &Errand) -> Result<String> {
             let until = Instant::now() + Duration::from_secs(*patience);
             Ok(take(place, *address, *own, until)?.to_string())
         }
+        Errand::CanGoFar => far::can().map(|()| String::new()),
+        Errand::GoFar {
+            place,
+            address,
+            own,
+        } => far::open(place, *address, *own).map(|()| String::new()),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
         Errand::Close { doors } => {

@@ -132,6 +132,7 @@ match kind, what:
         with State() as state:
             state[kind][rest[0]]["name"] = option("--name")
     case "machine", "move":
+        play("move", rest[0]) and sys.exit("error: it does not move")
         with State() as state:
             state[kind][rest[0]]["on"] = option("--to")
     case _, "remove":

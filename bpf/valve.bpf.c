@@ -6,16 +6,7 @@
 // memory that is copied cannot decide anything, the decision would be copied
 // with it.
 
-#include <stddef.h>
-
-#include <linux/bpf.h>
-#include <linux/if_ether.h>
-#include <linux/in.h>
-#include <linux/ip.h>
-#include <linux/tcp.h>
-
-#include <bpf/bpf_endian.h>
-#include <bpf/bpf_helpers.h>
+#include "segment.h"
 
 // On a frame of a copy while it goes in at the original's tap. Only a redirect
 // of ours sets it: a machine cannot.
@@ -35,13 +26,39 @@ struct flow {
 	__be16 peer_port;
 };
 
+// How the copy is reached.
+enum how {
+	NEAR = 0, // by its tap, which is on this worker
+	BOTH = 1, // by its tap, and it may answer by the far way
+	FAR = 2,  // as one machine reaches another, wherever it is
+};
+
 struct cut {
 	__u32 owner;
 	__u32 original_tap;
 	__u32 copy_tap;
 	__u8 original_mac[ETH_ALEN];
 	__u8 copy_mac[ETH_ALEN];
+	__be32 copy_address;
+	__u32 how;
 };
+
+// The far way of a connection: the port of the original's that stands for the
+// client between the two machines, and who had handed over his last frame.
+struct way {
+	__be16 port;
+	__u8 from_mac[ETH_ALEN];
+};
+
+struct far {
+	__be32 machine;
+	__be16 port;
+	__u16 pad;
+};
+
+// Below those that a machine takes for connections of its own.
+#define FIRST_WAY 1024
+#define ALL_WAYS (32768 - FIRST_WAY)
 
 // Who has a connection, and how far it is.
 struct has {
@@ -124,6 +141,23 @@ struct {
 	__type(value, __u32);
 } HOMES SEC(".maps");
 
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	__uint(max_entries, 65536);
+	__type(key, struct flow);
+	__type(value, struct way);
+} WAYS SEC(".maps");
+
+// The same from the other end: whose way it is.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	__uint(max_entries, 65536);
+	__type(key, struct far);
+	__type(value, struct flow);
+} FARS SEC(".maps");
+
 // The taps of copies that are machines of their own by now, and their addresses.
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
@@ -165,30 +199,6 @@ static __always_inline void saw(struct __sk_buff *skb, __u32 where, __u32 what)
 	seen->last = now;
 }
 
-struct headers {
-	struct ethhdr ethernet;
-	struct iphdr ip;
-	struct tcphdr tcp;
-} __attribute__((packed));
-
-// The headers of a whole TCP segment over IPv4 without options, or nothing.
-static __always_inline struct headers *segment(struct __sk_buff *skb)
-{
-	struct headers *headers = (void *)(long)skb->data;
-
-	if ((void *)(headers + 1) > (void *)(long)skb->data_end) {
-		if (bpf_skb_pull_data(skb, sizeof(*headers)))
-			return NULL;
-		headers = (void *)(long)skb->data;
-		if ((void *)(headers + 1) > (void *)(long)skb->data_end)
-			return NULL;
-	}
-	if (headers->ethernet.h_proto != bpf_htons(ETH_P_IP) || headers->ip.ihl != 5 ||
-	    headers->ip.protocol != IPPROTO_TCP || headers->ip.frag_off & bpf_htons(0x3fff))
-		return NULL;
-	return headers;
-}
-
 // Whoever has said all, or breaks off, has nothing more to say. Not before both
 // have, and some time after, is a connection over: something may have been lost.
 static __always_inline void marks(struct has *has, struct headers *headers, __u32 who)
@@ -215,6 +225,37 @@ static __always_inline struct cut *said_on(struct headers *headers, __u32 *id, s
 		return NULL;
 	*id = (*has)->cut;
 	return bpf_map_lookup_elem(&CUTS, id);
+}
+
+// A way for a connection, or not nothing if there is none.
+static __always_inline long make_way(struct flow *flow)
+{
+	struct far far = {.machine = flow->machine};
+	struct way way = {};
+
+	for (int tries = 0; tries < 16; tries++) {
+		far.port = bpf_htons(FIRST_WAY + bpf_get_prandom_u32() % ALL_WAYS);
+		if (bpf_map_update_elem(&FARS, &far, flow, BPF_NOEXIST))
+			continue;
+		way.port = far.port;
+		if (!bpf_map_update_elem(&WAYS, flow, &way, BPF_ANY))
+			return 0;
+		bpf_map_delete_elem(&FARS, &far);
+		return 1;
+	}
+	return 1;
+}
+
+static __always_inline void leave_way(struct flow *flow)
+{
+	struct far far = {.machine = flow->machine};
+	struct way *way = bpf_map_lookup_elem(&WAYS, flow);
+
+	if (!way)
+		return;
+	far.port = way->port;
+	bpf_map_delete_elem(&FARS, &far);
+	bpf_map_delete_elem(&WAYS, flow);
 }
 
 // Somebody begins a connection: whose it is follows from where the others from
@@ -254,34 +295,46 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	// While it is not decided where his others go, he has to say it again.
 	if (cut->owner == NOBODY)
 		return cut;
+	// Nor while the copy is told of the ways that there are: this would be one
+	// that it does not know.
+	if (cut->how == BOTH)
+		return cut;
 	// If there is no room to remember it, it is the original's.
-	has.cut = *id;
-	if (bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST))
+	if (cut->how == FAR && make_way(flow))
 		return NULL;
+	has.cut = *id;
+	if (bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST)) {
+		leave_way(flow);
+		return NULL;
+	}
 	return cut;
 }
 
-static __always_inline struct cut *heard_on(struct headers *headers, __u32 *id)
+static __always_inline int begins(struct headers *headers)
 {
-	struct flow flow = {
-		.machine = headers->ip.daddr,
-		.peer = headers->ip.saddr,
-		.machine_port = headers->tcp.dest,
-		.peer_port = headers->tcp.source,
-	};
-	struct has *has = bpf_map_lookup_elem(&FLOWS, &flow);
-	int begins = headers->tcp.syn && !headers->tcp.ack;
+	return headers->tcp.syn && !headers->tcp.ack;
+}
+
+static __always_inline struct cut *heard_on(struct headers *headers, struct flow *flow, __u32 *id)
+{
+	struct has *has;
 	struct cut *cut;
 
+	flow->machine = headers->ip.daddr;
+	flow->peer = headers->ip.saddr;
+	flow->machine_port = headers->tcp.dest;
+	flow->peer_port = headers->tcp.source;
+	has = bpf_map_lookup_elem(&FLOWS, flow);
 	if (!has)
-		return begins ? begun(headers, &flow, id) : NULL;
+		return begins(headers) ? begun(headers, flow, id) : NULL;
 	*id = has->cut;
 	cut = bpf_map_lookup_elem(&CUTS, id);
 	// Somebody begins a connection by the port of one that the copy had: that
 	// one is over, and whoever is new comes to the original.
-	if (cut && cut->owner == COPY && begins && headers->tcp.seq != has->begun) {
-		bpf_map_delete_elem(&FLOWS, &flow);
-		return begun(headers, &flow, id);
+	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
+		bpf_map_delete_elem(&FLOWS, flow);
+		leave_way(flow);
+		return begun(headers, flow, id);
 	}
 	if (cut && cut->owner == COPY)
 		marks(has, headers, CLIENT_ENDS);
@@ -320,17 +373,121 @@ int original_out(struct __sk_buff *skb)
 	}
 }
 
+// A frame goes in at the original's tap, as if the original had sent it.
+static __always_inline int as_the_original(struct __sk_buff *skb, __u32 original_tap)
+{
+	skb->mark = OF_A_COPY;
+	return bpf_redirect(original_tap, BPF_F_INGRESS);
+}
+
+// One more header around the first segment of a connection, which is short, so
+// that the far end learns whom its way stands for: that is the header's number.
+static __always_inline long wrap(struct __sk_buff *skb, __be32 from, __be32 to, __be16 way)
+{
+	struct iphdr outer = {
+		.version = 4,
+		.ihl = 5,
+		.id = way,
+		.ttl = 64,
+		.protocol = IPPROTO_IPIP,
+		.saddr = from,
+		.daddr = to,
+	};
+	__s64 sum;
+
+	outer.tot_len = bpf_htons(skb->len - ETH_HLEN + sizeof(outer));
+	sum = bpf_csum_diff(NULL, 0, (__be32 *)&outer, sizeof(outer), 0);
+	sum = (sum & 0xffff) + (sum >> 16);
+	sum = (sum & 0xffff) + (sum >> 16);
+	outer.check = ~sum;
+	return bpf_skb_adjust_room(skb, sizeof(outer), BPF_ADJ_ROOM_MAC, BPF_F_ADJ_ROOM_ENCAP_L3_IPV4) ||
+	       bpf_skb_store_bytes(skb, ETH_HLEN, &outer, sizeof(outer), 0);
+}
+
+// To the copy, wherever it is. Virtax carries it there as something that the
+// original says to it.
+static __always_inline int by_the_far_way(struct __sk_buff *skb, struct headers *headers, struct flow *flow,
+					  struct cut *cut, __be16 way)
+{
+	__u32 original_tap = cut->original_tap;
+	long failed;
+
+	__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
+	__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
+	if (begins(headers))
+		failed = wrap(skb, flow->machine, cut->copy_address, way);
+	else
+		failed = other_address(skb, offsetof(struct headers, ip.saddr), flow->peer, flow->machine) ||
+			 other_address(skb, offsetof(struct headers, ip.daddr), flow->machine, cut->copy_address) ||
+			 other_port(skb, offsetof(struct headers, tcp.source), flow->peer_port, way);
+	return failed ? TCX_DROP : as_the_original(skb, original_tap);
+}
+
+// Whether a copy says this to one of the original's clients, by the far way, and
+// to whom.
+static __always_inline struct has *is_from_far(struct headers *headers, struct flow *flow)
+{
+	struct far far = {.machine = headers->ip.daddr, .port = headers->tcp.dest};
+	struct flow *whose = bpf_map_lookup_elem(&FARS, &far);
+	struct has *has;
+	struct cut *cut;
+
+	if (!whose)
+		return NULL;
+	*flow = *whose;
+	has = bpf_map_lookup_elem(&FLOWS, flow);
+	if (!has)
+		return NULL;
+	cut = bpf_map_lookup_elem(&CUTS, &has->cut);
+	if (!cut || cut->owner != COPY || cut->how == NEAR || headers->ip.saddr != cut->copy_address ||
+	    headers->tcp.source != flow->machine_port)
+		return NULL;
+	return has;
+}
+
+// The original knows nothing of it. It goes out from there with the addresses
+// that the client knows.
+static __always_inline int from_far(struct __sk_buff *skb, struct headers *headers, struct flow *flow, struct has *has)
+{
+	struct cut *cut = bpf_map_lookup_elem(&CUTS, &has->cut);
+	struct way *way = bpf_map_lookup_elem(&WAYS, flow);
+	__u32 original_tap;
+	__be16 port;
+	__be32 copy;
+
+	if (!cut || !way)
+		return TCX_DROP;
+	original_tap = cut->original_tap;
+	copy = headers->ip.saddr;
+	port = headers->tcp.dest;
+	marks(has, headers, MACHINE_ENDS);
+	saw(skb, has->cut, COPY_SAID);
+	__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
+	__builtin_memcpy(headers->ethernet.h_dest, way->from_mac, ETH_ALEN);
+	if (other_address(skb, offsetof(struct headers, ip.saddr), copy, flow->machine) ||
+	    other_address(skb, offsetof(struct headers, ip.daddr), flow->machine, flow->peer) ||
+	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port))
+		return TCX_DROP;
+	return as_the_original(skb, original_tap);
+}
+
 // What is for the original.
 SEC("classifier")
 int original_in(struct __sk_buff *skb)
 {
 	struct headers *headers = segment(skb);
+	struct flow flow = {};
+	struct has *has;
+	struct way *way;
 	struct cut *cut;
 	__u32 id = 0;
 
 	if (!headers)
 		return TCX_NEXT;
-	cut = heard_on(headers, &id);
+	has = is_from_far(headers, &flow);
+	if (has)
+		return from_far(skb, headers, &flow, has);
+	cut = heard_on(headers, &flow, &id);
 	if (!cut)
 		return TCX_NEXT;
 	switch (cut->owner) {
@@ -341,6 +498,18 @@ int original_in(struct __sk_buff *skb)
 		saw(skb, id, HELD_HEARD);
 		return TCX_DROP;
 	default:
+		if (cut->how != NEAR) {
+			way = bpf_map_lookup_elem(&WAYS, &flow);
+			if (!way) {
+				saw(skb, id, HELD_HEARD);
+				return TCX_DROP;
+			}
+			__builtin_memcpy(way->from_mac, headers->ethernet.h_source, ETH_ALEN);
+			if (cut->how == FAR) {
+				saw(skb, id, COPY_HEARD);
+				return by_the_far_way(skb, headers, &flow, cut, way->port);
+			}
+		}
 		__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
 		saw(skb, id, COPY_HEARD);
 		return bpf_redirect(cut->copy_tap, 0);
@@ -369,8 +538,7 @@ int copy_out(struct __sk_buff *skb)
 			marks(has, headers, MACHINE_ENDS);
 			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
 			saw(skb, id, COPY_SAID);
-			skb->mark = OF_A_COPY;
-			return bpf_redirect(cut->original_tap, BPF_F_INGRESS);
+			return as_the_original(skb, cut->original_tap);
 		}
 	}
 	id = skb->ifindex;
