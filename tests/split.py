@@ -17,7 +17,7 @@ or from one that has lost or heard twice even one number, the answers do not fit
 Every world is one thing that may happen, and they run at the same time.
 """
 
-import ctypes, glob, json, os, pickle, random, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import ctypes, glob, json, os, pickle, random, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
 import threading, time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -1215,6 +1215,9 @@ def main():
                         print(f"BAD  {one}: {text}")
             sys.exit(BAD or bool(text))
     os.makedirs(JOURNALS, exist_ok=True)
+    # Many come in some of these worlds, and often a program may have no more than 1024 files open unless it asks.
+    most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    resource.setrlimit(resource.RLIMIT_NOFILE, (most, most))
     program = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else f"{HERE}/../target/x86_64-unknown-linux-musl/release/cleave")
     worlds = sys.argv[2:] or WORLDS
     words = ["timeout", "-s", "KILL", "120", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
