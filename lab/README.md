@@ -1,42 +1,47 @@
 # The lab
 
-Trials of `lift` and `off` with a real Virtax: on a cluster of your own, or on a runner of GitHub Actions that is thrown
-away afterwards.
+Trials of `split`, `lift` and `off` with a real Virtax: on a cluster of your own, or on a runner of GitHub Actions that
+is thrown away afterwards.
 
 ## On your own cluster
 
 ```
-lab/world.sh && lab/lift.sh first             # on the worker
+lab/split.sh first answers                    # on the worker
+lab/clean.sh crowd
+lab/world.sh && lab/lift.sh first             # on the worker as well
 lab/clean.sh
 lab/town.sh && LAST=60 lab/off.sh first       # any x86-64 Linux where vx works
 lab/clean.sh
 ```
 
-All of it takes less than ten minutes.
+All of it takes some fifteen minutes. To look on in your browser while a machine divides: `lab/watch.sh`, on the worker.
 
 **What they need.** `vx`, `cleave`, `jq` and `bc` in the `PATH`, and `VIRTAX_API` and `VIRTAX_API_KEY` exported; for
-`off` it is enough that `vx` is signed in. `cleave lift` works on a worker's taps, so `world.sh` and the trials of
-`lift` run there, and use `sudo`: root does not have your sign-in, and gets these two. If you use Virtax from another
+`off` it is enough that `vx` is signed in. `cleave split` and `cleave lift` work on a worker's taps, so the trials of
+these two run there, and use `sudo`: root does not have your sign-in, and gets these two. If you use Virtax from another
 computer, copy `cleave` (it is one file) and this directory to the worker. The worker needs 2.5 GiB of memory to spare
-for `lift` and 4.5 GiB for `off`, or 2.5 GiB with `MEMORY=1G lab/town.sh`. It needs 30 GiB of disk to spare: with less
-than 20 GiB free Virtax lets every write wait. The images come from Docker Hub, and what `live.sh` needs besides from
-Alpine's mirror.
+for `split` and `lift` (4.5 for `split` with `ollama` or `notebooks`) and 4.5 GiB for `off`, or 2.5 GiB with `MEMORY=1G
+lab/town.sh`. It needs 30 GiB of disk to spare: with less than 20 GiB free Virtax lets every write wait. The images come
+from Docker Hub, that of llama.cpp from GitHub's and that of Jupyter from Quay's, the language model from Hugging Face,
+and a few packages from Alpine's mirror.
 
-**What they do to the cluster.** Each of the two makes a network and two machines with their disks, all with the label
-`cleave-lab`, and notes in `~/.cleave-lab` which they are. `clean.sh` takes away what has that label, and every machine
-that is only on these networks, which are the copies: also when a script was broken off halfway. It touches nothing
-else, whatever else there is and whatever it is called. On the worker three small maps of the valve stay in
+**What they do to the cluster.** `world.sh`, `town.sh` and `split.sh` each make a network and machines with their disks,
+all with the label `cleave-lab`, and notes in `~/.cleave-lab` which they are. `clean.sh` takes away what has that label,
+and every machine that is only on these networks, which are the copies: also when a script was broken off halfway. It
+touches nothing else, whatever else there is and whatever it is called. On the worker the maps of the valve stay in
 `/sys/fs/bpf/cleave` until it starts again, and empty lock files in `/var/lib/cleave`. There can be one lab in a
 cluster; a second one is refused.
 
 **What a trial says.** Its last line begins with its name, and then:
 
 ```
+first: OK
 first: OK silence 1.1 s, ALTER through 12.10 s after the command, longest shop pause 12 s
 first: OK moved, away for 1033 ms; silence: app 1.57 (0.54), report 1.74, outside 1.31 (0.41) s; 6007 transactions
 ```
 
-`OK` says that all was right that [docs/lift.md](../docs/lift.md) and [docs/off.md](../docs/off.md) ask for under "What
+The first is that of `split`, and what everybody had to wait for stands above it. `OK` says that all was right that
+[docs/split.md](../docs/split.md), [docs/lift.md](../docs/lift.md) and [docs/off.md](../docs/off.md) ask for under "What
 a trial is". `BAD` says that something was not, and lines before it say what. `NO TRIAL` says that it could not have
 shown anything, because a client had ended too early or the disk was nearly full. The first trial with new machines
 takes longest, because Virtax then saves all of their memory for the first time. That is what `LAST=60` is for: it keeps
@@ -75,6 +80,8 @@ computer. Timings are those of a small and busy host.
 
 | Script | What it does |
 | --- | --- |
+| `split.sh NAME KIND [STEP]` | a machine divides while its server is busy, with the command killed at STEP. KIND is the server: `answers` and `talks` (llama.cpp), `ollama`, `notebooks` (Jupyter), `shells` (sshd), `files` (nginx), `secure` (Caddy) or `sums`, one of ours, for which every answer is checked. `TO=1`: the copy goes to another worker. `MANY=2000`: so many clients. `WITHOUT=1`: the same without dividing. More of these in its first lines. `crowd.py` is the clients |
+| `watch.sh` | the same as a page in your browser, with a button that divides the machine: what each client has got so far, and which machine it comes from. `watch.py --record FILE.html` makes a page of it that plays without a machine |
 | `world.sh` | the machines for `lift`: a database, a client |
 | `lift.sh NAME [STEP]` | one lift against another, undisturbed dump, with the command killed at STEP; it fails if it did not come that far |
 | `parallel.sh NAME [STEP]` | the same with a whole `pg_dump -j`; `JOBS=3` for how many besides the first session, `LIFT=no` to see it end without Cleave |
@@ -89,7 +96,7 @@ computer. Timings are those of a small and busy host.
 | `live.sh NAME [STEP]` | the server of a live stream leaves while it is on air and the shop takes orders; then the same broadcast once more, in which it is started anew. `stream.sh` has whoever is on air and those who watch, and `seen.py` compares what they saw with what was sent. Wants `python3` too |
 | `criu-world.sh`, `criu.sh KIND NAME` | the same tasks without Cleave, by Podman and CRIU, for [docs/criu.md](../docs/criu.md): two machines with Debian's own kernel; `live`, `killed`, `db`, `one`. The next trial of `off.sh` or `live.sh` takes these two machines away. With `FILES=500` `off.sh` has as large a database as `criu.sh db` |
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down; `off` wants two workers |
-| `clean.sh [world or town]` | takes the machines of `world.sh` and `town.sh` away again |
+| `clean.sh [crowd, world or town]` | takes the machines of `split.sh`, `world.sh` and `town.sh` away again |
 | `count.py LOG…` | counts what the trials' own words come to; the logs behind our numbers are in [docs/trials](../docs/trials) |
 | `queue.sh` | runs what is written into `~/.cleave-lab/queue`, line after line, so that the lab is never idle |
 | `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; with `OUTSIDE=1` for `lift.sh` and `off.sh`, and only on our runner |

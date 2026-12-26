@@ -2,7 +2,7 @@
 """Counts what the trials' own words in the logs come to: lab/count.py FILE...
 
 It prints every trial, then every line that says something went wrong or did not take place, and the sums. The
-numbers in README.md, docs/lift.md and docs/off.md are these; docs/trials/README.md says of which files.
+numbers in README.md, docs/split.md, docs/lift.md and docs/off.md are these; docs/trials/README.md says of which files.
 """
 import re, sys
 from statistics import median
@@ -22,17 +22,42 @@ MANY = re.compile(r"(?P<name>[\w.-]+): (?P<good>\d+) of (?P<all>\d+) lifts right
 MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|store|later|again|lifted|direct|bound): (?P<said>OK|BAD)$")
 # Not Cleave: the same tasks done with Podman and CRIU.
 CRIU = re.compile(r"(?P<name>[\w.-]+) \((?P<kind>\w+), with CRIU\): (?P<said>OK|BAD(?: BAD)?|BAD 1)(?:, away for (?P<away>\d+) ms)?; ")
+# A divided machine: its order, and what the command and the clients said until the next one.
+SPLIT = re.compile(r"## .*\./split\.sh (?P<name>[\w.-]+) (?P<kind>\w+)(?: (?P<step>\w+))?$")
 WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
 
 # What a viewer of a broadcast saw, when the server moved and when it was started anew.
 ONE = re.compile(r"    (?P<anew>started anew: )?(?P<who>copy|hls|play): .*?(?:(?P<missing>\d+) missing.*?)?(?:(?:none|still) for (?P<none>[\d.]+) s|$)")
 
-lifts, parallel, offs, live, many, more, criu, wrong, refused = [], [], [], [], [], [], [], [], 0
+lifts, parallel, offs, live, many, more, criu, splits, wrong, refused = [], [], [], [], [], [], [], [], [], 0
 viewers = {}
 ready, held, away, room = None, None, [], True
 for path in sys.argv[1:]:
+    split = None
     for number, line in enumerate(open(path, errors="replace"), 1):
         line = line.rstrip()
+        if line.startswith("## "):
+            split = None
+            if (found := SPLIT.match(line)) and "WATCH=" not in line:
+                split = found.groupdict() | {"without": "WITHOUT=1" in line, "far": " TO=1 " in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
+                splits.append(split)
+        if split:
+            if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):
+                split["moved"] += int(found[1])
+                split["holds"].append(int(found[2]))
+            if found := re.search(r"the copy (?:runs|is) on (\S+)$", line):
+                split["to"] = found[1]
+            if found := re.match(r"    (\d+) clients: \d+ still connected, .* longest wait was ([\d.]+) s", line):
+                split["clients"] += int(found[1])
+                split["longest"] = max(split["longest"], found[2], key=lambda said: float(said or 0))
+            if line.startswith("    port "): # before there was a line for all of them
+                split["clients"] += 1
+                if found := re.search(r"longest wait (?:[\d.]+ s before, )?([\d.]+) s(?: while.*|, other.*)?$", line):
+                    split["longest"] = max(split["longest"], found[1], key=lambda said: float(said or 0))
+            if found := re.match(r"    (\d+) of them: .*, (\S+) times as many; nobody waited longer than ([\d.]+) s", line):
+                split["clients"], split["faster"], split["longest"] = int(found[1]), found[2], found[3]
+            if found := re.match(rf"{re.escape(split['name'])}: (OK|FAILED|NO TRIAL)", line):
+                split["said"] = split["said"] or found[1]
         if line.startswith("## "):
             ready, held, away, room = None, None, [], True
             viewers = {}
@@ -78,6 +103,9 @@ def spread(numbers, unit):
     return f"{numbers[0]:g} to {numbers[-1]:g} {unit}, {median(numbers):g} in the middle" if numbers else "-"
 
 
+for one in splits:
+    one["held"] = "+".join(map(str, one["holds"]))
+table("split.sh", [one for one in splits if not one["without"]], "name", "kind", "step", "said", "clients", "moved", "held", "longest", "to")
 table("lift.sh", lifts, "name", "step", "who", "said", "ready", "held", "silence", "alter")
 table("parallel.sh", parallel, "name", "step", "who", "said", "sessions", "ready", "held", "alter", "since")
 table("lift-many.sh", many, "name", "good", "all", "left")
@@ -88,6 +116,12 @@ table("criu.sh, which does without Cleave", criu, "name", "kind", "said", "away"
 print("\nnot well, or no trial:")
 print("\n".join(f"  {line}" for line in wrong) or "  none")
 
+with_it = [one for one in splits if not one["without"]]
+right = [one for one in with_it if one["said"] == "OK"]
+print(f"\nsplit: {len(with_it)} trials, {len(right)} right; {len(splits) - len(with_it)} more without dividing")
+print(f"  {sum(bool(one['step']) for one in right)} of those that were right were killed, and in {sum(one['far'] for one in right)} the copy was to go to another worker")
+print(f"  {sum(one['clients'] for one in right):,} clients in them, and {sum(one['moved'] for one in right):,} went on with a copy")
+print(f"  held {spread([ms for one in right for ms in one['holds']], 'ms')}")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)
 print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")

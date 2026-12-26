@@ -135,6 +135,7 @@ class Page(http.server.BaseHTTPRequestHandler):
         self.answer(204)
 
 
+tell(on=json.loads(subprocess.run(["vx", "machine", "get", arguments.machine, "--json"], capture_output=True, text=True).stdout).get("on") or "")
 for one in (crowd, owners):
     threading.Thread(target=one, daemon=True).start()
 if arguments.record:

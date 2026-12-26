@@ -71,8 +71,7 @@ enum Command {
     /// End the tunnel that an off left between a machine and those that left it.
     /// New connections are led to the other machine without it
     Part(part::Order),
-    /// Finish or undo what a killed lift or off left, whichever way it was
-    /// decided
+    /// Finish or undo what a killed command left, whichever way it was decided
     Settle {
         /// Only this one, as soon as nobody else is at it
         cut: Option<u32>,
@@ -133,14 +132,20 @@ enum Command {
     /// Forget a cut whose connections are over
     #[command(hide = true)]
     Forget { cut: u32 },
-    /// Show who owns what, and what the valve saw
-    #[command(hide = true)]
+    /// Show who owns which connection on this worker, and what the valve saw
     Show,
 }
 
 /// Whoever has asked gets the answer, or hears that there is none.
 fn answer(text: &str) -> Result<()> {
     Ok(writeln!(std::io::stdout(), "{text}")?)
+}
+
+/// In a machine that has too much to do: connections are held meanwhile, and all
+/// that these errands do is little.
+fn go_first() {
+    // SAFETY: setpriority has no conditions. If it may not, it takes longer.
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, -20) };
 }
 
 fn main() -> Result<()> {
@@ -164,8 +169,14 @@ fn main() -> Result<()> {
             "serve" => half::serve(&place)?,
             order => answer(&half::ask(&place, order)?)?,
         },
-        Command::Backend(errand) => answer(&backend::run(&errand)?)?,
-        Command::Clients(errand) => answer(&clients::run(&errand)?)?,
+        Command::Backend(errand) => {
+            go_first();
+            answer(&backend::run(&errand)?)?;
+        }
+        Command::Clients(errand) => {
+            go_first();
+            answer(&clients::run(&errand)?)?;
+        }
         Command::Tap {
             machine,
             net,

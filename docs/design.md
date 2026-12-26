@@ -514,12 +514,14 @@ machine ready, which takes over all of them when the first one dies. [CRIU][] ta
 takes it to another host, lately [Paguro][] with programs in eBPF that lead the packets. The one who was there before is
 gone then, or stands still for good.
 
-**A server's connections are divided.** The patent of VMware's comes close to it, but there each program is in one of
-the two halves in the end, and all of its connections with it. [Split/Merge][] does it for appliances that are ported to
-it, and [Capybara][] (2023) moves connections from one server to another to even out the load, with a TCP and a switch
-of its own. Whoever serves language models moves single answers between servers from inside of the serving program
-([Llumnix][], 2024), and the clients talk to a front that knows of it. [Kaleidoscope][] (2011) copies a server's machine
-when there is too much to do, for those who come from then on.
+**A server gets a copy when it has too much to do.** This is the nearest relative of `split`: [Kaleidoscope][] (2011)
+copies the machine of a busy server within seconds, and a load balancer sends new clients to the copy. The connections
+that are open stay with the original. The authors say so: it "does not attempt to hand these off to the clone", where
+all connections drop. The patent of VMware's does lead open connections to the copy, but each program is in one of the
+two halves in the end, and all of its connections with it. [Capybara][] (2023) moves single connections between servers
+to even out the load, with a TCP in a library and a switch of its own, and [Split/Merge][] divides an appliance that has
+been ported to it. Whoever serves language models moves single answers between servers from inside of the serving
+program ([Llumnix][], 2024), and the clients talk to a front that knows of it.
 
 What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends; a
 server that divides together with those who are connected to it, without knowing anything of it; two halves of a machine
@@ -537,8 +539,8 @@ the machine; and one session that leaves a server while the others stay.
 [tcpcp]: https://www.kernel.org/doc/ols/2004/ols2004v1-pages-9-22.pdf
 [Prism]: https://www.usenix.org/conference/nsdi21/presentation/hayakawa
 [Split/Merge]: https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/rajagopalan
-[Capybara]: https://homes.cs.washington.edu/~drkp/papers/capybara-apsys23.pdf
-[Kaleidoscope]: https://sysweb.cs.toronto.edu/publications/251
+[Capybara]: https://doi.org/10.1145/3609510.3609813
+[Kaleidoscope]: https://doi.org/10.1145/1966445.1966471
 [Llumnix]: https://www.usenix.org/conference/osdi24/presentation/sun-biao
 [Remus]: https://www.usenix.org/conference/nsdi-08/remus-high-availability-asynchronous-virtual-machine-replication
 [CRIU]: https://criu.org/TCP_connection

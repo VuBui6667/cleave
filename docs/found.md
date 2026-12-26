@@ -1,7 +1,7 @@
 # What we learned about Virtax on the way
 
-With Virtax 0.1.19; we have not looked at each of these again in 0.1.21. None of it stands in the way; all of it took us
-some time, and may save somebody else's.
+With Virtax 0.1.19, unless it says otherwise; we have not looked at each of these again in 0.1.21. None of it stands in
+the way; all of it took us some time, and may save somebody else's.
 
 **For copies**
 
@@ -33,6 +33,8 @@ some time, and may save somebody else's.
 
 **For machines**
 
+- Each `vx machine exec` has mounts of its own: what a command mounts is gone when it ends, and whatever hangs on it as
+  well, such as an eBPF program that is pinned in a file system for BPF. Files on the disk stay.
 - With less than 20 GiB free on the worker every write of every machine waits. On a small host it looks like a machine
   that hangs at boot, "init did not answer". Make room first.
 - `vx machine create --wait` came back at once for machines that never began their command.

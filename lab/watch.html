@@ -37,7 +37,7 @@ li p{margin:4px 0;font-size:13px;line-height:1.35;flex:1;overflow:hidden;display
 li small{font-size:13px;flex:none;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 li.held{border-color:#e0115f;border-style:dashed}li.held p{opacity:.45}
 li.bad{background:#7a0014;color:#fff}li.bad p{color:#fff}
-pre{margin:12px 0 0;padding:10px 14px;background:#06112c;color:#e8edfb;border-radius:8px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;height:146px}
+pre{margin:12px 0 0;padding:10px 14px;background:#06112c;color:#e8edfb;border-radius:8px;overflow:auto;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;height:146px}
 footer{display:grid;gap:10px 36px;grid-template-columns:repeat(3,minmax(0,1fr))}
 footer p{margin:0;max-width:68ch}
 a{color:inherit}
@@ -79,12 +79,13 @@ a{color:inherit}
 const $ = id => document.getElementById(id), COLOUR = ['--one', '--two', '--three', '--four'];
 const all = JSON.parse($('recorded').textContent);
 let state, cards = new Map(), panels = new Map(), series = [], length = 60;
-const fresh = () => ({t: 0, clients: new Map(), at: {}, held: new Set(), log: [], most: 0, lost: 0, cuts: new Set(), begun: null});
+const fresh = () => ({t: 0, clients: new Map(), at: {}, held: new Set(), log: [], most: 0, lost: 0, cuts: new Set(), begun: null, on: '', copy: ''});
 
 // One thing that has happened: a client asks, a piece of an answer comes, somebody has a connection, the command says a line.
 function happens(e) {
   state.t = e.t;
-  if ('line' in e) { state.log.push(e.line); return; }
+  if ('on' in e) { state.on = e.on; return; }
+  if ('line' in e) { state.log.push(e.line); state.copy = /the copy runs on (\S+)/.exec(e.line)?.[1] ?? state.copy; return; }
   if ('at' in e) { state.at = e.at; state.held = new Set(e.held); state.cuts = new Set(Object.values(e.at)); return; }
   let one = state.clients.get(e.client);
   if (!one) state.clients.set(e.client, one = {text: '', times: [], last: e.t});
@@ -102,9 +103,9 @@ const machine = one => state.held.has(one.by) ? 0 : state.at[one.by] || 0;
 function panel(cut) {
   if (panels.has(cut)) return panels.get(cut);
   const box = document.createElement('section'), h = document.createElement('h2'), n = document.createElement('span'), s = document.createElement('small'), ul = document.createElement('ul');
-  box.style.setProperty('--c', `var(${COLOUR[cut % 4]})`); n.textContent = cut ? (cut > 1 ? `Copy ${cut}` : 'Its copy') : 'The machine';
+  box.style.setProperty('--c', `var(${COLOUR[cut % 4]})`);
   h.append(n, s); box.append(h, ul); $('machines').append(box);
-  const it = {box, s, ul}; panels.set(cut, it); return it;
+  const it = {box, n, s, ul}; panels.set(cut, it); return it;
 }
 function card(number) {
   if (cards.has(number)) return cards.get(number);
@@ -128,6 +129,10 @@ function draw() {
   for (const cut of there.keys()) panel(cut);
   for (const [c, , at] of moves) { panel(at).ul.append(c.li); c.at = at; }
   for (const [cut, it] of [...panels]) if (!there.has(cut)) { it.box.remove(); panels.delete(cut); }
+  for (const [cut, it] of panels) {
+    const on = cut ? state.copy || state.on : state.on;
+    it.n.textContent = (cut ? (cut > 1 ? `Copy ${cut}` : 'Its copy') : 'The machine') + (on ? `, on ${on}` : '');
+  }
   $('machines').style.setProperty('--n', panels.size);
   if (!still.matches) for (const [c, was] of moves) if (was) {
     const is = c.li.getBoundingClientRect();

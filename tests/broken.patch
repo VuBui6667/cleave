@@ -2856,11 +2856,11 @@
 # noticed by ?
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -412,3 +412,3 @@
-     let to = to.filter(|_| !away.drains);
--    if let Some((_, copy)) = to {
-+    if let (Some((_, copy)), false) = (to, true) {
-         go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
+@@ -413,3 +413,3 @@
+     if let Some((_, copy)) = to
+-        && !ways::are_taken(cut.number)?
++        && ways::are_taken(cut.number)?
+     {
 
 # The far way is taken before the copy knows it
 # noticed by ?
@@ -3004,4 +3004,32 @@
      if let Some(first) = &order.first {
 -        vx::inside(&copy.id, first).context("what the copy does first")?;
      }
+
+# What an earlier try has left on the copy's card stays there as well
+# noticed by ?
+--- a/src/far.rs
++++ b/src/far.rs
+@@ -70,3 +70,3 @@
+             .with_context(|| format!("the kernel refuses {name}"))?;
+-        match tc::qdisc_detach_program(card, at.into(), name) {
++        match tc::qdisc_detach_program(card, at.into(), "another") {
+             Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
+
+# The far end is on the copy's card only for as long as the command runs
+# noticed by ?
+--- a/src/far.rs
++++ b/src/far.rs
+@@ -83,3 +83,2 @@
+     }
+-    mem::forget(ebpf);
+     Ok(())
+
+# The ways are told anew when somebody has come by one already
+# noticed by ?
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -413,3 +413,2 @@
+     if let Some((_, copy)) = to
+-        && !ways::are_taken(cut.number)?
+     {
 
