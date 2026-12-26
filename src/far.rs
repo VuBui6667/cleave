@@ -2,16 +2,14 @@
 //! programs on its own network card, inside the machine (`bpf/far.bpf.c`). They
 //! move with it.
 
-use std::ffi::CString;
-use std::fs;
 use std::net::Ipv4Addr;
-use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
+use std::{fs, io, mem};
 
 use anyhow::{Context, Result, ensure};
 use aya::maps::{Array, HashMap};
 use aya::programs::SchedClassifier;
-use aya::programs::tc::TcAttachType;
+use aya::programs::tc::{self, NlOptions, TcAttach, TcAttachType, TcError};
 use aya::{Ebpf, EbpfLoader, Pod};
 
 use crate::netlink::Netlink;
@@ -48,50 +46,61 @@ struct Client {
 // SAFETY: plain bytes without padding.
 unsafe impl Pod for Client {}
 
-/// Whether this machine's kernel takes the programs.
-pub fn can() -> Result<()> {
-    let mut ebpf = EbpfLoader::new().load(OBJECT)?;
-    for name in ["far_in", "far_out"] {
+const PROGRAMS: [(&str, TcAttachType); 2] = [
+    // What comes is understood before anything is said that asks for it.
+    ("far_in", TcAttachType::Ingress),
+    ("far_out", TcAttachType::Egress),
+];
+
+/// Puts both programs on a card, in the place of the ones that an earlier try
+/// has left there. They stay when this process is gone. Nothing holds them but
+/// the card: a pin would be in a file system that whoever runs a command in a
+/// machine of Virtax's has for himself, and that is gone with the command.
+fn attach(mut ebpf: Ebpf, card: u32) -> Result<()> {
+    if let Err(error) = tc::qdisc_add_clsact(card)
+        && !matches!(&error, TcError::NetlinkError(why) if why.raw_os_error() == Some(libc::EEXIST))
+    {
+        return Err(error).context("making room for the far end on the card");
+    }
+    for (name, at) in PROGRAMS {
         let program: &mut SchedClassifier =
             ebpf.program_mut(name).context("no program")?.try_into()?;
-        program.load().with_context(|| format!("loading {name}"))?;
+        program
+            .load()
+            .with_context(|| format!("the kernel refuses {name}"))?;
+        match tc::qdisc_detach_program(card, at.into(), name) {
+            Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
+            done => done.with_context(|| format!("removing an earlier {name}"))?,
+        }
+        let options = NlOptions::default();
+        let to = TcAttach::Netlink {
+            parent: at.into(),
+            options,
+        };
+        program
+            .attach(card, to)
+            .with_context(|| format!("attaching {name}"))?;
     }
+    mem::forget(ebpf);
     Ok(())
 }
 
-fn load(pins: &Path) -> Result<Ebpf> {
-    let mut loader = EbpfLoader::new();
-    for map in [ENDS, CLIENTS, WAYS] {
-        loader.map_pin_path(map, pins.join(map));
-    }
-    Ok(loader.load(OBJECT)?)
+/// Whether this machine's kernel takes the programs: tried in a network that is
+/// gone with this process.
+pub fn can() -> Result<()> {
+    const LOOPBACK: u32 = 1;
+    // SAFETY: unshare has no conditions, and this process has one thread.
+    let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
+    ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
+    attach(EbpfLoader::new().load(OBJECT)?, LOOPBACK)
 }
 
 /// From now on this machine, a copy, answers by the ways that it is told of, and
-/// learns more by itself. May be done twice.
+/// learns more by itself. May be done twice, before anybody new comes by one.
 pub fn open(place: &Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
-    let pins = place.join("bpf");
-    fs::create_dir_all(&pins)?;
-    if !pins.join(ENDS).exists() {
-        let at = CString::new(pins.as_os_str().as_bytes())?;
-        // SAFETY: three strings that end, and no data.
-        let done = unsafe {
-            libc::mount(
-                c"none".as_ptr(),
-                at.as_ptr(),
-                c"bpf".as_ptr(),
-                0,
-                std::ptr::null(),
-            )
-        };
-        ensure!(
-            done == 0,
-            "mounting {}: {}",
-            pins.display(),
-            std::io::Error::last_os_error()
-        );
-    }
-    let mut ebpf = load(&pins).context("loading the far end")?;
+    let mut ebpf = EbpfLoader::new()
+        .load(OBJECT)
+        .context("loading the far end")?;
     let mut ends: Array<_, Ends> = ebpf.map_mut(ENDS).context("no map")?.try_into()?;
     let between = Ends {
         original: original.octets(),
@@ -126,10 +135,5 @@ pub fn open(place: &Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
     let addresses = here.addresses()?;
     let card = addresses.iter().find(|one| one.own == Some(own));
     let card = card.context("the copy has lost its address")?.link;
-    let links = here.links()?;
-    let card = links.iter().find(|one| one.index == card);
-    let card = &card.context("its card is gone")?.name;
-    // What comes is understood before anything is said that asks for it.
-    valve::attach(&mut ebpf, &pins, "far_in", card, TcAttachType::Ingress)?;
-    valve::attach(&mut ebpf, &pins, "far_out", card, TcAttachType::Egress)
+    attach(ebpf, card)
 }

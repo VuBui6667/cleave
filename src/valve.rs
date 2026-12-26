@@ -329,7 +329,7 @@ fn load(_turn: &File) -> Result<Ebpf> {
 
 /// Puts a program on a device, ahead of all others, for as long as its pin is
 /// there.
-pub fn attach(
+fn attach(
     ebpf: &mut Ebpf,
     pins: &Path,
     program: &str,

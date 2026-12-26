@@ -410,7 +410,9 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     }
     let to = away.to.as_deref().zip(away.copy.as_deref());
     let to = to.filter(|_| !away.drains);
-    if let Some((_, copy)) = to {
+    if let Some((_, copy)) = to
+        && !ways::are_taken(cut.number)?
+    {
         go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
     }
     if away.shared && !away.drains {

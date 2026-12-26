@@ -92,7 +92,9 @@ match kind, what:
         if "--input" in rest[:at]:
             with open(given, "wb") as file:
                 file.write(sys.stdin.buffer.read())
-        ended = play("exec", id, *rest[at + 1 :], env=os.environ | {"PLAY_INPUT": given})
+        # Each command has a file system of its own to mount something in, as with Virtax.
+        own = ("unshare", "--mount", "--propagation", "private")
+        ended = play("exec", id, *own, *rest[at + 1 :], env=os.environ | {"PLAY_INPUT": given})
         if given != "/dev/null":
             os.unlink(given)
         sys.exit(ended)

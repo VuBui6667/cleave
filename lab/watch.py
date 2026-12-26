@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """A page in the browser that shows a machine divide while its clients are being served.
 
-    watch.py MACHINE CLIENTS ADDRESS MANY PIECES [--port 8300] [--record FILE --divide 14 --last 45]
+    watch.py MACHINE CLIENTS ADDRESS MANY PIECES [--to WORKER] [--port 8300] [--record FILE --divide 14 --last 45]
 
 MACHINE is the one with the language model, at ADDRESS, and CLIENTS the one in which MANY clients ask it, each again and
 again. lab/watch.sh makes both and starts this. The page is only for this computer; from another one:
 
     ssh -L 8300:127.0.0.1:8300 WORKER      and then http://127.0.0.1:8300
 
-With --record there is no page: it divides after 14 seconds, and what the page would have been told is written into FILE,
-or into the page's own copy if that is an .html, which then plays it without anything else.
+With --to the copy goes to another worker. With --record there is no page: it divides after 14 seconds, and what the page
+would have been told is written into FILE, or into the page's own copy if that is an .html, which then plays it without
+anything else.
 """
 
 import argparse, http.server, json, os, re, subprocess, sys, threading, time
@@ -19,6 +20,7 @@ arguments = argparse.ArgumentParser(description=__doc__, formatter_class=argpars
 for one in ("machine", "clients", "address", "many", "pieces"):
     arguments.add_argument(one)
 arguments.add_argument("--port", type=int, default=8300)
+arguments.add_argument("--to")
 arguments.add_argument("--record")
 arguments.add_argument("--divide", type=float, default=14)
 arguments.add_argument("--last", type=float, default=45)
@@ -62,7 +64,7 @@ def owners():
         if (at, held) != before:
             before = at, held
             tell(at=at, held=held)
-        time.sleep(0.1)
+        time.sleep(0.1 if busy else 1)  # each look costs the processor something that the machines may need
 
 
 def command(*words):
@@ -82,7 +84,7 @@ def command(*words):
 
 
 def divide():
-    command("split", arguments.machine, "--port", "8080")
+    command("split", arguments.machine, "--port", "8080", *(["--to", arguments.to] if arguments.to else []))
 
 
 def drain():

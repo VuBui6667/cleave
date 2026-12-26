@@ -150,7 +150,7 @@ away() {
 ADDRESS=$(address "$SERVER"); W=/crowd/$NAME CROWD=()
 if [ -n "${WATCH:-}" ]; then
     trap : INT; read -ra WORDS <<<"$WATCH"
-    python3 "$HERE/watch.py" "$SERVER" "$CLIENT" "$ADDRESS" "$MANY" "$EACH" "${WORDS[@]}"; away; exit
+    python3 "$HERE/watch.py" "$SERVER" "$CLIENT" "$ADDRESS" "$MANY" "$EACH" "${WORDS[@]}" ${TO:+--to "$OTHER"}; away; exit
 fi
 
 # --- they come
@@ -169,19 +169,12 @@ sleep "$FIRST"
 # --- it divides
 
 if [ "$KIND" = notebooks ]; then
-    # The other notebooks go on in the original, and this one in the copy: neither has to calculate for both.
+    # The other notebooks go on in the original, and this one in the copy: neither has to calculate for both. What the
+    # copy does first everybody waits for. What the original does then has time, and may be done as Jupyter wants it.
     KERNEL=$(run "${CLIENTS[1]}" cat "$W/1.seen" | jq -r '.kernel? // empty' 2>/dev/null)
-    give "$SERVER" /tmp/end.py <<'END'
-import json, subprocess, sys
-from urllib.request import Request, urlopen
-KERNELS = "http://127.0.0.1:8888/api/kernels"
-for one in json.load(urlopen(KERNELS)):
-    if (one["id"] == sys.argv[-1]) != ("all-but" in sys.argv):
-        subprocess.run(["pkill", "-KILL", "-f", one["id"]])
-        urlopen(Request(f"{KERNELS}/{one['id']}", method="DELETE"))
-END
-    END="/opt/conda/bin/python3 /tmp/end.py"
-    WORDS=(--peer "$(address "${CLIENTS[1]}")" --apart --first "$END all-but $KERNEL" --then "$END $KERNEL")
+    WORDS=(--peer "$(address "${CLIENTS[1]}")" --apart
+        --first "for one in \$(pgrep -f ipykernel); do grep -q $KERNEL /proc/\$one/cmdline || kill -KILL \$one; done"
+        --then "curl -sf -X DELETE http://127.0.0.1:8888/api/kernels/$KERNEL")
 fi
 [ -z "${ONE:-}" ] || SPLIT="--peer $(address "$CLIENT"):$(run "$CLIENT" cat "$W/1.seen" | jq -r '.by? // empty' 2>/dev/null | head -n 1) ${SPLIT:-}"
 BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do

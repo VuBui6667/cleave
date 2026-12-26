@@ -145,6 +145,12 @@ pub fn show() -> Result<()> {
     Ok(())
 }
 
+/// Whether new ones come by the far way already: then the copy knows all of them,
+/// and some that it must not forget.
+pub fn are_taken(cut: u32) -> Result<bool> {
+    Ok(table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.how == FAR)
+}
+
 /// Whether the copy may be on another worker.
 pub fn are_far(cut: u32) -> Result<bool> {
     Ok(table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.how != NEAR)

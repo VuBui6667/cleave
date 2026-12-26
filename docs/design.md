@@ -15,15 +15,83 @@ So a hand-over is three things:
 TCP does the rest. It repeats what was not answered, so a pause of a second loses nothing, and the program at the other
 end notices no more than the pause.
 
-`lift` and `off` answer the three differently, because they take different things along.
+The three commands answer the three differently, because they take different things along.
 
-|  | `lift`: one connection, or several | `off`: containers, with all they have open |
-| --- | --- | --- |
-| Silence | the worker drops the connections' frames | the containers stand still, their cables are pulled |
-| Who decides | an entry in a map in the worker's kernel | the original, on its disk |
-| The way to the copy | the worker turns the frames around | a tunnel between the two machines |
-| Where the command runs | as root on the machine's worker | any x86-64 Linux where `vx` works |
-| Can the copy change its worker? | no | yes, live |
+|  | `split`: some of the clients | `lift`: sessions of PostgreSQL | `off`: containers, with all they have open |
+| --- | --- | --- | --- |
+| Silence | the worker drops the connections' frames | the same | the containers stand still, their cables are pulled |
+| Who decides | an entry in a map in the worker's kernel | the same | the original, on its disk |
+| The way to the copy | the worker turns the frames around, or gives them the original's address | the worker turns the frames around | a tunnel between the two machines |
+| Where the command runs | as root on the machine's worker | the same | any x86-64 Linux where `vx` works |
+| Can the copy change its worker? | yes, live | no | yes, live |
+| Who comes later | goes to one of the two | goes to the original | goes where the service is |
+
+## `split`
+
+A machine divides. A part of those who are connected goes on with a copy of it, and whoever comes later goes to one or
+the other. It uses the valve and the fence of `lift` (below), and takes nothing for granted about the server: the
+machine's kernel says which connections there are, and nobody asks the program.
+
+1. **Choose.** Who is connected to the port, and every second one of them, or whoever `--peer` names. If the server
+   writes files, `split` refuses: from then on each half would have its own, and neither would know of the other's.
+   `--apart` says that this is as it should be. Files that a server only adds to, such as its log, are named, and no
+   reason to refuse.
+2. **The address a second time, and a first capture** while everything runs, as with `lift`.
+3. **Choose again**, for some have come meanwhile and some have gone, and **hold** those who leave. All others go on and
+   notice nothing.
+4. **Capture, and start the copy** behind the fence.
+5. **In the copy everybody else's connections are over.** A connection is ended the way its holder would do it, without
+   the holder: the kernel lets one process take a second handle to what another one has open (`pidfd_getfd`), and to
+   shut it down in both directions. The server reads that the client has hung up. That is something every server can
+   deal with, and the reason why none has to be prepared. What it would answer does not get past the fence.
+6. **Give**: one write, for all of them.
+7. **In the original those who have left are over**, in the same way. Each half has half of the work now.
+8. **Share.** The valve sends whoever begins a connection to one of the two. Which one follows from what the first
+   segment says, so that the same segment, sent again, goes to the same place. With `--together` it follows from the
+   client's address alone, for servers that know their clients from one connection to the next. Those who were there
+   before are where their others are.
+
+A machine can divide again, and its copies are then taken turns with. `cleave drain` ends it: nobody new is sent to the
+copy, and when the last one has hung up the copy is removed. `--within 60` hangs up for them after a minute.
+
+**After a crash** the map says what to do, as with `lift`. The second process that every command starts stays for as
+long as the copy is there. It removes connections that are over from the table, and sees when one of the two does not
+run any more: then nobody new is sent there.
+
+**What must not run twice.** A machine is copied with all that goes on in it, also what has to do with no client, such
+as a job that sends mail every hour. `--first` is a command that the copy runs before it is given anybody, and what it
+ends there never speaks to anybody. `--then` is one for the original, once the others have left it.
+
+### The copy goes to another worker
+
+A machine that has more to do than its worker can carry gains nothing from a copy beside it. So `--to WORKER` has it
+move there, with Virtax's own live move. But by its tap it can be reached only on this worker, and between two workers
+Virtax carries nothing but what machines say to each other by their own addresses. That is right, and it stays so. So
+what a client says goes there as something that the original says to its copy:
+
+```
+             worker-0                                         worker-1
+ client ──── tap of the original ──[valve]── original
+                                      │
+                                      └── from original:20817 to copy:80 ──[far end]── copy
+```
+
+- **The way.** Each connection gets a port of the original's that stands for its client, between 1024 and 32767, where
+  machines take none for connections of their own. The valve writes the original's address and that port in the place of
+  the client's, and the copy's address in the place of the original's.
+- **The far end** is two small eBPF programs on the copy's own network card, inside the machine (`bpf/far.bpf.c`), and
+  they move with it. They put the client's address back before the copy's kernel sees the segment, and do the reverse
+  with what it answers. So the server still sees who its client is, and the connection is the one that it was.
+- **Nothing grows.** Only addresses and ports change, and Virtax's network does not carry a longer frame. A connection
+  that is new has to say whom its way stands for, and does so once: its first segment, which is short, has a second IP
+  header around it, and the number of that header is the way.
+
+They change over while everybody speaks, in three steps. First the valve understands both ways. Whoever begins a
+connection in that moment is not answered, and asks again a second later, as TCP does. Then the copy answers by the far
+way. Then the valve takes it too. Now it does not matter any more where the copy is, and it moves.
+
+If there is no room for it on the other worker it stays, and is reached all the same; `vx machine move` can be said
+again later. Nobody on this worker sees whether a copy elsewhere still runs, so Virtax is asked every five seconds.
 
 ## `lift`
 
@@ -253,7 +321,7 @@ right, and not that Docker, the kernel and the disk do as they are told: that is
 
 ## The one who comes after
 
-Both commands begin by writing down what they are about to do, and start a second process that waits for a lock the
+All commands begin by writing down what they are about to do, and start a second process that waits for a lock the
 command holds. The kernel gives it the lock when the command ends, however it ends: also when somebody closes its
 terminal. It then reads what has been decided and undoes or finishes. Everything made for a hand-over bears its name, so
 that it is found without a list. If Virtax does not answer it tries again, for as long as it takes, and writes down why
@@ -265,6 +333,21 @@ working on.
 ## Why not another way
 
 There are other ways, and most of them are better where they fit.
+
+**Instead of `split`**, when a machine has more to do than it can:
+
+- *Make it bigger.* `vx machine resize` does it while it runs, and changes nothing for anybody. Right for as long as its
+  worker has room, and the server can use more processors than it was started with. Many cannot: `nginx` with a fixed
+  number of workers, a model that computes with `-t 4`, anything with one thread.
+- *Start another server beside it, and send the new ones there.* Right wherever connections are short: in a minute half
+  of the load has moved. `split` is for those that last, such as an answer that takes a minute, a call, a terminal or a
+  download. They stay where they are, and the machine stays full until they are over.
+- *Move the whole machine to a bigger worker.* Virtax does it live. Right if there is one with room for all of it. Two
+  halves find room more easily, and then have two workers' processors.
+- *Let the clients connect again.* Right, if they do that by themselves and lose nothing by it. Whoever has read half of
+  an answer has to ask again, and the server has to compute it again, when it has too much to do already.
+- *A proxy in front that knows the protocol*, and can ask another server for the rest. Right where there is one. It has
+  to be there from the start.
 
 **Instead of `lift`**, when a long read holds a lock that somebody waits for:
 
@@ -299,19 +382,40 @@ both silent, who decides, and who leads the packets.
 
 ## Limits
 
-**Both**:
+**All**:
 
 - TCP over IPv4; machines with one network card; x86-64. Cleave is neither built nor tried on anything else.
 - `oci` machines, those that are made from a container image. In an `efi` machine, which boots its own system, nothing
-  of Virtax runs, so Cleave cannot reach the containers or the database there. Both commands say so, and change nothing.
+  of Virtax runs, so Cleave cannot reach the containers or the database there. The commands say so, and change nothing.
 - The copy needs as much memory as the machine, and on the same worker, for as long as it is there.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Two things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19 and 0.1.21, and no other. *How a tap is named*: if `lift` finds none of the name that it expects, it
-  says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not there, or of another
-  version, the original does not go on by its own clock when nobody asks for the containers, but only when it is told
-  to. The command tells it, or its second process, or `cleave settle`.
+  have used 0.1.19 and 0.1.21, and no other. *How a tap is named*: if `lift` or `split` finds none of the name that it
+  expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not there, or
+  of another version, the original does not go on by its own clock when nobody asks for the containers, but only when it
+  is told to. The command tells it, or its second process, or `cleave settle`.
+
+**`split`**:
+
+- What a client's server knows is there twice from then on, and each half goes on with its own. That is right for
+  everything that belongs to one client, or that nobody changes: a model, a file, a terminal, a talk. It is wrong for
+  what all of them share and change. So whoever writes files is refused without `--apart`, but what a server shares only
+  in its memory nobody can see from outside: a chat room would become two. A database is `off`'s business, or `lift`'s.
+- If the server is itself a client of somebody else, a database say, the copy's end of that connection is over, and a
+  request that is waiting for an answer there ends with an error. The next one connects again. `split` names these
+  connections before it does anything.
+- What the copy writes is thrown away with it. What is to be kept has to be elsewhere, or stay in the original.
+- Whoever comes by a proxy, or many who share an address, are one client for `--together` and for `--peer` with an
+  address.
+- The original has to stay on its worker for as long as the copy is there, and so has the copy, unless it went elsewhere
+  with `--to`. If the original stops, its clients at the copy hear nothing more.
+- With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
+  card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at
+  copies elsewhere.
+- Docker in a machine has its own network inside it, and its containers' connections do not end at the machine's
+  address. For these there is `off`.
+- If the command is killed while `--then` runs, whoever comes after it runs it once more.
 
 **`lift`**:
 
@@ -410,9 +514,17 @@ machine ready, which takes over all of them when the first one dies. [CRIU][] ta
 takes it to another host, lately [Paguro][] with programs in eBPF that lead the packets. The one who was there before is
 gone then, or stands still for good.
 
-What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends;
-two halves of a machine that settle by themselves which of them has a service, whoever dies on the way; a way for
-connections that never leave the machine; and one session that leaves a server while the others stay.
+**A server's connections are divided.** The patent of VMware's comes close to it, but there each program is in one of
+the two halves in the end, and all of its connections with it. [Split/Merge][] does it for appliances that are ported to
+it, and [Capybara][] (2023) moves connections from one server to another to even out the load, with a TCP and a switch
+of its own. Whoever serves language models moves single answers between servers from inside of the serving program
+([Llumnix][], 2024), and the clients talk to a front that knows of it. [Kaleidoscope][] (2011) copies a server's machine
+when there is too much to do, for those who come from then on.
+
+What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends; a
+server that divides together with those who are connected to it, without knowing anything of it; two halves of a machine
+that settle by themselves which of them has a service, whoever dies on the way; a way for connections that never leave
+the machine; and one session that leaves a server while the others stay.
 
 [SnowFlock]: https://doi.org/10.1145/1519065.1519067
 [FlurryDB]: https://doi.org/10.1145/1987816.1987818
@@ -425,6 +537,9 @@ connections that never leave the machine; and one session that leaves a server w
 [tcpcp]: https://www.kernel.org/doc/ols/2004/ols2004v1-pages-9-22.pdf
 [Prism]: https://www.usenix.org/conference/nsdi21/presentation/hayakawa
 [Split/Merge]: https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/rajagopalan
+[Capybara]: https://homes.cs.washington.edu/~drkp/papers/capybara-apsys23.pdf
+[Kaleidoscope]: https://sysweb.cs.toronto.edu/publications/251
+[Llumnix]: https://www.usenix.org/conference/osdi24/presentation/sun-biao
 [Remus]: https://www.usenix.org/conference/nsdi-08/remus-high-availability-asynchronous-virtual-machine-replication
 [CRIU]: https://criu.org/TCP_connection
 [Paguro]: https://www.picillo.de/en/blog/kubernetes-pod-live-migration/
