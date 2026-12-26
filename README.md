@@ -93,7 +93,8 @@ which one it is.
 **The far way.** Between workers Virtax carries only what machines say by their own addresses, and that is as it should
 be. So the valve sends a client's packets on as something that the original says to its copy, by a port that stands for
 the client, and a [small program](bpf/far.bpf.c) on the copy's own network card puts the client's address back. No
-packet grows by it. Everybody changes over to that way while they speak, and then Virtax moves the copy, live.
+packet grows by it. Everybody changes over to that way while they speak, and then Virtax moves the copy, live. It is the
+same for those who come from outside by a port that Virtax has published.
 
 **`off`** cannot decide at the tap, because most connections of a container have both ends inside the machine and never
 get there. So it starts a small program in the machine, which freezes all the containers and is copied along with them.
@@ -104,7 +105,9 @@ containers that have left. When you say `cleave part`, or one of the machines st
 the two stands by itself.
 
 **It may die at any point.** Each command starts a second process, which only waits. If the command is killed, that
-process reads what was decided, and finishes or undoes the rest.
+process reads what was decided, and finishes or undoes the rest. After a `split` it stays, and asks the copy every few
+seconds who is still connected to it. If the copy is paused, nobody new goes there. If it is stopped or starts again,
+whoever was connected to it hears that the connection is over, and nobody else does.
 
 **What it uses of Virtax**: points, which are snapshots of a machine with its memory; copies of disks; machines that are
 started from a point; networks, egress rules and live moves. All of this goes through `vx`, Virtax's own command. Only
@@ -291,12 +294,13 @@ everything on it or two workers, which share one computer there. The clients wer
 trial what they had got was compared byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of
 every trial, also of those that went wrong, with what was mended then, and `lab/count.py` counts.
 
-- **`split`, 85 times** on 0.1.21. 71 were right, 45 of them to another worker. In these 20,216 clients were in the
-  middle of something, 7,533 of them went on with a copy, and nobody lost a connection or got a wrong byte. The
-  connections were held for 1.2 s as a rule, and for 4.8 s at most, with 2,000 clients. 19 times the command was killed.
-  Of those that were not right, three lost connections, by a fault of ours that is mended, and in one a new client had
-  no answer within ten seconds. In the others nothing was divided, the script was wrong, or it was to be shown what goes
-  wrong without `--together` ([all of them](docs/trials/README.md)).
+- **`split`, 115 times** on 0.1.21. 100 were right, 73 of them to another worker. In 3 of these the clients were on no
+  network of Virtax, and came by a public port, and in 2 we stopped the copy, to see that those whom it had hear of it.
+  In all the others 27,384 clients were in the middle of something, 9,710 of them went on with a copy, and nobody lost a
+  connection or got a wrong byte. The connections were held for 1.0 s as a rule, and for 4.8 s at most, with 2,000
+  clients. 31 times the command was killed. Of those that were not right, three lost connections, by a fault of ours
+  that is mended, and in one a new client had no answer within ten seconds. In the others nothing was divided, the
+  script was wrong, or it was to be shown what goes wrong without `--together` ([all of them](docs/trials/README.md)).
 - **`off`, 133 times** on 0.1.19, with an app that transfers money and, mostly, a report and a client from outside. The
   service was away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 340,000
   transfers none was lost or booked twice. In 52 of them the two machines then parted. Another 25 times it was a video
@@ -307,7 +311,7 @@ every trial, also of those that went wrong, with what was mended then, and `lab/
 - **In 93 of the trials of `off` and `lift` the command was killed**, at every step there is, and in 23 of them the
   second process as well. The connection or the service always ended up in one place, and of what Cleave makes in a
   cluster for a hand-over nothing was left.
-- **15 more of `off` and `lift` on 0.1.21**, of the kinds that touch most of Virtax. All were right.
+- **20 more of `off` and `lift` on 0.1.21**, of the kinds that touch most of Virtax. All were right.
 
 What each trial compares, what went wrong and what was not tried: [docs/split.md](docs/split.md),
 [docs/off.md](docs/off.md), [docs/lift.md](docs/lift.md). What we learned about Virtax on the way:
@@ -317,10 +321,12 @@ What each trial compares, what went wrong and what was not tried: [docs/split.md
 
 - It has not been tried on real servers yet, and two workers were always on one computer.
 - TCP over IPv4 only, one network card, and Virtax's `oci` machines.
-- `split`: what the copy writes is thrown away with it. A connection that the server itself has open to somebody else, a
-  database say, breaks in the copy, and has to be made again. With `--to` the packets of those who have moved still go
-  by way of the original's worker: what leaves is the work, not the traffic. The original has to stay where it is
-  meanwhile.
+- `split`: what the copy writes is thrown away with it, and what clients share only in the server's memory is there
+  twice from then on. A request that is being worked on at the moment of the copy is worked on in both halves. The
+  client gets one answer, but what it changes on another machine may happen twice. A connection that the server itself
+  has open to somebody else, a database say, breaks in the copy, and has to be made again. With `--to` the packets of
+  those who have moved still go by way of the original's worker: what leaves is the work, not the traffic. The original
+  has to stay where it is meanwhile.
 - `lift` never lets a session go that may write to the database, because that would be lost with the copy.
 - `off`: what runs in the machine outside of containers runs on in both. The copy cannot reach the outside until you
   open the way, but it can reach the machines on its network. A job that writes to one of them has to be stopped before.
@@ -349,8 +355,8 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax. What only a copy of
 memory can show is tried in `lab/`.
 
-`broken.py` makes 299 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 290 were noticed. Of the other nine
+`broken.py` makes 315 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 305 were noticed. Of the other ten
 it says why not.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
