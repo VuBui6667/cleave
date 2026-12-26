@@ -1,12 +1,12 @@
 # The trials, as they were written down
 
 This is what `lab/queue.sh` wrote while it ran the trials on a real Virtax: each order (`## …`), what the command said,
-and what the trial made of it. The numbers in the [README](../../README.md), in [lift.md](../lift.md) and in
-[off.md](../off.md) are counted from these files:
+and what the trial made of it. The numbers in the [README](../../README.md), in [split.md](../split.md), in
+[lift.md](../lift.md) and in [off.md](../off.md) are counted from these files:
 
 ```
 lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
-lab/count.py docs/trials/15-*.log                             # Virtax 0.1.21
+lab/count.py docs/trials/1[5-7]-*.log                         # Virtax 0.1.21
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -25,7 +25,9 @@ lab/count.py docs/trials/15-*.log                             # Virtax 0.1.21
 | `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
 | `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `580c88b`, after a second review; the trials `direct` and `bound` are new |
 | `14-two-workers.log` | 26 December 2026, 07:01 to 07:28 | two workers | `dd41a61`, and from the line `from here on with the mend of what eleventh showed` on the commit that brought this file here |
-| `15-virtax-0.1.21.log` | 26 December 2026, 08:07 to 08:28 | two workers, with **Virtax 0.1.21**; all others are with 0.1.19 | `c11b575`, the program of the end of the file before |
+| `15-virtax-0.1.21.log` | 26 December 2026, 08:07 to 08:28 | two workers, with **Virtax 0.1.21**, as in all that follow; those before are with 0.1.19 | `c11b575`, the program of the end of the file before |
+| `16-virtax-0.1.21.log` | 26 December 2026, 09:38 to 10:38 | one server | work on `split`, about as in `d0be608` |
+| `17-virtax-0.1.21.log` | 26 December 2026, 10:56 to 12:43 | two workers | `split --to`, from `044ea51` to `d06108d`. From the line `from here on with the answer of RFC 6069` on about as in `7851895`, and from `from here on the copy moves once it has answered` on it is the program of `d06108d` |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -41,6 +43,43 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+
+In the seventeenth, in the order in which they come:
+
+- **`far-sums-2`, `far-ai-2`, `far-ssh-1`: `FAILED`**: a fault of ours, and the same one each time. When the copy had
+  moved, what its clients said did not come to it any more, and they lost what they were waiting for. The programs on
+  the copy's network card relied on something that was there only for as long as our command ran in the machine
+  ([more](../split.md#on-the-way)). `far-sums-1` and `far-ai-1` before them went well without meaning much: the copy was
+  still on the first worker when they ended.
+- **`far-apache-1`: ended by us.** Virtax adds the image's own command to one that begins otherwise, and so `httpd` got
+  itself as an argument and did not start. The script says it otherwise since then.
+- **`far-sums-2001: FAILED`**: one of the 500 later clients gave up after ten seconds without an answer. At the same
+  time we had the program compiled on the same two threads. It counts as failed. `far-sums-2002` is the same trial on a
+  machine that does nothing else.
+- **`far-ai-3` to `far-ai-7`, `far-ai-late` and both `far-talks-1` say `OK`, and their speed is wrong.** Each machine
+  was to have 45% of one thread, and the copy had all of it: on the second worker, which is a container, the limit did
+  not take hold. What they say about connections and answers is right, and what they say about speed does not count.
+  From `far-ai-9` on the script sets it there too, measures it, and fails if it is more.
+- `far-ai-late` ran with a build of its own, which let the copy move five seconds later in any case. It showed that this
+  shortens the wait, and what came of it is the last build.
+- Some names are there twice (`far-far`, `far-moved`, `far-talks-1`, `far-web-1`), because we queued them again by
+  mistake. All of them count. What records the page of `docs/watch.html` is no trial, and does not count.
+
+In the sixteenth:
+
+- **`ai-alone: FAILED`**: the machine was not there any more when the script asked for its server. The log does not say
+  why. The same went well right after it.
+- **`ai-2: FAILED`**: the script could not limit the processor, so it says nothing about speed.
+- **`talks-1` and `talks-apart` without a result**: a word was missing in the script.
+- **`talks-apart: FAILED`** is what it was to show: without `--together` nine of twelve talks came to the half that did
+  not know them.
+- **`sums-together: FAILED`, twice**: first the program did not know `--together` yet, and then it was right to refuse.
+  All clients came from one address, half of one address is nobody, and nothing was changed. The answer says so.
+- **`book-1`, `ollama-1`: `FAILED`**: the work was too short, and nobody was there any more when the machine was to
+  divide. Nothing was changed.
+- **`book-2: FAILED`**: the copy was not ready within ten seconds, and everybody went on with the original, as it is
+  meant to be. It had to end three notebooks first, and asked them politely. `book-3`, to another worker, ends them at
+  once.
 
 In the twelfth three trials with CRIU went wrong, each by a fault of our script and none by CRIU's. `criu-db-1: BAD`: it
 wrote the archive to `/run`, which had no room for it. `criu-killed-2` could not begin, as that file was still there,

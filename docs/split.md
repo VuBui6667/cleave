@@ -18,28 +18,52 @@ of them goes on with the copy. A trial passes if
 
 ## What came out
 
-@@TABLE@@
+| Trial | Server | Connected | Went on with the copy | Held for | Longest silence | The same before | For each, before and after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `far-ai-10` | llama.cpp server | 32 | 16 | 1575 ms | 3.71 s | 0.45 s | 2.4 and 2.9 a second |
+| `far-ollama-1` | Ollama | 8 | 3 | 1180 ms | 3.24 s | 0.14 s | 14.9 and 15.1 a second |
+| `far-ssh-5` | OpenSSH | 8 | 4 | 1541 ms | 3.36 s | 1.23 s | 0.9 and 1.1 a second |
+| `far-web-1` | nginx | 12 | 6 | 600 ms | 1.12 s | 0.07 s | 4.9 and 4.9 MB a second |
+| `far-apache-2` | Apache httpd | 12 | 6 | 707 ms | 1.03 s | 0.07 s | 4.9 and 4.9 MB a second |
+| `far-tomcat-2` | Tomcat | 12 | 6 | 923 ms | 1.03 s | 0.06 s | 4.9 and 4.8 MB a second |
+| `far-tls-4` | Caddy | 8 | 4 | 951 ms | 1.15 s | 0.82 s | 5.5 and 5.3 MB a second |
+| `book-5` | Jupyter | 4 | 1 | 3665 ms | 9.34 s | 0.76 s | 1.4 and 2.6 a second |
+| `far-sums-2003` | a small one of ours | 2,000 | 1,000 | 3149 ms | 8.27 s | | |
 
-The *longest silence* is that of the client who waited longest for the next piece, also of those who stayed. Without
-Cleave it is @@BEFORE@@ s with the language model on such a machine.
+The *longest silence* is that of the client who waited longest for the next piece, also of those who stayed, and *the
+same before* is the longest one in the twelve seconds until the command. The copy went to the other worker in all of
+these. The servers are the images that everybody gets, and `lab/split.sh` has the line that starts each of them.
 
-**Is anything faster then?** On a machine with processors to spare it should be, and one core has none. So for these
-trials `SHARE=45` gives each machine 45% of one thread, and the second machine brings its own 45%. We ran the same 32
-answers twice, with and without `split`. From the moment of the command on, the rest of them took 75.6 s with it and
-134.2 s without: 1.78 times as fast. Two is what one could hope for. The rest is the time of the hand-over, and that
-the two machines are still on one core.
+The first four and Jupyter have more to do than one processor can. The downloads are held to 5 MB a second by their
+clients, so there is nothing to gain, and what one sees is that nothing is lost.
 
-**Many.** The connections are held for as long as Virtax takes for a capture and the start of a copy, and until
-everybody is sorted. With 2,000 clients that is @@MANY@@ s, mostly because a program in Python has to notice 1,000
-connections that ended. The longest silence is twice as long there, because TCP asks again after one, three and seven
-seconds.
+**Is anything faster then?** With processors to spare it should be, and the lab has a single core with two threads. So
+in the trials with `SHARE=45` each machine may use 45% of one thread, and the second machine brings another 45%. We had
+the same 32 answers given with and without `split`. From the command on, all that was still to come took
+
+| | Without | With `split` | |
+| --- | --- | --- | --- |
+| on one worker (`ai-6`) | 134.2 s | 75.6 s | 1.78 times as fast |
+| to the other worker (`far-ai-10`) | 139.7 s | 78.4 s | 1.78 times as fast |
+
+Two is what one could hope for, and the rest is the time of the hand-over. For `far-ai-3` to `far-ai-7` and
+`far-ai-late` the log says 1.94 to 2.06, and that is too good: on the second worker, which is a container, our limit did
+not take hold, and the copy had a whole thread. Since `far-ai-9` each trial measures what its machines have used.
+
+**Many.** With 2,000 clients the connections were held for 3.1 s, and the longest silence was 8.3 s. The server is a
+program in Python on one thread, which has to notice 1,000 connections that ended, in each half. The clients are on the
+same core. We have not looked into which part takes how long.
 
 ## Killed at every step
 
 `SIGKILL` for the command, with 200 clients whose every answer is checked. The second process, which it had started for
 this, puts things right. In none of the trials did anybody lose the connection, or get a wrong answer.
 
-@@KILLED@@
+| Killed after | Who goes on |
+| --- | --- |
+| the journal was written, the first capture, the holding, the capture, the copy's start, the fence, the look into the copy | the original, with everybody |
+| the decision, the end of the others in the original | each half with its own clients |
+| with `--to`: the decision, the valve's learning of the far way, the change to it, the move | each half with its own clients. The second process finishes what is missing. The copy may stay on this worker, and is reached all the same |
 
 ## Servers that remember
 
@@ -60,11 +84,36 @@ error.
 
 ## Somebody gets a machine of his own
 
-@@BOOK@@
+Four people compute in notebooks on one Jupyter server, on one processor, each in a Python process of his own, and in
+the middle of a cell. One of them is to have the other worker's processor for himself:
+
+```
+cleave split box --port 8888 --peer ADDRESS --apart --to worker-1 --first 'END THE OTHER NOTEBOOKS' --then 'END THIS ONE'
+```
+
+His cell went on where it was, with all its variables, at 5.2 steps a second instead of 1.4, and that of the three
+others at 1.8. The connection was held for 3.7 s here, as the copy first ends three processes that together use most of
+the memory, and somebody waited for 9.3 s. In the log the two commands are written out.
 
 ## On the way
 
-@@MENDED@@
+What only a real Virtax showed, or tests that came from what it showed. [The log's own page](trials/README.md) has every
+trial that went wrong.
+
+- **A pause of 1.5 s was one of 3 s for the client.** TCP asks again after longer and longer intervals, and nobody told
+  it that the pause was over. Now the valve [answers in the other end's name](design.md#lift) that nobody can be
+  reached, and Linux goes on asking four or five times a second.
+- **The copy moved while it was waking.** A copy reads its memory from the disk when it needs it, and the live move
+  reads all of it. Both at once took 6 to 7 s for a language model. Now the copy moves once it has said something new to
+  everybody whom it was given.
+- **What the copy's card needs was in a file system** that only the command inside the machine saw. When the command had
+  ended and the card was looked for there, nothing was found, and the copy was not reached any more: `far-sums-2`,
+  `far-ai-2` and `far-ssh-1`. Now it is on the card itself.
+- **Whoever only waits was not found by the far way.** Through whom a client is reached was learned from what he says.
+  Somebody who has asked long ago, and says nothing until the answer is there, never got it. A test found that, and
+  Virtax does not look at that address.
+- **What runs in a machine that has too much to do waits as well.** The command's own program in the machine now goes
+  first.
 
 ## Not shown
 
