@@ -39,7 +39,7 @@ for path in sys.argv[1:]:
         if line.startswith("## "):
             split = None
             if (found := SPLIT.match(line)) and "WATCH=" not in line:
-                split = found.groupdict() | {"without": "WITHOUT=1" in line, "far": " TO=1 " in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
+                split = found.groupdict() | {"without": "WITHOUT=1" in line, "far": " TO=1 " in line, "stopped": "THEN=stop" in line, "public": "OUTSIDE=1" in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
                 splits.append(split)
         if split:
             if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):
@@ -120,7 +120,9 @@ with_it = [one for one in splits if not one["without"]]
 right = [one for one in with_it if one["said"] == "OK"]
 print(f"\nsplit: {len(with_it)} trials, {len(right)} right; {len(splits) - len(with_it)} more without dividing")
 print(f"  {sum(bool(one['step']) for one in right)} of those that were right were killed, and in {sum(one['far'] for one in right)} the copy was to go to another worker")
-print(f"  {sum(one['clients'] for one in right):,} clients in them, and {sum(one['moved'] for one in right):,} went on with a copy")
+print(f"  {sum(one['public'] for one in right)} with clients who came by a public port; {sum(one['stopped'] for one in right)} in which the copy was stopped, and those whom it had heard of it")
+kept = [one for one in right if not one["stopped"]]
+print(f"  {sum(one['clients'] for one in kept):,} clients in the others, and {sum(one['moved'] for one in kept):,} went on with a copy")
 print(f"  held {spread([ms for one in right for ms in one['holds']], 'ms')}")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)

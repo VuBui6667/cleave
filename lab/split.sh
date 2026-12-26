@@ -27,6 +27,7 @@
 # For sums also: OUTSIDE=1: they are on no network of Virtax, and come by a
 # public port; only on our runner. THEN=pause: the copy is paused for five
 # seconds. THEN=stop: it is stopped, and those whom it had have to hear of it.
+# EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} DIE=${3:-} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -163,6 +164,7 @@ if [ -n "${OUTSIDE:-}" ]; then
     ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
     for file in split.py repair.py; do docker cp -q "$HERE/../tests/$file" crowd:/; done
 fi
+[ -z "${EGRESS:-}" ] || vx machine egress "$SERVER" eth0 --rule "$EGRESS" >/dev/null || fail "no such rule: $EGRESS"
 copy() { vx machine list --json | jq -r '[.machines[] | select(.name | startswith("cleave-"))][0].id // empty'; }
 sends() { vx machine get "$1" --json | jq -c '.shape.devices[] | select(.kind == "net") | .egress'; }
 if [ -n "${WATCH:-}" ]; then
@@ -221,7 +223,7 @@ stop)
     grep -q "reset by peer.* and $CAME in all" "$R/crowd" || fail "not the $CAME of the copy, and nobody else, hear that it is over" ;;
 esac
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
-if [ -n "$COPY" ] && [ "${THEN:-}" != stop ]; then
+if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep -q "owned by the copy"; then # or it has been undone
     [ "$(sends "$COPY")" = "$(sends "$SERVER")" ] || fail "the copy may send $(sends "$COPY") to the outside"
     if [ "$KIND" = sums ]; then
         run "$COPY" python3 -c 'import socket; socket.create_connection(("1.1.1.1", 443), 5)' && echo "    the copy speaks to the outside" || fail "the copy does not reach the outside"

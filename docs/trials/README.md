@@ -6,7 +6,7 @@ and what the trial made of it. The numbers in the [README](../../README.md), in 
 
 ```
 lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
-lab/count.py docs/trials/1[5-7]-*.log                         # Virtax 0.1.21
+lab/count.py docs/trials/1[5-8]-*.log                         # Virtax 0.1.21
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -28,6 +28,7 @@ lab/count.py docs/trials/1[5-7]-*.log                         # Virtax 0.1.21
 | `15-virtax-0.1.21.log` | 26 December 2026, 08:07 to 08:28 | two workers, with **Virtax 0.1.21**, as in all that follow; those before are with 0.1.19 | `c11b575`, the program of the end of the file before |
 | `16-virtax-0.1.21.log` | 26 December 2026, 09:38 to 10:38 | one server | work on `split`, about as in `d0be608` |
 | `17-virtax-0.1.21.log` | 26 December 2026, 10:56 to 12:43 | two workers | `split --to`, from `044ea51` to `d06108d`. From the line `from here on with the answer of RFC 6069` on about as in `7851895`, and from `from here on the copy moves once it has answered` on it is the program of `d06108d` |
+| `18-virtax-0.1.21.log` | 26 December 2026, 13:20 to @@END@@ | two workers | `a2f527a`: `split` after a review of its program, with some new kinds of trials |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -43,6 +44,15 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+
+In the eighteenth:
+
+- **`checked-1: FAILED`**, twice in a row: the script. The command was killed just before the decision, and while its
+  second process was taking the copy away the script asked what the copy may send to the outside. All 260 clients got
+  everything, from the original. `checked-2` is the same with a script that asks only if there has been a decision.
+- In `stopped-1` and `stopped-2` the clients say `BAD`, and that is what was to be shown: the copy is stopped, and those
+  whom it had hear that their connection is over. The trial is `OK` if of the 200 who were there it is just the 100 that
+  had left.
 
 In the seventeenth, in the order in which they come:
 

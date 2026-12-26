@@ -1231,9 +1231,10 @@ def main():
             for name, one in list(running.items()):
                 if one.poll() is not None:
                     del running[name]
-                    print(open(f"{base}/{name}/out").read(), end="", flush=True)
+                    said = open(f"{base}/{name}/out").read()
+                    print(said, end="", flush=True)
                     if one.returncode:
-                        print(f"BAD  {name} ended with {one.returncode}")
+                        print(f"BAD  {name} ended with {one.returncode}: {said.strip().rpartition(chr(10))[2]}")
                         bad = True
             time.sleep(0.05)
     print("" if bad else "all well")

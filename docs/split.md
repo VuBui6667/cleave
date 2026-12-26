@@ -54,6 +54,24 @@ not take hold, and the copy had a whole thread. Since `far-ai-9` each trial meas
 program in Python on one thread, which has to notice 1,000 connections that ended, in each half. The clients are on the
 same core. We have not looked into which part takes how long.
 
+**Again, with the program as it is now.** All of this once more, after the review that is told of below, on another
+runner, which was faster (`18-virtax-0.1.21.log`):
+
+| Trial | Server | Went on with the copy | Held for | Longest silence |
+| --- | --- | --- | --- | --- |
+| `ai-with` | llama.cpp server | 16 of 32 | 951 ms | 2.26 s |
+| `ollama-1` | Ollama | 3 of 8 | 1031 ms | 2.72 s |
+| `ssh-1` | OpenSSH | 4 of 8 | 709 ms | 1.85 s |
+| `nginx-1` | nginx | 6 of 12 | 347 ms | 0.44 s |
+| `apache-1` | Apache httpd | 6 of 12 | 626 ms | 0.71 s |
+| `tomcat-1` | Tomcat | 6 of 12 | 426 ms | 0.48 s |
+| `tls-1` | Caddy | 4 of 8 | 472 ms | 1.23 s |
+| `book-1` | Jupyter | 1 of 4 | 2918 ms | 4.68 s |
+| `many-1` | a small one of ours | 1,000 of 2,000 | 877 ms | 2.73 s |
+
+What was still to come of the 32 answers took 49.4 s, and 83.3 s without `split`: 1.69 times as fast. So the pause
+depends more on the computer than on anything else, and the README has the longer times.
+
 ## Killed at every step
 
 `SIGKILL` for the command, with 200 clients whose every answer is checked. The second process, which it had started for
@@ -64,6 +82,17 @@ this, puts things right. In none of the trials did anybody lose the connection, 
 | the journal was written, the first capture, the holding, the capture, the copy's start, the fence, the look into the copy | the original, with everybody |
 | the decision, the end of the others in the original | each half with its own clients |
 | with `--to`: the decision, the valve's learning of the far way, the change to it, the move | each half with its own clients. The second process finishes what is missing. The copy may stay on this worker, and is reached all the same |
+
+## From outside, and when the copy does not run
+
+Tried with the same server, whose every answer is checked.
+
+| Trial | What is different | What came out |
+| --- | --- | --- |
+| `published-1` | the clients are on no network of Virtax, and come by a public port; the copy goes to the other worker | nobody noticed more than a pause of 1.0 s |
+| `published-2` | the same on one worker, and the server may not send mail to the outside | the same, 1.0 s, and the copy has the same rule |
+| `paused-1` | the copy is paused for five seconds | its clients wait that long, and go on. Whoever came meanwhile was served by the original |
+| `stopped-1`, `stopped-2` | the copy is stopped; in the second one the clients come by a public port | those whom it had hear at once that their connection is over, and nobody else does |
 
 ## Servers that remember
 
@@ -115,6 +144,12 @@ trial that went wrong.
   Virtax does not look at that address.
 - **What runs in a machine that has too much to do waits as well.** The command's own program in the machine now goes
   first.
+
+- **A copy that could reach nobody outside.** It begins with nothing allowed to the outside, so that nothing happens
+  twice before it is decided. That was never opened again, and none of our trials asked for something out there. A
+  review of the program found it, together with smaller things, such as a client who has gone without a word, for whom
+  `drain` waited for ever. Most of them are mended, each with a test, and the others are among the
+  [limits](design.md#limits).
 
 ## Not shown
 

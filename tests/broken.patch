@@ -2490,16 +2490,17 @@
          let at = journals();
 
 # The original keeps those who have left
-# noticed by split: for the original those are gone: [], not ['10.9.0.1:38383', '10.9.0.1:
+# noticed by split: for the original those are gone: [], not ['10.9.0.1:39231', '10.9.0.1:
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -416,3 +416,2 @@
+@@ -416,3 +416,3 @@
          all.retain(|one| leave.contains(&one.flow));
 -        end_all(all, find)?;
++        end_all(Vec::new(), find)?;
          fs::rename(place.join(LEAVE), place.join(LEFT))?;
 
 # The copy goes on with everybody
-# noticed by split: and for the copy the others: [], not ['10.9.0.1:33829', '10.9.0.1:3397
+# noticed by split: and for the copy the others: [], not ['10.9.0.1:33917', '10.9.0.1:3927
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -447,3 +447,3 @@
@@ -2549,7 +2550,7 @@
      let holders: BTreeMap<Flow, u32> = clients.map(|one| (one.flow, one.process)).collect();
 
 # A server that writes a file is divided
-# noticed by split: a server that writes a file: no 'writes /tmp/cleave-split.utj9f42y/ref
+# noticed by split: a server that writes a file: no 'writes /tmp/cleave-split.cu08k8xm/ref
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -362,3 +362,3 @@
@@ -2625,7 +2626,7 @@
      if stay { tend(cut) } else { cut.come_after() }
 
 # Nobody new is kept away from a copy that is gone
-# noticed by split: nobody new is sent to it: cut 1: owned by the copy
+# noticed by split: copy_dies ended with 1: TimeoutError: timed out
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -627,3 +627,2 @@
@@ -2640,7 +2641,7 @@
                  is_shared = false;
 
 # While it ends new ones still go to the copy
-# noticed by split: while it ends new ones go to the original: {'original': 6, 'mch_5': 6}
+# noticed by split: while it ends new ones go to the original: {'mch_5': 6, 'original': 6}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -705,3 +705,2 @@
@@ -2655,7 +2656,7 @@
              is_shared = false;
 
 # The copy goes while somebody is still connected to it
-# noticed by split: whoever is there stays: [None, False, ['10.9.0.1:44105: Broken pipe',
+# noticed by split: whoever is there stays: [None, False, ['10.9.0.1:43417: Connection res
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -659,3 +659,3 @@
@@ -2665,7 +2666,7 @@
                  return clean(cut, away);
 
 # Nobody is ever over
-# noticed by split: whole ended with 1
+# noticed by split: whole ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dr
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -600,3 +600,3 @@
@@ -2683,7 +2684,7 @@
                  return clean(cut, away);
 
 # Draining waits for ever
-# noticed by split: killed_given ended with 1
+# noticed by split: full ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -657,3 +657,3 @@
@@ -2915,7 +2916,7 @@
  		return begun(headers, flow, id);
 
 # The ways stay when a split ends
-# noticed by split: nothing is left of it: [[['web'], [], [], []], [], ['10.9.0.2:17854 st
+# noticed by split: nothing is left of it: [[['web'], [], [], []], [], ['10.9.0.2:17047 st
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -581,3 +581,2 @@
@@ -3133,7 +3134,7 @@
  	*id = has->cut;
 
 # The copy may never speak to the outside
-# noticed by ?
+# noticed by split: it may send to the outside what the original may: False, not [{'action
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -480,3 +480,3 @@
@@ -3143,7 +3144,7 @@
              Err(error) if vx::runs(copy)? => {
 
 # The copy may send what the original may not
-# noticed by ?
+# noticed by split: it may send to the outside what the original may: True, not [{'action'
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -238,3 +238,3 @@
@@ -3153,7 +3154,7 @@
              Value::Array(rules) => {
 
 # One that begins to write while everything is made ready is divided
-# noticed by ?
+# noticed by split: one that begins to write while everything is made ready: no 'writes /t
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -279,3 +279,2 @@
@@ -3162,7 +3163,7 @@
      let patience = Duration::from_secs(order.patience);
 
 # A copy is asked for the clients of its own address
-# noticed by ?
+# noticed by split: the copy itself is not divided: no 'mch_5 is the copy of mch_0 in cut
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -180,3 +180,3 @@
@@ -3172,7 +3173,7 @@
          bail!(
 
 # It is not looked whether there is room for one more copy
-# noticed by ?
+# noticed by split: nobody has noticed: [[], 8], not [[], 7]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -209,3 +209,2 @@
@@ -3181,7 +3182,7 @@
      }
 
 # Whoever has a time to go gets for ever when it is asked again
-# noticed by ?
+# noticed by split: told_twice ended with 1: subprocess.TimeoutExpired: Command '['cleave'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -702,5 +702,3 @@
@@ -3193,7 +3194,7 @@
      valve::unshare(number)?;
 
 # Whoever goes without a word is kept for ever
-# noticed by ?
+# noticed by split: nothing is kept of those who never come: False, not True
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -684,3 +684,3 @@
@@ -3203,7 +3204,7 @@
      Ok(unknown)
 
 # An end that the client never hears is waited for
-# noticed by ?
+# noticed by split: gone ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -659,3 +659,3 @@
@@ -3213,7 +3214,7 @@
                  return clean(cut, away);
 
 # Those who stay together are parted when another copy goes
-# noticed by ?
+# noticed by split: whoever is new has one machine: {'10.9.0.157': ['mch_10', 'original'],
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -706,3 +706,3 @@
@@ -3231,7 +3232,7 @@
              shares.insert(&door, &share.with(&cuts), 0)?;
 
 # Whoever a copy had that is stopped hears nothing any more
-# noticed by ?
+# noticed by split: copy_dies ended with 1: TimeoutError: timed out
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -628,3 +628,2 @@
@@ -3240,7 +3241,7 @@
                  (is_shared, is_lost) = (false, true);
 
 # A copy that has started again counts as the one that it was
-# noticed by ?
+# noticed by split: nobody new is sent to it: cut 1: owned by the copy
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -476,3 +476,3 @@
@@ -3250,7 +3251,7 @@
          return Ok(None);
 
 # A copy that was paused gets nobody new when it runs again
-# noticed by ?
+# noticed by split: then they are again: cut 1: owned by the copy
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -637,3 +637,3 @@
@@ -3260,7 +3261,7 @@
                      valve::share(cut.number, &away.doors)?;
 
 # A copy that is paused counts as one that has lost everybody
-# noticed by ?
+# noticed by split: who asks hears of it: no 'waits for its copy, which does not run now,
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -567,3 +567,3 @@
@@ -3270,7 +3271,7 @@
      }
 
 # Whoever comes later by the port of one who has left is ended for him
-# noticed by ?
+# noticed by split: whoever comes later by the port of one who has left stays: 'Broken pip
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -417,3 +417,2 @@
@@ -3279,7 +3280,7 @@
      }
 
 # The original's kernel goes on for minutes with those who have left
-# noticed by ?
+# noticed by split: whoever was there hears that it is over: [None, None, None, None, None
 --- a/src/sockets.rs
 +++ b/src/sockets.rs
 @@ -214,3 +214,3 @@
@@ -3289,7 +3290,7 @@
          // SAFETY: shutdown has no conditions, and the option is as long as said.
 
 # It is not said who else writes in the machine
-# noticed by ?
+# noticed by split: and of who else writes in the machine: no 'sleep in this machine write
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -349,3 +349,3 @@

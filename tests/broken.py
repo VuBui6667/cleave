@@ -25,7 +25,7 @@ TESTS = {
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
     "lift": ["timeout", "240", "tests/lift.sh", PROGRAM],
     "off": ["timeout", "400", "tests/off.sh", PROGRAM],
-    "split": ["timeout", "120", "tests/split.py", PROGRAM],
+    "split": ["timeout", "240", "tests/split.py", PROGRAM],
 }
 WHICH = {
     "src/protocol.rs": ["unit", "halves"],
