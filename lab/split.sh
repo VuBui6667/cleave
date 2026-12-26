@@ -27,6 +27,9 @@
 # For sums also: OUTSIDE=1: they are on no network of Virtax, and come by a
 # public port; only on our runner. THEN=pause: the copy is paused for five
 # seconds. THEN=stop: it is stopped, and those whom it had have to hear of it.
+# THEN=home, with TO=1: there is less to do again, and the copy comes back to the
+# first worker while its clients are at it, goes away once more, and comes back.
+# NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} DIE=${3:-} HERE=$(cd "$(dirname "$0")" && pwd)
@@ -172,6 +175,13 @@ if [ -n "${WATCH:-}" ]; then
     python3 "$HERE/watch.py" "$SERVER" "$CLIENT" "$ADDRESS" "$MANY" "$EACH" "${WORDS[@]}" ${TO:+--to "$OTHER"}; away; exit
 fi
 
+narrow() { # machine: makes such a network within it, and says who is there
+    run "$1" sh -c '[ ! -e /narrow ] || exec cat /narrow; apk add -q iproute2 iptables util-linux-misc && { nohup unshare -n sleep 1000000 >/dev/null 2>&1 & echo $! >/narrow; sleep 0.5; } &&
+        ip link add narrow mtu 1300 type veth peer name eth0 netns $(cat /narrow) && ip addr add 192.168.77.1/24 dev narrow && ip link set narrow up &&
+        nsenter -t $(cat /narrow) -n sh -c "ip addr add 192.168.77.2/24 dev eth0; ip link set eth0 up; ip route add default via 192.168.77.1" &&
+        echo 1 >/proc/sys/net/ipv4/ip_forward && iptables -t nat -A POSTROUTING -s 192.168.77.0/24 -j MASQUERADE && cat /narrow'
+}
+
 # --- they come
 
 for number in "${!CLIENTS[@]}"; do
@@ -179,7 +189,7 @@ for number in "${!CLIENTS[@]}"; do
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
     sums)
-        BY=(run "$one" python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec crowd python3 /split.py)
+        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec crowd python3 /split.py)
         "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
@@ -217,6 +227,11 @@ fi
 as_root show 2>/dev/null | sed -n 's/^\(cut .*\|.*new ones.*\)/    \1/p'
 COPY=$(copy); case ${THEN:-} in
 pause) vx machine pause "$COPY" >/dev/null; sleep 5; vx machine resume "$COPY" >/dev/null; echo "    the copy was paused for 5 s" ;;
+home)
+    for there in "$WORKER" "$OTHER" "$WORKER"; do
+        sleep 3; BEGAN=$(date +%s.%N); vx machine move "$COPY" --to "$there" --wait >/dev/null 2>&1 || fail "it does not move to $there"
+        echo "    the copy is on $(vx machine get "$COPY" --json | jq -r .on), after $(bc <<<"$(date +%s.%N) - $BEGAN" | cut -c1-4) s"
+    done ;;
 stop)
     vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()
     CAME=$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*/\1/p' "$R/split-1")

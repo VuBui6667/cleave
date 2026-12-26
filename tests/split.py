@@ -215,8 +215,8 @@ def plug(name, tap, address, *there, silent=False):
     run(*there, "ip", "link", "set", name, "master", "wire", "up")
 
 
-def move(id):
-    """To another worker: its card goes there, and nothing of it is left here."""
+def move(id, back=False):
+    """To another worker: its card goes there, and nothing of it is left here. Or back again."""
     tap, there = run(CLEAVE, "tap", id), f"{PLAY}/elsewhere"
     if not os.path.exists(there):
         other = subprocess.Popen(["unshare", "--net", "sleep", "infinity"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -227,18 +227,20 @@ def move(id):
         run("ip", "link", "set", "between", "master", "wire", "up")
         for words in (["add", "wire", "type", "bridge"], ["set", "wire", "up"], ["set", "between", "master", "wire", "up"]):
             run("nsenter", "--target", other.pid, "--net", "ip", "link", *words)
-    other = open(there).read()
+    other = ["nsenter", "--target", open(there).read(), "--net"]
     with open(f"{PLAY}/moved", "w") as moved:
         print(time.monotonic(), file=moved)
-    run("ip", "link", "set", tap, "netns", other)
+    run(*other * back, "ip", "link", "set", tap, "netns", os.getpid() if back else other[2])
     address = json.load(open(f"{PLAY}/state"))["machine"][id]["address"]
-    plug(tap, tap, address, "nsenter", "--target", other, "--net")
+    plug(tap, tap, address, *other * (not back))
+    for who in ([], other):  # nobody goes on looking for it where it was
+        run(*who, "ip", "link", "set", "between", "type", "bridge_slave", "fdb_flush")
 
 
 def play(what, id, *words):
     match what:
         case "move":
-            move(id)
+            move(id, back=words == ("worker-0",))
         case "exec":
             if " take " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/does-not-take"):
                 sys.exit("Error: it does not, as the test wants it to")
@@ -1017,6 +1019,22 @@ def world_elsewhere():
     same("it can end", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
     same("the others go on", {one.over for one in clients.all + news.all if one.by == b"original"}, {None})
+
+
+def world_comes_back():
+    print("== there is less to do: the copy comes back from the other worker, and then it ends")
+    clients = world(10)
+    same("it is done", split("--to", "worker-1")[0], 0)
+    same("some are served there", [count(clients.by()), is_here(copy())], [{"original": 5, copy(): 5}, False])
+    for there, here in (("worker-0", True), ("worker-1", False), ("worker-0", True)):
+        same(f"it moves to {there}", [vx("machine", "move", copy(), "--to", there), is_here(copy())], ["", here])
+        same("everybody goes on", count(clients.by()), {"original": 5, copy(): 5})
+        same("and new ones go to both", len(count(Clients(20).by())), 2)
+    same("nobody has noticed", clients.wrong(), [])
+    result("nor waited for long", max(one.longest for one in clients.all) < 4, max(one.longest for one in clients.all))
+    same("it can end", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    same("the others go on", {one.over for one in clients.all if one.by == b"original"}, {None})
 
 
 def narrow_way():

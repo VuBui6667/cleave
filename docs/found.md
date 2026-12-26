@@ -1,7 +1,7 @@
 # What we learned about Virtax on the way
 
-With Virtax 0.1.19, unless it says otherwise; we have not looked at each of these again in 0.1.21. None of it stands in
-the way; all of it took us some time, and may save somebody else's.
+With Virtax 0.1.19, unless it says otherwise; we have not looked at each of these again in 0.1.21 and 0.1.22. None of it
+stands in the way; all of it took us some time, and may save somebody else's.
 
 **For copies**
 

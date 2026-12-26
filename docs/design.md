@@ -427,10 +427,10 @@ both silent, who decides, and who leads the packets.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Two things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19 and 0.1.21, and no other. *How a tap is named*: if `lift` or `split` finds none of the name that it
-  expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not there, or
-  of another version, the original does not go on by its own clock when nobody asks for the containers, but only when it
-  is told to. The command tells it, or its second process, or `cleave settle`.
+  have used 0.1.19, 0.1.21 and 0.1.22, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
+  that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not
+  there, or of another version, the original does not go on by its own clock when nobody asks for the containers, but
+  only when it is told to. The command tells it, or its second process, or `cleave settle`.
 
 **`split`**:
 
@@ -448,12 +448,15 @@ both silent, who decides, and who leads the packets.
   address: a firewall or a list of who may come has to know it. `split` names these connections before it does anything.
 - The kernel of a Virtax machine draws new random numbers when it has been copied. A program that keeps a generator of
   its own in its memory goes on with the same one in both, and two clients may get the same number for their session.
+- Two machines do not become one again. `cleave drain` waits until nobody is connected to the copy, and what it knows
+  goes with it.
 - What the copy writes is thrown away with it. What is to be kept has to be elsewhere, or stay in the original.
 - Whoever comes by a proxy, or many who share an address, are one client for `--together` and for `--peer` with an
   address.
 - The original has to stay on its worker for as long as the copy is there, and so has the copy, unless it went elsewhere
-  with `--to`. If the original stops, its clients at the copy hear nothing more. If its worker starts anew, the valve is
-  gone, and a copy elsewhere runs on for nobody until `cleave settle` is said there.
+  with `--to`. That one may move on, and [back](split.md#when-there-is-less-to-do-again). If the original stops, its
+  clients at the copy hear nothing more. If its worker starts anew, the valve is gone, and a copy elsewhere runs on for
+  nobody until `cleave settle` is said there.
 - A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at

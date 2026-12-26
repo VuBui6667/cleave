@@ -44,8 +44,10 @@ times as fast, the hand-over included. Two is what one could hope for. The peopl
 something that takes a processor, got twice as much done.
 
 **Many.** With 2,000 clients the connections were held for 1.0 to 1.4 s. The server is a program in Python on one
-thread, which has to notice 1,000 connections that ended, in each half. We have not looked into which part takes how
-long.
+thread, which has to notice 1,000 connections that ended, in each half. In one such trial, on Virtax 0.1.22, we have
+written down when each call of `vx` began and ended (`VX_TIMES`). Of 1165 ms the capture took 0.15 s and making the copy
+0.1 s, and 0.1 s later it answered. To end the others' 1,000 connections in the copy took 0.7 s. With 100 connections,
+held for 606 ms, that was 0.2 s, and the others were as long.
 
 ## The same on one computer
 
@@ -123,6 +125,29 @@ His cell went on where it was, with all its variables, at 5.2 steps a second ins
 others at 1.8. The connection was held for 3.7 s here, as the copy first ends three processes that together use most of
 the memory, and somebody waited for 9.3 s. In the log the two commands are written out.
 
+## When there is less to do again
+
+At night one server is enough. By the far way it does not matter where the copy is, so it can come home as it left,
+live, with everybody who is connected to it:
+
+```
+vx machine move COPY --to worker-0
+cleave drain 1
+```
+
+After the first line the other server is free. The second sends nobody new to the copy, and removes it when the last one
+there has hung up.
+
+Tried three times with 200 clients whose every answer is checked, and 60 who came later (`THEN=home`,
+[log](trials/23-virtax-0.1.22.log)): the copy came home, left once more, and came home again. Each of these moves took
+0.3 to 0.5 s from the command on. All stayed connected, all answers were right, and nobody waited longer than 0.9 s, the
+hand-over itself included.
+
+That is not two machines becoming one. The two halves have gone their own ways since they parted, and nobody can say
+what one memory would have to be made of both. So the copy goes as its clients go. Whoever stays connected for hours
+keeps it there for as long, on the first server now, with all of its memory. `--within 60` hangs up for them after a
+minute.
+
 ## On the way
 
 What only a real Virtax showed, or tests that came from what it showed. [The log's own page](trials/README.md) has every
@@ -141,6 +166,13 @@ trial that went wrong.
 - **Whoever only waits was not found by the far way.** Through whom a client is reached was learned from what he says.
   Somebody who has asked long ago, and says nothing until the answer is there, never got it. A test found that, and
   Virtax does not look at that address.
+- **A client behind a narrower network got only short answers from the copy.** If a packet is too long for what comes
+  next on its way, a router says so to whom it came from. That was the original, which knows nothing of this connection
+  any more. The copy never heard it, and said the same thing over and over. None of our clients had such a network, and
+  somebody who read the program pointed at it. We made one that takes 1300 bytes at most. Of 100 long answers each, the
+  7 clients that the copy had got none, and the 5 of the original's got all; from the other worker it was the same. Now
+  the valve [leads what a router says to whoever has the connection](design.md#split), and everybody gets everything:
+  tried six times with 260 clients in such a network (`NARROW=1`), three of them with the copy on the other worker.
 - **What runs in a machine that has too much to do waits as well.** The command's own program in the machine now goes
   first.
 

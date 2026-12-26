@@ -52,6 +52,27 @@ images made of Debian, 17 and 19 those of Alpine. 15 was only tried without Virt
 `tests/lift.sh`. When `lift` had learned to take several sessions, 14, 16 and 18 were tried once more, with a `pg_dump
 -j` as well, and were right.
 
+## What `VACUUM` may take away
+
+A read that goes on for hours costs the others more than its locks. PostgreSQL leaves a row that nobody needs any more
+in its table until `VACUUM` takes it away, and `VACUUM` may not touch one that has died since the read began, for it
+could still ask for it. That holds for every table of the database. They grow, and each query has more to go through. In
+the copy the read keeps the moment that it has, and the original knows of it no more.
+
+In `lab/vacuum.sh` a `pg_dump` reads one table, slowly. Meanwhile each of the 100,000 rows of another table changes five
+times, with a `VACUUM` after each time. This is what the last one said, and how large the table was then, in each of
+three trials on Virtax 0.1.22 ([log](trials/23-virtax-0.1.22.log)):
+
+| | Taken away | Dead, but not to be taken away yet | The table |
+| --- | --- | --- | --- |
+| while nobody reads | 100,000 rows | 0 | 7 MB |
+| while the dump reads here | 0 | 500,000 rows | 21 MB |
+| once it reads in the copy | 500,000 rows | 0 | |
+| and five more changes later | 100,000 rows | 0 | 21 MB: it grows no more |
+
+The dump was the same, byte for byte, as one that had been made before. Whoever else reads for as long, a replication
+slot that nobody uses, or a prepared transaction holds `VACUUM` back too, and stays.
+
 ## Killed at every step
 
 `SIGKILL` for the command. The second process, which it had started for this, puts things right. Before the decision the

@@ -80,12 +80,13 @@ computer. Timings are those of a small and busy host.
 
 | Script | What it does |
 | --- | --- |
-| `split.sh NAME KIND [STEP]` | a machine divides while its server is busy, with the command killed at STEP. KIND is the server: `answers` and `talks` (llama.cpp), `ollama`, `notebooks` (Jupyter), `shells` (sshd), `files` (nginx, or with `OF=httpd` and `OF=tomcat` Apache and Tomcat), `secure` (Caddy) or `sums`, one of ours, for which every answer is checked. `TO=1`: the copy goes to another worker. `MANY=2000`: so many clients. `WITHOUT=1`: the same without dividing. `SHARE=45`: each of these machines may use 45% of one processor, so that one can see on a small computer whether a second one helps. More of these in its first lines. `crowd.py` is the clients |
+| `split.sh NAME KIND [STEP]` | a machine divides while its server is busy, with the command killed at STEP. KIND is the server: `answers` and `talks` (llama.cpp), `ollama`, `notebooks` (Jupyter), `shells` (sshd), `files` (nginx, or with `OF=httpd` and `OF=tomcat` Apache and Tomcat), `secure` (Caddy) or `sums`, one of ours, for which every answer is checked. `TO=1`: the copy goes to another worker, and with `THEN=home` it comes back from there, leaves and comes back once more. `NARROW=1`: the clients are behind a network that takes 1300 bytes at most. `MANY=2000`: so many clients. `WITHOUT=1`: the same without dividing. `SHARE=45`: each of these machines may use 45% of one processor, so that one can see on a small computer whether a second one helps. More of these in its first lines. `crowd.py` is the clients |
 | `watch.sh` | the same as a page in your browser, with a button that divides the machine: what each client has got so far, and which machine it comes from. `watch.py --record FILE.html` makes a page of it that plays without a machine |
 | `world.sh` | the machines for `lift`: a database, a client |
 | `lift.sh NAME [STEP]` | one lift against another, undisturbed dump, with the command killed at STEP; it fails if it did not come that far |
 | `parallel.sh NAME [STEP]` | the same with a whole `pg_dump -j`; `JOBS=3` for how many besides the first session, `LIFT=no` to see it end without Cleave |
 | `lift-all.sh` | whole, killed at each step, with nobody left, given up, with a copy that dies, in parallel, refused |
+| `vacuum.sh NAME` | how many dead rows `VACUUM` may take away while a dump reads, and once it is lifted |
 | `lift-many.sh COUNT` | one after the other at random moments, with a client beside it |
 | `versions.sh TAG…` | `lift` with other versions of PostgreSQL, a world for each |
 | `refuse.sh` | thirteen sessions that must not leave |
