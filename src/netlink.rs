@@ -24,7 +24,8 @@ pub struct Link {
     pub mtu: u32,
     /// The bridge it is a port of.
     pub master: Option<u32>,
-    /// The other end of a pair, by its index where that one is.
+    /// The other end of a pair, by its index where that one is, if that is in
+    /// another network.
     pub peer: Option<u32>,
 }
 
@@ -268,6 +269,7 @@ impl Netlink {
                 master: None,
                 peer: None,
             };
+            let mut elsewhere = false;
             for (kind, value) in attributes(body.get(16..)?) {
                 match kind {
                     3 => {
@@ -276,9 +278,11 @@ impl Netlink {
                     4 => link.mtu = number(value),
                     5 => link.peer = Some(number(value)).filter(|peer| *peer != 0),
                     10 => link.master = Some(number(value)),
+                    37 => elsewhere = true,
                     _ => {}
                 }
             }
+            link.peer = link.peer.filter(|_| elsewhere);
             Some(link)
         };
         Ok(self.ask(all)?.iter().filter_map(read).collect())
@@ -419,9 +423,14 @@ impl Netlink {
     }
 
     /// Forgets a neighbour's hardware address. What is sent to it from now on
-    /// waits in the kernel until somebody answers for it.
+    /// waits in the kernel until somebody answers for it. The kernel may have
+    /// forgotten it just now: it does so by itself where the last cable of a
+    /// bridge is pulled.
     pub fn forget(&mut self, one: &Neighbour) -> Result<()> {
-        self.order(one.message(libc::RTM_DELNEIGH, 0))
+        match self.order(one.message(libc::RTM_DELNEIGH, 0)) {
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            done => done,
+        }
     }
 
     /// Answers for a neighbour: what has waited for it goes out.

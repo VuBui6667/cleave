@@ -59,10 +59,10 @@ Until the broadcast is over the packets go by way of the shop's machine. Then `c
 the two machines can be started anew without the other.
 
 The server is nginx with its RTMP module, and the player is mpv. A test video stands in for the camera, and programs for
-those who watch and buy. Both workers of this lab are on one computer. We did this in 17 broadcasts, and in 15 of them
-nobody missed anything. In nine of the 17 the new machine moved on to the other worker, as here, and in two of these
-nine a viewer missed 24 and 57 pictures during that move. Starting the server anew cost a viewer 26 to 85 pictures, in
-17 trials, and 35 in the middle one. How all this was tried, and when it is not worth it, is in
+those who watch and buy. Both workers of this lab are on one computer. We did this in 22 broadcasts, and in 20 of them
+nobody missed anything. In twelve of the 22 the new machine moved on to the other worker, as here, and in two of these
+twelve a viewer missed 24 and 57 pictures during that move. Starting the server anew cost a viewer 26 to 85 pictures, in
+22 trials, and 36 in the middle one. How all this was tried, and when it is not worth it, is in
 [docs/off.md](docs/off.md#a-live-stream).
 
 ## How it works
@@ -304,33 +304,34 @@ on a runner of GitHub Actions, with one worker or two, in four to eight minutes:
 
 On Virtax 0.1.19, in labs on GitHub's runners: two processors, nested KVM, and either one server with everything on it
 or two workers, which share one computer there. The clients were busy all the while. At the end of each trial the dump
-or the stream was compared byte for byte, and the money was counted. These are the trials of 25 December 2026, after
-three reviews had found a dozen faults, which were mended first. [docs/trials](docs/trials) has the log of every one,
-with four more faults that they showed, and `lab/count.py` counts.
+or the stream was compared byte for byte, and the money was counted. These are the trials of 25 and 26 December 2026,
+after three reviews had found a dozen faults, which were mended first. Between the two days three more reviews found
+another eight. [docs/trials](docs/trials) has the log of every trial, with five more faults that they showed, and
+`lab/count.py` counts.
 
-- **`lift`, 113 times**: 63 dumps, each against an undisturbed one of the same snapshot, and 50 long answers to a
+- **`lift`, 121 times**: 66 dumps, each against an undisturbed one of the same snapshot, and 55 long answers to a
   `psql`, each handed over at a random moment. The connection was held for 0.8 s as a rule, and for 1.5 s at most, and
   every client got every byte. In one trial we stopped the copy after the hand-over, to see that `pg_dump` does not wait
   for ever: it ended with an error after 3.1 s.
-- **`lift` with a whole `pg_dump -j`, 25 times**, with three, four or seven sessions that left together. Their
-  connections were held for 1.2 to 1.8 s. 23 times all files were those of an undisturbed dump. Twice the dump was
+- **`lift` with a whole `pg_dump -j`, 26 times**, with three, four or seven sessions that left together. Their
+  connections were held for 1.2 to 1.8 s. 24 times all files were those of an undisturbed dump. Twice the dump was
   faster than Cleave and came to the table that the `ALTER TABLE` was waiting for. There it ended with an error, as it
   does without Cleave, and Cleave left everything as it was.
-- **`off`, 104 times**, with an app that transfers money and, mostly, a report and a client from outside. The service
-  was away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 290,000 transfers none
-  was lost or booked twice. Three times the small lab had no memory left for the copy: Cleave gave up, and everything
-  went on where it was. In one trial an empty second database came up beside the real one, for the reason that the first
-  limit below gives, and in two the machines could not part, which is mended. In five the script had expected something
-  else.
-- **`off` in the middle of a broadcast, 19 times**, as in the example above. In the first one the video did not get
-  through to the copy any more, which is mended, and our script spoilt the second. In the other 17 nobody lost a
-  connection, and in 15 of them every picture came. Twice the lab's small host did not keep up while the new machine
-  moved to the other worker: a viewer who fell behind missed 24 and 57 pictures, and the player stood still for 1.4 and
-  6.9 s.
-- **In 31 of the 104 the two machines then parted**: 25 times by `cleave part`, and six times because a machine or a
-  container was started anew. So they did after 14 broadcasts. The app found the database by its old name each time, no
+- **`off`, 133 times**, with an app that transfers money and, mostly, a report and a client from outside. The service
+  was away for one second as a rule, for 1.6 s at most, and for half a second in the last lab, whose computer was
+  faster. No connection broke, and of more than 340,000 transfers none was lost or booked twice. Three times the small
+  lab had no memory left for the copy: Cleave gave up, and everything went on where it was. In one trial an empty second
+  database came up beside the real one, for the reason that the first limit below gives, and in two the machines could
+  not part, which is mended. In eight the script had expected something else.
+- **`off` in the middle of a broadcast, 25 times**, as in the example above. In the first one the video did not get
+  through to the copy any more, and in another one Cleave gave up without need, and everything went on where it was;
+  both is mended. Our script spoilt the second. In the other 22 nobody lost a connection, and in 20 of them every
+  picture came. Twice the lab's small host did not keep up while the new machine moved to the other worker: a viewer who
+  fell behind missed 24 and 57 pictures, and the player stood still for 1.4 and 6.9 s.
+- **In 52 of the 133 the two machines then parted**: 39 times by `cleave part`, and 13 times because a machine or a
+  container was started anew. So they did after 19 broadcasts. The app found the database by its old name each time, no
   container ran twice, and nothing was left of the tunnel.
-- **In 87 of all these trials the command was killed**, at every step there is, and in 21 of them the second process as
+- **In 93 of all these trials the command was killed**, at every step there is, and in 23 of them the second process as
   well; there the script ran `cleave settle` some seconds later. The connection or the service always ended up in one
   place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only when both were killed before the
   decision did anybody wait longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which the
@@ -389,8 +390,8 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 and `off.sh`, network namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax.
 What only a copy of memory can show is tried in `lab/`.
 
-`broken.py` makes 235 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 228 were noticed. Of the other seven
+`broken.py` makes 237 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 230 were noticed. Of the other seven
 it says why not: six change nothing that anybody could see for long, and one matters only when memory runs out.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)

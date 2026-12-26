@@ -471,6 +471,20 @@ world_two_at_once() {
     is "and nothing has changed" "$(still a)$(still b)$(ask a-3 1 0.5)" "1001b:0 "
 }
 
+world_forgets_by_itself() {
+    begin "the kernel forgets hardware addresses just when everything is to stand still"
+    ip -n "$W-a-2" link add many type veth peer name more; ip -n "$W-a-2" link set more up; ip -n "$W-a-2" link set many up; ip -n "$W-a-2" addr add 10.7.0.1/16 dev many
+    python3 -c "
+def all(what, of, last=''):
+    for one in range(2, 102): print(f'neigh {what} 10.7.{of}.{one} {last} dev many', file=open('$T/batch' + str(of), 'a'))
+for of in range(1, 7): all('replace', of, 'lladdr 02:00:00:00:00:01 nud reachable')
+for of in range(1, 4): all('del', of)" # some come and go, and the others make it take longer
+    for one in 4 5 6; do ip -n "$W-a-2" -batch "$T/batch$one"; done
+    for one in 1 2 3; do (while [ -e "$T/batch$one" ]; do cat "$T/batch$one"; done 2>/dev/null | ip -n "$W-a-2" -force -batch - >/dev/null 2>&1) & disown; done
+    for _ in $(seq 30); do prepare a 10; half a still >>"$T/said" 2>&1 || :; half a home >/dev/null; half a end >/dev/null; done
+    rm "$T"/batch?; is "it does not matter" "$(sort "$T/said" | uniq -c | paste -sd" ")" "     30 still"
+}
+
 world_one_ends() {
     begin "a container that stays ends before the others stand still"
     prepare a 10; ends a "$APP"

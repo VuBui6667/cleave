@@ -491,6 +491,32 @@
 +                    data = data.with(2, &to.octets()); // and learns
                  }
 
+# What the kernel has forgotten by itself is an error
+# noticed by halves: it does not matter: '      6 Error: No such file or directory (os error 2)      24 still', not '     30 still'
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -428,7 +428,6 @@
+     /// bridge is pulled.
+     pub fn forget(&mut self, one: &Neighbour) -> Result<()> {
+         match self.order(one.message(libc::RTM_DELNEIGH, 0)) {
+-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+             done => done,
+         }
+     }
+
+# A pair of its own in a container is taken for its cable
+# noticed by halves: forgets_by_itself ended with 1
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -282,7 +282,6 @@
+                     _ => {}
+                 }
+             }
+-            link.peer = link.peer.filter(|_| elsewhere);
+             Some(link)
+         };
+         Ok(self.ask(all)?.iter().filter_map(read).collect())
+
 # The copy gets no address of its own among its containers
 # noticed by halves: the copy reaches it, by an address of its own: '', not 'b:0 '
 --- a/src/half/joined.rs

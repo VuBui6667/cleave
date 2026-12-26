@@ -21,12 +21,13 @@ be in, in both machines, and no disk, point, network, journal or file of Cleave 
 Then `cleave part` ends that too, and once more new connections have to work and everything has to be in its place.
 
 The numbers are those of 25 December 2026, when what three reviews had found was mended: 68 trials with `lab/off.sh`, 36
-with `lab/more.sh`, and 19 with `lab/live.sh`, which have [a section of their own](#a-live-stream). Of the first 104 all
-but eleven were right. Three times there was no room for the copy, and in one trial an empty second database came up;
-both are told below. In seven of the first trials in which the two machines were to part something was not as the script
-expected: twice that was a fault of Cleave's, and five times one of the script. [trials](trials/README.md) tells each,
-and has the logs. Cleave can part two machines since the seventh of these logs. Earlier builds had gone through some
-forty trials before all that, of which there is no log here.
+with `lab/more.sh`, and those with `lab/live.sh`, which have [a section of their own](#a-live-stream). What came after
+three more reviews is in [Once more](#once-more-on-26-december). Of the first 104 all but eleven were right. Three times
+there was no room for the copy, and in one trial an empty second database came up; both are told below. In seven of the
+first trials in which the two machines were to part something was not as the script expected: twice that was a fault of
+Cleave's, and five times one of the script. [trials](trials/README.md) tells each, and has the logs. Cleave can part two
+machines since the seventh of these logs. Earlier builds had gone through some forty trials before all that, of which
+there is no log here.
 
 ## What came out
 
@@ -47,8 +48,8 @@ When the tunnel had been changed, as the first broadcast [showed to be needed](#
 three times more, and was away for 1.0 s, 1.1 s and, on one server, 0.9 s. The app waited for 1.5, 2.3 and 1.3 s. And
 with 571 MB of files, to [compare it with CRIU](criu.md#the-database), it was away for 1.1 to 1.5 s, in six trials.
 
-In the trials with `lab/off.sh` the app made more than 290,000 transfers altogether, and each of them was in the
-database once.
+In the trials with `lab/off.sh` of that day the app made more than 290,000 transfers altogether, and each of them was in
+the database once.
 
 The live move is Virtax's own. Four of the sixteen databases moved to the other worker afterwards, while everybody was
 busy. That was one more silence, of 0.6 s at most, and so it was in [demo-off.tsv](trials/demo-off.tsv), where the move
@@ -160,6 +161,23 @@ Refused, before anything was changed:
 | the database, `--to` a worker that is not there | there is no worker nowhere |
 | the database, `--to` a control node | ctl-0 is not a worker |
 
+## Once more, on 26 December
+
+When three more reviews had found [eight more faults](#what-was-mended) and these were mended, `off` was tried 29 times
+more, and six times in a broadcast, in two labs with two workers. Two of them were timed for [Where the second
+goes](#what-came-out), three are in the [comparison with CRIU](criu.md#the-database), and the tables above do without
+all of them:
+
+| | Trials | Away |
+| --- | --- | --- |
+| The database leaves | 6 | 1.1 to 1.5 s in the first lab, 0.7 s in the second |
+| The same, and the command is killed: at `decided` and `captured`, and at `awake` and `created` with nobody left | 4 | 0.6 s where the command could still say so |
+| `lab/more.sh`, every kind there is, and `direct` and `bound` | 19 | 0.8 to 1.4 s in the first lab, 0.5 s in the second |
+
+Three of the 19 went wrong, and each time it was the script that had expected something else. The app made 51,671
+transfers beside `lab/off.sh`, and each was in the database once. The second lab had the faster computer; nothing had
+changed in Cleave that would make it faster.
+
 ## A live stream
 
 `lab/live.sh`. Beside the shop, in the same machine, runs a server for live video, nginx with its RTMP module out of
@@ -183,30 +201,32 @@ When it is over the two part, and the second half of the same video is sent agai
 server is started anew, `docker compose restart`. Everybody comes again without being asked: who is on air after two
 seconds, as OBS does, and the viewers after one.
 
-| | The server moves (15 broadcasts) | It is started anew (17 times) |
+| | The server moves (20 broadcasts) | It is started anew (22 times) |
 | --- | --- | --- |
 | Whoever is on air | sends on, by the same connection | is thrown out, and connects again |
 | A viewer by RTMP misses | nothing | 26 to 85 pictures, 1.0 to 3.4 s |
-| The longest time without a picture for this one | 1.0 to 3.1 s | 2.6 to 5.0 s |
+| The longest time without a picture for this one | 0.6 to 3.1 s | 2.6 to 5.0 s |
 | A viewer by HLS misses | nothing | 100 pictures, 4 s |
-| mpv stands still for | 0.05 to 0.11 s | 1.2 to 1.3 s |
+| mpv stands still for | 0.05 to 0.19 s | 1.2 to 1.3 s |
 
-Of the 17 times that the server was started anew, the viewer by RTMP missed 35 pictures in the middle one. The example
-in the README shows 83. How much is lost then depends on how soon everybody tries again. In nine of the 17 broadcasts
-the new machine then moved on to the other worker, and in seven of these nobody missed anything.
+Of the 22 times that the server was started anew, the viewer by RTMP missed 36 pictures in the middle one. The example
+in the README shows 83. How much is lost then depends on how soon everybody tries again. In twelve of the 22 broadcasts
+the new machine then moved on to the other worker, and in ten of these nobody missed anything.
 
-The server was away for 1.1 to 2.3 s. In five of the 15 the command was killed, at five steps, and its second process
-did the rest: the server moved twice, and three times it stayed where it was, and nobody missed anything either way. The
-shop took some 2,750 orders in each minute, and all of them are there.
+The server was away for 1.1 to 2.3 s, and in the four of the last lab, whose computer was faster, for 0.5 to 0.6 s. In
+six of the 20 the command was killed, and its second process did the rest: the server moved three times, and three times
+it stayed where it was, and nobody missed anything either way. The shop took some 2,750 orders in each minute, and all
+of them are there.
 
-**Those are the broadcasts in which nobody missed anything.** There were four more. The first showed a fault of ours,
-which is told [below](#what-was-mended), and our script spoilt the second. In the other two, `long` and `seventh`,
-nobody lost a connection and the viewer by HLS got every picture, but the viewer by RTMP missed 24 and 57, and mpv stood
-still for 1.4 and 6.9 s. That was not at the hand-over but later, while the new machine moved to the other worker. Both
-workers and all machines share one small host here, and it did not keep up: in `long` the shop took no order either for
-two seconds, and in `seventh` the host had 1.5 GiB in its swap, and the move took 53 s instead of 7 to 18. A viewer who
-then falls behind misses pictures, because nginx leaves some out for whoever does not keep up. By hand we have seen the
-same without Cleave and without Virtax: when the way to a viewer was closed for 2.5 s, the server left out 53 of 750.
+**Those are the broadcasts in which nobody missed anything.** There were five more. The first showed a fault of ours,
+and so did `eleventh`, in which Cleave gave up and the server stayed where it was; both are told
+[below](#what-was-mended). Our script spoilt the second. In the other two, `long` and `seventh`, nobody lost a
+connection and the viewer by HLS got every picture, but the viewer by RTMP missed 24 and 57, and mpv stood still for 1.4
+and 6.9 s. That was not at the hand-over but later, while the new machine moved to the other worker. Both workers and
+all machines share one small host here, and it did not keep up: in `long` the shop took no order either for two seconds,
+and in `seventh` the host had 1.5 GiB in its swap, and the move took 53 s instead of 7 to 18. A viewer who then falls
+behind misses pictures, because nginx leaves some out for whoever does not keep up. By hand we have seen the same
+without Cleave and without Virtax: when the way to a viewer was closed for 2.5 s, the server left out 53 of 750.
 
 **What stands in.** The server, the connections and the player are real. A test picture with a clock stands in for the
 camera, `ffmpeg` for the program of whoever is on air, and `pgbench` for those who buy. All of them run in one machine
@@ -253,9 +273,9 @@ through the tunnel, and in 0.53 and 0.58 ms by way of the two programs.
 
 **Started where it no longer lives.** As long as there is a tunnel, `docker compose up` fails in either machine, since
 Docker does not start what is paused. `restart` in the old one starts the stand-in there, and with that the two part:
-what is open ends, and for a moment somebody new may be refused, as when the database itself is started again. After
-`down` and `up` in the old one there is no stand-in any more, but the database does not start either, because its data
-is not there:
+what is open ends, and for up to four seconds somebody new may be refused or has to wait, as when the database itself is
+started again. After `down` and `up` in the old one there is no stand-in any more, but the database does not start
+either, because its data is not there:
 
 ```
 up, in either:         cannot start a paused container, try unpause instead
@@ -309,6 +329,14 @@ most of them in what happens when the two machines part, or have parted:
 - **A stand-in that was half written** when the machine was switched off stayed so. It is put in place whole now.
 
 The trials `direct` and `bound` of `lab/more.sh` show on a real Virtax what became of the fourth and the first.
+
+And the trials after that showed one more. **In the broadcast `eleventh` Cleave gave up**, with nothing but `No such
+file or directory`, and everything went on where it was. The streaming server is alone on its network. When its cable is
+pulled nobody is left there, and the kernel then forgets by itself where the others are. If it did so in the very moment
+in which Cleave made it forget the same, Cleave took the answer, that there is no such entry, for a failure. We have
+seen it in one of 225 tries without Virtax. Now it is none, and `tests/halves.sh` has a kernel that forgets all the
+time. While we wrote that test Cleave refused a container that has a pair of cables of its own inside, as Docker in
+Docker does. That is mended too.
 
 ## Learned on the way
 

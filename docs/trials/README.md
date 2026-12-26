@@ -22,7 +22,8 @@ lab/count.py docs/trials/*.log
 | `10-two-workers.log` | 25 December 2026, 19:07 to 19:23 | two workers | the commit that brought this file here: two more live streams, and once more some of the earlier kinds, as the tunnel had changed |
 | `11-one-worker.log` | 25 December 2026, 19:31 to 19:38 | one server | the same: the lines of the README's "See both happen", as they stand there |
 | `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
-| `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `4f2173d`, after a second review; the trials `direct` and `bound` are new |
+| `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `580c88b`, after a second review; the trials `direct` and `bound` are new |
+| `14-two-workers.log` | 26 December 2026, 07:01 to 07:28 | two workers | `dd41a61`, and from the line `from here on with the mend of what eleventh showed` on the commit that brought this file here |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -68,6 +69,11 @@ again:
   the last one, which is right, to try again as a client would. Two earlier trials of this kind, in other files, and one
   in between had been luckier.
 - **Four times `NO TRIAL: 23 GiB free`**: the lab's disk was nearly full. We went on in a new lab.
+
+In the fourteenth file **`eleventh: BAD`** is a fault of ours: Cleave gave up without need, because the kernel had just
+forgotten by itself what Cleave made it forget. Everything went on where it was, and nobody missed a picture. What the
+script says after that comes of its looking for a copy. [off.md](../off.md#what-was-mended) tells more, and `twelfth`,
+`thirteenth`, `fourteenth` and `live-decided` are with the mend.
 
 In the seventh file, where the two machines part for the first time, seven trials are among them. Each was tried again
 until it was right:

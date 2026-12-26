@@ -21,8 +21,11 @@ A trial passes if
 
 The numbers are those of 25 December 2026, when what three reviews had found was mended: 63 lifts of a dump and 50 of a
 stream, and 25 of [a whole `pg_dump -j`](#a-whole-pg_dump--j). All 113 of the first two kinds were right, which for one
-of them means that the dump ended with an error, because there we had [stopped its copy](#the-copy-dies). The logs are
-in [trials](trials). Earlier builds had gone through some sixty before that, of which there is no log here.
+of them means that the dump ended with an error, because there we had [stopped its copy](#the-copy-dies). On the day
+after, when three more reviews had found something, mostly in `off`, it was tried eight times more, and once more with a
+whole `pg_dump -j`. All of these were right, and the connections were held for 0.5 to 1.2 s; the tables below do without
+them. The logs are in [trials](trials). Earlier builds had gone through some sixty before that, of which there is no log
+here.
 
 ## What came out
 

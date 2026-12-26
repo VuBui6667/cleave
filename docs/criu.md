@@ -20,9 +20,9 @@ the network, the files and the other machine, does not need `cleave off`. Cleave
 The [broadcast of `lab/live.sh`](off.md#a-live-stream) once more: the same server, video, viewers and orders, on the
 same two workers. This time Podman 5.4 and CRIU 4.1 take the server from one machine to another.
 
-| | CRIU (4 broadcasts) | Cleave (15 broadcasts, one of them in the same lab) |
+| | CRIU (4 broadcasts) | Cleave (15 broadcasts of the same day, one of them in the same lab) |
 | --- | --- | --- |
-| Pictures that anybody missed | none | none in these 15; in two of all 17 a viewer missed 24 and 57 |
+| Pictures that anybody missed | none | none in these 15; in two of all 17 that day a viewer missed 24 and 57 |
 | The server was away for | 1.0, 1.4, 1.4 and 1.8 s | 1.1 to 2.3 s |
 | The longest time without a picture, by RTMP | 1.5 s, and once 3.2 s | 1.0 to 3.1 s |
 | mpv stands still for | 0.05 to 0.09 s | 0.05 to 0.11 s |
