@@ -98,6 +98,8 @@ computer. Timings are those of a small and busy host.
 | `demo.sh lift` or `off` | one of each, with everything that anybody saw written down; `off` wants two workers |
 | `clean.sh [crowd, world or town]` | takes the machines of `split.sh`, `world.sh` and `town.sh` away again |
 | `count.py LOG…` | counts what the trials' own words come to; the logs behind our numbers are in [docs/trials](../docs/trials) |
+| `long.sh NAME MINUTES` | one server, two hundred clients who come and go, and the machine divides and comes together again and again, with the command killed in every fifth round. `comers.py` is the clients |
+| `silent.sh NAME` | what a neighbour hears of a copy in its first seconds, with `vx` and nothing else; the second half wants a Virtax with [our patch](../patches/README.md). `TO=1`: he is on the other worker |
 | `queue.sh` | runs what is written into `~/.cleave-lab/queue`, line after line, so that the lab is never idle |
 | `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; with `OUTSIDE=1` for `lift.sh` and `off.sh`, and only on our runner |
 | `up.sh`, `start`, `do`, `loop.sh` | the runner: Virtax for one worker, or two; the session, from here and over there |

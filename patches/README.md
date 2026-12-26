@@ -1,0 +1,98 @@
+# A copy that says nothing until it may
+
+`virtax-0.1.21-silent.patch` is a small change to Virtax itself. **Cleave does not need it**: everything in this
+repository runs on Virtax 0.1.21 as it is released. With it, one thing that Cleave has to do by being quick is done by
+Virtax.
+
+## The problem
+
+A machine that is started from a point begins in the middle of what it was doing. It is sure that all connections of the
+machine it was copied from are its own, that it is in the middle of a request to its neighbour, and that whatever it was
+about to write has not been written yet. Somebody has to decide which of this is still true, *before* it says a word.
+
+`vx machine create --egress eth0=none` keeps it from the outside. It does not keep it from the machines of its own
+network, and that is where its clients and its database are. We asked a neighbour on the same network what he hears of a
+copy in its first two seconds ([`lab/silent.sh`](../lab/silent.sh), which uses `vx` and nothing else):
+
+```
+the neighbour has heard the machine 178 times
+a copy with --egress eth0=none: he has heard it 378 times
+a copy with --egress eth0=silent: it has said 578 things, and he has heard 0 of them
+and after vx machine egress --none he hears it: 199 times in a second, the first 17 ms after the command began
+```
+
+The machine speaks two hundred times a second. The first two lines are Virtax as it is, the last two are with the
+change.
+
+So Cleave works out what the copy's tap will be called, waits for it to appear, and attaches a program of its own to it.
+If the copy was quicker, it is thrown away and another one is made. In our trials it never was quicker. But nothing
+promises that, and nothing says what a tap is called.
+
+## The change
+
+One more word where `all`, `none` and rules stand today:
+
+```
+vx machine create DISK --point POINT --net eth0=NET --egress eth0=silent   # it runs, and says nothing to anybody
+# … decide what the copy may go on with: look into it, attach a program to its tap, tell it who it is …
+vx machine egress COPY eth0 --none                                         # or --all, or --rule …: now it may speak
+```
+
+What is sent *to* a silent machine arrives, `vx machine exec` works in it, and it gets its address. What it says is
+dropped by Virtax's own program on its tap, and counted there with what else an egress has forbidden.
+
+| Where | What |
+| --- | --- |
+| `machine/proto/…/model.proto` | `bool silent = 3` beside `everything` and `rules` |
+| `worker/ebpf`, `worker/network` | one more verdict, looked at before the packet's destination is; and a net's verdict is written before the net is, so that there is no moment in which its network knows it and its verdict is missing |
+| `control`, `cluster` | the word is refused, with the names of the nodes in question, while a node of the cluster runs a build that does not know it (rules 11). An older worker would read it as `none`: as less than what was asked for |
+| `cli`, `sdk/rust` | `--egress NET=silent`, `vx machine egress --silent`, and how it is shown |
+
+Without the tests these are about 140 lines. The SDKs for TypeScript and Python and the console do not know the word
+yet.
+
+## What Cleave does with it
+
+If `vx` knows the word, `split` and `lift` ask for a silent copy. They attach their program as before, and tell Virtax
+then that the copy may speak, while they wait for it to wake. It does not matter any more who was quicker. With a `vx`
+or a cluster that does not know it, everything is as before (`tests/split.py PROGRAM silent` goes through both, without
+Virtax).
+
+We have tried it on two servers at AWS, with the patched Virtax on both ([log](../docs/trials/22-silent-copies.log)):
+
+- `silent.sh`, three times, with the neighbour on the same worker and on the other one: he hears nothing of a silent
+  copy, and the first word 17 to 21 ms after `vx machine egress` began, which takes that long itself.
+- `split` 17 times and `lift` 22 times, with the same servers and clients as in our other trials; five times the command
+  was killed on the way. All were right. The connections were held about as long as with a Virtax as it is released.
+- One server for 25 minutes, whose machine divided and came together again in 22 rounds while clients came and went, two
+  hundred at a time; in four of the rounds the command was killed. 9,369 clients had 85 million answers, each of them
+  right, and nobody lost a connection.
+- `split` once more while the cluster had not yet agreed on rules 11. `vx` knows the word then, and the cluster refuses
+  it. Cleave made an ordinary copy, and all went well.
+
+## Trying it
+
+On Ubuntu 24.04, for a cluster that has 0.1.21 and that you can do without:
+
+```
+git clone --branch v0.1.21 https://github.com/boxd-sh/virtax && cd virtax
+git apply .../patches/virtax-0.1.21-silent.patch
+./setup && cargo build --release --package virtax-cli --package virtax-control --package virtax-worker
+```
+
+Then stop `virtax-control`, `virtax-worker` and `virtax-storage` on every server, put the new programs into
+`/usr/local/bin`, and start them again; `vx node list` shows `5-11` under RULES. The cluster agrees on the new rules
+when that has lasted an hour, or as many seconds as `raise_after` says in the `[common]` part of its configuration. Do
+all this while no machine runs. There is no way back: a cluster that has once agreed on rules 11 does not take the
+released 0.1.21 any more.
+
+Its tests: `cargo test -p virtax-network --test programs -- --include-ignored silent` loads the changed programs into
+the kernel and sends frames through them, as root; `cargo test -p virtax-control silent`, `-p virtax-client egress` and
+`-p virtax-cli egress` are for the rest. All 134 tests of `virtax-network` itself pass with it too, on kernel 6.17.
+
+## Its licence
+
+The patch changes files of Virtax, and each of its parts is under the licence of the file that it changes: the programs
+in the kernel under GPL-2.0-only, the command line, the SDK and the protocol under Apache-2.0, and the rest under
+Virtax's [core licence](https://github.com/boxd-sh/virtax/blob/v0.1.21/LICENSE). Virtax takes issues and no pull
+requests, so this is not one. It shows that what we ask for is small, and that it does what we say.

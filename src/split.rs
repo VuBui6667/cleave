@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::clients::{Chosen, Who};
 use crate::cut::{self, Clock, Cut, Work, step};
 use crate::far;
-use crate::held::{Fenced, Held};
+use crate::held::Held;
 use crate::lift::errand;
 use crate::valve::{self, Doors, Flow, Given, Owner, ways};
 use crate::vx::{self, Machine};
@@ -386,7 +386,8 @@ fn hand_over(
     let point = vx::make(&["machine", "capture", &cut.machine, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
     step("captured");
-    let Fenced { copy, tap, index } = held.copy(clock, machine, &point, name, &machine.network)?;
+    let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
+    let copy = &fenced.copy;
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
     let left = (held.left().as_secs() + 1).to_string();
     let take = ["take", &away.place, "--address", &address, "--own", &own];
@@ -405,8 +406,7 @@ fn hand_over(
     }
     cut.write()?;
     step("checked");
-    held.give(&tap, index, copy.address)?;
-    Ok((copy.id, came))
+    Ok((held.give(fenced)?, came))
 }
 
 /// Writes into the journal that something is done which must not be done again.

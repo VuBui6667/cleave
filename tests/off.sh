@@ -239,7 +239,8 @@ gone() { # the database is in b, everything else in a, and a tunnel is between t
 parted() { # how often the database has started, and how the report is in a
     local n
     for _ in $(seq 100); do [ -n "$(places a)$(places b)" ] || break; sleep 0.1; done
-    "$CLEAVE" part shop >"$T/said" 2>&1; "$CLEAVE" part shop-db >>"$T/said" 2>&1 # one that started again has not tidied up
+    # One that started again has not tidied up.
+    { "$CLEAVE" part shop && "$CLEAVE" part shop-db; } >"$T/said" 2>&1 || { cat "$T/said"; return 1; }
     is "they are not joined" "$(xargs <"$T/said")" "shop is joined to no other machine shop-db is joined to no other machine"
     is "nothing of the two halves is left" "$(places a)$(places b)" ""
     is "nor a tunnel" "$(for n in a b; do ip -n $n -br link | grep '^cleave-'; done)" ""
@@ -474,8 +475,9 @@ world_refused() {
     echo "== the next one, when the first is over"
     off || cat "$T/said"; settled; echo 1 >"$PLAY/slow-point-wait"; touch "$PLAY/fail-disk-copy"
     "$CLEAVE" off shop app --name third >"$T/second" 2>&1 & FIRST=$!
-    until [ "$(places a | wc -l)" = 2 ]; do sleep 0.05; done; sleep 0.3
-    is "has a door of its own" "$(inside a sh -c 'cat /var/lib/cleave/*/places' | jq .door | sort | xargs)" "14789 14790"
+    doors() { inside a sh -c 'cat /var/lib/cleave/*/places' | jq .door | sort | xargs; }
+    until [ "$(places a | wc -l)" = 2 ]; do sleep 0.05; done; for _ in 1 2 3 4 5 6 7 8; do [ "$(doors)" = 14789 ] || break; sleep 0.1; done
+    is "has a door of its own" "$(doors)" "14789 14790"
     wait $FIRST && is "it gives up" "it does not" "it does"
     settled; is "the first two are joined as before" "$(places a) $(places b) $(ask a)" "joined joined b 1"
 }
@@ -487,7 +489,10 @@ world_second() {
     has "and says why" "$(cat "$T/second")" "another one is not over in this machine"
     "$CLEAVE" settle >"$T/second" 2>&1 && is "nobody settles what goes on" "somebody does" "nobody does"
     has "nobody settles what goes on" "$(cat "$T/second")" "somebody is at it"
-    wait $FIRST || cat "$T/said"; settled; gone
+    wait $FIRST || cat "$T/said"; settled
+    # The program of the one that was refused is in the copy if that was made just then. Nothing has begun there.
+    for one in "$T/b"/cleave/*; do [ -e "$one/places" ] || rm -r "$one"; done
+    gone
 }
 
 world_slow() {

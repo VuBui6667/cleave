@@ -852,7 +852,7 @@
      let copy = thread::scope(|scope| -> Result<Machine> {
 -        let rest = scope.spawn(|| tell(cut, id, patience, "thaw"));
 +        let rest = scope.spawn(|| Ok::<String, anyhow::Error>(String::new()));
-         let copy = machine.copy(&point, &cut.name, &machine.network);
+         let copy = machine.copy(&point, &cut.name, &machine.network, false);
 
 # The original is not told which copy is its
 # noticed by off: the original was told which copy is its: '0', not '1'
@@ -1047,9 +1047,39 @@
 +++ b/src/held.rs
 @@ -75,3 +75,3 @@
              let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;
--            if fence.before == 0 {
-+            if fence.before < 1000 {
+-            if fence.before == 0 || copy.is_silent() {
++            if fence.before < 1000 || copy.is_silent() {
                  step("fenced");
+
+# A copy that was silent goes when the fence was late
+# noticed by split: no other copy is needed: True, not False
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -75,3 +75,3 @@
+             let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;
+-            if fence.before == 0 || copy.is_silent() {
++            if fence.before == 0 {
+                 step("fenced");
+
+# A copy that was silent is still so at the decision
+# noticed by split: it may speak to its network for the decision, and after it to whom the original may: ['--rule'], not ['--none', '--rule']
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -78,3 +78,3 @@
+                 step("fenced");
+-                let opens = copy.is_silent().then(|| {
++                let opens = (copy.is_silent() && false).then(|| {
+                     let (id, none) = (copy.id.clone(), copy.none());
+
+# A cluster that has a node which cannot make a silent machine gets no copy
+# noticed by split: it is done: 1, not 0
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -315,3 +315,3 @@
+             Some(Ok(id)) => id,
+-            _ => that("none")?,
++            _ => that(if silent { "silent" } else { "none" })?,
+         };
 
 # The original is not asked again
 # noticed by lift: meanwhile does not end by itself
@@ -1189,7 +1219,7 @@
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -34,3 +34,3 @@
-     pub fn begin(cut: u32, tap: &str, flows: &[Flow], patience: Duration) -> Result<Self> {
+         let silent = vx::knows_silent();
 -        valve::hold(cut, tap, flows)?;
 +        valve::hold(cut, tap, &flows[..1])?;
          let since = Instant::now();
@@ -2449,13 +2479,13 @@
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -256,5 +256,6 @@
-         let mut all = vec!["machine", "create", &boot, "--point", point];
-         all.extend(["--name", name, "--on", &self.worker]);
--        all.extend(["--net", &net, "--egress", &sends]);
-+        all.extend(["--net", &net]);
-+        let _ = &sends;
-         all.extend(words.iter().map(String::as_str));
-         let id = make(&all)?;
+             let mut all = vec!["machine", "create", &boot, "--point", point];
+             all.extend(["--name", name, "--on", &self.worker]);
+-            all.extend(["--net", &net, "--egress", &sends]);
++            all.extend(["--net", &net]);
++            let _ = &sends;
+             all.extend(words.iter().map(String::as_str));
+             make(&all)
 
 # The copy lacks the machine's other disks
 # noticed by off: ended with 1
@@ -2475,8 +2505,8 @@
 +++ b/src/held.rs
 @@ -71,3 +71,3 @@
          for _ in 0..3 {
--            let copy = machine.copy(point, name, network)?;
-+            let copy = machine.copy(point, name, if network.is_empty() { network } else { &machine.network })?;
+-            let copy = machine.copy(point, name, network, self.silent)?;
++            let copy = machine.copy(point, name, if network.is_empty() { network } else { &machine.network }, self.silent)?;
              step("created");
 
 # Whoever settles does not hear where it was looked

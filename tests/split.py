@@ -192,7 +192,8 @@ def start(id, address, *point):
         os.unlink(f"{PLAY}/speaks-early")
         name = "early"
     run("ip", "link", "add", name, "type", "veth", "peer", "name", "eth0", "netns", first)
-    plug(name, tap, address)
+    silent = json.load(open(f"{PLAY}/state"))["machine"][id].get("egress") == {"silent": True}
+    plug(name, tap, address, silent=silent)
     if point:
         early or wait(lambda: os.path.exists(f"/sys/fs/bpf/cleave/{tap}-copy_out"), 5)
         open(f"{PLAY}/runs-{id}", "w").close()
@@ -201,10 +202,14 @@ def start(id, address, *point):
         run("ip", "link", "set", name, "name", tap)
 
 
-def plug(name, tap, address, *there):
-    """Connects a machine to the network. Virtax lets none speak by another address than its own."""
+def plug(name, tap, address, *there, silent=False):
+    """Connects a machine to the network. Virtax lets none speak by another address than its own, and one that is silent not
+    at all."""
     chain = f"add table netdev {tap}; add chain netdev {tap} says {{ type filter hook ingress device {name} priority 0; }}"
-    run(*there, "nft", f"{chain}; add rule netdev {tap} says ip saddr != {address} drop")
+    chain += f"; add rule netdev {tap} says ip saddr != {address} drop"
+    if silent:
+        chain += f"; add chain netdev {tap} silent {{ type filter hook ingress device {name} priority -1; }}; add rule netdev {tap} silent ip version 4 drop"
+    run(*there, "nft", chain)
     run(*there, "ip", "link", "set", name, "master", "wire", "up")
 
 
@@ -256,6 +261,9 @@ def play(what, id, *words):
                 time.sleep(0.2)
                 start(id, words[0], f"{PLAY}/point")
                 os._exit(0)
+        case "open":
+            tap = run(CLEAVE, "tap", id)
+            wait(lambda: subprocess.run(["nft", "delete", "chain", "netdev", tap, "silent"], capture_output=True).returncode == 0)
         case "pause" | "resume":
             os.kill(int(pid(id)), signal.SIGSTOP if what == "pause" else signal.SIGCONT)
         case "stop" | "remove" if id.startswith("mch_"):
@@ -576,6 +584,34 @@ def world_one_client():
     same("the client can be ended from here", cleave("drain", 1, "--within", 0)[0], 0)
     settled()
     result("and hears it, and nobody else", clients.all[2].over and not any(one.over for one in clients.all if one.name != name), "no")
+
+
+def world_silent():
+    print("== a Virtax whose copies can be silent: it speaks before there is a fence, and nobody hears it")
+    clients = world()
+    for file in ("knows-silent", "speaks-early"):
+        open(f"{PLAY}/{file}", "w").close()
+    ended, said = split()
+    same("it is done", ended, 0)
+    same("no other copy is needed", "the fence was late" in said, False)
+    calls = [line.split(maxsplit=1)[1] for line in open(f"{PLAY}/calls")]
+    of = lambda words: [at for at, call in enumerate(calls) if call.startswith(words)]
+    same("one is made, and it is silent", [("eth0=silent" in calls[at]) for at in of("machine create")], [True])
+    opened = [calls[at].split()[4] for at in of(f"machine egress {copy()} eth0")]
+    same("it may speak to its network for the decision, and after it to whom the original may", opened, ["--none", "--rule"])
+    by = clients.by()
+    same("half of them are with it", count(by), {"original": 4, copy(): 4})
+    time.sleep(0.3)
+    same("they stay with who answers them", [clients.by() == by, clients.wrong()], [True, []])
+
+    print("== and one of its nodes cannot do it yet: as before")
+    open(f"{PLAY}/old-node", "w").close()
+    before = len(of("machine create"))
+    ended, said = split()
+    calls = [line.split(maxsplit=1)[1] for line in open(f"{PLAY}/calls")]
+    same("it is done", ended, 0)
+    same("it is asked for one that is silent, and then for one that may say nothing to the outside", [calls[at].split("--egress ")[1].split()[0] for at in of("machine create")[before:]], ["eth0=silent", "eth0=none"])
+    same("nobody has lost anything", [clients.wrong(), any(one.over for one in clients.all)], [[], False])
 
 
 def world_refused():

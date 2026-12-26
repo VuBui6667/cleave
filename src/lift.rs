@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::backend::{self, Session, Which};
 use crate::cut::{Clock, Cut, Work, step};
-use crate::held::{Fenced, Held};
+use crate::held::Held;
 use crate::valve::{self, Flow, Owner};
 use crate::vx::{self, Machine};
 
@@ -257,7 +257,8 @@ fn hand_over(
         // They have heard nothing since before the capture. What the original
         // says of them now was so then.
         let now = scope.spawn(|| away.errand(id, held.left(), "still", &[]).flatten());
-        let Fenced { copy, tap, index } = held.copy(clock, machine, &point, name, nowhere)?;
+        let fenced = held.copy(clock, machine, &point, name, nowhere)?;
+        let copy = &fenced.copy;
 
         // In the copy: it has its address, the sessions are there and may still
         // leave, and end with their transactions.
@@ -273,8 +274,7 @@ fn hand_over(
             "the sessions have changed meanwhile",
         ))?;
         step("checked");
-        held.give(&tap, index, copy.address)?;
-        Ok(copy.id)
+        held.give(fenced)
     })
 }
 

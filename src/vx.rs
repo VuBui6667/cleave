@@ -229,12 +229,23 @@ impl Machine {
         })
     }
 
+    /// Whether it says nothing to anybody, its own network among them.
+    pub fn is_silent(&self) -> bool {
+        self.egress["silent"] == true
+    }
+
+    /// Nothing to the outside, in the words for `let_out`.
+    pub fn none(&self) -> Vec<String> {
+        vec![self.net.clone(), "--none".to_owned()]
+    }
+
     /// What the machine may send to the outside, in the words for `let_out`.
     pub fn sends(&self) -> Result<Vec<String>> {
         let mut words = vec![self.net.clone()];
         match &self.egress {
             Value::Bool(true) => words.push("--all".to_owned()),
             Value::Bool(false) => words.push("--none".to_owned()),
+            _ if self.is_silent() => words.push("--silent".to_owned()),
             // What no rule matches is let out.
             Value::Array(rules) if rules.is_empty() => words.push("--all".to_owned()),
             Value::Array(rules) => {
@@ -265,8 +276,9 @@ impl Machine {
     }
 
     /// Starts a copy beside the machine, from a point that is ready, on copies
-    /// of its disks. It may send nothing to the outside.
-    pub fn copy(&self, point: &str, name: &str, network: &str) -> Result<Self> {
+    /// of its disks. It may send nothing to the outside, and if it is to be
+    /// silent nothing to anybody.
+    pub fn copy(&self, point: &str, name: &str, network: &str, silent: bool) -> Result<Self> {
         let disks = &json(&["point", "get", point])?["disks"];
         let mut boot = None;
         let mut words = vec![];
@@ -282,12 +294,19 @@ impl Machine {
         }
         let boot = boot.context("the point has no boot disk")?;
         let net = format!("{}={network}", self.net);
-        let sends = format!("{}=none", self.net);
-        let mut all = vec!["machine", "create", &boot, "--point", point];
-        all.extend(["--name", name, "--on", &self.worker]);
-        all.extend(["--net", &net, "--egress", &sends]);
-        all.extend(words.iter().map(String::as_str));
-        let id = make(&all)?;
+        let that = |sends: &str| {
+            let sends = format!("{}={sends}", self.net);
+            let mut all = vec!["machine", "create", &boot, "--point", point];
+            all.extend(["--name", name, "--on", &self.worker]);
+            all.extend(["--net", &net, "--egress", &sends]);
+            all.extend(words.iter().map(String::as_str));
+            make(&all)
+        };
+        // Not every node may know it yet, though this `vx` does.
+        let id = match silent.then(|| that("silent")) {
+            Some(Ok(id)) => id,
+            _ => that("none")?,
+        };
         Self::read(&json(&["machine", "get", &id])?)
     }
 }
@@ -309,6 +328,13 @@ fn rule(rule: &Value) -> Result<String> {
         words.push(ports.join(","));
     }
     Ok(words.join(" "))
+}
+
+/// Whether this `vx` knows a machine that says nothing to anybody. That of
+/// Virtax 0.1.21 does not; patches/ has what teaches it.
+pub fn knows_silent() -> bool {
+    let help = bytes(&["machine", "egress", "--help"]);
+    help.is_ok_and(|help| String::from_utf8_lossy(&help).contains("--silent"))
 }
 
 /// From now on a machine may send that to the outside.
@@ -412,6 +438,7 @@ mod tests {
         };
         assert_eq!(of(json!(true)).unwrap(), "eth0 --all");
         assert_eq!(of(json!(false)).unwrap(), "eth0 --none");
+        assert_eq!(of(json!({"silent": true})).unwrap(), "eth0 --silent");
         assert_eq!(of(json!([])).unwrap(), "eth0 --all");
         let rules = json!([
             {"action": "allow", "to": "10.0.0.0/8", "ports": []},

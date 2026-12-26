@@ -7,6 +7,9 @@ called with `play`, what is asked, and of whom.
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
 and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `late-KIND-WHAT` it is done after
 as many seconds, whatever becomes of the one who asked for it, who is not told.
+
+With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
+`old-node` beside it the cluster has a node that can not.
 """
 import fcntl, ipaddress, json, os, subprocess, sys, time
 
@@ -124,19 +127,29 @@ match kind, what:
             network = option("--net").removeprefix("eth0=")
             if of != {"boot": "dsk_of_boot", "files": "dsk_of_files"} or option("--point") not in state["point"]:
                 sys.exit(f"error: the machine is made of {of} and {option('--point')}")
-            if option("--egress") != "eth0=none":
+            sends = option("--egress")
+            if sends == "eth0=silent" and not os.path.exists(here("knows-silent")):
+                sys.exit("error: invalid value 'eth0=silent' for '--egress <NET=RULE>'")
+            if sends == "eth0=silent" and os.path.exists(here("old-node")):
+                sys.exit("error: the cluster's nodes do not all run a build that can do this yet")
+            if sends not in ("eth0=none", "eth0=silent"):
                 sys.exit("error: the copy may speak to the outside")
             if network not in ("net_0", *state["network"]):
                 sys.exit(f"error: there is no network {network}")
             last = max(ipaddress.ip_address(one["address"]) for one in state["machine"].values())
-            id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress=False)
+            id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
         play("create", id, str(last + 1)) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))
+    case "machine", "egress" if rest == ["--help"]:
+        print("      --all\n      --none\n" + "      --silent\n" * os.path.exists(here("knows-silent")) + "      --rule <RULE>")
     case "machine", "egress":
         id, _, how, *_ = rest
         with State() as state:
+            was = state["machine"][id].get("egress")
             of = {"--all": True, "--none": False, "--rule": [rule(rest[at + 1]) for at, word in enumerate(rest) if word == "--rule"]}
             state["machine"][id]["egress"] = of[how]
+        if was == {"silent": True}:
+            play("open", id)
     case "machine", ("pause" | "resume"):
         with State() as state:
             state["machine"][rest[0]]["phase"] = "paused" if what == "pause" else "running"

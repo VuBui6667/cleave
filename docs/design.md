@@ -40,7 +40,8 @@ machine's kernel says which connections there are, and nobody asks the program.
 2. **The address a second time, and a first capture** while everything runs, as with `lift`.
 3. **Choose again**, for some have come meanwhile and some have gone, or a server may have begun to write, and **hold**
    those who leave. All others go on and notice nothing.
-4. **Capture, and start the copy** behind the fence.
+4. **Capture, and start the copy** behind the fence. If Virtax can make a copy that is silent from the start, which
+   takes [our patch](../patches/README.md) today, `split` and `lift` ask for one.
 5. **In the copy everybody else's connections are over.** A connection is ended the way its holder would do it, without
    the holder: the kernel lets one process take a second handle to what another one has open (`pidfd_getfd`), and to
    shut it down in both directions. The server reads that the client has hung up. That is something every server can
@@ -146,7 +147,8 @@ him it is as without it, and a pause can be up to twice as long as the hold.
    Virtax does not answer or the command's own terminal is stopped.
 5. **Capture, and start the copy**, on the same worker, on an empty network and with no way out. The fence goes up on
    its tap before it has sent a frame. If the tap's counter says otherwise the copy is thrown away and made again:
-   nothing has been decided.
+   nothing has been decided. That never was necessary in our trials, and with a Virtax that has [our
+   patch](../patches/README.md) it can not be: there the copy says nothing until the fence is up and Virtax is told so.
 6. **In the copy**: is the session still there, and may it still leave? From here on it ends with this transaction (see
    below). The original is asked too, whether the session is still in the same transaction, and whether somebody else
    has come to need its locks. If several leave, the others in the copy are told to end first, and whoever waits for a
@@ -496,7 +498,8 @@ both silent, who decides, and who leads the packets.
   changed or updated in the machine where it lives, and there by its name: `docker compose up -d db`.
 - Docker keeps the memory of the paused containers until the two part.
 - A machine that has started again keeps a directory of a few megabytes, `/var/lib/cleave/cleave-…`, until the next
-  `cleave off` or `cleave part` in it.
+  `cleave off` or `cleave part` in it. If a copy is made just while another `cleave off` is being refused in the
+  original, the program of that one stays in the copy, some megabytes in a directory that nothing looks into.
 - Processes of the machine that are not in containers go on in both halves. The copy starts without a way to the outside
   (`--egress eth0=none`), so that they do nothing twice there. But that rule leaves the machines of the same network
   within reach, as the two halves have to be for each other: what writes to one of them then writes twice, and has to be

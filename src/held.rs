@@ -2,9 +2,8 @@
 //! machine comes to be behind a fence, and then they are given to it, or go
 //! home.
 
-use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -13,11 +12,14 @@ use crate::cut::{Clock, step};
 use crate::valve::{self, Flow};
 use crate::vx::{self, Machine};
 
-/// A copy that nobody hears, its tap and the number of that.
+/// A copy that nobody hears.
 pub struct Fenced {
     pub copy: Machine,
-    pub tap: String,
-    pub index: u32,
+    /// Its tap, and the number of that.
+    tap: String,
+    index: u32,
+    /// What lets a copy that is silent speak, behind the fence.
+    opens: Option<JoinHandle<Result<()>>>,
 }
 
 /// Connections on which nobody speaks, for no longer than the patience lasts:
@@ -28,10 +30,13 @@ pub struct Held {
     patience: Duration,
     /// Whether it is over, one way or the other.
     over: Arc<Mutex<bool>>,
+    /// Whether this Virtax can make a machine that says nothing to anybody.
+    silent: bool,
 }
 
 impl Held {
     pub fn begin(cut: u32, tap: &str, flows: &[Flow], patience: Duration) -> Result<Self> {
+        let silent = vx::knows_silent();
         valve::hold(cut, tap, flows)?;
         let since = Instant::now();
         let over = Arc::new(Mutex::new(false));
@@ -52,6 +57,7 @@ impl Held {
             since,
             patience,
             over,
+            silent,
         })
     }
 
@@ -59,7 +65,9 @@ impl Held {
         self.patience.saturating_sub(self.since.elapsed())
     }
 
-    /// A copy of the machine behind the fence, before which it has said nothing.
+    /// A copy of the machine behind the fence, before which nobody has heard it:
+    /// it has said nothing, or Virtax has let nothing through. That may let it
+    /// speak once it is behind the fence.
     pub fn copy(
         &self,
         clock: &Clock,
@@ -69,14 +77,22 @@ impl Held {
         network: &str,
     ) -> Result<Fenced> {
         for _ in 0..3 {
-            let copy = machine.copy(point, name, network)?;
+            let copy = machine.copy(point, name, network, self.silent)?;
             step("created");
             let tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
             let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;
-            if fence.before == 0 {
+            if fence.before == 0 || copy.is_silent() {
                 step("fenced");
-                let index = fence.index;
-                return Ok(Fenced { copy, tap, index });
+                let opens = copy.is_silent().then(|| {
+                    let (id, none) = (copy.id.clone(), copy.none());
+                    thread::spawn(move || vx::let_out(&id, &none))
+                });
+                return Ok(Fenced {
+                    index: fence.index,
+                    copy,
+                    tap,
+                    opens,
+                });
             }
             clock.say("the fence was late: another copy");
             let _ = vx::run(&["machine", "stop", &copy.id]);
@@ -84,13 +100,23 @@ impl Held {
         bail!("the fence was late three times")
     }
 
-    /// The decision, unless it comes too late.
-    pub fn give(&self, tap: &str, fenced: u32, copy: Ipv4Addr) -> Result<()> {
+    /// The decision, unless it comes too late: gives the copy's id.
+    pub fn give(&self, fenced: Fenced) -> Result<String> {
+        let Fenced {
+            copy,
+            tap,
+            index,
+            opens,
+        } = fenced;
+        if let Some(opens) = opens {
+            let opened = opens.join().expect("no panic");
+            opened.context("letting the copy speak behind the fence")?;
+        }
         let mut over = self.over.lock().expect("no panic");
         ensure!(!*over, "it is too late");
-        valve::give(self.cut, tap, Some(fenced), copy)?;
+        valve::give(self.cut, &tap, Some(index), copy.address)?;
         *over = true;
-        Ok(())
+        Ok(copy.id)
     }
 }
 

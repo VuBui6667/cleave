@@ -29,7 +29,8 @@ the way; all of it took us some time, and may save somebody else's.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
   tap is needed to carry an old connection.
 - `--egress eth0=none` leaves the machines of the same network reachable. That is what a copy needs that must do nothing
-  twice in the outside world, and still has to talk to its original.
+  twice in the outside world, and still has to talk to its original. A copy that must not say a word to them either,
+  until somebody has decided what is true in it, has no such option yet: we [tried one](../patches/README.md).
 
 **For machines**
 
@@ -40,7 +41,8 @@ the way; all of it took us some time, and may save somebody else's.
 - `vx machine create --wait` came back at once for machines that never began their command.
 - Virtax's init mounts no cgroups, and Docker does not start without. The machine's own command can mount them: `mkdir
   -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup`.
-- A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit.
+- A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit. Nothing promises
+  that it stays so.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
 - `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine".
 - While a machine moves, its memory is there twice. On a small host that is easily more than there is.

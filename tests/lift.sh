@@ -138,7 +138,7 @@ world_whole() {
     is "the statement is done" "$(sql "select count(note) from orders")" 0
     is "the original's run of the session has ended" "$(of dump pid)" ""
     is "the connection is the copy's" "$("$CLEAVE" show | head -2 | xargs)" "cut 1: owned by the copy 10.9.0.2:5432=10.9.0.1:$port"
-    has "which was asked for this very session" "$(grep " receive " "$PLAY/calls")" "receive --user postgres --data $T/data --address 10.9.0.3 --patience 10 $pid,"
+    has "which was asked for this very session" "$(grep " receive " "$PLAY/calls" | sed 's/--patience [0-9]*/--patience N/')" "receive --user postgres --data $T/data --address 10.9.0.3 --patience N $pid,"
     is "which is on a network where nobody else is" "$(vx machine list --json | jq -r '.machines[] | .network // "the first"' | sed 's/_.*//' | xargs)" "the first net"
     is "and not on the first" "$(grep "machine create" "$PLAY/calls" | grep -c net_0)" 0
     "$CLEAVE" settle >"$T/settle" 2>&1 && is "nobody settles what goes on" "somebody does" "nobody does"

@@ -495,7 +495,7 @@ fn cross(
     step("captured");
     let copy = thread::scope(|scope| -> Result<Machine> {
         let rest = scope.spawn(|| tell(cut, id, patience, "thaw"));
-        let copy = machine.copy(&point, &cut.name, &machine.network);
+        let copy = machine.copy(&point, &cut.name, &machine.network, false);
         rest.join().expect("no panic")?;
         copy
     })?;

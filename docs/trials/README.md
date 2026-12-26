@@ -7,7 +7,8 @@ and what the trial made of it. The numbers in the [README](../../README.md), in 
 ```
 lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
 lab/count.py docs/trials/1[5-9]-*.log docs/trials/20-*.log    # Virtax 0.1.21
-lab/count.py docs/trials/19-*.log docs/trials/20-*.log        # the program as it is now
+lab/count.py docs/trials/19-*.log docs/trials/20-*.log        # the program of release 0.1.0
+lab/count.py docs/trials/2[1-9]-*.log                         # the program as it is now, on two servers at AWS
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -30,8 +31,10 @@ lab/count.py docs/trials/19-*.log docs/trials/20-*.log        # the program as i
 | `16-virtax-0.1.21.log` | 26 December 2026, 09:38 to 10:38 | one server | work on `split`, about as in `d0be608` |
 | `17-virtax-0.1.21.log` | 26 December 2026, 10:56 to 12:43 | two workers | `split --to`, from `044ea51` to `d06108d`. From the line `from here on with the answer of RFC 6069` on about as in `7851895`, and from `from here on the copy moves once it has answered` on it is the program of `d06108d` |
 | `18-virtax-0.1.21.log` | 26 December 2026, 13:20 to 14:05 | two workers | `a2f527a`: `split` after a review of its program, with some new kinds of trials |
-| `19-virtax-0.1.21.log` | 26 December 2026, 14:27 to 16:01 | two workers | `d22c9f2`, whose program is that of today: `try.sh` as somebody would use it, from a release, and then every kind of trial of `split` twice |
+| `19-virtax-0.1.21.log` | 26 December 2026, 14:27 to 16:01 | two workers | `d22c9f2`, whose program is that of release 0.1.0: `try.sh` as somebody would use it, from a release, and then every kind of trial of `split` twice |
 | `20-two-servers.log` | 26 December 2026, 14:58 to 16:25 | **two servers at AWS**, `m8i.large`, on different hardware, as `lab/servers.sh` makes them | the same program: every kind of trial of `split`, then `off`, `lift` and `try.sh` |
+| `21-two-servers.log` | 26 December 2026, 17:08 to 17:14 | the same two servers, installed anew | the commit that brought this file here. It asks for a silent copy, which this Virtax does not know, and does without: a few trials to see that all is as before |
+| `22-silent-copies.log` | 26 December 2026, 17:22 to 18:25 | the same, but **with our [change to Virtax](../../patches/README.md)**. In the first trial the cluster has not yet agreed on its new rules, and so the copy is an ordinary one; in all others it is silent until it may speak | the same |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
