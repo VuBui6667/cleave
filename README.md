@@ -25,21 +25,21 @@ comes next. These 32 would have to ask again, and what has been computed for the
 
 ```
 $ cleave split box --port 8080 --to worker-1
-   0.434 s  16 of 32 connections may leave
-   4.198 s  ready to hold
-   4.602 s  held: nobody speaks on 16 connections, the other 16 go on
-   6.008 s  given to the copy mch_12098bfe1e3f1e109694: 16 connections, held for 1406 ms
-  12.400 s  the copy runs on worker-1
-  12.404 s  divided: whoever comes from now on goes to one of the two
+   0.185 s  16 of 32 connections may leave
+   0.978 s  ready to hold
+   1.085 s  held: nobody speaks on 16 connections, the other 16 go on
+   1.646 s  given to the copy mch_cf94daaeb1b57b56a95d: 16 connections, held for 561 ms
+   3.961 s  the copy runs on worker-1
+   3.965 s  divided: whoever comes from now on goes to one of the two
 ```
 
-![Every word that each of the 32 clients got, before and after: 16 stay with the original, and 16 go on with the copy, which moves to the other worker](docs/split.png)
+![Every word that each of the 32 clients got, before and after: 16 stay with the original, and 16 go on with the copy, which moves to the other server. After that the words come faster to all of them](docs/split.png)
 
 Each mark is a word that has come to somebody. The red ones were said by the copy, on the connection that the client had
-opened to the original, and each answer goes on with the word that was next. Everybody waits while the machine is saved
-and copied, for 3.8 s at most here. After that two machines compute. In a trial that compares, each machine could use
-45% of a processor, and what was still to come took 78 s with `split` and 140 s without. The server is llama.cpp,
-unmodified.
+opened to the original, and each answer goes on with the word that was next. Nobody waited longer than 2.4 s, and then
+the words come faster to all of them, because two servers compute: in trials that compare, what was still to come took
+17 s with `split`, and 30 s without. These are two servers at AWS, on different hardware, and the language model runs on
+llama.cpp, unmodified.
 
 **[Watch it](docs/watch.html)**: every answer as it came, word by word, recorded on a real Virtax. Download the page and
 open it; it needs nothing else. With a cluster of your own `./try.sh` shows it live, and you press the button.
@@ -47,20 +47,21 @@ open it; it needs nothing else. With a cluster of your own `./try.sh` shows it l
 ## What has been divided
 
 Each of these but the last is the server as its maker ships it, in a machine with one processor, and its clients were in
-the middle of something. None has a setting for this, and none knows of it. The copy went to another worker each time.
-Every client got all that it had asked for, on the connection that it began with.
+the middle of something. None has a setting for this, and none knows of it. The copy went to another server each time,
+over a real network. Every client got all that it had asked for, on the connection that it began with. The times are the
+longest of two to three trials with each.
 
 | Server | Its clients are in the middle of | Connected | Went on with the copy | Held for | Longest wait |
 | --- | --- | --- | --- | --- | --- |
-| llama.cpp server | answers of a language model | 32 | 16 | 1.6 s | 3.7 s |
-| Ollama | the same, through its own interface | 8 | 3 | 1.2 s | 3.2 s |
-| OpenSSH | terminals in which something runs | 8 | 4 | 1.5 s | 3.4 s |
-| nginx | downloads | 12 | 6 | 0.6 s | 1.1 s |
-| Apache httpd | downloads | 12 | 6 | 0.7 s | 1.0 s |
-| Tomcat | downloads | 12 | 6 | 0.9 s | 1.0 s |
-| Caddy | downloads over TLS | 8 | 4 | 1.0 s | 1.1 s |
-| Jupyter | computations in a notebook, by WebSocket | 4 | 1 | 3.7 s | 9.3 s |
-| a small one of ours, which adds up numbers | sums, each of which is checked | 2,000 | 1,000 | 3.1 s | 8.3 s |
+| llama.cpp server | answers of a language model | 32 | 16 | 0.5 s | 2.4 s |
+| Ollama | answers, through its own interface | 8 | 4 | 0.6 s | 2.0 s |
+| OpenSSH | terminals in which something runs | 8 | 4 | 1.1 s | 1.5 s |
+| Jupyter | computations in a notebook, by WebSocket | 4 | 1 | 1.1 s | 5.8 s |
+| nginx | downloads | 12 | 6 | 0.4 s | 0.5 s |
+| Apache httpd | downloads | 12 | 6 | 0.4 s | 0.6 s |
+| Tomcat | downloads | 12 | 6 | 0.4 s | 0.5 s |
+| Caddy | downloads over TLS | 8 | 4 | 0.6 s | 1.1 s |
+| a small one of ours, which adds up numbers | sums, each of which is checked | 2,000 | 1,000 | 1.4 s | 2.4 s |
 
 `off` has moved PostgreSQL, Redis, nginx-RTMP and SSHTron, an arcade game over SSH ([docs/off.md](docs/off.md)), and
 `lift` works with PostgreSQL 14 to 19 ([docs/lift.md](docs/lift.md)).
@@ -297,18 +298,21 @@ on a runner of GitHub Actions, with one worker or two, in four to eight minutes:
 
 ## What has been tried
 
-On Virtax 0.1.19 and 0.1.21, in labs on GitHub's runners: two processors, nested KVM, and either one server with
-everything on it or two workers, which share one computer there. The clients were busy all the while. At the end of each
-trial what they had got was compared byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of
-every trial, also of those that went wrong, with what was mended then, and `lab/count.py` counts.
+On Virtax 0.1.19 and 0.1.21. First in labs on GitHub's runners: two processors, nested KVM, and either one server with
+everything on it or two workers, which share one computer there. Then, with the program as it is now, on two servers at
+AWS, on different hardware. The clients were busy all the while. At the end of each trial what they had got was compared
+byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of every trial, also of those that went
+wrong, with what was mended then, and `lab/count.py` counts.
 
-- **`split`, 115 times** on 0.1.21. 100 were right, 73 of them to another worker. In 3 of these the clients were on no
-  network of Virtax, and came by a public port, and in 2 we stopped the copy, to see that those whom it had hear of it.
-  In all the others 27,384 clients were in the middle of something, 9,710 of them went on with a copy, and nobody lost a
-  connection or got a wrong byte. The connections were held for 1.0 s as a rule, and for 4.8 s at most, with 2,000
-  clients. 31 times the command was killed. Of those that were not right, three lost connections, by a fault of ours
-  that is mended, and in one a new client had no answer within ten seconds. In the others nothing was divided, the
-  script was wrong, or it was to be shown what goes wrong without `--together` ([all of them](docs/trials/README.md)).
+- **`split`, 126 times with the program as it is now**, 59 of them between the two servers at AWS. All were right but
+  one, in which the script was wrong. 48 times the command was killed, at every step there is.
+- **`split`, 241 times in all** on 0.1.21, 225 of them right, 188 of these to another worker. In 7 the clients were on
+  no network of Virtax, and came by a public port, and in 6 we stopped the copy, to see that those whom it had hear of
+  it. In all the others 60,972 clients were in the middle of something, 20,395 of them went on with a copy, and nobody
+  lost a connection or got a wrong byte. The connections were held for 1.0 s as a rule, and for 4.8 s at most. Of those
+  that were not right, three lost connections, by a fault of ours that is mended, and in one a new client had no answer
+  within ten seconds. In the others nothing was divided, the script was wrong, or it was to be shown what goes wrong
+  without `--together` ([all of them](docs/trials/README.md)).
 - **`off`, 133 times** on 0.1.19, with an app that transfers money and, mostly, a report and a client from outside. The
   service was away for one second as a rule, and for 1.6 s at most. No connection broke, and of more than 340,000
   transfers none was lost or booked twice. In 52 of them the two machines then parted. Another 25 times it was a video
@@ -327,7 +331,7 @@ What each trial compares, what went wrong and what was not tried: [docs/split.md
 
 ## What it does not do
 
-- It has not been tried on real servers yet, and two workers were always on one computer.
+- We have had two servers, small ones, for one day. It has not been tried with more, or with bigger ones, or for longer.
 - TCP over IPv4 only, one network card, and Virtax's `oci` machines.
 - `split`: what the copy writes is thrown away with it, and what clients share only in the server's memory is there
   twice from then on. A request that is being worked on at the moment of the copy is worked on in both halves. The

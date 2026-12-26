@@ -1,9 +1,8 @@
 # `cleave split`, tried
 
-On Virtax 0.1.21, in the lab of [lab/README.md](../lab/README.md): GitHub runners with 2 processors, which are the two
-threads of one core, and nested KVM. `lab/split.sh` makes a machine for each trial, with 1 processor and 512 MB to 2 GB
-of memory. In it is a server out of its usual image, and its clients are in a machine beside it. The log is in
-[trials](trials).
+On Virtax 0.1.21, between two servers at AWS and on GitHub's runners ([lab/README.md](../lab/README.md)). `lab/split.sh`
+makes a machine for each trial, with 1 processor and 512 MB to 2 GB of memory. In it is a server out of its usual image,
+and its clients are in a machine beside it. The logs are in [trials](trials).
 
 ## What a trial is
 
@@ -16,61 +15,61 @@ of them goes on with the copy. A trial passes if
 - those who come later are served as well;
 - after `cleave drain` nothing is left: no machine, disk, point, network, journal, or file in the machine.
 
-## What came out
+## What came out, between two servers
 
-| Trial | Server | Connected | Went on with the copy | Held for | Longest silence | The same before | For each, before and after |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `far-ai-10` | llama.cpp server | 32 | 16 | 1575 ms | 3.71 s | 0.45 s | 2.4 and 2.9 a second |
-| `far-ollama-1` | Ollama | 8 | 3 | 1180 ms | 3.24 s | 0.14 s | 14.9 and 15.1 a second |
-| `far-ssh-5` | OpenSSH | 8 | 4 | 1541 ms | 3.36 s | 1.23 s | 0.9 and 1.1 a second |
-| `far-web-1` | nginx | 12 | 6 | 600 ms | 1.12 s | 0.07 s | 4.9 and 4.9 MB a second |
-| `far-apache-2` | Apache httpd | 12 | 6 | 707 ms | 1.03 s | 0.07 s | 4.9 and 4.9 MB a second |
-| `far-tomcat-2` | Tomcat | 12 | 6 | 923 ms | 1.03 s | 0.06 s | 4.9 and 4.8 MB a second |
-| `far-tls-4` | Caddy | 8 | 4 | 951 ms | 1.15 s | 0.82 s | 5.5 and 5.3 MB a second |
-| `book-5` | Jupyter | 4 | 1 | 3665 ms | 9.34 s | 0.76 s | 1.4 and 2.6 a second |
-| `far-sums-2003` | a small one of ours | 2,000 | 1,000 | 3149 ms | 8.27 s | | |
+Two servers at AWS, `m8i.large`: two threads of one core and 8 GB each, on different hardware, 0.4 ms from each other,
+with Virtax in nested KVM. `lab/servers.sh` has installed them. In all of these trials the copy went to the other
+server, and all were right, from the first to the last ([log](trials/20-two-servers.log)):
 
-The *longest silence* is that of the client who waited longest for the next piece, also of those who stayed, and *the
-same before* is the longest one in the twelve seconds until the command. The copy went to the other worker in all of
-these. The servers are the images that everybody gets, and `lab/split.sh` has the line that starts each of them.
+| Server | Trials | Went on with the copy | Held for | Longest wait | For each, before and after |
+| --- | --- | --- | --- | --- | --- |
+| llama.cpp server | 3 | 16 of 32 | 453 to 514 ms | 2.2 to 2.4 s | 7.0 and 9.9 a second |
+| the same, with `--together` | 2 | 6 of 12 | 481 to 494 ms | 1.7 to 1.9 s | 12.5 and 15.2 a second |
+| Ollama | 2 | 4 of 8 | 542 to 551 ms | 1.9 to 2.0 s | 16.9 and 18.0 a second |
+| OpenSSH | 3 | 4 of 8 | 767 to 1075 ms | 1.5 s | 1.6 and 3.2 a second |
+| Jupyter | 2 | 1 of 4 | 1080 to 1094 ms | 5.3 to 5.8 s | 1.3 and 3.1 a second |
+| nginx | 3 | 6 of 12 | 353 to 380 ms | 0.4 to 0.5 s | 4.9 and 4.9 MB a second |
+| Apache httpd | 2 | 6 of 12 | 423 ms | 0.5 to 0.6 s | 4.9 and 4.9 MB a second |
+| Tomcat | 2 | 6 of 12 | 353 to 385 ms | 0.5 s | 4.9 and 4.9 MB a second |
+| Caddy | 3 | 4 of 8 | 518 to 638 ms | 0.9 to 1.1 s | 5.6 and 5.3 MB a second |
+| a small one of ours, which adds up numbers | 2 | 1,000 of 2,000 | 1013 to 1380 ms | 2.1 to 2.4 s |  |
 
-The first four and Jupyter have more to do than one processor can. The downloads are held to 5 MB a second by their
-clients, so there is nothing to gain, and what one sees is that nothing is lost.
+The *longest wait* is that of the client who waited longest for the next piece, also of those who stayed. The servers
+are the images that everybody gets, and `lab/split.sh` has the line that starts each of them. The downloads are held to
+5 MB a second by their clients, so there is nothing to gain, and what one sees is that nothing is lost.
 
-**Is anything faster then?** With processors to spare it should be, and the lab has a single core with two threads. So
-in the trials with `SHARE=45` each machine may use 45% of one thread, and the second machine brings another 45%. We had
-the same 32 answers given with and without `split`. From the command on, all that was still to come took
+**Is anything faster then?** Yes: the copy has a processor of its own over there. We had the same 32 answers given
+without `split`. From the command on, all that was still to come took 29 to 30 s without and 17 s with it: 1.75 to 1.76
+times as fast, the hand-over included. Two is what one could hope for. The people at work over SSH, each of whom runs
+something that takes a processor, got twice as much done.
 
-| | Without | With `split` | |
+**Many.** With 2,000 clients the connections were held for 1.0 to 1.4 s. The server is a program in Python on one
+thread, which has to notice 1,000 connections that ended, in each half. We have not looked into which part takes how
+long.
+
+## The same on one computer
+
+Before that, and for most of the trials, both workers were on one of GitHub's runners: two threads of one core for
+everything. The pause depends more on the computer than on anything else. Here are two such runners, a fast one and a
+slow one:
+
+| Server | Went on with the copy | Held for | Longest wait |
 | --- | --- | --- | --- |
-| on one worker (`ai-6`) | 134.2 s | 75.6 s | 1.78 times as fast |
-| to the other worker (`far-ai-10`) | 139.7 s | 78.4 s | 1.78 times as fast |
+| llama.cpp server | 16 of 32 | 951 and 1575 ms | 2.3 and 3.7 s |
+| Ollama | 3 of 8 | 1031 and 1180 ms | 2.7 and 3.2 s |
+| OpenSSH | 4 of 8 | 709 and 1541 ms | 1.9 and 3.4 s |
+| nginx | 6 of 12 | 347 and 600 ms | 0.4 and 1.1 s |
+| Apache httpd | 6 of 12 | 626 and 707 ms | 0.7 and 1.0 s |
+| Tomcat | 6 of 12 | 426 and 923 ms | 0.5 and 1.0 s |
+| Caddy | 4 of 8 | 472 and 951 ms | 1.2 s |
+| Jupyter | 1 of 4 | 2918 and 3665 ms | 4.7 and 9.3 s |
+| a small one of ours | 1,000 of 2,000 | 877 and 3149 ms | 2.7 and 8.3 s |
 
-Two is what one could hope for, and the rest is the time of the hand-over. For `far-ai-3` to `far-ai-7` and
-`far-ai-late` the log says 1.94 to 2.06, and that is too good: on the second worker, which is a container, our limit did
-not take hold, and the copy had a whole thread. Since `far-ai-9` each trial measures what its machines have used.
-
-**Many.** With 2,000 clients the connections were held for 3.1 s, and the longest silence was 8.3 s. The server is a
-program in Python on one thread, which has to notice 1,000 connections that ended, in each half. The clients are on the
-same core. We have not looked into which part takes how long.
-
-**Again, with the program as it is now.** All of this once more, after the review that is told of below, on another
-runner, which was faster (`18-virtax-0.1.21.log`):
-
-| Trial | Server | Went on with the copy | Held for | Longest silence |
-| --- | --- | --- | --- | --- |
-| `ai-with` | llama.cpp server | 16 of 32 | 951 ms | 2.26 s |
-| `ollama-1` | Ollama | 3 of 8 | 1031 ms | 2.72 s |
-| `ssh-1` | OpenSSH | 4 of 8 | 709 ms | 1.85 s |
-| `nginx-1` | nginx | 6 of 12 | 347 ms | 0.44 s |
-| `apache-1` | Apache httpd | 6 of 12 | 626 ms | 0.71 s |
-| `tomcat-1` | Tomcat | 6 of 12 | 426 ms | 0.48 s |
-| `tls-1` | Caddy | 4 of 8 | 472 ms | 1.23 s |
-| `book-1` | Jupyter | 1 of 4 | 2918 ms | 4.68 s |
-| `many-1` | a small one of ours | 1,000 of 2,000 | 877 ms | 2.73 s |
-
-What was still to come of the 32 answers took 49.4 s, and 83.3 s without `split`: 1.69 times as fast. So the pause
-depends more on the computer than on anything else, and the README has the longer times.
+There a second machine brings nothing, as there is no processor left for it. So in the trials with `SHARE=45` each
+machine may use 45% of one thread, and the second machine brings another 45%. What was still to come of the 32 answers
+was there 1.69 to 1.78 times as fast. For `far-ai-3` to `far-ai-7` and `far-ai-late` the log says 1.94 to 2.06, and that
+is too good: on the second worker, which is a container, our limit did not take hold, and the copy had a whole thread.
+Since `far-ai-9` each trial measures what its machines have used.
 
 ## Killed at every step
 
@@ -153,7 +152,7 @@ trial that went wrong.
 
 ## Not shown
 
-- Both workers of this lab are on one computer, and the network between them is not a real one.
+- More than two servers, bigger ones, and servers that are further from each other than two in one data centre.
 - One processor for each machine. A server with several threads is divided as well, but we have not measured it.
 - Nothing here has a graphics card. What Virtax cannot copy, Cleave cannot divide.
 - 2,000 connections are the most that we have tried on Virtax.

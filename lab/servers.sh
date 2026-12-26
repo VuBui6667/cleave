@@ -9,7 +9,7 @@
 # an empty disk for the pool, WHICH IS WRITTEN OVER, and the third one more
 # address of this server, for the control node. Both need KVM, a kernel of 6.17
 # or later and sudo without a password, and may send each other everything.
-# We have used it on two virtual machines at a cloud, on hardware of their own.
+# We have used it on two virtual machines at a cloud, on different hardware.
 set -euo pipefail
 [ "${THROWAWAY:-}" = yes ] || { echo "Virtax has no uninstall, and the disk is written over. If that is what you want: THROWAWAY=yes $0 $*" >&2; exit 1; }
 OTHER=${1:?} DISK=${2:?} CONTROL=${3:?}

@@ -102,7 +102,7 @@ def talks(address, number, pieces, tell):
 
 def shells(address, number, lines, tell):
     """A shell knows what it has been told, and counts. Its work takes a processor, and is lost with it."""
-    work = "n=0; while n=$((n+1)); do head -c 12000000 /dev/zero | sha256sum >/dev/null; echo \"$n\"; done"
+    work = f"n=0; while [ $n -lt {lines} ]; do n=$((n+1)); head -c 12000000 /dev/zero | sha256sum >/dev/null; echo \"$n\"; done"
     words = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", f"root@{address}"]
     ssh = subprocess.Popen(words, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
@@ -124,7 +124,6 @@ def shells(address, number, lines, tell):
             tell(line.strip())
             if done == int(lines):
                 break
-    says("\x03")
     says("echo it is $mine; exit")
     for line in said:
         if line.startswith("it is "):
