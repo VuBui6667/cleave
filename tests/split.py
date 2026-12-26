@@ -1127,8 +1127,9 @@ def far_killed(step):
     print(f"== the copy goes to another worker, and it is killed at: {step}")
     clients = world(6)
     has("it is killed", split("--to", "worker-1", die_at=step)[1], f"killed at: {step}")
-    wait(lambda: not is_here(copy()) and "new ones go" in cleave("show")[1])
-    same(f"{step}: it is there all the same", [json.loads(vx("machine", "get", copy()))["on"], is_here(copy())], ["worker-1", False])
+    there = lambda: [json.loads(vx("machine", "get", copy()))["on"], is_here(copy())]
+    wait(lambda: there() == ["worker-1", False] and "new ones go" in cleave("show")[1])
+    same(f"{step}: it is there all the same", there(), ["worker-1", False])
     same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
     same("new ones go to both", len(count(Clients(20).by())), 2)
     same("nobody has noticed", clients.wrong(), [])
