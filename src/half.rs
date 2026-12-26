@@ -329,15 +329,12 @@ pub fn prepare(place: &Path) -> Result<()> {
     let bridge = links.iter().find(|link| link.index == bridge);
     let bridge = bridge.context("no bridge")?;
     let its = here.addresses()?;
+    let its = its.iter().filter(|one| one.link == bridge.index);
+    let its: Vec<_> = its.filter_map(|one| Some((one.own?, one.bits))).collect();
     // An address alone, with no network, may still be there from an earlier one.
-    let its = its
-        .iter()
-        .filter(|one| one.link == bridge.index && one.bits < 32);
-    let network = its
-        .map(|one| (one.own, one.bits))
-        .find_map(|(own, bits)| Some((own?, bits)));
+    let network = its.iter().copied().find(|(_, bits)| *bits < 32);
     let (mut taken, mut mtu) = (facts.taken.clone(), bridge.mtu);
-    taken.extend(network.map(|(gateway, _)| gateway));
+    taken.extend(its.iter().map(|(own, _)| own));
     for other in fs::read_dir(all)?.flatten() {
         let its = other.path().join("places");
         if other.path() != place && its.exists() {

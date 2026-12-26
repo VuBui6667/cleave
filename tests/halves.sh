@@ -161,6 +161,11 @@ world_moves() {
 import json; given = [one for off in ('half', 'next') for one in json.load(open(f'$T/a/{off}/places'))['given']]
 print(len(set(given + ['172.30.0.1', '172.30.0.2', '172.30.0.3'])))")" 9
     CUT=next half a home >/dev/null; CUT=next half a end >/dev/null
+    local still; still=$(ip -n "$W-a" -o -4 addr show dev br0 | awk '{print $4}'); still=${still%.*}.$((254 - 4711 % 128)) # the first that is chosen
+    [ "$(jq -r '.given[0]' "$T/a/half/places")" = "$still" ] || is "the first that is chosen" "$(jq -r '.given[0]' "$T/a/half/places")" "$still"
+    ip -n "$W-a" addr add "$still/32" dev br0; mv "$T/a/half" "$T/other"; CUT=next prepare a 5; mv "$T/other" "$T/a/half"
+    is "nor one that somebody still comes from" "$(jq -r '.given[]' "$T/a/next/places" | grep -cx "$still") $(jq -r '.network[0]' "$T/a/next/places")" "0 172.30.0.1"
+    ip -n "$W-a" addr del "$still/32" dev br0; CUT=next half a home >/dev/null; CUT=next half a end >/dev/null
     is "nobody can take it back" "$(half a home | cut -d' ' -f1) $(half a still 2>&1)" "moved-10.9.0.3 Error: not now: still"
 }
 tunnels() { for n in a b; do ip -n "$W-$n" -br link | grep -o '^cleave-[0-9a-f]*'; done | xargs; }

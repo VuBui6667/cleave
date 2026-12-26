@@ -68,7 +68,7 @@
              }
 
 # The copy goes by its clock
-# noticed by unit: test protocol::tests::the_halves_do_without_anybody ... FAILED
+# noticed by unit: test protocol::tests::whatever_happens_they_run_in_one_half ... FAILED
 --- a/src/protocol.rs
 +++ b/src/protocol.rs
 @@ -180,3 +180,3 @@
@@ -502,7 +502,7 @@
              && let Err(error) = self.open_way().context("the copy's own address")
 
 # The copy does not speak to its containers from an address of its own
-# noticed by off: or to the copy: 'nc: timed out', not 'b 1'
+# noticed by halves: who comes from outside comes from the copy's own address: '172.30.0.150/24 0', not '172.30.0.150/24 1'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -493,11 +493,5 @@
@@ -753,7 +753,7 @@
      let mut bad = said
 
 # No stand-in
-# noticed by off: it still reaches the database, which stayed: 'b ', not 'a 1'
+# noticed by off: the app reaches the database, with no tunnel: 'a ', not 'b 1'
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -224,5 +224,6 @@
@@ -776,7 +776,7 @@
      }
 
 # A directory stays where the stand-in's volume is a file
-# noticed by off: it still reaches the database, which stayed: 'nc: timed out', not 'a 1'
+# noticed by off: the app reaches the database, with no tunnel: 'nc: timed out', not 'b 1'
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -207,5 +207,5 @@
@@ -798,7 +798,7 @@
          listens.ports = known.into_iter().collect();
 
 # One that has left before has only one way to where it is
-# noticed by halves: who runs no instruction until then: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd: R', not 'dddddddddddddddddddddddddddddddddddddd…
+# noticed by unit: test relay::tests::a_second_door_is_added_to_the_first ... FAILED
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -72,5 +72,4 @@
@@ -1975,7 +1975,7 @@
              docker(&["kill"], &end),
 
 # Every stand-in is started, also of whom nobody can need
-# noticed by halves: Docker starts the stand-in of whom somebody may need: 'restart -t 0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', not 'kill aaaaa…
+# noticed by off: whom nobody can need has ended: 'app running no db running no report paused no - app running no db running no report running no', not 'app running no db run…
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -78,5 +78,6 @@
@@ -2120,7 +2120,7 @@
              return Err(io::ErrorKind::NotFound.into());
 
 # Docker starts the program itself where no stand-in is
-# noticed by ?
+# noticed by off: and nobody tries to start it here: 'in shop: docker restart -t 0: Error response from daemon: Cannot restart container 94cae9013bdb05d961d8ff5fc2046738abbf6…
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -423,5 +423,5 @@
@@ -2132,7 +2132,7 @@
          let mut notes = vec!["parted".to_owned()];
 
 # One that Docker would not start by itself has no stand-in
-# noticed by ?
+# noticed by off: so it is when they have parted: 'nc: timed out', not 'hello'
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -78,5 +78,6 @@
@@ -2145,7 +2145,7 @@
  
 
 # One that may not write its own files has no stand-in
-# noticed by ?
+# noticed by off: nothing is to be said: '1', not '0'
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -284,5 +284,5 @@
@@ -2157,7 +2157,7 @@
              userns_fd: 0,
 
 # Docker is not kept from starting one for which nobody can stand in
-# noticed by ?
+# noticed by off: to start it here does not fail
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -121,5 +121,5 @@
@@ -2169,7 +2169,7 @@
          bail!(
 
 # A volume with something mounted in it is taken all the same
-# noticed by ?
+# noticed by off: it is said that nobody can stand in for it: no 'in shop: nothing can stand in for shop-db-1, and Docker cannot start it there any more: something is mounted…
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -200,5 +200,5 @@
@@ -2181,7 +2181,7 @@
                  at.display()
 
 # One on a network that is only an inner one may leave
-# noticed by ?
+# noticed by off: hidden stays, and it is said why: no 'the network inner is internal: once the two machines have parted nobody on it would reach the other one' in ' 0.340 s …
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -322,5 +322,5 @@
@@ -2193,7 +2193,7 @@
           reach the other one"
 
 # One on Docker's default network may leave
-# noticed by ?
+# noticed by off: plain stays, and it is said why: no 'the network bridge is Docker's default one, where nobody is found by name' in ' 0.411 s plain may leave; 7 containers s…
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -327,5 +327,5 @@
@@ -2205,7 +2205,7 @@
           two machines have parted nobody on it would be found. On a network of their own \
 
 # A directory and one in it are two
-# noticed by ?
+# noticed by unit: test off::tests::a_directory_and_what_is_in_it_are_not_two ... FAILED
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -216,5 +216,5 @@
@@ -2217,7 +2217,7 @@
      within(one, other) || within(other, one)
 
 # One in another's network is asked for by its own name
-# noticed by ?
+# noticed by off: also when they have parted: '', not 'hello'
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -205,5 +205,5 @@
@@ -2229,7 +2229,7 @@
          }
 
 # Any machine of that name is the copy
-# noticed by ?
+# noticed by off: the other machine of that name is left alone: '5 shop-db', not '1 shop-db'
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -537,5 +537,5 @@
@@ -2241,7 +2241,7 @@
              }
 
 # Who came to the copy itself is forgotten with the address
-# noticed by ?
+# noticed by off: who had come goes on as if nothing had been: '', not 'b 1'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -575,5 +575,5 @@
@@ -2253,7 +2253,7 @@
      if !on {
 
 # Who came to the copy itself is not answered for after the two have parted
-# noticed by ?
+# noticed by off: the network has its address, and for a while the old one: '172.30.0.1/24', not '172.30.0.1/24 172.30.0.1/24'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -529,7 +529,4 @@
@@ -2266,7 +2266,7 @@
              own,
 
 # The address of who came to the copy itself stays for ever
-# noticed by ?
+# noticed by off: each has the network that it had: 'br-c683dbeef6ac 172.30.0.1/24
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -458,5 +458,5 @@
@@ -2278,7 +2278,7 @@
              "the address that nobody comes from any more",
 
 # Who came to the copy and speaks to the original is cut without a word
-# noticed by ?
+# noticed by off: to part without a word does not fail
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -343,5 +343,5 @@
@@ -2290,7 +2290,7 @@
                  !asleep.contains(&network) && away.contains(&remote)
 
 # Who came to the copy itself keeps the two from parting
-# noticed by ?
+# noticed by off: nothing is left of the two halves: 'joinedjoined', not ''
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -352,5 +352,5 @@
@@ -2302,7 +2302,7 @@
          Ok(sockets::open(|network, remote| {
 
 # One end is cut when there is no tunnel any more
-# noticed by ?
+# noticed by off: who had come has heard of it: '', not 'ended'
 --- a/src/part.rs
 +++ b/src/part.rs
 @@ -77,5 +77,5 @@
@@ -2314,7 +2314,7 @@
                  let open = side.tell("open")?;
 
 # A Docker that starts again in the copy takes the original's address
-# noticed by ?
+# noticed by off: the network's own address is the original's alone: '1', not '0'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -295,5 +295,5 @@
@@ -2326,7 +2326,7 @@
          let parts = parting || self.started_anew() || {
 
 # A machine parts while the next one is on its way
-# noticed by ?
+# noticed by halves: the two stay joined: 'home', not 'original 10.9.0.3'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -307,5 +307,5 @@
@@ -2338,7 +2338,7 @@
          }
 
 # The next one gets the same door
-# noticed by ?
+# noticed by off: they are joined: 'joined joined
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -69,5 +69,5 @@
@@ -2350,7 +2350,7 @@
  
 
 # No more than Docker likes may come at once
-# noticed by ?
+# noticed by off: each of them has an answer: '', not '{b'b 1\n'}'
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -96,5 +96,4 @@
@@ -2361,7 +2361,7 @@
          }
 
 # Who says nothing for ten seconds is cut
-# noticed by ?
+# noticed by off: each of them has an answer: '{b''}', not '{b'b 1\n'}'
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -229,5 +229,4 @@
@@ -2372,7 +2372,7 @@
      let mut words = line.split(' ');
 
 # Nobody asks whether a silent end is still there
-# noticed by ?
+# noticed by unit: test relay::tests::it_is_asked_whether_a_silent_end_is_still_there ... FAILED
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -274,5 +274,4 @@
@@ -2383,7 +2383,7 @@
          set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, 10);
 
 # After one error nobody is let in any more
-# noticed by ?
+# noticed by unit: test relay::tests::whoever_comes_after_an_error_is_led_as_well ... FAILED
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -166,6 +166,5 @@
@@ -2396,7 +2396,7 @@
              let lead = lead.clone();
 
 # A stand-in listens nowhere in the file system
-# noticed by ?
+# noticed by unit: test relay::tests::a_stand_in_listens_where_the_other_did_in_the_file_system ... FAILED
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -119,5 +119,5 @@
@@ -2408,7 +2408,7 @@
                  match UnixListener::bind(&path) {
 
 # A stand-in does not end when it is told to
-# noticed by ?
+# noticed by off: the stand-in ends when it is told to: '137', not '0'
 --- a/src/relay.rs
 +++ b/src/relay.rs
 @@ -89,5 +89,5 @@
@@ -2420,7 +2420,7 @@
      // Everybody who comes takes two descriptors, and Docker may allow a thousand.
 
 # The copy may speak to the outside
-# noticed by ?
+# noticed by off: ended with 1
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -256,5 +256,6 @@
@@ -2433,7 +2433,7 @@
          let id = make(&all)?;
 
 # The copy lacks the machine's other disks
-# noticed by ?
+# noticed by off: ended with 1
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -248,5 +248,5 @@
@@ -2445,7 +2445,7 @@
          }
 
 # The copy of a lift is where the machine's neighbours are
-# noticed by ?
+# noticed by lift: and not on the first: '1', not '0'
 --- a/src/lift.rs
 +++ b/src/lift.rs
 @@ -316,5 +316,5 @@
@@ -2457,7 +2457,7 @@
              let tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
 
 # Whoever settles does not hear where it was looked
-# noticed by ?
+# noticed by lift: whoever settles then hears where nothing is open: '', not 'nothing is open in /var/lib/cleave'
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -181,5 +181,5 @@

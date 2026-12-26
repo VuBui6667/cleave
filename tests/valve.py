@@ -31,6 +31,8 @@ arguments.add_argument("--program", default="target/x86_64-unknown-linux-musl/re
 arguments.add_argument("--seed", type=int, default=None)
 arguments = arguments.parse_args()
 PROGRAM = os.path.abspath(arguments.program)
+if not any(line.split()[1:3] == ["/sys/fs/bpf", "bpf"] for line in open("/proc/mounts")):
+    sys.exit("the maps need a place: mount -t bpf none /sys/fs/bpf")
 TAG = f"v{os.getpid()}"
 libc = ctypes.CDLL(None, use_errno=True)
 

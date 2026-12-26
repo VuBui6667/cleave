@@ -195,12 +195,12 @@ of() { # a or b: its containers, how they are, and what happens to them should t
     done | sed 's|/shop-||; s|-1 | |' | xargs
 }
 vx() { "$HERE/vx.py" "$@"; }
-made() { # what there is of a kind, by name
-    vx "$1" list --json | jq -r '.[][].name' | sort | xargs
+made() { # what there is of a kind, by name, without what was there before
+    vx "$1" list --json | jq -r '.[][] | select(.id != "mch_other") | .name' | sort | xargs
 }
 shop() { # two twins with a shop that runs; what is different in its compose file, for sed
     EDIT=${1:-}
-    echo '{"made": 0, "machine": {"mch_0": {"name": "shop", "address": "10.9.0.2", "on": "worker-0", "phase": "running"}}, "disk": {}, "point": {}, "network": {}}' >"$PLAY/state"
+    echo '{"made": 0, "machine": {'"${NAMESAKE:-}"'"mch_0": {"name": "shop", "address": "10.9.0.2", "on": "worker-0", "phase": "running"}}, "disk": {}, "point": {}, "network": {}}' >"$PLAY/state"
     local from=$BASE/template
     if [ -n "$EDIT" ]; then # its containers have the same number in both, so another machine makes them
         (machine c "$from"); compose c create >"$T/c.up" 2>&1; no_dockerd c; from=$T/c/docker
@@ -452,7 +452,11 @@ killed() { # at a step after the decision
 }
 world_killed_decided() { killed decided; }
 world_killed_awake() { killed awake; }
-world_killed_named() { killed named; }
+world_killed_named() { # and there is another machine of the name that the copy gets
+    NAMESAKE='"mch_other": {"name": "shop-db", "address": "10.9.0.1", "on": "worker-0", "phase": "running"}, '
+    killed named
+    is "the other machine of that name is left alone" "$(grep -c "machine .*mch_other" "$PLAY/calls") $(vx machine list --json | jq -r '.machines[] | select(.id == "mch_other") | .name')" "$(grep -c "machine get mch_other" "$PLAY/calls") shop-db"
+}
 world_killed_joined() { killed joined; }
 world_refused() {
     echo "== something does not work"; shop
@@ -618,6 +622,7 @@ world_not_its_own() {
     is "it has left" "$(for n in a b; do inside $n docker inspect -f '{{.State.Status}}' tool; done | xargs)" "paused running"
     echo "== they part"
     "$CLEAVE" part shop >"$T/said" 2>&1 || cat "$T/said"
+    is "and nobody tries to start it here" "$(grep 'in shop:' "$T/said")" ""
     is "it runs only where it lives" "$(for n in a b; do inside $n docker inspect -f '{{.State.Status}}' tool; done | xargs)" "exited running"
     fails "to start it here" 'filesystem "proc" must be mounted on ordinary directory' inside a docker start tool
     crash a; boot a; sleep 1; is "nor does Docker" "$(inside a docker inspect -f '{{.State.Status}}' tool)" exited
