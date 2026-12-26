@@ -50,6 +50,12 @@ def new(state, kind=kind, **more):
 SHORT = {"machine": "mch", "disk": "dsk", "point": "pnt", "network": "net"}
 
 
+def rule(word):
+    action, to, *of = word.split()
+    ports = [int(one) if one.isdigit() else dict(zip(("from", "to"), map(int, one.split("-")))) for one in of[1].split(",")] if of[1:] else []
+    return {"action": action, "to": to} | ({"protocol": of[0]} if of else {}) | {"ports": ports}
+
+
 with open(here("calls"), "a") as calls:
     print(f"{time.time():.3f}", " ".join(words)[:600].replace("\n", " "), file=calls)
 if os.path.exists(here("outage")):
@@ -80,7 +86,7 @@ match kind, what:
     case "machine", "get":
         with State() as state:
             one = state["machine"].get(rest[0]) or sys.exit("error: there is no such machine")
-        net = {"kind": "net", "name": "eth0", "network": one.get("network", "net_0"), "address": one["address"]}
+        net = {"kind": "net", "name": "eth0", "network": one.get("network", "net_0"), "address": one["address"], "egress": one.get("egress", True)}
         print(json.dumps({"id": rest[0], **one, "shape": {"devices": [net]}}))
     case "machine", "exec":
         at = rest.index("--")
@@ -123,9 +129,18 @@ match kind, what:
             if network not in ("net_0", *state["network"]):
                 sys.exit(f"error: there is no network {network}")
             last = max(ipaddress.ip_address(one["address"]) for one in state["machine"].values())
-            id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network)
+            id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress=False)
         play("create", id, str(last + 1)) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))
+    case "machine", "egress":
+        id, _, how, *_ = rest
+        with State() as state:
+            of = {"--all": True, "--none": False, "--rule": [rule(rest[at + 1]) for at, word in enumerate(rest) if word == "--rule"]}
+            state["machine"][id]["egress"] = of[how]
+    case "machine", ("pause" | "resume"):
+        with State() as state:
+            state["machine"][rest[0]]["phase"] = "paused" if what == "pause" else "running"
+        play(what, rest[0])
     case "machine", "stop":
         play("stop", rest[0])
         with State() as state:

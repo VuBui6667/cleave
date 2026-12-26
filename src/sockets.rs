@@ -18,6 +18,8 @@ const OPEN: [&str; 4] = ["01", "04", "05", "08"];
 /// Of these the ones that somebody may still take: he has not ended them.
 const NEW: [&str; 2] = ["01", "08"];
 const LISTENS: &str = "0A";
+/// Its last segment is on its way, or lost: nobody has anything to say any more.
+const PAST: [&str; 2] = ["06", "07"];
 
 /// A TCP socket of a network.
 struct Tcp {
@@ -29,11 +31,16 @@ struct Tcp {
 impl Tcp {
     /// A connection over IPv4 that still has something to say.
     fn open(&self) -> Option<Flow> {
+        OPEN.contains(&self.state.as_str()).then_some(())?;
+        self.flow()
+    }
+
+    /// A connection over IPv4, however far it is.
+    fn flow(&self) -> Option<Flow> {
         let end = |(address, port)| match address {
             IpAddr::V4(address) => Some(SocketAddrV4::new(address, port)),
             IpAddr::V6(_) => None,
         };
-        OPEN.contains(&self.state.as_str()).then_some(())?;
         Some(Flow {
             machine: end(self.own)?,
             peer: end(self.remote)?,
@@ -128,6 +135,12 @@ pub struct Open {
     pub flow: Flow,
 }
 
+/// All processes that this one sees.
+pub fn processes() -> impl Iterator<Item = u32> {
+    let all = fs::read_dir("/proc").into_iter().flatten().flatten();
+    all.filter_map(|entry| entry.file_name().to_str()?.parse().ok())
+}
+
 /// The number of the network that a process is in.
 pub fn network(process: u32) -> Option<u64> {
     let is = fs::metadata(format!("/proc/{process}/ns/net"));
@@ -139,8 +152,7 @@ pub fn network(process: u32) -> Option<u64> {
 pub fn open(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
     let mut networks = HashMap::new();
     let mut all = BTreeMap::new();
-    let processes = fs::read_dir("/proc").into_iter().flatten().flatten();
-    for process in processes.filter_map(|entry| entry.file_name().to_str()?.parse().ok()) {
+    for process in processes() {
         let Some(network) = network(process) else {
             continue; // it has ended, or is one of the kernel's
         };
@@ -171,6 +183,14 @@ pub fn not_taken(process: u32) -> Vec<Flow> {
     all.filter_map(|(_, one)| one.open()).collect()
 }
 
+/// The connections of which the kernel knows in the network of a process: those
+/// that only begin as well, and those that nobody holds any more.
+pub fn known(process: u32) -> Vec<Flow> {
+    let is_known = |one: &Tcp| one.state != LISTENS && !PAST.contains(&one.state.as_str());
+    let all = tcp(process).into_iter().map(|(_, one)| one);
+    all.filter(is_known).filter_map(|one| one.flow()).collect()
+}
+
 /// The ports on which anybody in the network of a process listens.
 pub fn doors(process: u32) -> BTreeSet<u16> {
     let all = tcp(process).into_iter();
@@ -182,10 +202,35 @@ impl Open {
     /// Ends the connection in both directions, as its holder could: whoever
     /// reads there, at either end, is told that it is over.
     pub fn end(&self) -> io::Result<()> {
-        let done = |result: i64| match i32::try_from(result) {
-            Ok(result) if result >= 0 => Ok(result),
-            _ => Err(io::Error::last_os_error()),
-        };
+        // SAFETY: shutdown has no conditions.
+        done(unsafe { libc::shutdown(self.mine()?.as_raw_fd(), libc::SHUT_RDWR) }.into())?;
+        Ok(())
+    }
+
+    /// The same where another machine has the connection by now. Who is at the
+    /// other end is not told, and never says that he has heard it. The kernel
+    /// would go on telling him for minutes, and answer him if he came back.
+    pub fn leave(&self) -> io::Result<()> {
+        let mine = self.mine()?;
+        let patience: libc::c_uint = 3000; // in milliseconds
+        // SAFETY: shutdown has no conditions, and the option is as long as said.
+        unsafe {
+            done(libc::shutdown(mine.as_raw_fd(), libc::SHUT_RDWR).into())?;
+            let (of, what) = (libc::IPPROTO_TCP, libc::TCP_USER_TIMEOUT);
+            let long = libc::socklen_t::try_from(size_of_val(&patience)).expect("four");
+            libc::setsockopt(
+                mine.as_raw_fd(),
+                of,
+                what,
+                (&raw const patience).cast(),
+                long,
+            );
+        }
+        Ok(())
+    }
+
+    /// The holder's socket, for this process as well.
+    fn mine(&self) -> io::Result<OwnedFd> {
         // SAFETY: neither call has conditions, and each gives a descriptor of
         // our own.
         let mine = unsafe {
@@ -199,9 +244,14 @@ impl Open {
         if is != self.number {
             return Err(io::ErrorKind::NotFound.into());
         }
-        // SAFETY: shutdown has no conditions.
-        done(unsafe { libc::shutdown(mine.as_raw_fd(), libc::SHUT_RDWR) }.into())?;
-        Ok(())
+        Ok(mine)
+    }
+}
+
+fn done(result: i64) -> io::Result<i32> {
+    match i32::try_from(result) {
+        Ok(result) if result >= 0 => Ok(result),
+        _ => Err(io::Error::last_os_error()),
     }
 }
 

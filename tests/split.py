@@ -11,7 +11,8 @@ or from one that has lost or heard twice even one number, the answers do not fit
 
     sudo tests/split.py [PROGRAM [WORLD]]
     tests/split.py serve WHO            only the server, for lab/, where there is a Virtax
-    tests/split.py crowd ADDRESS MANY SECONDS [LATER]    only the clients, and what they got; LATER more come after a while
+    tests/split.py crowd ADDRESS[:PORT] MANY SECONDS [LATER]
+                                        only the clients, and what they got; LATER more come after a while
 
 Every world is one thing that may happen, and they run at the same time.
 """
@@ -255,6 +256,8 @@ def play(what, id, *words):
                 time.sleep(0.2)
                 start(id, words[0], f"{PLAY}/point")
                 os._exit(0)
+        case "pause" | "resume":
+            os.kill(int(pid(id)), signal.SIGSTOP if what == "pause" else signal.SIGCONT)
         case "stop" | "remove" if id.startswith("mch_"):
             stop(id)
 
@@ -365,6 +368,8 @@ class Clients(threading.Thread):
 
 
 BAD = False
+# What the original may send to the outside.
+SENDS = [{"action": "allow", "to": "10.9.0.0/16", "ports": []}, {"action": "deny", "to": "0.0.0.0/0", "protocol": "tcp", "ports": [25, {"from": 8000, "to": 8099}]}]
 
 
 def result(what, right, but):
@@ -388,7 +393,7 @@ def world(many=8):
     # Virtax itself says who has an address, whatever two machines say of it.
     run("ip", "neigh", "add", ORIGINAL, "lladdr", hardware(ORIGINAL), "dev", "wire", "nud", "permanent")
     with open(f"{PLAY}/state", "w") as state:
-        first = {"mch_0": {"name": "web", "address": ORIGINAL, "on": "worker-0", "phase": "running"}}
+        first = {"mch_0": {"name": "web", "address": ORIGINAL, "on": "worker-0", "phase": "running", "egress": SENDS}}
         json.dump({"made": 0, "machine": first, "disk": {}, "point": {}, "network": {}}, state)
     start("mch_0", ORIGINAL)
     for _ in range(1000):
@@ -423,6 +428,15 @@ def copy(cut=1):
         with open(f"{JOURNALS}/{cut}.json") as journal:
             copy.last = json.load(journal)["work"]["split"]["copy"]
     return copy.last
+
+
+def net(id):
+    return json.loads(vx("machine", "get", id))["shape"]["devices"][0]
+
+
+def shown():
+    """The connections that the valve sends to a copy."""
+    return sorted(line.split()[0] for line in cleave("show")[1].splitlines() if line.startswith("  10."))
 
 
 def journals():
@@ -489,7 +503,9 @@ def world_whole():
     news = Clients(40)
     counted = count(news.by())
     result("new ones go to both", min(counted.get("original", 0), counted.get(copy(), 0)) >= 8 and len(counted) == 2, counted)
-    own = json.loads(vx("machine", "get", copy()))["shape"]["devices"][0]["address"]
+    has("the copy itself is not divided", cleave("split", copy(), "--port", PORT)[1], f"{copy()} is the copy of mch_0 in cut 1")
+    same("it may send to the outside what the original may", net(copy())["egress"], SENDS)
+    own = net(copy())["address"]
     talk = f"import socket; s = socket.socket(); s.settimeout(1); s.bind(('%s', 0)); s.connect(('{OUTSIDE}', 9))"
     speaks = lambda by: run(*inside(copy(), "python3", "-c", talk % by), check=False) or subprocess.run(
         inside(copy(), "python3", "-c", talk % by), capture_output=True, text=True).stderr.splitlines()[-1]
@@ -528,6 +544,7 @@ def killed(step, stands):
         same(f"{step}: it is divided all the same", count(clients.by()), {"original": 3, copy(): 3})
         wait(lambda: "new ones go" in cleave("show")[1])
         same("new ones go to both", len(count(Clients(20).by())), 2)
+        same("the copy may speak to the outside", wait(lambda: net(copy())["egress"]), SENDS)
         for one in clients.all:
             one.leaves = True
         same("and it can end", cleave("drain", 1, "--within", 1)[0], 0)
@@ -576,11 +593,22 @@ def world_refused():
     ended, said = split()
     has("a server that writes a file", said if ended else "it is done", f"writes {PLAY}/file: from then on each of the two")
     settled()
+    with open(f"{PLAY}/slow-machine-capture", "w") as file:
+        file.write("1.5")
+    os.rename(f"{PLAY}/file", f"{PLAY}/file-no-more")
     order("mch_0", "add")
+    threading.Timer(1, order, ("mch_0", "write")).start()
+    ended, said = split()
+    has("one that begins to write while everything is made ready", said if ended else "it is done", f"writes {PLAY}/file: from then on each of the two")
+    settled()
+    order("mch_0", "add")
+    another = subprocess.Popen(inside("mch_0", "sh", "-c", f"exec 5<>{PLAY}/database; exec sleep 1000"))
     open(f"{PLAY}/does-not-take", "w").close()
     ended, said = split("--patience", 2)
     has("a copy that does not take them", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
     has("whoever only adds to one is told", said, f"adds to {PLAY}/file, {PLAY}/said-mch_0: each machine has its own")
+    has("and of who else writes in the machine", said, "sleep in this machine write files as well")
+    another.kill()
     os.unlink(f"{PLAY}/does-not-take")
     with open(f"{PLAY}/slow-machine-create", "w") as file:
         file.write("6")
@@ -752,7 +780,142 @@ def world_keeper():
     same("and it is looked after again", len(keeper()), 1)
     for one in keeper():
         os.kill(int(one), signal.SIGKILL)
+    # One who has left comes again by the port that he had, and gets to the original. It is not he who left.
+    [gone] = [one for one in clients.all if one.by == copy().encode()][:1]
+    port, one = gone.sock.getsockname()[1], gone
+    again = Clients(0)
+    while one.by != b"original":
+        one.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        one.leaves = True
+        wait(lambda: one.over)
+        one = Client(again.all, own=port)
+        again.by()
+    same("somebody looks after it", cleave("settle")[0], 0)
+    wait(keeper)
+    time.sleep(1)
+    again.by()
+    same("whoever comes later by the port of one who has left stays", one.over, None)
+    for one in keeper():
+        os.kill(int(one), signal.SIGKILL)
     same("without anybody it can be ended", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def raw(ports):
+    """Begins connections by these ports as often as it is called, and never goes on with one."""
+    says = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
+    ends = socket.inet_aton(OUTSIDE), socket.inet_aton(ORIGINAL)
+
+    def begin():
+        for port in ports:
+            segment = struct.pack("!HHIIBBHHH", port, PORT, port * 7919, 0, 5 << 4, 2, 64240, 0, 0)
+            total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
+            total = (total & 0xFFFF) + (total >> 16)
+            segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
+            says.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, 0, 64, 6, 0, *ends) + segment, (ORIGINAL, 0))
+
+    run("nft", "add table ip quiet; add chain ip quiet out { type filter hook output priority 0; }; add rule ip quiet out tcp flags rst drop")
+    return begin
+
+
+def world_gone():
+    print("== some never come all the way, and others go without a word")
+    clients = world(4)
+    [his] = from_addresses(1)
+    own = Clients(3, source=his)
+    same("it is done", split("--peer", his)[0], 0)
+    same("again, for everybody", split()[0], 0)
+    first, second = copy(1), copy(2)
+    was = shown()
+    run(*inside(second, "sh", "-c", "echo 0 >/proc/sys/net/ipv4/tcp_synack_retries"))
+    raw(range(20000, 20024))()
+    result("some have begun", wait(lambda: len(shown()) > len(was) + 3), [was, shown()])
+    same("nothing is kept of those who never come", wait(lambda: shown() == was, 20), True)
+    same("everybody else is where he was", [count(own.by()), sorted(count(clients.by()).values())], [{first: 3}, [2, 2]])
+    run("nft", f"add rule ip quiet out ip saddr {his} drop")
+    since = time.monotonic()
+    same("the time that they have is over, whether they hear it or not", cleave("drain", 1, "--within", 1)[0], 0)
+    result("and nobody waits much longer", time.monotonic() - since < 22, time.monotonic() - since)
+    same("the others go on", [sorted(count(clients.by()).values()), clients.wrong()], [[2, 2], []])
+    same("it can end", cleave("drain", 2, "--within", 0)[0], 0)
+    settled()
+
+
+def world_told_twice():
+    print("== they have a while, and then it is asked again that they go")
+    clients = world(4)
+    same("it is done", split()[0], 0)
+    since = time.monotonic()
+    same("they have 3 s", cleave("drain", 1, "--within", 3, "--detach")[0], 0)
+    same("and still have, when somebody waits for it", cleave("drain", 1)[0], 0)
+    result("no less and no more", 3 <= time.monotonic() - since < 12, time.monotonic() - since)
+    settled()
+    same("the others go on", sum(not one.over for one in clients.all), 2)
+
+
+def world_together_meanwhile():
+    print("== one copy of those who are together goes just when another one comes")
+    world(0)
+    addresses, clients = from_addresses(12), Clients(0)
+    for one in addresses:
+        Client(clients.all, source=one)
+    same("it is done", split("--together")[0], 0)
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("4")
+    second = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT), "--together"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-create"))
+    same("the first ends", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
+    same("while the second is made", second.poll(), None)
+    said = second.communicate(timeout=30)[0]
+    same("which is done", [second.returncode, said[-600:] if second.returncode else ""], [0, ""])
+    news, others = Clients(0), from_addresses(12, 141)
+    for one in others * 4:
+        Client(news.all, source=one)
+    there = of_each(news, others)
+    same("whoever is new has one machine", {one: who for one, who in there.items() if len(who) != 1}, {})
+    same("one of the two", {who[0] for who in there.values()}, {"original", copy(2)})
+    same("it ends too", cleave("drain", 2, "--within", 0)[0], 0)
+    settled()
+
+
+def world_full():
+    print("== there are as many copies as there can be")
+    clients = world(40)
+    for number in range(1, 8):
+        same(f"copy {number}", split("--take", "1/20")[0], 0)
+    ended, said = split("--take", "1/20")
+    has("one more is refused before anybody waits", said if ended else "it is done", f"port {PORT} is shared with 7 copies already")
+    same("nobody has noticed", [clients.wrong(), len(journals())], [[], 7])
+    same("one goes", cleave("drain", 3, "--within", 0)[0], 0)
+    same("and there is room", split("--take", "1/20")[0], 0)
+
+
+def world_rests():
+    print("== the copy is paused for a while")
+    clients = world(6)
+    same("it is done", split()[0], 0)
+    vx("machine", "pause", copy())
+    result("nobody new is sent to it", wait(lambda: "new ones go" not in cleave("show")[1]), cleave("show")[1])
+    has("who asks hears of it", cleave("settle")[1], "waits for its copy, which does not run now, 3 connections")
+    same("they go to the original", count(Clients(12).by()), {"original": 12})
+    vx("machine", "resume", copy())
+    result("then they are again", wait(lambda: "new ones go" in cleave("show")[1]), cleave("show")[1])
+    same("and who was there goes on", [count(clients.by()), clients.wrong()], [{"original": 3, copy(): 3}, []])
+    same("new ones go to both", len(count(Clients(20).by())), 2)
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_starts_again():
+    print("== the copy starts again, and has forgotten everybody")
+    clients = world(6)
+    same("it is done", split()[0], 0)
+    run(*inside(copy(), "ip", "addr", "del", f"{ORIGINAL}/32", "dev", "lo"))
+    result("nobody new is sent to it", wait(lambda: "new ones go" not in cleave("show")[1]), cleave("show")[1])
+    has("who asks hears of it", cleave("settle")[1], "is over: its copy does not run, or has started again")
+    same("new ones go to the original", count(Clients(12).by()), {"original": 12})
+    result("whoever was there hears that it is over", wait(lambda: sum(bool(one.over) for one in clients.all) == 3, 15), [one.over for one in clients.all])
+    same("it can be ended", cleave("drain", 1)[0], 0)
     settled()
 
 
@@ -761,11 +924,13 @@ def world_copy_dies():
     clients = world(6)
     same("it is done", split()[0], 0)
     vx("machine", "stop", copy())
+    same("whoever comes just then gets in all the same", count(Clients(12).by()), {"original": 12})
     result("nobody new is sent to it", wait(lambda: "new ones go" not in cleave("show")[1]), cleave("show")[1])
     same("they go to the original", count(Clients(12).by()), {"original": 12})
     has("who asks hears of it", cleave("settle")[1], "is over: its copy does not run")
     same("it can be ended", cleave("drain", 1)[0], 0)
     settled()
+    result("whoever was there hears that it is over", wait(lambda: sum(bool(one.over) for one in clients.all) == 3, 15), [one.over for one in clients.all])
     same("the others go on", count(clients.by()).get("original"), 3)
 
 
@@ -900,18 +1065,11 @@ def world_said_again():
     print("== the first segment of a connection is said several times")
     world(2)
     same("it is done", split()[0], 0)
-    run("nft", "add table ip quiet; add chain ip quiet out { type filter hook output priority 0; }; add rule ip quiet out tcp flags rst drop")
-    says = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
     hears = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_TCP)
-    ends = socket.inet_aton(OUTSIDE), socket.inet_aton(ORIGINAL)
     answers = {port: set() for port in range(20000, 20024)}
+    begin = raw(answers)
     for _ in range(5):
-        for port in answers:
-            segment = struct.pack("!HHIIBBHHH", port, PORT, port * 7919, 0, 5 << 4, 2, 64240, 0, 0)
-            total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
-            total = (total & 0xFFFF) + (total >> 16)
-            segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
-            says.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, 0, 64, 6, 0, *ends) + segment, (ORIGINAL, 0))
+        begin()
         time.sleep(0.1)
     until = time.monotonic() + 1
     while time.monotonic() < until:  # the others go on all the while
@@ -1000,10 +1158,11 @@ def world_not_accepted():
 def crowd(address, many, seconds, later=0):
     """In lab/: in the middle of it the machine divides."""
     since = time.monotonic()
-    all = [Clients(many, address)]
+    address, port = address.split(":") if ":" in address else (address, PORT)
+    all = [Clients(many, address, int(port))]
     while time.monotonic() < since + seconds:
         if later and time.monotonic() > since + seconds * 2 / 3:
-            all.append(Clients(later, address))
+            all.append(Clients(later, address, int(port)))
             later = 0
         time.sleep(0.1)
     for clients in all:

@@ -31,6 +31,10 @@ const FIRST: u32 = 1;
 const TO_TAKE: Duration = Duration::from_secs(1);
 /// Who leaves: written in the original, and so in the copy as well.
 const LEAVE: &str = "leave";
+/// The same once they have left. Whoever comes by the same port later is another.
+const LEFT: &str = "left";
+/// In the copy: who stays, and waited at the door when it was made.
+const REST: &str = "rest";
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
 
@@ -82,6 +86,12 @@ pub enum Errand {
     /// the addresses of those who are still there
     Leave {
         place: PathBuf,
+        #[command(flatten)]
+        doors: At,
+    },
+    /// In the copy: the connections that it has, or null if it has started again
+    /// since it was given them
+    Still {
         #[command(flatten)]
         doors: At,
     },
@@ -227,6 +237,10 @@ pub struct Server {
     pub asks: Vec<String>,
 }
 
+/// What the system notes of itself is each machine's own in any case: files in
+/// here do not count when it is asked who else writes.
+const OF_THE_SYSTEM: [&str; 3] = ["/var/log/journal/", "/run/", "/sys/"];
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Chosen {
     /// How many there are, with those that stay.
@@ -235,6 +249,9 @@ pub struct Chosen {
     /// The addresses whose connections all leave, and later ones as well.
     pub homes: Vec<Ipv4Addr>,
     pub servers: Vec<Server>,
+    /// Other programs of the machine that have files open to write anywhere in
+    /// them.
+    pub others: BTreeSet<String>,
 }
 
 /// The connections by the machine's address, except of the machine with itself.
@@ -256,11 +273,26 @@ fn write<'a>(place: &Path, what: &str, flows: impl IntoIterator<Item = &'a Flow>
     Ok(())
 }
 
-/// Ends connections, and gives those of which that is not certain: their holder
-/// has let go of them himself, or holds something else by that number now.
+/// Ends connections that the other machine has, and gives those of which that is
+/// not certain: their holder has let go of them himself, or holds something else
+/// by that number now.
 fn end<'a>(all: impl IntoIterator<Item = &'a Open>) -> Vec<Flow> {
-    let failed = all.into_iter().filter(|one| one.end().is_err());
+    let failed = all.into_iter().filter(|one| one.leave().is_err());
     failed.map(|one| one.flow).collect()
+}
+
+/// Ends connections, those as well that go from one process to another just now.
+fn end_all(mut all: Vec<Open>, find: impl Fn() -> Result<Vec<Open>>) -> Result<()> {
+    let until = Instant::now() + TO_TAKE;
+    loop {
+        let again = end(&all);
+        if again.is_empty() || Instant::now() > until {
+            return Ok(());
+        }
+        thread::sleep(TICK);
+        all = find()?;
+        all.retain(|one| again.contains(&one.flow));
+    }
 }
 
 impl Server {
@@ -341,10 +373,20 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     let text: Vec<String> = homes.iter().map(Ipv4Addr::to_string).collect();
     fs::write(place.join(HOMES), text.join("\n"))?;
     let servers: BTreeSet<u32> = leave.iter().map(|flow| holders[flow]).collect();
-    let servers = servers.into_iter();
+    let others = sockets::processes().filter(|one| !servers.contains(one));
+    let others = others.filter(|one| *one != std::process::id());
+    let others = others.map(|one| Server::of(one, &[], &doors));
+    let others = others.filter(|one| {
+        let is_of_the_system = |file: &String| OF_THE_SYSTEM.iter().any(|of| file.starts_with(of));
+        !one.writes.iter().all(is_of_the_system)
+    });
     Ok(Chosen {
         all: clients.len(),
-        servers: servers.map(|one| Server::of(one, &all, &doors)).collect(),
+        others: others.map(|one| one.name).collect(),
+        servers: servers
+            .into_iter()
+            .map(|one| Server::of(one, &all, &doors))
+            .collect(),
         leave,
         homes,
     })
@@ -366,10 +408,15 @@ fn again(place: &Path, at: &At) -> Result<Vec<Flow>> {
 }
 
 fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
-    let leave = read(place, LEAVE)?;
-    let mut all = sockets::open(|_, _| true);
-    all.retain(|one| leave.contains(&one.flow));
-    end(&all);
+    let is_first = place.join(LEAVE).exists();
+    let leave = read(place, if is_first { LEAVE } else { LEFT })?;
+    if is_first {
+        let find = || Ok(sockets::open(|_, _| true));
+        let mut all = find()?;
+        all.retain(|one| leave.contains(&one.flow));
+        end_all(all, find)?;
+        fs::rename(place.join(LEAVE), place.join(LEFT))?;
+    }
     let there = sockets::not_taken(FIRST).into_iter();
     let there = there.chain(at.clients()?.into_iter().map(|one| one.flow));
     let there = there.filter(|flow| at.leads(flow) && !leave.contains(flow));
@@ -391,20 +438,24 @@ fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Resul
         thread::sleep(TICK);
     }
     let leave = read(place, LEAVE)?;
+    // In this order: who is accepted between the two is among the second.
+    let waiting = sockets::not_taken(FIRST);
     let (came, others): (Vec<_>, Vec<_>) = connections(address)?
         .into_iter()
         .partition(|one| leave.contains(&one.flow));
-    let waiting = sockets::not_taken(FIRST);
     let waiting = waiting.iter().filter(|one| *one.machine.ip() == address);
-    write(place, "rest", waiting.filter(|one| !leave.contains(one)))?;
-    end(&others);
+    write(place, REST, waiting.filter(|one| !leave.contains(one)))?;
+    end_all(others, || connections(address))?;
     Ok(came.len())
 }
 
 /// Ends what a program had not accepted yet, once it does.
 fn rest(place: &Path) -> Result<()> {
+    if !place.join(REST).exists() {
+        return Ok(()); // it is done
+    }
     let until = Instant::now() + TO_ACCEPT;
-    let mut rest = read(place, "rest")?;
+    let mut rest = read(place, REST)?;
     while !rest.is_empty() && Instant::now() < until {
         // In this order: who is accepted between the two is among the second.
         let waiting = sockets::not_taken(FIRST);
@@ -415,7 +466,20 @@ fn rest(place: &Path) -> Result<()> {
         rest.extend(again);
         thread::sleep(TICK * 10);
     }
+    fs::remove_file(place.join(REST))?;
     Ok(())
+}
+
+/// Everybody whom the kernel knows by these doors, unless the machine's address
+/// is not there any more: then it has started again, and knows nobody.
+fn still(at: &At) -> Result<Option<Vec<Flow>>> {
+    let addresses = Netlink::open()?.addresses()?;
+    if !addresses.iter().any(|one| one.own == Some(at.address)) {
+        return Ok(None);
+    }
+    let mut all = sockets::known(FIRST);
+    all.retain(|flow| at.leads(flow));
+    Ok(Some(all))
 }
 
 pub fn run(errand: &Errand) -> Result<String> {
@@ -441,8 +505,11 @@ pub fn run(errand: &Errand) -> Result<String> {
         } => far::open(place, *address, *own).map(|()| String::new()),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
+        Errand::Still { doors } => Ok(serde_json::to_string(&still(doors)?)?),
         Errand::Close { doors } => {
-            end(&doors.clients()?);
+            for one in doors.clients()? {
+                let _ = one.end(); // it is told again, until nobody is left
+            }
             Ok(String::new())
         }
     }

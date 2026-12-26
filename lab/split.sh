@@ -24,6 +24,9 @@
 # WATCH: no trial, but the page of watch.py, with these words for it.
 # TO=1: the copy goes to another worker, if the cluster has one.
 # TIMES: how often it divides. ONE=1: only one of the clients leaves.
+# For sums also: OUTSIDE=1: they are on no network of Virtax, and come by a
+# public port; only on our runner. THEN=pause: the copy is paused for five
+# seconds. THEN=stop: it is stopped, and those whom it had have to hear of it.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} DIE=${3:-} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -156,6 +159,12 @@ away() {
 }
 
 ADDRESS=$(address "$SERVER"); W=/crowd/$NAME CROWD=()
+if [ -n "${OUTSIDE:-}" ]; then
+    ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
+    for file in split.py repair.py; do docker cp -q "$HERE/../tests/$file" crowd:/; done
+fi
+copy() { vx machine list --json | jq -r '[.machines[] | select(.name | startswith("cleave-"))][0].id // empty'; }
+sends() { vx machine get "$1" --json | jq -c '.shape.devices[] | select(.kind == "net") | .egress'; }
 if [ -n "${WATCH:-}" ]; then
     trap : INT; read -ra WORDS <<<"$WATCH"
     python3 "$HERE/watch.py" "$SERVER" "$CLIENT" "$ADDRESS" "$MANY" "$EACH" "${WORDS[@]}" ${TO:+--to "$OTHER"}; away; exit
@@ -167,7 +176,9 @@ for number in "${!CLIENTS[@]}"; do
     one=${CLIENTS[$number]}; run "$one" rm -rf "$W"; run "$one" mkdir -p "$W"
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
-    sums) run "$one" python3 /crowd/split.py crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" >"$R/crowd" 2>&1 & ;;
+    sums)
+        BY=(run "$one" python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec crowd python3 /split.py)
+        "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
     CROWD+=($!)
@@ -202,7 +213,20 @@ if [ -n "${SHARE:-}" ]; then
 fi
 [ -z "${TO:-}${DIE:-}" ] || vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-")) | "    the copy is on \(.on)"'
 as_root show 2>/dev/null | sed -n 's/^\(cut .*\|.*new ones.*\)/    \1/p'
+COPY=$(copy); case ${THEN:-} in
+pause) vx machine pause "$COPY" >/dev/null; sleep 5; vx machine resume "$COPY" >/dev/null; echo "    the copy was paused for 5 s" ;;
+stop)
+    vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()
+    CAME=$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*/\1/p' "$R/split-1")
+    grep -q "reset by peer.* and $CAME in all" "$R/crowd" || fail "not the $CAME of the copy, and nobody else, hear that it is over" ;;
+esac
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
+if [ -n "$COPY" ] && [ "${THEN:-}" != stop ]; then
+    [ "$(sends "$COPY")" = "$(sends "$SERVER")" ] || fail "the copy may send $(sends "$COPY") to the outside"
+    if [ "$KIND" = sums ]; then
+        run "$COPY" python3 -c 'import socket; socket.create_connection(("1.1.1.1", 443), 5)' && echo "    the copy speaks to the outside" || fail "the copy does not reach the outside"
+    fi
+fi
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"

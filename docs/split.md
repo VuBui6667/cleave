@@ -102,7 +102,8 @@ trial that went wrong.
 
 - **A pause of 1.5 s was one of 3 s for the client.** TCP asks again after longer and longer intervals, and nobody told
   it that the pause was over. Now the valve [answers in the other end's name](design.md#lift) that nobody can be
-  reached, and Linux goes on asking four or five times a second.
+  reached, and Linux goes on asking four or five times a second. (Not those who come by a published port of the
+  worker's: to them this answer does not get.)
 - **The copy moved while it was waking.** A copy reads its memory from the disk when it needs it, and the live move
   reads all of it. Both at once took 6 to 7 s for a language model. Now the copy moves once it has said something new to
   everybody whom it was given.

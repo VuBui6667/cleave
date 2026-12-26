@@ -32,35 +32,51 @@ A machine divides. A part of those who are connected goes on with a copy of it, 
 the other. It uses the valve and the fence of `lift` (below), and takes nothing for granted about the server: the
 machine's kernel says which connections there are, and nobody asks the program.
 
-1. **Choose.** Who is connected to the port, and every second one of them, or whoever `--peer` names. If the server
-   writes files, `split` refuses: from then on each half would have its own, and neither would know of the other's.
-   `--apart` says that this is as it should be. Files that a server only adds to, such as its log, are named, and no
-   reason to refuse.
+1. **Choose.** Who is connected to the port, and every second one of them, or whoever `--peer` names. If the program
+   that holds their connections has a file open to write anywhere in it, `split` refuses: from then on each half would
+   have its own, and neither would know of the other's. `--apart` says that this is as it should be. Files that a server
+   only adds to, such as its log, are named, and no reason to refuse. So are other programs of the machine that write
+   files. This is a look at what is open at that moment, and no proof: see [Limits](#limits).
 2. **The address a second time, and a first capture** while everything runs, as with `lift`.
-3. **Choose again**, for some have come meanwhile and some have gone, and **hold** those who leave. All others go on and
-   notice nothing.
+3. **Choose again**, for some have come meanwhile and some have gone, or a server may have begun to write, and **hold**
+   those who leave. All others go on and notice nothing.
 4. **Capture, and start the copy** behind the fence.
 5. **In the copy everybody else's connections are over.** A connection is ended the way its holder would do it, without
    the holder: the kernel lets one process take a second handle to what another one has open (`pidfd_getfd`), and to
    shut it down in both directions. The server reads that the client has hung up. That is something every server can
    deal with, and the reason why none has to be prepared. What it would answer does not get past the fence.
 6. **Give**: one write, for all of them.
-7. **In the original those who have left are over**, in the same way. Each half has half of the work now.
+7. **In the original those who have left are over**, in the same way. Each half has half of the work now. That these
+   connections are over is told to nobody outside, so nobody confirms it, and the kernel forgets them after three
+   seconds instead of minutes.
 8. **Share.** The valve sends whoever begins a connection to one of the two. Which one follows from what the first
    segment says, so that the same segment, sent again, goes to the same place. With `--together` it follows from the
    client's address alone, for servers that know their clients from one connection to the next. Those who were there
    before are where their others are.
+9. **The copy is a machine like the original**, with an address of its own, and may send to the outside what the
+   original may (`vx machine egress`). Until the decision it may send nothing.
 
 A machine can divide again, and its copies are then taken turns with. `cleave drain` ends it: nobody new is sent to the
 copy, and when the last one has hung up the copy is removed. `--within 60` hangs up for them after a minute.
 
 **After a crash** the map says what to do, as with `lift`. The second process that every command starts stays for as
-long as the copy is there. It removes connections that are over from the table, and sees when one of the two does not
-run any more: then nobody new is sent there.
+long as the copy is there, and looks after it. It asks the copy every five seconds whom it has. What the copy's kernel
+does not know, twice in a row, is taken out of the table: somebody went without a word, or never came all the way. If
+the copy is paused or hibernated, nobody new is sent there until it runs again. If it was stopped, or has started again
+by itself, what it had is lost. Then the valve lets its clients through to the original, whose kernel does not know them
+and says so: they hear at their next word that the connection is over, and can begin another one, as after any server
+that has crashed.
 
 **What must not run twice.** A machine is copied with all that goes on in it, also what has to do with no client, such
 as a job that sends mail every hour. `--first` is a command that the copy runs before it is given anybody, and what it
 ends there never speaks to anybody. `--then` is one for the original, once the others have left it.
+
+**A request in the middle of its work is worked on twice.** Up to the decision the two are the same, so what a server
+has begun for a client goes on in both, for him who leaves and for him who stays. He gets one answer: the other half
+finds that he has hung up. If the answer is only computed or read, as from a language model or a file, one of the two
+has worked in vain for a moment. If the request changes something elsewhere, say a row in a database on another machine,
+that may happen twice, as when somebody asks again who got no answer. There the same helps as against that: a number
+that each request has, and that counts once.
 
 ### The copy goes to another worker
 
@@ -94,7 +110,7 @@ comes from the disk when it wakes, and the live move reads all of it as well: wh
 both.
 
 If there is no room for it on the other worker it stays, and is reached all the same; `vx machine move` can be said
-again later. Nobody on this worker sees whether a copy elsewhere still runs, so Virtax is asked every five seconds.
+again later.
 
 ## `lift`
 
@@ -115,7 +131,9 @@ after 0.2 s, then 0.4, 0.8, 1.6 and so on. If the pause is over just after one o
 to come, and for the client a pause of 1.5 s is one of 3 s. So the valve answers each segment that it drops, in the name
 of the other end: "host unreachable". For a connection that stands this is no error, and Linux takes it as a sign to go
 on asking at the first interval ([RFC 6069][]): four or five times a second. Whoever only begins a connection gets no
-such answer, for it would end his attempt. The same is said to the machine and to its copy.
+such answer, for it would end his attempt. The same is said to the machine and to its copy. A client who comes by a
+published port of the worker's does not get it: on the way back the address is translated for TCP and not for this. For
+him it is as without it, and a pause can be up to twice as long as the hold.
 
 1. **Check** that the session may leave, or all that are to leave together (below). For this the program itself goes
    into the machine, one static binary, so that nothing has to be installed there.
@@ -412,14 +430,23 @@ both silent, who decides, and who leads the packets.
   everything that belongs to one client, or that nobody changes: a model, a file, a terminal, a talk. It is wrong for
   what all of them share and change. So whoever writes files is refused without `--apart`, but what a server shares only
   in its memory nobody can see from outside: a chat room would become two. A database is `off`'s business, or `lift`'s.
+- Whether a server writes is asked of the programs that hold the clients' connections, and it is asked what they have
+  open. One that opens its SQLite file for each request, a program behind the one that has the connections, such as PHP
+  behind nginx, and a database in the same machine are not refused. Of what other programs have open to write at that
+  moment, `split` says it; the rest is known to whoever runs the server.
+- A request that changes something on another machine while the machine divides may do so twice ([above](#split)).
 - If the server is itself a client of somebody else, a database say, the copy's end of that connection is over, and a
-  request that is waiting for an answer there ends with an error. The next one connects again. `split` names these
-  connections before it does anything.
+  request that is waiting for an answer there ends with an error. The next one connects again, by the copy's own
+  address: a firewall or a list of who may come has to know it. `split` names these connections before it does anything.
+- The kernel of a Virtax machine draws new random numbers when it has been copied. A program that keeps a generator of
+  its own in its memory goes on with the same one in both, and two clients may get the same number for their session.
 - What the copy writes is thrown away with it. What is to be kept has to be elsewhere, or stay in the original.
 - Whoever comes by a proxy, or many who share an address, are one client for `--together` and for `--peer` with an
   address.
 - The original has to stay on its worker for as long as the copy is there, and so has the copy, unless it went elsewhere
-  with `--to`. If the original stops, its clients at the copy hear nothing more.
+  with `--to`. If the original stops, its clients at the copy hear nothing more. If its worker starts anew, the valve is
+  gone, and a copy elsewhere runs on for nobody until `cleave settle` is said there.
+- A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at
   copies elsewhere.

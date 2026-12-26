@@ -2,6 +2,7 @@
 //! which hold who owns a connection. Everything is pinned, so a connection
 //! keeps its owner when this program ends or is killed.
 
+use std::collections::BTreeSet;
 use std::fmt;
 use std::fs::{self, File};
 use std::io;
@@ -172,6 +173,7 @@ const BPF_NOEXIST: u64 = 1;
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 struct Share {
+    /// One of the cuts for which all that come from one address go to the same.
     together: u32,
     copies: u32,
     cuts: [u32; COPIES],
@@ -553,6 +555,34 @@ pub fn flows(cut: u32) -> Result<Vec<Flow>> {
         .collect())
 }
 
+/// Those of a cut that are not over, each with the number that it has begun with:
+/// by it one is told from the next of the same client by the same port.
+pub fn open(cut: u32) -> Result<BTreeSet<(Flow, u32)>> {
+    let flows = table::<FlowKey, Has>(FLOWS)?;
+    let all = flows.iter().filter_map(Result::ok);
+    Ok(all
+        .filter(|(_, has)| has.cut == cut && !has.is_over())
+        .map(|(flow, has)| (Flow::from(flow), has.begun))
+        .collect())
+}
+
+/// These connections of a cut are its copy's no more. Whoever says something on
+/// one hears from the original that there is none.
+pub fn lose<'a>(which: impl IntoIterator<Item = &'a Flow> + Clone) -> Result<()> {
+    let mut flows = table::<FlowKey, Has>(FLOWS)?;
+    for flow in which.clone() {
+        let flow = FlowKey::from(*flow);
+        // The client may have begun another one just now.
+        if let Err(error) = flows.remove(&flow)
+            && flows.get(&flow, 0).is_ok()
+        {
+            return Err(error.into());
+        }
+    }
+    ways::leave(which);
+    Ok(())
+}
+
 /// Whether the copy has said something new to all whom it has been given.
 pub fn all_are_served(cut: u32) -> Result<bool> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
@@ -585,12 +615,9 @@ pub fn expect(cut: u32, doors: &Doors, peers: &[Ipv4Addr]) -> Result<()> {
     let _turn = turn()?;
     let mut shares = table::<Door, Share>(SHARES)?;
     for door in doors.all().filter(|_| doors.together) {
-        let share = shares.get(&door, 0).unwrap_or_default();
-        let together = Share {
-            together: 1,
-            ..share
-        };
-        shares.insert(&door, &together, 0)?;
+        let mut share = shares.get(&door, 0).unwrap_or_default();
+        share.together = cut;
+        shares.insert(&door, &share, 0)?;
     }
     house(doors, peers, cut, BPF_ANY)
 }
@@ -623,19 +650,37 @@ fn house(doors: &Doors, peers: &[Ipv4Addr], cut: u32, how: u64) -> Result<()> {
     Ok(())
 }
 
+/// Whether one more copy can get its share of the new connections.
+pub fn has_room(doors: &Doors) -> Result<()> {
+    let Ok(shares) = table::<Door, Share>(SHARES) else {
+        return Ok(()); // the valve is not there yet
+    };
+    for (door, port) in doors.all().zip(&doors.ports) {
+        let share = shares.get(&door, 0).unwrap_or_default();
+        ensure!(
+            share.cuts().len() < COPIES,
+            "port {port} is shared with {COPIES} copies already"
+        );
+    }
+    Ok(())
+}
+
 /// From now on the copy of this cut is one of those that new connections to
 /// these doors go to in turn. May be done twice.
 pub fn share(cut: u32, doors: &Doors) -> Result<()> {
     let _turn = turn()?;
     let mut shares = table::<Door, Share>(SHARES)?;
     for (door, port) in doors.all().zip(&doors.ports) {
-        let share = shares.get(&door, 0).unwrap_or_default();
+        let mut share = shares.get(&door, 0).unwrap_or_default();
         let mut cuts = share.cuts().to_vec();
         if !cuts.contains(&cut) {
             if cuts.len() == COPIES {
                 bail!("port {port} is shared with {COPIES} copies already");
             }
             cuts.push(cut);
+            if doors.together {
+                share.together = cut;
+            }
             shares.insert(&door, &share.with(&cuts), 0)?;
         }
     }
@@ -650,12 +695,18 @@ pub fn unshare(cut: u32) -> Result<()> {
         return Ok(());
     };
     let all: Vec<(Door, Share)> = shares.iter().filter_map(Result::ok).collect();
-    for (door, share) in all {
+    for (door, mut share) in all {
         let mut cuts = share.cuts().to_vec();
         cuts.retain(|one| *one != cut);
-        if cuts.is_empty() {
+        let is_in_it = cuts.len() < share.cuts().len() || share.together == cut;
+        // Those who are together stay so with whoever is left.
+        if share.together == cut {
+            share.together = cuts.first().copied().unwrap_or_default();
+        }
+        // Another cut may want them together before it has a copy.
+        if cuts.is_empty() && share.together == 0 {
             shares.remove(&door)?;
-        } else if cuts.len() < share.cuts().len() {
+        } else if is_in_it {
             shares.insert(&door, &share.with(&cuts), 0)?;
         }
     }
@@ -716,16 +767,7 @@ pub fn stands(cut: u32) -> Result<bool> {
 pub fn forget(cut: u32) -> Result<()> {
     unshare(cut)?;
     let _turn = turn()?;
-    let mut table_of_flows = table::<FlowKey, Has>(FLOWS)?;
-    for flow in flows(cut)? {
-        let flow = FlowKey::from(flow);
-        // The client may have begun another one just now.
-        if let Err(error) = table_of_flows.remove(&flow)
-            && table_of_flows.get(&flow, 0).is_ok()
-        {
-            return Err(error.into());
-        }
-    }
+    lose(&flows(cut)?)?;
     ways::sweep()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     if let Ok(value) = cuts.get(&cut, 0)

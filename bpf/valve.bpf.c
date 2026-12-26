@@ -83,7 +83,7 @@ struct door {
 };
 
 struct share {
-	__u32 together; // all that come from one address go to the same
+	__u32 together; // all that come from one address go to the same: a cut that wants it so
 	__u32 copies;
 	__u32 cuts[COPIES];
 };

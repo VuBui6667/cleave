@@ -200,6 +200,8 @@ pub struct Machine {
     pub net: String,
     pub network: String,
     pub address: Ipv4Addr,
+    /// What it may send to the outside, as `vx` says it.
+    egress: Value,
 }
 
 impl Machine {
@@ -223,7 +225,26 @@ impl Machine {
             net: text(net, "name")?,
             network: text(net, "network")?,
             address: text(net, "address")?.parse()?,
+            egress: net["egress"].clone(),
         })
+    }
+
+    /// What the machine may send to the outside, in the words for `let_out`.
+    pub fn sends(&self) -> Result<Vec<String>> {
+        let mut words = vec![self.net.clone()];
+        match &self.egress {
+            Value::Bool(true) => words.push("--all".to_owned()),
+            Value::Bool(false) => words.push("--none".to_owned()),
+            // What no rule matches is let out.
+            Value::Array(rules) if rules.is_empty() => words.push("--all".to_owned()),
+            Value::Array(rules) => {
+                for rule in rules {
+                    words.extend(["--rule".to_owned(), self::rule(rule)?]);
+                }
+            }
+            other => bail!("vx says that the machine may send {other} to the outside"),
+        }
+        Ok(words)
     }
 
     /// The running machine of that name or id.
@@ -271,6 +292,35 @@ impl Machine {
     }
 }
 
+/// A rule for what may be sent, from how `vx` shows it to how it is told.
+fn rule(rule: &Value) -> Result<String> {
+    let mut words = vec![text(rule, "action")?, text(rule, "to")?];
+    words.extend(rule["protocol"].as_str().map(str::to_owned));
+    let ports = rule["ports"].as_array().map(Vec::as_slice);
+    let ports: Vec<String> = ports
+        .unwrap_or_default()
+        .iter()
+        .map(|port| match (port.as_u64(), &port["from"], &port["to"]) {
+            (Some(one), ..) => one.to_string(),
+            (None, from, to) => format!("{from}-{to}"),
+        })
+        .collect();
+    if !ports.is_empty() {
+        words.push(ports.join(","));
+    }
+    Ok(words.join(" "))
+}
+
+/// From now on a machine may send that to the outside.
+pub fn let_out(machine: &str, sends: &[String]) -> Result<()> {
+    let sends = sends.iter().map(String::as_str);
+    let words: Vec<&str> = ["machine", "egress", machine]
+        .into_iter()
+        .chain(sends)
+        .collect();
+    run(&words).map(drop)
+}
+
 /// The ids of what is called `name` among the machines, disks, points or
 /// networks.
 pub fn called(kind: &str, name: &str) -> Result<Vec<String>> {
@@ -310,15 +360,19 @@ pub fn go(machine: &str, worker: &str) -> Result<()> {
     Ok(())
 }
 
-/// Whether a machine runs. In one that does not, or is gone, nobody can do
-/// anything.
-pub fn runs(machine: &str) -> Result<bool> {
+/// Whether a machine is running, stopped, paused or hibernated, if there is one.
+pub fn phase(machine: &str) -> Result<Option<String>> {
     let all = json(&["machine", "list"])?;
     let all = all["machines"].as_array();
     let all = all.context("vx machine list has another shape")?;
-    Ok(all
-        .iter()
-        .any(|one| one["id"] == machine && one["phase"] == "running"))
+    let one = all.iter().find(|one| one["id"] == machine);
+    one.map(|one| text(one, "phase")).transpose()
+}
+
+/// Whether a machine runs. In one that does not, or is gone, nobody can do
+/// anything.
+pub fn runs(machine: &str) -> Result<bool> {
+    Ok(phase(machine)?.is_some_and(|phase| phase == "running"))
 }
 
 /// Tries until it works or the time is up.
@@ -334,5 +388,39 @@ pub fn until<T>(
             Err(error) if start.elapsed() > patience => return Err(error),
             Err(_) => thread::sleep(pause),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn what_a_machine_may_send_is_told_as_it_was_said() {
+        let of = |egress: Value| {
+            let machine = Machine {
+                id: "mch_1".to_owned(),
+                name: String::new(),
+                worker: String::new(),
+                net: "eth0".to_owned(),
+                network: String::new(),
+                address: Ipv4Addr::LOCALHOST,
+                egress,
+            };
+            machine.sends().map(|words| words.join(" "))
+        };
+        assert_eq!(of(json!(true)).unwrap(), "eth0 --all");
+        assert_eq!(of(json!(false)).unwrap(), "eth0 --none");
+        assert_eq!(of(json!([])).unwrap(), "eth0 --all");
+        let rules = json!([
+            {"action": "allow", "to": "10.0.0.0/8", "ports": []},
+            {"action": "deny", "to": "0.0.0.0/0", "protocol": "tcp", "ports": [25, {"from": 8000, "to": 8099}]},
+        ]);
+        assert_eq!(
+            of(rules).unwrap(),
+            "eth0 --rule allow 10.0.0.0/8 --rule deny 0.0.0.0/0 tcp 25,8000-8099"
+        );
+        assert!(of(Value::Null).is_err(), "it is not guessed");
     }
 }

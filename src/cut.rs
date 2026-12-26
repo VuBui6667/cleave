@@ -215,6 +215,24 @@ impl Cut {
     }
 }
 
+/// The numbers of all cuts that have a journal.
+fn numbers() -> Vec<u32> {
+    let all = fs::read_dir(journals()).into_iter().flatten().flatten();
+    let mut numbers: Vec<u32> = all
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            name.to_str()?.strip_suffix(".json")?.parse().ok()
+        })
+        .collect();
+    numbers.sort_unstable();
+    numbers
+}
+
+/// All cuts that have a journal.
+pub fn all() -> impl Iterator<Item = Cut> {
+    numbers().into_iter().filter_map(|one| Cut::read(one).ok()?)
+}
+
 /// Finishes or undoes what killed commands left.
 pub fn settle(only: Option<u32>) -> Result<()> {
     if let Some(number) = only {
@@ -226,14 +244,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
             _ => return settle_one(number, &hold(number)?, false),
         }
     }
-    let all = fs::read_dir(journals()).into_iter().flatten().flatten();
-    let mut numbers: Vec<u32> = all
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            name.to_str()?.strip_suffix(".json")?.parse().ok()
-        })
-        .collect();
-    numbers.sort_unstable();
+    let numbers = numbers();
     if numbers.is_empty() {
         let at = journals();
         say!("nothing is open in {}", at.display());
