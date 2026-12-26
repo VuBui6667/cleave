@@ -117,6 +117,18 @@ held the connection, and the dump ended at home. `lab/lift-many.sh` was right in
 and for 901 ms at most. The last dump of all, on a new server, was held for longer than any before it, 1526 ms, and was
 right too.
 
+## Between two servers
+
+Two servers at AWS, `m8i.large`, on different hardware, as `lab/servers.sh` makes them, with Virtax 0.1.21
+([log](trials/20-two-servers.log)). The database was on one and its clients were on the other. All eight were right:
+
+| | Held | Its longest silence | The `ALTER` was through |
+| --- | --- | --- | --- |
+| `lab/lift.sh`, whole, the first copy of its machine | 402 ms | 0.4 s | after 2.1 s |
+| `lab/lift.sh`, whole | 414 ms | 0.5 s | after 0.9 s |
+| `lab/parallel.sh`, a `pg_dump -j` with four sessions | 652 ms | | after 1.8 s |
+| `lab/lift-many.sh`, five in a row | 399 ms in the middle, 422 ms at most | 0.8 s at most | |
+
 ## A whole `pg_dump -j`
 
 The same night, but the backup has several sessions: `pg_dump -Fd -j 3` is four of them, the first and three that read
@@ -214,6 +226,6 @@ we found while mending that, has been mended, and each of it has a test:
 
 ## Not shown
 
-- Real servers, a database that needs all its memory, and what that does to the times.
+- A database that needs all its memory, and what that does to the times.
 - Other clients than `pg_dump` and `psql`.
 - The death of the worker. The valve's map goes with it, and so do both machines.

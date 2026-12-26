@@ -23,23 +23,23 @@ server, and all were right, from the first to the last ([log](trials/20-two-serv
 
 | Server | Trials | Went on with the copy | Held for | Longest wait | For each, before and after |
 | --- | --- | --- | --- | --- | --- |
-| llama.cpp server | 3 | 16 of 32 | 453 to 514 ms | 2.2 to 2.4 s | 7.0 and 9.9 a second |
-| the same, with `--together` | 2 | 6 of 12 | 481 to 494 ms | 1.7 to 1.9 s | 12.5 and 15.2 a second |
+| llama.cpp server | 4 | 16 of 32 | 453 to 514 ms | 1.9 to 2.4 s | 6.9 and 9.9 a second |
+| the same, with `--together` | 3 | 6 of 12 | 481 to 535 ms | 1.4 to 1.9 s | 12.5 and 15.1 a second |
 | Ollama | 2 | 4 of 8 | 542 to 551 ms | 1.9 to 2.0 s | 16.9 and 18.0 a second |
-| OpenSSH | 3 | 4 of 8 | 767 to 1075 ms | 1.5 s | 1.6 and 3.2 a second |
-| Jupyter | 2 | 1 of 4 | 1080 to 1094 ms | 5.3 to 5.8 s | 1.3 and 3.1 a second |
+| OpenSSH | 4 | 4 of 8 | 767 to 1075 ms | 1.5 s | 1.6 and 3.2 a second |
+| Jupyter | 3 | 1 of 4 | 1080 to 1151 ms | 5.3 to 6.5 s | 1.3 and 3.1 a second |
 | nginx | 3 | 6 of 12 | 353 to 380 ms | 0.4 to 0.5 s | 4.9 and 4.9 MB a second |
 | Apache httpd | 2 | 6 of 12 | 423 ms | 0.5 to 0.6 s | 4.9 and 4.9 MB a second |
 | Tomcat | 2 | 6 of 12 | 353 to 385 ms | 0.5 s | 4.9 and 4.9 MB a second |
 | Caddy | 3 | 4 of 8 | 518 to 638 ms | 0.9 to 1.1 s | 5.6 and 5.3 MB a second |
-| a small one of ours, which adds up numbers | 2 | 1,000 of 2,000 | 1013 to 1380 ms | 2.1 to 2.4 s |  |
+| a small one of ours, which adds up numbers | 3 | 1,000 of 2,000 | 1013 to 1380 ms | 2.1 to 2.4 s |  |
 
 The *longest wait* is that of the client who waited longest for the next piece, also of those who stayed. The servers
 are the images that everybody gets, and `lab/split.sh` has the line that starts each of them. The downloads are held to
 5 MB a second by their clients, so there is nothing to gain, and what one sees is that nothing is lost.
 
 **Is anything faster then?** Yes: the copy has a processor of its own over there. We had the same 32 answers given
-without `split`. From the command on, all that was still to come took 29 to 30 s without and 17 s with it: 1.75 to 1.76
+without `split`. From the command on, all that was still to come took 29 to 30 s without and 17 s with it: 1.74 to 1.76
 times as fast, the hand-over included. Two is what one could hope for. The people at work over SSH, each of whom runs
 something that takes a processor, got twice as much done.
 

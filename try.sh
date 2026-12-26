@@ -39,7 +39,7 @@ if ! command -v cleave >/dev/null; then
 fi
 echo "with $(cleave --version), $(command -v cleave)"
 
-[ "$(nproc)" -ge 4 ] || echo "with $(nproc) processors here two machines get little more than one: it divides, but nobody is served faster"
+[ "$(nproc)" -ge 4 ] || [ -n "${TO:-}" ] || echo "with $(nproc) processors here two machines get little more than one: it divides, but nobody is served faster"
 trap : INT # it ends with Ctrl-C, and then there is something to take away
 echo "Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time"
 case ${1:-} in

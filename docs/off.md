@@ -178,6 +178,21 @@ Three of the 19 went wrong, and each time it was the script that had expected so
 transfers beside `lab/off.sh`, and each was in the database once. The second lab had the faster computer; nothing had
 changed in Cleave that would make it faster.
 
+## Between two servers
+
+Two servers at AWS, `m8i.large`, on different hardware, as `lab/servers.sh` makes them, with Virtax 0.1.21. The copy went
+to the other server each time ([log](trials/20-two-servers.log)). All six were right:
+
+| | Trials | Away | What the clients heard |
+| --- | --- | --- | --- |
+| The database leaves | 2 | 505 and 544 ms | the app nothing for 0.7 and 0.8 s, the report for 0.7 and 1.1 s; 11,918 transfers, each booked once |
+| The database leaves, and the two part | 1 | 397 ms | a `select` takes 0.2 ms by the tunnel, and 0.4 ms after they have parted |
+| The video server leaves, in the middle of a broadcast of 60 s | 3 | 434, 441 and 468 ms | every picture and every piece of sound, in order; the player stood still for 0.2 s at most |
+
+For comparison the video server was then started anew, as one would without Cleave. The one on air was thrown out, 37
+or 38 pictures were missing for whoever took the stream directly, 100 for those who watched by HLS, and the player
+stood still for 1.2 s and jumped by 24 s.
+
 ## A live stream
 
 `lab/live.sh`. Beside the shop, in the same machine, runs a server for live video, nginx with its RTMP module out of
@@ -359,5 +374,5 @@ Docker does. That is mended too.
 
 ## Not shown
 
-- Real servers, more memory, and what that does to the times. The second worker is a container on the same host.
+- A machine with more memory than 2 GiB, and what that does to the times.
 - Databases other than PostgreSQL and Redis, and services that share a volume.

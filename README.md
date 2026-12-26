@@ -49,14 +49,14 @@ open it; it needs nothing else. With a cluster of your own `./try.sh` shows it l
 Each of these but the last is the server as its maker ships it, in a machine with one processor, and its clients were in
 the middle of something. None has a setting for this, and none knows of it. The copy went to another server each time,
 over a real network. Every client got all that it had asked for, on the connection that it began with. The times are the
-longest of two to three trials with each.
+longest of two to four trials with each.
 
 | Server | Its clients are in the middle of | Connected | Went on with the copy | Held for | Longest wait |
 | --- | --- | --- | --- | --- | --- |
 | llama.cpp server | answers of a language model | 32 | 16 | 0.5 s | 2.4 s |
 | Ollama | answers, through its own interface | 8 | 4 | 0.6 s | 2.0 s |
 | OpenSSH | terminals in which something runs | 8 | 4 | 1.1 s | 1.5 s |
-| Jupyter | computations in a notebook, by WebSocket | 4 | 1 | 1.1 s | 5.8 s |
+| Jupyter | computations in a notebook, by WebSocket | 4 | 1 | 1.2 s | 6.5 s |
 | nginx | downloads | 12 | 6 | 0.4 s | 0.5 s |
 | Apache httpd | downloads | 12 | 6 | 0.4 s | 0.6 s |
 | Tomcat | downloads | 12 | 6 | 0.4 s | 0.5 s |
@@ -304,11 +304,11 @@ AWS, on different hardware. The clients were busy all the while. At the end of e
 byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of every trial, also of those that went
 wrong, with what was mended then, and `lab/count.py` counts.
 
-- **`split`, 126 times with the program as it is now**, 59 of them between the two servers at AWS. All were right but
+- **`split`, 132 times with the program as it is now**, 65 of them between the two servers at AWS. All were right but
   one, in which the script was wrong. 48 times the command was killed, at every step there is.
-- **`split`, 241 times in all** on 0.1.21, 225 of them right, 188 of these to another worker. In 7 the clients were on
+- **`split`, 247 times in all** on 0.1.21, 231 of them right, 194 of these to another worker. In 7 the clients were on
   no network of Virtax, and came by a public port, and in 6 we stopped the copy, to see that those whom it had hear of
-  it. In all the others 60,972 clients were in the middle of something, 20,395 of them went on with a copy, and nobody
+  it. In all the others 63,536 clients were in the middle of something, 21,423 of them went on with a copy, and nobody
   lost a connection or got a wrong byte. The connections were held for 1.0 s as a rule, and for 4.8 s at most. Of those
   that were not right, three lost connections, by a fault of ours that is mended, and in one a new client had no answer
   within ten seconds. In the others nothing was divided, the script was wrong, or it was to be shown what goes wrong
@@ -324,6 +324,9 @@ wrong, with what was mended then, and `lab/count.py` counts.
   second process as well. The connection or the service always ended up in one place, and of what Cleave makes in a
   cluster for a hand-over nothing was left.
 - **20 more of `off` and `lift` on 0.1.21**, of the kinds that touch most of Virtax. All were right.
+- **14 more of `off` and `lift` between the two servers at AWS.** All were right. The database and the video server were
+  away for 0.4 to 0.5 s, the picture of the broadcast stood still for 0.2 s at most, and a dump was held for 0.4 s, or
+  0.7 s with four sessions.
 
 What each trial compares, what went wrong and what was not tried: [docs/split.md](docs/split.md),
 [docs/off.md](docs/off.md), [docs/lift.md](docs/lift.md). What we learned about Virtax on the way:

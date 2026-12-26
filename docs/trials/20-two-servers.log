@@ -1584,3 +1584,414 @@ $ cleave drain 1
        2.362 s  the copy is removed
 real-tls-3: OK
     (62 GiB free, 16:02:00)
+## TO=1 ./split.sh real-talks-3 talks
+$ cleave split box-real-talks-3 --port 8080 --together --to worker-1
+       0.082 s  6 of 12 connections may leave
+       0.671 s  ready to hold
+       0.801 s  held: nobody speaks on 6 connections, the other 6 go on
+       1.314 s  given to the copy mch_ddc951333110e21f45f4: 6 connections, held for 535 ms
+       3.216 s  the copy runs on worker-1
+       3.221 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.8:8080: new ones go to the original and to [1], all of one address to the same
+    port [45802, 54400, 47426]: whole, 243 pieces, 12.59 pieces a second before, 15.33 after, longest wait 0.74 s before, 1.06 s while it divides
+    port [45808, 54426, 47412]: whole, 243 pieces, 12.54 pieces a second before, 15.34 after, longest wait 0.66 s before, 1.06 s while it divides
+    port [40798, 52452, 43628]: whole, 243 pieces, 12.54 pieces a second before, 14.56 after, longest wait 0.66 s before, 1.35 s while it divides
+    port [40812, 52436, 43636]: whole, 243 pieces, 12.54 pieces a second before, 14.56 after, longest wait 0.66 s before, 1.35 s while it divides
+    port [49356, 39878, 43218]: whole, 243 pieces, 12.54 pieces a second before, 15.33 after, longest wait 0.66 s before, 1.03 s while it divides
+    port [49364, 39862, 43212]: whole, 243 pieces, 12.54 pieces a second before, 15.32 after, longest wait 0.66 s before, 1.04 s while it divides
+    port [59960, 59980, 35374]: whole, 243 pieces, 12.26 pieces a second before, 14.79 after, longest wait 0.66 s before, 1.38 s while it divides
+    port [59958, 59976, 35360]: whole, 243 pieces, 12.26 pieces a second before, 14.79 after, longest wait 0.66 s before, 1.37 s while it divides
+    port [34214, 34240, 51694]: whole, 243 pieces, 12.26 pieces a second before, 15.47 after, longest wait 0.66 s before, 1.06 s while it divides
+    port [34206, 34248, 51700]: whole, 243 pieces, 12.26 pieces a second before, 15.48 after, longest wait 0.66 s before, 1.05 s while it divides
+    port [35424, 60364, 53466]: whole, 243 pieces, 12.26 pieces a second before, 14.79 after, longest wait 0.66 s before, 1.36 s while it divides
+    port [35422, 60376, 53452]: whole, 243 pieces, 12.26 pieces a second before, 14.79 after, longest wait 0.66 s before, 1.36 s while it divides
+    12 of them: 12.40 pieces a second for each before, 15.05 after, 1.21 times as many; nobody waited longer than 1.38 s
+    cut 1: the split of mch_35033f094a0ceae47bca stands, 18 connections at the copy mch_ddc951333110e21f45f4; `cleave drain 1` ends it
+$ cleave drain 1
+       0.004 s  whoever comes from now on goes to the original
+       0.004 s  6 connections at the copy
+       1.859 s  the copy is removed
+real-talks-3: OK
+    (62 GiB free, 16:02:31)
+## TO=1 ./split.sh real-book-3 notebooks
+$ cleave split box-real-book-3 --port 8888 --peer 10.64.0.3 --apart --first for one in $(pgrep -f ipykernel); do grep -q d382549f-e215-4568-adbf-ffce2573f020 /proc/$one/cmdline || kill -KILL $one; done --then curl -sf -X DELETE http://127.0.0.1:8888/api/kernels/d382549f-e215-4568-adbf-ffce2573f020 -
+       0.336 s  1 of 4 connections may leave
+    python in this machine write files as well: each machine has its own from now on
+       1.433 s  ready to hold
+       1.709 s  held: nobody speaks on 1 connection, the other 3 go on
+       2.816 s  given to the copy mch_4149955308183b111e6a: 1 connection, held for 1151 ms
+       9.233 s  the copy runs on worker-1
+       9.239 s  divided: whoever comes from now on goes to the original
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    port 56950: whole, 60 pieces,  1.32 pieces a second before,  1.77 after, longest wait 0.76 s before, 4.77 s while it divides
+    port 49334: whole, 60 pieces,  1.34 pieces a second before,  7.01 after, longest wait 0.76 s before, 5.56 s while it divides
+    port 34216: whole, 60 pieces,  1.31 pieces a second before,  1.77 after, longest wait 0.77 s before, 6.45 s while it divides
+    port 51664: whole, 60 pieces,  1.33 pieces a second before,  1.78 after, longest wait 0.76 s before, 6.22 s while it divides
+    4 of them: 1.33 pieces a second for each before, 3.08 after, 2.33 times as many; nobody waited longer than 6.45 s
+    cut 1: the split of mch_a7bf6cce2f6fbc99e60f stands, 3 connections at the copy mch_4149955308183b111e6a; `cleave drain 1` ends it
+$ cleave drain 1
+       0.004 s  whoever comes from now on goes to the original
+       0.005 s  nobody at the copy
+       4.118 s  the copy is removed
+real-book-3: OK
+    (62 GiB free, 16:03:34)
+## TO=1 LIKE=real-ai-without ./split.sh real-ai-4 answers
+$ cleave split box-real-ai-4 --port 8080 --to worker-1
+       0.175 s  16 of 32 connections may leave
+       0.929 s  ready to hold
+       1.047 s  held: nobody speaks on 16 connections, the other 16 go on
+       1.522 s  given to the copy mch_2dda00775aab7999c426: 16 connections, held for 475 ms
+       3.735 s  the copy runs on worker-1
+       3.740 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.8:8080: new ones go to the original and to [1]
+    port 33094: whole, 251 pieces,  6.92 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.66 s while it divides
+    port 33064: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.16 s before, 1.57 s while it divides
+    port 33074: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.75 s while it divides
+    port 33078: whole, 251 pieces,  6.92 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.40 s while it divides
+    port 33102: whole, 251 pieces,  6.92 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.69 s while it divides
+    port 33100: whole, 251 pieces,  6.92 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.41 s while it divides
+    port 33114: whole, 251 pieces,  6.92 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.42 s while it divides
+    port 33118: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.77 s while it divides
+    port 33132: whole, 251 pieces,  6.92 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.45 s while it divides
+    port 33134: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.72 s while it divides
+    port 33146: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.47 s while it divides
+    port 33158: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.74 s while it divides
+    port 33164: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.77 s while it divides
+    port 33198: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.16 s before, 1.54 s while it divides
+    port 33162: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.49 s while it divides
+    port 33188: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.16 s before, 1.79 s while it divides
+    port 33166: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.51 s while it divides
+    port 33172: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.78 s while it divides
+    port 33182: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.52 s while it divides
+    port 33212: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.16 s before, 1.80 s while it divides
+    port 33216: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.16 s before, 1.58 s while it divides
+    port 33222: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.16 s before, 1.82 s while it divides
+    port 33228: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.16 s before, 1.62 s while it divides
+    port 33240: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.16 s before, 1.83 s while it divides
+    port 33248: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.16 s before, 1.66 s while it divides
+    port 33258: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.16 s before, 1.84 s while it divides
+    port 33288: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.69 s while it divides
+    port 33276: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.16 s before, 1.84 s while it divides
+    port 33266: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.16 s before, 1.67 s while it divides
+    port 33308: whole, 251 pieces,  6.91 pieces a second before,  9.55 after, longest wait 0.17 s before, 1.70 s while it divides
+    port 33296: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.85 s while it divides
+    port 33314: whole, 251 pieces,  6.91 pieces a second before, 10.28 after, longest wait 0.17 s before, 1.90 s while it divides
+    32 of them: 6.91 pieces a second for each before, 9.92 after, 1.43 times as many; nobody waited longer than 1.90 s
+    what was still to come took 17.0 s, and 29.6 s where nothing divides: 1.74 times as fast
+    cut 1: the split of mch_19fdb32ebfb0cae6ab6d stands, 16 connections at the copy mch_2dda00775aab7999c426; `cleave drain 1` ends it
+$ cleave drain 1
+       0.005 s  whoever comes from now on goes to the original
+       0.005 s  16 connections at the copy
+       2.763 s  the copy is removed
+real-ai-4: OK
+    (62 GiB free, 16:04:18)
+## TO=1 MANY=2000 LATER=500 ./split.sh real-many-3 sums
+$ cleave split box-real-many-3 --port 7000 --to worker-1
+       0.652 s  1000 of 2000 connections may leave
+       1.160 s  ready to hold
+       1.690 s  held: nobody speaks on 1000 connections, the other 1000 go on
+       3.021 s  given to the copy mch_d0308aeae45923866178: 1000 connections, held for 1331 ms
+       4.449 s  the copy runs on worker-1
+       4.453 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.8:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    2000 clients: 2000 still connected, 400031 answers, each with the right sum; the longest wait was 2.43 s
+    ok   everybody has got everything
+    500 clients: 500 still connected, 109751 answers, each with the right sum; the longest wait was 0.34 s
+    ok   everybody has got everything
+    cut 1: the split of mch_1f875ba09556d7355850 stands, 1242 connections at the copy mch_d0308aeae45923866178; `cleave drain 1` ends it
+$ cleave drain 1
+       0.003 s  whoever comes from now on goes to the original
+       0.004 s  1242 connections at the copy
+       3.020 s  nobody at the copy
+      11.644 s  the copy is removed
+real-many-3: OK
+    (62 GiB free, 16:05:16)
+## ./clean.sh crowd
+the crowd is gone
+    (63 GiB free, 16:06:18)
+## MEMORY=1G ./town.sh 2>&1 | tail -n 1
+GUEST=mch_bde5ae615ec93c2704a7
+    (62 GiB free, 16:06:54)
+## OFF="--to $(bash ~/other.sh)" ./live.sh real-live-1
+$ cleave off shop live --to worker-0
+       0.062 s  live may leave; 3 containers stay
+       1.636 s  ready, after 2 copies beforehand
+       1.743 s  everything stands still
+       1.990 s  the rest goes on, and the copy mch_c8d1b6d99a8c844e0de7 is made
+       2.165 s  what left runs in the copy; it was away for 434 ms
+       7.931 s  each half keeps paused placeholders for the other's containers
+       9.056 s  shop-live is a machine of its own: mch_c8d1b6d99a8c844e0de7
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_c8d1b6d99a8c844e0de7 eth0 --all
+      10.801 s  it runs on worker-0
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.07 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 800 pictures from number 700 on, all of them and in order; none for 0.05 s at most; 1454 pieces of sound from number 1130 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.06 s at most, and jumped by 0.04 s at most
+    orders in each second: 51 42 43 56 61 62 47 50 44 62 43 59 36 48 58 41 35 63 54 39 45 68 45 56 52 52 43 48 45 55 41 54 52 40 57 61 44 43 60 39 55 52 46 63 55 56 52 49 48 55 51 43 49 54
+       2.540 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 126.92 ended with 187
+    and now it is started anew: who is on air: at 140.36 ended with 0
+    started anew: copy: 512 pictures from number 950 on, 38 missing; none for 3.14 s at most; 947 pieces of sound from number 1571 on, 66 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.18 s at most, and jumped by 23.93 s at most
+real-live-1: OK moved, away for 434 ms; on air 60 s; player still for 0.06 s; 2771 orders
+    (62 GiB free, 16:09:02)
+## MOVE=$(bash ~/other.sh) LAST=60 ./off.sh real-off-1
+       0.109 s  db may leave; 2 containers stay
+       0.723 s  ready, after 1 copy beforehand
+       0.840 s  everything stands still
+       1.107 s  the rest goes on, and the copy mch_d5b139f307fac0694092 is made
+       1.345 s  what left runs in the copy; it was away for 505 ms
+       7.718 s  each half keeps paused placeholders for the other's containers
+       8.840 s  shop-db is a machine of its own: mch_d5b139f307fac0694092
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_d5b139f307fac0694092 eth0 --all
+    after 16 s the copy runs on worker-0
+    tps 1:103 2:103 3:100 4:114 5:68 6:116 7:95 8:96 9:91 10:102 11:100 12:92 13:111 14:106 15:91 16:35 17:198 18:104 19:91 20:101 21:107 22:86 23:130 24:97 25:109 26:88 27:86 28:101 29:111 30:100 31:93 32:93 33:85 34:99 35:90 36:97 37:97 38:101 39:98 40:113 41:94 42:95 43:108 44:88 45:89 46:106 47:
+       2.019 s  shop and shop-db have parted
+real-off-1: OK moved, away for 505 ms; silence: app 0.66 (0.23), report 0.67, outside 0.68 (0.23) s; 5999 transactions
+    (62 GiB free, 16:10:28)
+## OFF="--to $(bash ~/other.sh)" ./live.sh real-live-2
+$ cleave off shop live --to worker-0
+       0.069 s  live may leave; 3 containers stay
+       0.635 s  ready, after 1 copy beforehand
+       0.798 s  everything stands still
+       1.064 s  the rest goes on, and the copy mch_a9a6e41766a055750d50 is made
+       1.249 s  what left runs in the copy; it was away for 441 ms
+       6.886 s  each half keeps paused placeholders for the other's containers
+       8.001 s  shop-live is a machine of its own: mch_a9a6e41766a055750d50
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_a9a6e41766a055750d50 eth0 --all
+      11.234 s  it runs on worker-0
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.05 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 800 pictures from number 700 on, all of them and in order; none for 0.04 s at most; 1430 pieces of sound from number 1154 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.21 s at most, and jumped by 0.04 s at most
+    orders in each second: 46 56 53 43 56 53 44 51 49 51 47 53 40 58 56 39 70 55 51 43 38 39 52 46 47 49 55 43 47 50 57 50 60 51 41 54 47 51 47 35 51 51 47 43 42 51 65 46 58 49 45 39 48 47
+       1.666 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 334.54 ended with 224
+    and now it is started anew: who is on air: at 347.93 ended with 0
+    started anew: copy: 513 pictures from number 950 on, 37 missing; none for 3.10 s at most; 947 pieces of sound from number 1571 on, 66 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.17 s at most, and jumped by 23.93 s at most
+real-live-2: OK moved, away for 441 ms; on air 60 s; player still for 0.21 s; 2707 orders
+    (62 GiB free, 16:12:30)
+## MOVE=$(bash ~/other.sh) LAST=60 ./off.sh real-off-2
+       0.070 s  db may leave; 2 containers stay
+       0.725 s  ready, after 1 copy beforehand
+       0.910 s  everything stands still
+       1.248 s  the rest goes on, and the copy mch_1c20f9449084bea5c66b is made
+       1.450 s  what left runs in the copy; it was away for 544 ms
+       8.131 s  each half keeps paused placeholders for the other's containers
+       9.247 s  shop-db is a machine of its own: mch_1c20f9449084bea5c66b
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_1c20f9449084bea5c66b eth0 --all
+    after 19 s the copy runs on worker-0
+    tps 1:115 2:104 3:95 4:106 5:46 6:181 7:82 8:95 9:108 10:84 11:81 12:87 13:102 14:92 15:115 16:87 17:90 18:39 19:57 20:206 21:86 22:85 23:103 24:88 25:100 26:97 27:116 28:80 29:108 30:94 31:93 32:113 33:98 34:95 35:100 36:83 37:97 38:100 39:103 40:92 41:111 42:111 43:95 44:104 45:96 46:109 47:10
+       2.232 s  shop and shop-db have parted
+real-off-2: OK moved, away for 544 ms; silence: app 0.76 (0.29), report 1.12, outside 0.65 (0.21) s; 5919 transactions
+    (62 GiB free, 16:13:51)
+## OFF="--to $(bash ~/other.sh)" ./live.sh real-live-3
+$ cleave off shop live --to worker-0
+       0.068 s  live may leave; 3 containers stay
+       0.695 s  ready, after 1 copy beforehand
+       0.805 s  everything stands still
+       1.073 s  the rest goes on, and the copy mch_73bafdd5bb6be520d2c2 is made
+       1.264 s  what left runs in the copy; it was away for 468 ms
+       7.046 s  each half keeps paused placeholders for the other's containers
+       8.183 s  shop-live is a machine of its own: mch_73bafdd5bb6be520d2c2
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_73bafdd5bb6be520d2c2 eth0 --all
+      10.680 s  it runs on worker-0
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.06 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 800 pictures from number 700 on, all of them and in order; none for 0.05 s at most; 1454 pieces of sound from number 1130 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.08 s at most, and jumped by 0.04 s at most
+    orders in each second: 48 48 47 62 56 42 47 42 56 44 43 47 67 51 49 40 59 55 45 56 51 49 60 60 47 49 46 54 49 42 53 51 47 47 43 41 50 53 39 43 61 46 37 55 50 51 52 46 54 64 42 48 65 53
+       1.992 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 538.79 ended with 224
+    and now it is started anew: who is on air: at 552.23 ended with 0
+    started anew: copy: 512 pictures from number 950 on, 38 missing; none for 3.12 s at most; 943 pieces of sound from number 1573 on, 68 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.17 s at most, and jumped by 23.93 s at most
+real-live-3: OK moved, away for 468 ms; on air 60 s; player still for 0.08 s; 2752 orders
+    (62 GiB free, 16:15:54)
+## ./more.sh part
+       0.161 s  db may leave; 2 containers stay
+       1.046 s  ready, after 2 copies beforehand
+       1.155 s  everything stands still
+       1.409 s  the rest goes on, and the copy mch_8b4175eac184364097a4 is made
+       1.544 s  what left runs in the copy; it was away for 397 ms
+       7.658 s  each half keeps paused placeholders for the other's containers
+       8.773 s  shop-db is a machine of its own: mch_8b4175eac184364097a4
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_8b4175eac184364097a4 eth0 --all
+    tps 88 102 100 105 88 102 96 96 99 100 126 97 83 88
+    a select by the tunnel takes 0.214 ms
+    Error: shop-db still has connections open through the tunnel, with shop-report-1 (1). `cleave part mch_907af08bc04cde89457a --cut` ends them
+       3.270 s  shop and shop-db have parted
+    it took 3273 ms
+    a select by the doors takes 0.357 ms
+    tps 94 108 113 115 98 103 104 99 103 94 108 102 118 103
+part: OK
+    (62 GiB free, 16:16:57)
+## ./clean.sh town
+the town is gone
+    (63 GiB free, 16:17:29)
+## ./world.sh 2>&1 | tail -n 1
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+    (61 GiB free, 16:17:57)
+## ./lift.sh real-lift-1
+       0.079 s  backend 66, 10.64.0.2:5432=10.64.0.3:53824: read only, and may leave
+       1.479 s  ready to hold
+       1.479 s  held: nobody speaks on the connection
+       1.881 s  given to the copy mch_51a1acbc1cdb3b8ceb6f, held for 402 ms
+       2.012 s  ended at the original: its locks are free
+      23.433 s  the client has hung up
+      24.840 s  the copy is removed
+real-lift-1: OK silence 0.42 s, ALTER through 2.07 s after the command, longest shop pause 2 s
+    (61 GiB free, 16:18:32)
+## ./lift.sh real-lift-2
+       0.161 s  backend 98, 10.64.0.2:5432=10.64.0.3:34018: read only, and may leave
+       0.324 s  ready to hold
+       0.324 s  held: nobody speaks on the connection
+       0.738 s  given to the copy mch_ccee2f04e49d2a8d45bb, held for 414 ms
+       0.892 s  ended at the original: its locks are free
+      23.299 s  the client has hung up
+      24.709 s  the copy is removed
+real-lift-2: OK silence 0.49 s, ALTER through 0.92 s after the command, longest shop pause 1 s
+    (61 GiB free, 16:19:07)
+## ./parallel.sh real-parallel-1
+       0.185 s  backends 135, 157, 158, 159: read only, and may leave together
+       0.846 s  ready to hold
+       0.846 s  held: nobody speaks on their 4 connections
+       1.498 s  given to the copy mch_681b3e7d8d3121d14148, held for 652 ms
+       1.756 s  ended at the original: their locks are free
+      18.022 s  all clients have hung up
+      19.442 s  the copy is removed
+real-parallel-1: OK 4 sessions, ALTER through 1.78 s after the command, longest shop pause 1 s
+    (61 GiB free, 16:19:39)
+## ./lift-many.sh 5
+many: 5 of 5 lifts right, 0 things left behind; held 399 ms median, 422 ms at most; the stream was silent for 350 ms median, 830 ms at most; another client waited for 50 ms median, 60 ms at most
+    (61 GiB free, 16:20:59)
+## ./clean.sh world
+the world is gone
+    (63 GiB free, 16:21:10)
+## TO=1 ONE=1 ./split.sh real-one-3 shells
+$ cleave split box-real-one-3 --port 22 --peer 10.64.0.2:40242 --to worker-1
+       0.138 s  1 of 8 connections may leave
+       0.428 s  ready to hold
+       0.880 s  held: nobody speaks on 1 connection, the other 7 go on
+       1.732 s  given to the copy mch_0fadd0c08d945eb4c7f5: 1 connection, held for 851 ms
+       2.633 s  the copy runs on worker-1
+       2.636 s  divided: whoever comes from now on goes to the original
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    port 40244: whole, 120 pieces,  1.58 pieces a second before,  1.81 after, longest wait 0.64 s before, 1.34 s while it divides
+    port 40242: whole, 120 pieces,  1.58 pieces a second before, 12.81 after, longest wait 0.64 s before, 1.13 s while it divides
+    port 40258: whole, 120 pieces,  1.58 pieces a second before,  1.81 after, longest wait 0.64 s before, 1.25 s while it divides
+    port 40264: whole, 120 pieces,  1.58 pieces a second before,  1.81 after, longest wait 0.64 s before, 1.18 s while it divides
+    port 40266: whole, 120 pieces,  1.58 pieces a second before,  1.81 after, longest wait 0.66 s before, 1.23 s while it divides
+    port 40270: whole, 120 pieces,  1.58 pieces a second before,  1.80 after, longest wait 0.65 s before, 1.18 s while it divides
+    port 40274: whole, 120 pieces,  1.58 pieces a second before,  1.81 after, longest wait 0.64 s before, 1.25 s while it divides
+    port 40278: whole, 120 pieces,  1.59 pieces a second before,  1.81 after, longest wait 0.64 s before, 1.18 s while it divides
+    8 of them: 1.58 pieces a second for each before, 3.19 after, 2.01 times as many; nobody waited longer than 1.34 s
+    cut 1: the split of mch_7247ec2db241ffe98c77 stands, 1 connection at the copy mch_0fadd0c08d945eb4c7f5; `cleave drain 1` ends it
+$ cleave drain 1
+       0.004 s  whoever comes from now on goes to the original
+       0.004 s  nobody at the copy
+       2.262 s  the copy is removed
+real-one-3: OK
+    (62 GiB free, 16:22:34)
+## TO=1 ./split.sh real-ssh-4 shells
+$ cleave split box-real-ssh-4 --port 22 --to worker-1
+       0.130 s  4 of 8 connections may leave
+       0.413 s  ready to hold
+       0.764 s  held: nobody speaks on 4 connections, the other 4 go on
+       1.614 s  given to the copy mch_0a5f036beb7a1e2de3c0: 4 connections, held for 850 ms
+       2.537 s  the copy runs on worker-1
+       2.541 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:22: new ones go to the original and to [1]
+    port 55716: whole, 120 pieces,  1.58 pieces a second before,  3.18 after, longest wait 0.65 s before, 1.41 s while it divides
+    port 55732: whole, 120 pieces,  1.58 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.16 s while it divides
+    port 55714: whole, 120 pieces,  1.59 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.18 s while it divides
+    port 55740: whole, 120 pieces,  1.59 pieces a second before,  3.18 after, longest wait 0.64 s before, 1.39 s while it divides
+    port 55748: whole, 120 pieces,  1.59 pieces a second before,  3.16 after, longest wait 0.64 s before, 1.15 s while it divides
+    port 55758: whole, 120 pieces,  1.59 pieces a second before,  3.18 after, longest wait 0.64 s before, 1.45 s while it divides
+    port 55770: whole, 120 pieces,  1.59 pieces a second before,  3.16 after, longest wait 0.64 s before, 1.13 s while it divides
+    port 55772: whole, 120 pieces,  1.59 pieces a second before,  3.18 after, longest wait 0.64 s before, 1.49 s while it divides
+    8 of them: 1.59 pieces a second for each before, 3.17 after, 2.00 times as many; nobody waited longer than 1.49 s
+    cut 1: the split of mch_1033369122d8dc65485a stands, 4 connections at the copy mch_0a5f036beb7a1e2de3c0; `cleave drain 1` ends it
+$ cleave drain 1
+       0.005 s  whoever comes from now on goes to the original
+       0.005 s  4 connections at the copy
+       2.161 s  the copy is removed
+real-ssh-4: OK
+    (62 GiB free, 16:23:26)
+## cd ~/src2 && TO=1 ./try.sh terminal
+with cleave 0.1.0, /usr/local/bin/cleave
+with 2 processors here two machines get little more than one: it divides, but nobody is served faster
+Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
+$ cleave split box-try --port 8080 --to worker-1
+       0.181 s  16 of 32 connections may leave
+       0.941 s  ready to hold
+       1.058 s  held: nobody speaks on 16 connections, the other 16 go on
+       1.537 s  given to the copy mch_2718d1abb77ad790650e: 16 connections, held for 479 ms
+       2.884 s  the copy runs on worker-1
+       2.887 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:8080: new ones go to the original and to [1]
+    port 33532: whole, 251 pieces,  6.91 pieces a second before, 10.38 after, longest wait 0.17 s before, 1.94 s while it divides
+    port 33520: whole, 251 pieces,  6.91 pieces a second before,  9.61 after, longest wait 0.17 s before, 1.74 s while it divides
+    port 33548: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.18 s before, 1.51 s while it divides
+    port 33558: whole, 251 pieces,  6.95 pieces a second before, 10.34 after, longest wait 0.18 s before, 1.81 s while it divides
+    port 33570: whole, 251 pieces,  6.95 pieces a second before, 10.35 after, longest wait 0.18 s before, 1.82 s while it divides
+    port 33564: whole, 251 pieces,  6.91 pieces a second before,  9.61 after, longest wait 0.17 s before, 1.75 s while it divides
+    port 33582: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.54 s while it divides
+    port 33596: whole, 251 pieces,  6.95 pieces a second before, 10.35 after, longest wait 0.18 s before, 1.83 s while it divides
+    port 33612: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.18 s before, 1.56 s while it divides
+    port 33618: whole, 251 pieces,  6.95 pieces a second before, 10.35 after, longest wait 0.18 s before, 1.84 s while it divides
+    port 33634: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.18 s before, 1.57 s while it divides
+    port 33636: whole, 251 pieces,  6.95 pieces a second before, 10.35 after, longest wait 0.17 s before, 1.85 s while it divides
+    port 33648: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.59 s while it divides
+    port 33656: whole, 251 pieces,  6.95 pieces a second before, 10.35 after, longest wait 0.17 s before, 1.86 s while it divides
+    port 33658: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.60 s while it divides
+    port 33672: whole, 251 pieces,  6.95 pieces a second before, 10.35 after, longest wait 0.17 s before, 1.87 s while it divides
+    port 33688: whole, 251 pieces,  6.95 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.62 s while it divides
+    port 33696: whole, 251 pieces,  6.94 pieces a second before, 10.35 after, longest wait 0.17 s before, 1.88 s while it divides
+    port 33712: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.63 s while it divides
+    port 33716: whole, 251 pieces,  6.94 pieces a second before, 10.35 after, longest wait 0.18 s before, 1.89 s while it divides
+    port 33750: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.18 s before, 1.66 s while it divides
+    port 33762: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.68 s while it divides
+    port 33774: whole, 251 pieces,  6.94 pieces a second before, 10.34 after, longest wait 0.17 s before, 1.92 s while it divides
+    port 33782: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.70 s while it divides
+    port 33808: whole, 251 pieces,  6.94 pieces a second before, 10.34 after, longest wait 0.17 s before, 1.93 s while it divides
+    port 33726: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.18 s before, 1.65 s while it divides
+    port 33734: whole, 251 pieces,  6.94 pieces a second before, 10.34 after, longest wait 0.18 s before, 1.90 s while it divides
+    port 33760: whole, 251 pieces,  6.94 pieces a second before, 10.34 after, longest wait 0.18 s before, 1.91 s while it divides
+    port 33798: whole, 251 pieces,  6.94 pieces a second before, 10.34 after, longest wait 0.17 s before, 1.92 s while it divides
+    port 33806: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.71 s while it divides
+    port 33814: whole, 251 pieces,  6.94 pieces a second before,  9.58 after, longest wait 0.17 s before, 1.72 s while it divides
+    port 33830: whole, 251 pieces,  6.91 pieces a second before, 10.38 after, longest wait 0.17 s before, 1.95 s while it divides
+    32 of them: 6.94 pieces a second for each before, 9.97 after, 1.44 times as many; nobody waited longer than 1.95 s
+    cut 1: the split of mch_35ab9a7241f459f33318 stands, 16 connections at the copy mch_2718d1abb77ad790650e; `cleave drain 1` ends it
+$ cleave drain 1
+       0.004 s  whoever comes from now on goes to the original
+       0.004 s  16 connections at the copy
+       2.262 s  the copy is removed
+try: OK
+the crowd is gone
+    (63 GiB free, 16:25:26)

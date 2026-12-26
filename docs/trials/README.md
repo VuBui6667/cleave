@@ -31,7 +31,7 @@ lab/count.py docs/trials/19-*.log docs/trials/20-*.log        # the program as i
 | `17-virtax-0.1.21.log` | 26 December 2026, 10:56 to 12:43 | two workers | `split --to`, from `044ea51` to `d06108d`. From the line `from here on with the answer of RFC 6069` on about as in `7851895`, and from `from here on the copy moves once it has answered` on it is the program of `d06108d` |
 | `18-virtax-0.1.21.log` | 26 December 2026, 13:20 to 14:05 | two workers | `a2f527a`: `split` after a review of its program, with some new kinds of trials |
 | `19-virtax-0.1.21.log` | 26 December 2026, 14:27 to 16:01 | two workers | `d22c9f2`, whose program is that of today: `try.sh` as somebody would use it, from a release, and then every kind of trial of `split` twice |
-| `20-two-servers.log` | 26 December 2026, 14:58 to 16:02 | **two servers at AWS**, `m8i.large`, on different hardware, as `lab/servers.sh` makes them | the same program |
+| `20-two-servers.log` | 26 December 2026, 14:58 to 16:25 | **two servers at AWS**, `m8i.large`, on different hardware, as `lab/servers.sh` makes them | the same program: every kind of trial of `split`, then `off`, `lift` and `try.sh` |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -50,19 +50,21 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 In the nineteenth:
 
-- **`stopped-to-1: FAILED`**: the script. The copy is stopped, and those whom it had have to hear that their connection is
-  over. They were just the 100 whom it had, but they heard of it while they were sending, and then Linux says `Broken
+- **`stopped-to-1: FAILED`**: the script. The copy is stopped, and those whom it had have to hear that their connection
+  is over. They were just the 100 whom it had, but they heard of it while they were sending, and then Linux says `Broken
   pipe` and not `reset by peer`, which was all that the script knew. `stopped-to-2` and `stopped-to-3` are with one that
   knows both.
-- **`one-to-2`** says `OK`, but only since we have lent a hand. One of the seven who stayed had all of his 120 lines, and
-  then did not come to an end. His connection was well, and the shell went on counting: the script had sent Ctrl-C to end
-  its loop, and that did nothing: as far as we can tell it came between two commands. We have sent it once more, and he
-  ended as he should. Now the loop ends by itself; `one-to-3` and `ssh-to-3` are with that.
+- **`one-to-2`** says `OK`, but only since we have lent a hand. One of the seven who stayed had all of his 120 lines,
+  and then did not come to an end. His connection was well, and the shell went on counting: the script had sent Ctrl-C
+  to end its loop, and that did nothing: as far as we can tell it came between two commands. We have sent it once more,
+  and he ended as he should. Now the loop ends by itself; `one-to-3` and `ssh-to-3` are with that.
 - The `Traceback` after the page of `try.sh` is from the clients in their machine, when Ctrl-C ends them. They now end
   without a word.
 
 In the twentieth, on the two servers, nothing went wrong. In its first trial the clients' machine could not reach the
-outside for a minute, because of an address that we had given the server: `lab/servers.sh` now takes care of that.
+outside for a minute, because of an address that we had given the server: `lab/servers.sh` now takes care of that. At
+the end `try.sh` says that with 2 processors nobody is served faster. That is so on one server, and here it was wrong:
+it now says it only without `TO`.
 
 In the eighteenth:
 
