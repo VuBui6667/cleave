@@ -42,7 +42,8 @@ play() {
             begins received ;;
         *" has "*) # the connections that nobody has hung up
             if [ -e "$PLAY/says-nothing" ]; then rm "$PLAY/says-nothing"; return; fi
-            one=$(for one in "${@:4}"; do [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-$one" ] || echo "$one"; done | xargs)
+            until [ "$1" = has ]; do shift; done
+            one=$(for one in "${@:2}"; do [ -e "$PLAY/hung-up" ] || [ -e "$PLAY/hung-up-$one" ] || echo "$one"; done | xargs)
             echo "${one:-none}" ;;
         esac ;;
     capture:*) # at the second one the connection is held
