@@ -80,7 +80,7 @@ match kind, what:
     case "machine", "get":
         with State() as state:
             one = state["machine"].get(rest[0]) or sys.exit("error: there is no such machine")
-        net = {"kind": "net", "name": "eth0", "network": "net_0", "address": one["address"]}
+        net = {"kind": "net", "name": "eth0", "network": one.get("network", "net_0"), "address": one["address"]}
         print(json.dumps({"id": rest[0], **one, "shape": {"devices": [net]}}))
     case "machine", "exec":
         at = rest.index("--")
@@ -101,14 +101,27 @@ match kind, what:
         with State() as state:
             print(json.dumps({"id": new(state, "point")}))
     case "point", "get":
-        print(json.dumps({"id": rest[0], "disks": [{"name": "boot", "disk": "dsk_frozen"}]}))
-    case ("disk", "copy") | ("network", "create"):
+        print(json.dumps({"id": rest[0], "disks": [{"name": name, "disk": f"dsk_of_{name}"} for name in ("files", "boot")]}))
+    case "disk", "copy":
+        with State() as state:
+            print(json.dumps({"id": new(state, of=rest[0])}))
+    case "network", "create":
         with State() as state:
             print(json.dumps({"id": new(state)}))
     case "machine", "create":
         with State() as state:
+            # It has all the disks, may not speak to the outside, and is on a network that there is.
+            disks = {"boot": rest[0]} | dict(rest[at + 1].split("=") for at, word in enumerate(rest) if word == "--block")
+            of = {name: state["disk"][disk]["of"] for name, disk in disks.items()}
+            network = option("--net").removeprefix("eth0=")
+            if of != {"boot": "dsk_of_boot", "files": "dsk_of_files"} or option("--point") not in state["point"]:
+                sys.exit(f"error: the machine is made of {of} and {option('--point')}")
+            if option("--egress") != "eth0=none":
+                sys.exit("error: the copy may speak to the outside")
+            if network not in ("net_0", *state["network"]):
+                sys.exit(f"error: there is no network {network}")
             last = max(ipaddress.ip_address(one["address"]) for one in state["machine"].values())
-            id = new(state, address=str(last + 1), on=option("--on"), phase="running")
+            id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network)
         play("create", id, str(last + 1)) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))
     case "machine", "stop":

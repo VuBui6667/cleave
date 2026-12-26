@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{Half, Known, TUNNELS, boot, carried, name, read as read_json, try_to};
 use crate::container::{self, Container, docker, freeze, policies};
-use crate::netlink::{self, Neighbour, Netlink, TUNNEL_PORT};
+use crate::netlink::{self, Address, Neighbour, Netlink, TUNNEL_PORT};
 use crate::protocol::{Decision, Phase};
 use crate::relay::{self, Door, Task};
 use crate::sockets::{self, Open};
@@ -267,6 +267,7 @@ impl Half {
                 ))
             }
             "open" => self.say_open(),
+            "cut" => self.cut().map(|()| "cut".into()),
             "part" => self.part(),
             _ => bail!("not now: {order}"),
         }
@@ -291,8 +292,11 @@ impl Half {
             let _ = fs::remove_dir_all(&self.place);
             return true;
         }
-        let asked = joined.asked;
-        let parts = joined.parting || self.started_anew() || {
+        let (asked, parting) = (joined.asked, joined.parting);
+        if !parting {
+            try_to("the copy's own address", self.keep_way());
+        }
+        let parts = parting || self.started_anew() || {
             let due = asked.is_none_or(|asked| asked.elapsed() >= PAUSE);
             let open = due && relay::is_open(&self.door());
             if due && let Some(joined) = &mut self.joined {
@@ -332,19 +336,19 @@ impl Half {
             all.iter().filter_map(|one| one.address).collect::<Vec<_>>()
         };
         let networks = |all: &[Container]| -> Vec<_> {
-            let there = all.iter().filter(|one| one.is_there());
-            let all = there.filter_map(|one| sockets::network(one.process));
-            all.filter(|network| *network != own).collect::<Vec<_>>()
+            networks(all).filter(|network| *network != own).collect()
         };
         let (behind, _) = self.behind();
-        let (away, asleep) = (addresses(&behind), networks(&behind));
+        let (mut away, asleep) = (addresses(&behind), networks(&behind));
         if !self.role().0 {
+            // Who came to the copy may have wanted one that lives here.
+            away.extend(self.places.given.map(|given| given[1]));
             return Ok(sockets::open(|network, remote| {
                 !asleep.contains(&network) && away.contains(&remote)
             }));
         }
         // In the copy everybody comes through the tunnel, also from outside,
-        // but for who came to the copy itself.
+        // but for who came to the copy itself. They stay (see `linger`).
         let mut here = addresses(&self.facts.leave);
         let its = self.here.addresses()?;
         here.extend(its.into_iter().filter_map(|one| one.own));
@@ -363,7 +367,12 @@ impl Half {
         let mut all: Vec<(String, u32)> = vec![];
         for one in self.open_through()? {
             let who = behind.iter().find(|who| who.address == Some(one.remote));
-            let who = who.map_or_else(|| one.remote.to_string(), |who| who.name.clone());
+            let copys = self.places.given.map(|given| given[1]);
+            let who = match who {
+                Some(who) => who.name.clone(),
+                None if copys == Some(one.remote) => format!("who came to {}", self.role().1),
+                None => one.remote.to_string(),
+            };
             match all.iter_mut().find(|(known, _)| *known == who) {
                 Some((_, many)) => *many += 1,
                 None => all.push((who, 1)),
@@ -373,15 +382,10 @@ impl Half {
         Ok(all.collect::<Vec<_>>().join(", "))
     }
 
-    /// The two part, and this machine is one like any other. Every step may
-    /// have been done before. Gives what could not be done.
-    fn part(&mut self) -> Result<String> {
-        if let Some(joined) = &mut self.joined {
-            joined.parting = true;
-        }
-        let (copy, _) = self.role();
-        // What is open ends, and as long as there is a tunnel both ends hear of
-        // it. Else a server would keep the session, and its locks, for hours.
+    /// What is open through the tunnel ends, and as long as there is one both
+    /// ends hear of it. Else a server would keep the session, and its locks,
+    /// for hours.
+    fn cut(&mut self) -> Result<()> {
         let open = self.open_through()?;
         for one in &open {
             let _ = one.end(); // it may have ended by itself
@@ -389,6 +393,17 @@ impl Half {
         if !open.is_empty() {
             thread::sleep(Duration::from_millis(300));
         }
+        Ok(())
+    }
+
+    /// The two part, and this machine is one like any other. Every step may
+    /// have been done before. Gives what could not be done.
+    fn part(&mut self) -> Result<String> {
+        if let Some(joined) = &mut self.joined {
+            joined.parting = true;
+        }
+        let (copy, _) = self.role();
+        self.cut()?;
         self.remove_tunnel()?;
         if copy {
             self.have_own_network().context("the copy's own network")?;
@@ -404,11 +419,10 @@ impl Half {
             let network = netlink::inside(one.process, Netlink::open)?;
             Known::new(network, None).forget()?;
         }
-        // The stand-ins take their places. One that nobody can need, or that
-        // Docker would not start either, only ends.
+        // The stand-ins take their places. Whom nobody can need only ends, and
+        // so does whoever has none: Docker would start what lives elsewhere.
         let there = behind.into_iter().filter(Container::is_there);
-        let (serve, end): (Vec<_>, Vec<_>) =
-            there.partition(|one| one.policy != "no" || !one.ports.is_empty());
+        let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
         ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
         let mut notes = vec!["parted".to_owned()];
         for done in [
@@ -420,6 +434,34 @@ impl Half {
         }
         fs::remove_dir_all(&self.place)?;
         Ok(notes.join("\n"))
+    }
+
+    /// The connections in the copy of whoever came to it by its own address,
+    /// and not by the original's: no tunnel is between the two.
+    fn came_here(&self) -> Vec<Open> {
+        let own = self.places.given.map(|given| given[1]);
+        let live: Vec<_> = networks(&self.facts.leave).collect();
+        sockets::open(|network, remote| live.contains(&network) && Some(remote) == own)
+    }
+
+    /// After parting. Whoever came to the copy itself goes on as before: they
+    /// come from the address that it had on the network until then, and until
+    /// the last of them is gone it is answered for.
+    pub(super) fn linger(&mut self) {
+        let Some([_, own, _]) = self.places.given.filter(|_| self.role().0) else {
+            return;
+        };
+        let its = |one: &Address| one.own == Some(own) && one.bits == 32;
+        while self.here.addresses().is_ok_and(|all| all.iter().any(its))
+            && !self.came_here().is_empty()
+        {
+            thread::sleep(PAUSE);
+        }
+        let gone = self.here.remove_addresses(its);
+        try_to(
+            "the address that nobody comes from any more",
+            gone.map_err(Into::into),
+        );
     }
 
     fn remove_tunnel(&mut self) -> Result<()> {
@@ -450,20 +492,52 @@ impl Half {
         };
         let bridge = self.bridge()?;
         self.here.add_address(bridge, own, bits)?;
-        masquerade(&self.places.bridge, network_of(gateway, bits), bits, true)
+        come_from(
+            own,
+            &self.places.bridge,
+            network_of(gateway, bits),
+            bits,
+            true,
+        )
+    }
+
+    /// In the copy: a Docker that starts again while its containers run on has
+    /// given the bridge its address back. As long as the two are joined that is
+    /// the original's.
+    fn keep_way(&mut self) -> Result<()> {
+        let gateway = self.places.network.map(|(gateway, _)| gateway);
+        let mut all = self.here.addresses()?.into_iter();
+        if !self.role().0 || !all.any(|one| one.own.is_some() && one.own == gateway) {
+            return Ok(());
+        }
+        self.here.remove_addresses(|one| one.own == gateway)?;
+        for (filter, _) in &self.places.filtered {
+            fs::write(filter, "0")?;
+        }
+        self.open_way()
     }
 
     /// In the copy: the network's gateway is this machine again, as it was in
     /// the original, and no longer the original.
     fn have_own_network(&mut self) -> Result<()> {
-        let Some((gateway, bits)) = self.places.network else {
+        let Some(((gateway, bits), [_, own, _])) = self.places.network.zip(self.places.given)
+        else {
             return Ok(());
         };
         let bridge = self.bridge()?;
         self.here
             .remove_addresses(|one| one.link == bridge && one.own.is_some())?;
         self.here.add_address(bridge, gateway, bits)?;
-        masquerade(&self.places.bridge, network_of(gateway, bits), bits, false)?;
+        if !self.came_here().is_empty() {
+            self.here.add_address(bridge, own, 32)?; // it is not the network's
+        }
+        come_from(
+            own,
+            &self.places.bridge,
+            network_of(gateway, bits),
+            bits,
+            false,
+        )?;
         for (filter, was) in &self.places.filtered {
             fs::write(filter, was)?;
         }
@@ -481,10 +555,17 @@ pub(super) fn network_of(gateway: Ipv4Addr, bits: u8) -> u32 {
     u32::from(gateway) & u32::MAX.checked_shl(u32::from(32 - bits)).unwrap_or(0)
 }
 
-/// What comes to these containers from outside of their network answers to this
-/// machine, and not to the original, which knows nothing of it; or no longer
-/// does.
-fn masquerade(bridge: &str, network: u32, bits: u8, on: bool) -> Result<()> {
+/// The networks in which these containers run.
+fn networks(all: &[Container]) -> impl Iterator<Item = u64> {
+    let there = all.iter().filter(|one| one.is_there());
+    there.filter_map(|one| sockets::network(one.process))
+}
+
+/// Whoever comes to these containers from outside of their network comes from
+/// this machine's own address there: so the answer finds its way back, and does
+/// not go to the original, which knows nothing of it. Or no longer does. It is
+/// not a masquerade: that one would forget them all when the address goes.
+fn come_from(own: Ipv4Addr, bridge: &str, network: u32, bits: u8, on: bool) -> Result<()> {
     let run = |program: &str, words: &str| -> Result<()> {
         let output = Command::new(program).args(words.split(' ')).output();
         let output = output.with_context(|| program.to_owned())?;
@@ -493,7 +574,7 @@ fn masquerade(bridge: &str, network: u32, bits: u8, on: bool) -> Result<()> {
         Ok(())
     };
     let network = format!("{}/{bits}", Ipv4Addr::from(network));
-    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j MASQUERADE");
+    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j SNAT --to-source {own}");
     let is_there = || run("iptables", &format!("-w -t nat -C {rule}"));
     if !on {
         while is_there().is_ok() {
@@ -504,7 +585,7 @@ fn masquerade(bridge: &str, network: u32, bits: u8, on: bool) -> Result<()> {
     }
     let nft = format!(
         "add table ip cleave; add chain ip cleave out {{ type nat hook postrouting priority 90; }}; \
-         add rule ip cleave out oifname {bridge} ip saddr != {network} masquerade"
+         add rule ip cleave out oifname {bridge} ip saddr != {network} snat to {own}"
     );
     is_there()
         .or_else(|_| run("iptables", &format!("-w -t nat -I {rule}")))

@@ -104,7 +104,7 @@ ends() { # half, container: its processes die, and Docker takes its cgroup away
 clean() {
     fsfreeze -u "$T/mnt"; umount "$T/mnt"
     for g in "$GROUPS_"/*/*/; do echo 0 >"$g/cgroup.freeze"; xargs -r kill -9 <"$g/cgroup.procs"; done
-    fuser -k "$T"/?/*/lock; xargs kill <<<"$(cat "$T"/*.door)"; sleep 0.1
+    for n in $(ip netns | awk -v w="$W-" 'index($1, w) == 1 {print $1}'); do ip netns pids "$n" | xargs -r kill -9; done; xargs kill <<<"$(cat "$T"/*.door)"; sleep 0.1
     find "${GROUPS_:?}" -depth -type d -exec rmdir {} +
     for n in a b c; do ip link del "w$n$$"; done
     ip netns | awk -v w="$W-" 'index($1, w) == 1 {print $1}' | xargs -rn1 ip netns del
@@ -165,11 +165,12 @@ print(len(set(given + ['172.30.0.1', '172.30.0.2', '172.30.0.3'])))")" 9
 }
 tunnels() { for n in a b; do ip -n "$W-$n" -br link | grep -o '^cleave-[0-9a-f]*'; done | xargs; }
 door() { bridge -n "$W-$1" link show dev port4 | grep -o 'state [a-z]*' | cut -d' ' -f2; }
-way() { ip -n "$W-$1" -o -4 addr show dev br0 | awk '{print $4}' | xargs; ip netns exec "$W-$1" nft list ruleset | grep -c masquerade; }
+way() { ip -n "$W-$1" -o -4 addr show dev br0 | awk '{print $4}' | xargs; ip netns exec "$W-$1" nft list ruleset | grep -c "snat to 172.30.0.\|SNAT"; }
 
 world_parts() {
     begin "the two part"
     both 10; decide; awake; over; ask a-3 1 0.5 >/dev/null
+    is "who comes from outside comes from the copy's own address" "$(way b | xargs)" "$(jq -r '.given[1]' "$T/b/half/places")/24 1"
     is "nobody is told to do it who is only asked" "$(half b who) $(half b open)" "copy 10.9.0.2 "
     is "the copy" "$(half b part)" parted
     is "nothing is left of its half" "$(ls "$T/b")" ""
@@ -179,7 +180,7 @@ world_parts() {
     is "the original still has its half" "$(half a who) $(tunnels)" "original 10.9.0.3 cleave-1267"
     is "the original" "$(half a part)" parted
     is "nothing is left of that" "$(ls "$T/a")$(tunnels)" ""
-    is "Docker starts the other's stand-in" "$(tail -1 "$T/docker")" "restart -t 0 $DB"
+    is "Docker starts nobody anew who has no stand-in" "$(tail -1 "$T/docker")" "kill $DB"
     is "it stays parted, whoever asks" "$(half a part) $(half a wake)" "home home"
     is "the network has not changed there" "$(way a | xargs) $(door a)" "172.30.0.1/24 0 forwarding"
     is "whom the app knew there it has to look for" "$(ip -n "$W-a-3" neigh show 172.30.0.2 | grep -c lladdr)" 0
@@ -190,7 +191,7 @@ world_large_packets() {
     both 10; is "as long as there is none" "$(fits)" "1500 1500"
     decide; awake; over; is "who comes from outside is told what does" "$(fits)" "1450 1450"
     CUT=next prepare a 5; is "what is right without a tunnel is known to the next off too" "$(jq .mtu "$T/a/next/places")" 1500
-    rm -r "$T/a/next"; ip -n "$W-a" link add cleave-2 type veth peer name other; ip -n "$W-a" link set cleave-2 master br0
+    CUT=next half a home >/dev/null; CUT=next half a end >/dev/null; ip -n "$W-a" link add cleave-2 type veth peer name other; ip -n "$W-a" link set cleave-2 master br0
     half a part >/dev/null; half b part >/dev/null
     is "it is so until the last one is gone" "$(fits)" "1450 1500"
 }
@@ -201,6 +202,15 @@ world_parts_without_docker() {
     is "the tunnel has gone, and the half has not" "$(tunnels) $(half b who)" "cleave-1267 copy 10.9.0.2"
     rm "$T/broken"; for _ in $(seq 30); do [ -n "$(ls "$T/b")" ] || break; sleep 0.1; done
     is "it does the rest by itself" "$(ls "$T/b") $(door b)" " forwarding"
+}
+world_waits_for_the_next() {
+    begin "it is time to part, and another one is on its way in the machine"
+    both 10; decide; awake; over; CUT=next prepare a 10
+    xargs kill -9 <"$GROUPS_/a/$DB/cgroup.procs"; sleep 0.1 # Docker has started it anew
+    (echo $BASHPID >"$GROUPS_/a/$DB/cgroup.procs"; exec sleep 1000) >/dev/null 2>&1 & disown; sleep 2.5
+    is "the two stay joined" "$(half a who)" "original 10.9.0.3"
+    CUT=next half a home >/dev/null; CUT=next half a end >/dev/null
+    for _ in $(seq 40); do [ -e "$T/a/half" ] || break; sleep 0.1; done; is "and part when it is over" "$(ls "$T/a")" ""
 }
 world_joined_is_copied() {
     begin "somebody copies a machine that is joined to another"

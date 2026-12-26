@@ -6,7 +6,7 @@
 
 use std::fs::{self, File, OpenOptions};
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -58,13 +58,16 @@ pub enum Work {
 /// Whoever has this works on the cut; it is let go of when its holder dies.
 pub type Hold = File;
 
+/// Where root's journals are.
+const ROOTS: &str = "/var/lib/cleave";
+
 fn journals() -> PathBuf {
     // SAFETY: geteuid has no conditions.
     match std::env::var_os("HOME") {
         Some(home) if unsafe { libc::geteuid() } != 0 => {
             PathBuf::from(home).join(".local/state/cleave")
         }
-        _ => PathBuf::from("/var/lib/cleave"),
+        _ => PathBuf::from(ROOTS),
     }
 }
 
@@ -169,14 +172,21 @@ pub fn settle(only: Option<u32>) -> Result<()> {
     if let Some(number) = only {
         return settle_one(number, &hold(number)?);
     }
-    let journals = fs::read_dir(journals()).into_iter().flatten().flatten();
-    let mut numbers: Vec<u32> = journals
+    let all = fs::read_dir(journals()).into_iter().flatten().flatten();
+    let mut numbers: Vec<u32> = all
         .filter_map(|entry| {
             let name = entry.file_name();
             name.to_str()?.strip_suffix(".json")?.parse().ok()
         })
         .collect();
     numbers.sort_unstable();
+    if numbers.is_empty() {
+        let at = journals();
+        say!("nothing is open in {}", at.display());
+        if at != Path::new(ROOTS) {
+            say!("what root has begun, as every `lift`, is settled by root: in {ROOTS}");
+        }
+    }
     let mut open = 0;
     for number in numbers {
         // One whose machine does not answer is not in the way of the others,

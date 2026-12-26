@@ -6,12 +6,12 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt, chroot};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt, chroot};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::relay::{Door, Task};
@@ -57,13 +57,27 @@ impl Container {
             .is_ok_and(|group| group.contains(&self.id))
     }
 
+    /// What this program is to do in its place, if it does not live here.
+    fn task(&self) -> Option<Task> {
+        let task = fs::read(format!("/proc/{}/root{LEFT}", self.process)).ok()?;
+        serde_json::from_slice(&task).ok()
+    }
+
     /// Where it says that it is, if only a stand-in is here.
     pub fn lives_elsewhere(&self) -> Option<String> {
-        let task = fs::read(format!("/proc/{}/root{LEFT}", self.process)).ok()?;
-        match serde_json::from_slice(&task).ok()? {
+        match self.task()? {
             Task::StandIn { text, .. } => Some(text),
             Task::Door { .. } => Some(format!("{} is Cleave's own", self.name)),
         }
+    }
+
+    /// Whether Docker would start a stand-in here, and somebody may need it.
+    /// Where none is, it would start the program itself, a second time.
+    pub fn is_stood_in_for(&self) -> bool {
+        let Some(Task::StandIn { listens, .. }) = self.task() else {
+            return false;
+        };
+        self.policy != "no" || !listens.ports.is_empty() || !listens.sockets.is_empty()
     }
 
     /// Its cgroup: as far down its first process's path as its name goes.
@@ -99,14 +113,28 @@ impl Container {
     /// It lives elsewhere, and here only its name does. Nothing may start it a
     /// second time on what it left behind: neither itself, whose program gives
     /// way to the stand-in, nor a new one on its volumes. Whoever tries is told
-    /// where it is. Gives whether the stand-in is there.
+    /// where it is. Gives whether the stand-in is there. If there can be none,
+    /// Docker starts nothing at all.
     pub fn leave_behind(&self, text: &str, door: &Door) -> Result<bool> {
+        let Err(error) = self.give_way(text, door) else {
+            return Ok(self.is_there());
+        };
+        let error = format!("{error:#}");
+        self.bar()
+            .with_context(|| format!("{} may start again, and must not: {error}", self.name))?;
+        bail!(
+            "nothing can stand in for {}, and Docker cannot start it there any more: {error}",
+            self.name
+        )
+    }
+
+    fn give_way(&self, text: &str, door: &Door) -> Result<()> {
         for Volume { source, .. } in &self.volumes {
             set_aside(source, text)
                 .with_context(|| format!("the volume {} of {}", source.display(), self.name))?;
         }
         if !self.is_there() {
-            return Ok(false);
+            return Ok(());
         }
         let mut listens = sockets::listens(&processes(&self.group()?)?);
         let known: BTreeSet<_> = listens.ports.iter().chain(&self.ports).copied().collect();
@@ -118,8 +146,19 @@ impl Container {
             doors: vec![door.clone()],
         };
         self.stand_in(&serde_json::to_string(&task)?, door)
-            .with_context(|| format!("the program of {}", self.name))?;
-        Ok(true)
+    }
+
+    /// Docker starts no container that has a file where its /proc is to be.
+    fn bar(&self) -> Result<()> {
+        ensure!(self.is_there(), "it has ended meanwhile");
+        let files = own_files(self.process)?;
+        within(&at(&files), || {
+            if fs::symlink_metadata("/proc").is_ok_and(|is| is.is_dir()) {
+                fs::remove_dir_all("/proc")?;
+            }
+            File::create("/proc")?;
+            Ok(())
+        })
     }
 
     /// Puts this very program in the place of the one that Docker starts, in
@@ -129,27 +168,25 @@ impl Container {
         let mounts = fs::read_to_string(format!("/proc/{}/mountinfo", self.process))?;
         let mounts = mounts.lines().filter_map(|line| line.split(' ').nth(4));
         let mounts: Vec<&str> = mounts.filter(|at| *at != "/").collect();
+        let files = own_files(self.process)?;
+        let say = |task: &[u8]| -> Result<()> {
+            let new = format!("{LEFT}-new");
+            fs::write(&new, task)?;
+            Ok(fs::rename(new, LEFT)?)
+        };
+        if let Some(mut task) = self.task() {
+            if task.leads_by(door) {
+                within(&at(&files), || say(&serde_json::to_vec(&task)?))?;
+            }
+            return Ok(());
+        }
         let root = PathBuf::from(format!("/proc/{}/root", self.process));
         let place = within(&root, || {
-            if fs::exists(LEFT)? {
-                // It says so already. If it had left before, and only the rest
-                // of its machine goes on elsewhere, there are two ways to it.
-                let mut task = serde_json::from_slice(&fs::read(LEFT)?)?;
-                if let Task::StandIn { doors, .. } = &mut task
-                    && !doors.contains(door)
-                {
-                    doors.push(door.clone());
-                    let new = format!("{LEFT}-new");
-                    fs::write(&new, serde_json::to_vec(&task)?)?;
-                    fs::rename(new, LEFT)?;
-                }
-                return Ok(None);
-            }
             let program = self.programs.iter().find(|path| {
                 path.metadata()
                     .is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
             });
-            let program = program.context("it is not found")?;
+            let program = program.context("its program is not found")?;
             let (directory, name) = program.parent().zip(program.file_name()).context("none")?;
             let place = directory.canonicalize()?.join(name);
             ensure!(
@@ -157,11 +194,8 @@ impl Container {
                 "{} is not in the container's own files",
                 place.display()
             );
-            Ok(Some(place))
+            Ok(place)
         })?;
-        let Some(place) = place else {
-            return Ok(());
-        };
         for Volume { at, .. } in &self.volumes {
             let mut inner = mounts.iter().filter(|one| Path::new(one) != at);
             ensure!(
@@ -171,9 +205,7 @@ impl Container {
             );
         }
         // What the volume's place is now, a file, is only to be mounted on one.
-        let files = own_files(self.process)?;
-        let files = PathBuf::from(format!("/proc/self/fd/{}", files.as_raw_fd()));
-        within(&files, || {
+        within(&at(&files), || {
             for Volume { at, .. } in &self.volumes {
                 if fs::symlink_metadata(at).is_ok_and(|at| at.is_dir()) {
                     fs::remove_dir_all(at)?;
@@ -190,8 +222,9 @@ impl Container {
                 .open(&new)?;
             io::copy(&mut own, &mut file)?;
             file.set_permissions(fs::Permissions::from_mode(0o755))?;
-            fs::write(LEFT, task)?;
-            Ok(fs::rename(new, &place)?)
+            // Whoever finds that it says so relies on the program.
+            fs::rename(new, &place)?;
+            say(task.as_bytes())
         })
     }
 }
@@ -220,9 +253,19 @@ fn apart<T: Send>(work: impl FnOnce() -> Result<T> + Send) -> Result<T> {
     })
 }
 
+fn at(directory: &OwnedFd) -> PathBuf {
+    PathBuf::from(format!("/proc/self/fd/{}", directory.as_raw_fd()))
+}
+
 /// The files of a container, without what is mounted among them: also those
-/// that a volume covers.
+/// that a volume covers. They can be written, also where the container itself
+/// may only read them.
 fn own_files(process: u32) -> Result<OwnedFd> {
+    let is = |root: &str| fs::metadata(root).map(|root| (root.dev(), root.ino()));
+    ensure!(
+        is(&format!("/proc/{process}/root"))? != is("/")?,
+        "it has the machine's own files"
+    );
     let mounts = File::open(format!("/proc/{process}/ns/mnt"))?;
     apart(|| {
         // SAFETY: an open descriptor; only this thread goes there.
@@ -233,11 +276,30 @@ fn own_files(process: u32) -> Result<OwnedFd> {
         // SAFETY: a path that ends, and a descriptor of our own.
         let files =
             unsafe { libc::syscall(libc::SYS_open_tree, libc::AT_FDCWD, c"/".as_ptr(), flags) };
-        match i32::try_from(files) {
+        let files = match i32::try_from(files) {
             // SAFETY: as above.
-            Ok(files) if files >= 0 => Ok(unsafe { OwnedFd::from_raw_fd(files) }),
-            _ => Err(io::Error::last_os_error().into()),
-        }
+            Ok(files) if files >= 0 => unsafe { OwnedFd::from_raw_fd(files) },
+            _ => return Err(io::Error::last_os_error().into()),
+        };
+        let writable = libc::mount_attr {
+            attr_set: 0,
+            attr_clr: libc::MOUNT_ATTR_RDONLY,
+            propagation: 0,
+            userns_fd: 0,
+        };
+        // SAFETY: a descriptor of our own, and what is to be changed about it,
+        // of the size that is said. Should it fail, writing does as well.
+        unsafe {
+            libc::syscall(
+                libc::SYS_mount_setattr,
+                files.as_raw_fd(),
+                c"".as_ptr(),
+                libc::AT_EMPTY_PATH,
+                &raw const writable,
+                size_of_val(&writable),
+            )
+        };
+        Ok(files)
     })
 }
 

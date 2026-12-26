@@ -329,7 +329,10 @@ pub fn prepare(place: &Path) -> Result<()> {
     let bridge = links.iter().find(|link| link.index == bridge);
     let bridge = bridge.context("no bridge")?;
     let its = here.addresses()?;
-    let its = its.iter().filter(|one| one.link == bridge.index);
+    // An address alone, with no network, may still be there from an earlier one.
+    let its = its
+        .iter()
+        .filter(|one| one.link == bridge.index && one.bits < 32);
     let network = its
         .map(|one| (one.own, one.bits))
         .find_map(|(own, bits)| Some((own?, bits)));
@@ -581,6 +584,7 @@ impl Half {
             changes.drain();
             if self.joined.is_some() {
                 if self.watch() {
+                    self.linger();
                     return Ok(());
                 }
             } else if let Err(error) = self.look() {
@@ -608,7 +612,12 @@ impl Half {
                     Ok(answer) => write!(from, "{answer}"),
                     Err(error) => write!(from, "error: {error:#}"),
                 };
-                if ["end", "part"].contains(&order) && answer.is_ok() {
+                drop(from); // that was all
+                if order == "part" && answer.is_ok() {
+                    self.linger();
+                    return Ok(());
+                }
+                if order == "end" && answer.is_ok() {
                     return Ok(());
                 }
             }

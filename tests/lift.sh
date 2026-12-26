@@ -138,12 +138,17 @@ world_whole() {
     is "the original's run of the session has ended" "$(of dump pid)" ""
     is "the connection is the copy's" "$("$CLEAVE" show | head -2 | xargs)" "cut 1: owned by the copy 10.9.0.2:5432=10.9.0.1:$port"
     has "which was asked for this very session" "$(grep " receive " "$PLAY/calls")" "receive --user postgres --data $T/data --address 10.9.0.3 --patience 10 $pid,"
+    is "which is on a network where nobody else is" "$(vx machine list --json | jq -r '.machines[] | .network // "the first"' | sed 's/_.*//' | xargs)" "the first net"
+    is "and not on the first" "$(grep "machine create" "$PLAY/calls" | grep -c net_0)" 0
     "$CLEAVE" settle >"$T/settle" 2>&1 && is "nobody settles what goes on" "somebody does" "nobody does"
     has "nobody settles what goes on" "$(cat "$T/settle")" "somebody is at it"
     touch "$PLAY/hung-up"; wait $LIFT || is "it ends well" "it does not" "it does"
     has "it ends when the client has hung up" "$(tail -1 "$T/said")" "the copy is removed"
     is "all others in the copy have been told to end" "$(grep "mch_[1-9].* backend alone " "$PLAY/calls" | grep -c " $pid,")" 1
     settled
+    is "whoever settles then hears where nothing is open" "$("$CLEAVE" settle 2>&1)" "nothing is open in /var/lib/cleave"
+    is "and whoever is not root, where a lift is" "$(HOME=$T XDG_STATE_HOME='' setpriv --reuid 65534 --clear-groups "$CLEAVE" settle 2>&1 | tail -1)" \
+        "what root has begun, as every \`lift\`, is settled by root: in /var/lib/cleave"
 }
 
 BEFORE=(journal ready held captured created fenced checked) AFTER=(given ended)

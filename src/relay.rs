@@ -65,6 +65,20 @@ pub enum Task {
     },
 }
 
+impl Task {
+    /// One that has left before leaves by another door too, if only the rest of
+    /// its machine goes on elsewhere. Gives whether that is new.
+    pub fn leads_by(&mut self, door: &Door) -> bool {
+        match self {
+            Self::StandIn { doors, .. } if !doors.contains(door) => {
+                doors.push(door.clone());
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
 /// Does what the container says, for as long as it runs.
 pub fn run(task: &str) -> Result<()> {
     extern "C" fn end(_: i32) {
@@ -75,6 +89,15 @@ pub fn run(task: &str) -> Result<()> {
     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGQUIT] {
         // SAFETY: the function does nothing that a signal may not do.
         unsafe { libc::signal(signal, end as *const () as libc::sighandler_t) };
+    }
+    // Everybody who comes takes two descriptors, and Docker may allow a thousand.
+    // SAFETY: a limit, which getrlimit fills in.
+    unsafe {
+        let mut limit = std::mem::zeroed::<libc::rlimit>();
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut limit) == 0 {
+            limit.rlim_cur = limit.rlim_max;
+            libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit);
+        }
     }
     match serde_json::from_str(task).with_context(|| format!("reading {LEFT}"))? {
         Task::StandIn {
@@ -377,6 +400,23 @@ mod tests {
     }
 
     #[test]
+    fn a_second_door_is_added_to_the_first() {
+        let door = |port| Door {
+            at: SocketAddrV4::new(Ipv4Addr::LOCALHOST, port),
+            word: "sesame".to_owned(),
+        };
+        let mut task = Task::StandIn {
+            text: String::new(),
+            name: String::new(),
+            listens: Listens::default(),
+            doors: vec![door(1)],
+        };
+        assert!(task.leads_by(&door(2)));
+        assert!(!task.leads_by(&door(2)));
+        assert!(matches!(task, Task::StandIn { doors, .. } if doors == [door(1), door(2)]));
+    }
+
+    #[test]
     fn where_one_door_is_closed_another_may_be_open() {
         let (open, _) = stand_in("sesame");
         let nobody = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -413,5 +453,75 @@ mod tests {
         let mut answer = String::new();
         (&one).read_to_string(&mut answer).unwrap();
         assert_eq!(answer, "ready");
+    }
+
+    #[test]
+    fn a_stand_in_listens_where_the_other_did_in_the_file_system() {
+        let (door, container) = stand_in("sesame");
+        let place = std::env::temp_dir().join(format!("cleave-{}.socket", std::process::id()));
+        // The one that it leads to stands for another one here: one more on the way.
+        let port = container.local_addr().unwrap().port();
+        let task = Task::StandIn {
+            text: String::new(),
+            name: "localhost".to_owned(),
+            listens: Listens {
+                sockets: [(place.clone(), port)].into(),
+                ..Listens::default()
+            },
+            doors: vec![door],
+        };
+        let task = serde_json::to_string(&task).unwrap();
+        thread::spawn(move || run(&task).unwrap());
+        let begun = Instant::now();
+        let mut one = loop {
+            match UnixStream::connect(&place) {
+                Ok(one) => break one,
+                Err(error) if begun.elapsed() > LONG.unwrap() => panic!("{error}"),
+                Err(_) => thread::sleep(Duration::from_millis(10)),
+            }
+        };
+        one.set_read_timeout(LONG).unwrap();
+        one.write_all(b"ready ").unwrap();
+        one.shutdown(Shutdown::Write).unwrap();
+        let mut answer = String::new();
+        one.read_to_string(&mut answer).unwrap();
+        let _ = fs::remove_file(place);
+        assert_eq!(answer, "ready ready ");
+    }
+
+    #[test]
+    fn whoever_comes_after_an_error_is_led_as_well() {
+        let door = TcpListener::bind("127.0.0.1:0").unwrap();
+        let listens = door.try_clone().unwrap();
+        let tried = AtomicUsize::new(0);
+        let accept = move || match tried.fetch_add(1, Relaxed) {
+            0 => Err(io::Error::from_raw_os_error(libc::EMFILE)),
+            _ => Ok(door.accept()?.0.into()),
+        };
+        serve(accept, |from| Ok((&from).write_all(b"here")?)).unwrap();
+        let mut answer = String::new();
+        connect(&listens).read_to_string(&mut answer).unwrap();
+        assert_eq!(answer, "here");
+    }
+
+    #[test]
+    fn it_is_asked_whether_a_silent_end_is_still_there() {
+        let (_, listens) = stand_in("sesame");
+        let _one = connect(&listens);
+        let port = format!(":{:04X}", listens.local_addr().unwrap().port());
+        // The kernel's list: the own end, the other, the state (1: open), what
+        // is on its way, and which clock runs (2: until the next question).
+        let asks = || {
+            let all = fs::read_to_string("/proc/self/net/tcp").unwrap();
+            all.lines().any(|line| {
+                let words: Vec<_> = line.split_whitespace().collect();
+                words[1].ends_with(&port) && words[3] == "01" && words[5].starts_with("02:")
+            })
+        };
+        let begun = Instant::now();
+        while !asks() {
+            assert!(begun.elapsed() < LONG.unwrap(), "nobody asks");
+            thread::sleep(Duration::from_millis(10));
+        }
     }
 }

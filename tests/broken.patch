@@ -505,11 +505,19 @@
 # noticed by off: or to the copy: 'nc: timed out', not 'b 1'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -443,3 +443,3 @@
+@@ -493,11 +493,5 @@
+         let bridge = self.bridge()?;
          self.here.add_address(bridge, own, bits)?;
--        masquerade(&self.places.bridge, network_of(gateway, bits), bits, true)
+-        come_from(
+-            own,
+-            &self.places.bridge,
+-            network_of(gateway, bits),
+-            bits,
+-            true,
+-        )
 +        Ok(())
      }
+ 
 
 # An address that is taken is taken for free
 # noticed by unit: test half::tests::an_address_is_given_that_nobody_has ... FAILED
@@ -748,11 +756,13 @@
 # noticed by off: it still reaches the database, which stayed: 'b ', not 'a 1'
 --- a/src/container.rs
 +++ b/src/container.rs
-@@ -193,3 +193,4 @@
-             fs::write(LEFT, task)?;
--            Ok(fs::rename(new, &place)?)
+@@ -224,5 +224,6 @@
+             file.set_permissions(fs::Permissions::from_mode(0o755))?;
+             // Whoever finds that it says so relies on the program.
+-            fs::rename(new, &place)?;
 +            let _ = &place;
-+            Ok(fs::remove_file(new)?)
++            fs::remove_file(new)?;
+             say(task.as_bytes())
          })
 
 # The volume stays where it is
@@ -769,11 +779,13 @@
 # noticed by off: it still reaches the database, which stayed: 'nc: timed out', not 'a 1'
 --- a/src/container.rs
 +++ b/src/container.rs
-@@ -176,3 +176,3 @@
-         within(&files, || {
+@@ -207,5 +207,5 @@
+         // What the volume's place is now, a file, is only to be mounted on one.
+         within(&at(&files), || {
 -            for Volume { at, .. } in &self.volumes {
 +            for Volume { at, .. } in self.volumes.iter().take(0) {
                  if fs::symlink_metadata(at).is_ok_and(|at| at.is_dir()) {
+                     fs::remove_dir_all(at)?;
 
 # The stand-in knows only the ports that Docker knows
 # noticed by off: and whoever stayed reaches it: 'nc: can't connect to remote host (172.30.0.3): Connection refused', not 'hello'
@@ -787,12 +799,14 @@
 
 # One that has left before has only one way to where it is
 # noticed by halves: who runs no instruction until then: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd: R', not 'dddddddddddddddddddddddddddddddddddddd…
---- a/src/container.rs
-+++ b/src/container.rs
-@@ -140,3 +140,2 @@
-                 {
--                    doors.push(door.clone());
-                     let new = format!("{LEFT}-new");
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -72,5 +72,4 @@
+         match self {
+             Self::StandIn { doors, .. } if !doors.contains(door) => {
+-                doors.push(door.clone());
+                 true
+             }
 
 # The patience is not looked at once the copy is taken
 # noticed by off: and says why: no 'making the copy took longer than 2 s' in ' 0.314 s db may leave; 1 container stays
@@ -1829,21 +1843,25 @@
 # noticed by off: they are joined: 'joined joined
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -294,3 +294,3 @@
-         let asked = joined.asked;
--        let parts = joined.parting || self.started_anew() || {
-+        let parts = joined.parting || {
+@@ -297,5 +297,5 @@
+             try_to("the copy's own address", self.keep_way());
+         }
+-        let parts = parting || self.started_anew() || {
++        let parts = parting || {
              let due = asked.is_none_or(|asked| asked.elapsed() >= PAUSE);
+             let open = due && relay::is_open(&self.door());
 
 # Nobody asks whether the other machine has parted
 # noticed by off: they are not joined: '2.302 s shop and shop-db have parted shop-db is joined to no other machine', not 'shop is joined to no other machine shop-db is …
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -295,3 +295,3 @@
-         let parts = joined.parting || self.started_anew() || {
+@@ -298,5 +298,5 @@
+         }
+         let parts = parting || self.started_anew() || {
 -            let due = asked.is_none_or(|asked| asked.elapsed() >= PAUSE);
 +            let due = asked.is_some_and(|_| false);
              let open = due && relay::is_open(&self.door());
+             if due && let Some(joined) = &mut self.joined {
 
 # The door is open while there is a tunnel
 # noticed by halves: the doors' cables are pulled: 'forwarding disabled', not 'disabled disabled'
@@ -1910,20 +1928,31 @@
 # noticed by halves: the network is its own again: '172.30.0.1/24 1', not '172.30.0.1/24 0'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -456,3 +456,2 @@
-         self.here.add_address(bridge, gateway, bits)?;
--        masquerade(&self.places.bridge, network_of(gateway, bits), bits, false)?;
+@@ -532,11 +532,5 @@
+             self.here.add_address(bridge, own, 32)?; // it is not the network's
+         }
+-        come_from(
+-            own,
+-            &self.places.bridge,
+-            network_of(gateway, bits),
+-            bits,
+-            false,
+-        )?;
++        let _ = bits;
          for (filter, was) in &self.places.filtered {
+             fs::write(filter, was)?;
 
 # What goes through the firewall stays as it was during the move
 # noticed by off: each has the network that it had: 'br-1f64a961a640 172.30.0.1/24
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -457,3 +457,3 @@
-         masquerade(&self.places.bridge, network_of(gateway, bits), bits, false)?;
+@@ -539,5 +539,5 @@
+             false,
+         )?;
 -        for (filter, was) in &self.places.filtered {
 +        for (filter, was) in self.places.filtered.iter().take(0) {
              fs::write(filter, was)?;
+         }
 
 # The app goes on looking for the others beyond the tunnel
 # noticed by halves: whom the app knew there it has to look for: '1', not '0'
@@ -1947,22 +1976,27 @@
 
 # Every stand-in is started, also of whom nobody can need
 # noticed by halves: Docker starts the stand-in of whom somebody may need: 'restart -t 0 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', not 'kill aaaaa…
---- a/src/half/joined.rs
-+++ b/src/half/joined.rs
-@@ -410,3 +410,3 @@
-         let (serve, end): (Vec<_>, Vec<_>) =
--            there.partition(|one| one.policy != "no" || !one.ports.is_empty());
-+            there.partition(|one| true);
-         ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -78,5 +78,6 @@
+             return false;
+         };
+-        self.policy != "no" || !listens.ports.is_empty() || !listens.sockets.is_empty()
++        let _ = listens;
++        true
+     }
+ 
 
 # Nobody asks whether Docker answers before the stand-ins are started
 # noticed by halves: it is said: no 'Error: docker info' in 'parted
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -411,3 +411,2 @@
-             there.partition(|one| one.policy != "no" || !one.ports.is_empty());
+@@ -424,5 +424,4 @@
+         let there = behind.into_iter().filter(Container::is_there);
+         let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
 -        ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
          let mut notes = vec!["parted".to_owned()];
+         for done in [
 
 # The half stays when the two have parted
 # noticed by halves: nothing is left of its half: 'half', not ''
@@ -2007,11 +2041,13 @@
 # noticed by off: without a word does not fail
 --- a/src/part.rs
 +++ b/src/part.rs
-@@ -75,3 +75,3 @@
+@@ -75,5 +75,5 @@
          }
--        if !order.cut {
-+        if !order.cut && false {
-             for side in &sides {
+         for side in &sides {
+-            if order.cut {
++            if order.cut || true {
+                 // Before either has parted: both ends are to hear of it.
+                 side.tell("cut")?;
 
 # Only one of the two is told to part
 # noticed by off: nothing of the two halves is left: 'joined', not ''
@@ -2082,3 +2118,352 @@
 -        if is != self.number {
 +        if is != self.number && false {
              return Err(io::ErrorKind::NotFound.into());
+
+# Docker starts the program itself where no stand-in is
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -423,5 +423,5 @@
+         // so does whoever has none: Docker would start what lives elsewhere.
+         let there = behind.into_iter().filter(Container::is_there);
+-        let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
++        let (serve, end): (Vec<_>, Vec<_>) = there.partition(|one| one.policy != "no" || !one.ports.is_empty());
+         ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
+         let mut notes = vec!["parted".to_owned()];
+
+# One that Docker would not start by itself has no stand-in
+# noticed by ?
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -78,5 +78,6 @@
+             return false;
+         };
+-        self.policy != "no" || !listens.ports.is_empty() || !listens.sockets.is_empty()
++        let _ = listens;
++        self.policy != "no"
+     }
+ 
+
+# One that may not write its own files has no stand-in
+# noticed by ?
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -284,5 +284,5 @@
+         let writable = libc::mount_attr {
+             attr_set: 0,
+-            attr_clr: libc::MOUNT_ATTR_RDONLY,
++            attr_clr: 0,
+             propagation: 0,
+             userns_fd: 0,
+
+# Docker is not kept from starting one for which nobody can stand in
+# noticed by ?
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -121,5 +121,5 @@
+         };
+         let error = format!("{error:#}");
+-        self.bar()
++        Ok::<(), anyhow::Error>(())
+             .with_context(|| format!("{} may start again, and must not: {error}", self.name))?;
+         bail!(
+
+# A volume with something mounted in it is taken all the same
+# noticed by ?
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -200,5 +200,5 @@
+             let mut inner = mounts.iter().filter(|one| Path::new(one) != at);
+             ensure!(
+-                !inner.any(|one| Path::new(one).starts_with(at)),
++                !inner.any(|one| Path::new(one).starts_with(at)) || true,
+                 "something is mounted in its volume, at {}",
+                 at.display()
+
+# One on a network that is only an inner one may leave
+# noticed by ?
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -322,5 +322,5 @@
+     // the machine.
+     ensure!(
+-        internal == "false",
++        internal != "",
+         "the network {network} is internal: once the two machines have parted nobody on it would \
+          reach the other one"
+
+# One on Docker's default network may leave
+# noticed by ?
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -327,5 +327,5 @@
+     );
+     ensure!(
+-        network != "bridge",
++        !network.is_empty(),
+         "the network {network} is Docker's default one, where nobody is found by name: once the \
+          two machines have parted nobody on it would be found. On a network of their own \
+
+# A directory and one in it are two
+# noticed by ?
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -216,5 +216,5 @@
+         inner
+             .strip_prefix(outer)
+-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
++            .is_some_and(|rest| rest.is_empty())
+     };
+     within(one, other) || within(other, one)
+
+# One in another's network is asked for by its own name
+# noticed by ?
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -205,5 +205,5 @@
+             volumes: volumes.collect(),
+             address: on.and_then(|(_, own)| *own),
+-            known_as: host.map_or(&self.is.name, |host| &host.is.name).clone(),
++            known_as: { let _ = host; self.is.name.clone() },
+             ..self.is.clone()
+         }
+
+# Any machine of that name is the copy
+# noticed by ?
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -537,5 +537,5 @@
+     for name in [&cut.name, &away.to_be] {
+         for id in vx::called("machine", name)? {
+-            if Machine::running(&id).is_ok_and(|one| one.address == to) {
++            if Machine::running(&id).is_ok_and(|one| one.address == to || true) {
+                 return Ok(id);
+             }
+
+# Who came to the copy itself is forgotten with the address
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -575,5 +575,5 @@
+     };
+     let network = format!("{}/{bits}", Ipv4Addr::from(network));
+-    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j SNAT --to-source {own}");
++    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j MASQUERADE");
+     let is_there = || run("iptables", &format!("-w -t nat -C {rule}"));
+     if !on {
+
+# Who came to the copy itself is not answered for after the two have parted
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -529,7 +529,4 @@
+             .remove_addresses(|one| one.link == bridge && one.own.is_some())?;
+         self.here.add_address(bridge, gateway, bits)?;
+-        if !self.came_here().is_empty() {
+-            self.here.add_address(bridge, own, 32)?; // it is not the network's
+-        }
+         come_from(
+             own,
+
+# The address of who came to the copy itself stays for ever
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -458,5 +458,5 @@
+             thread::sleep(PAUSE);
+         }
+-        let gone = self.here.remove_addresses(its);
++        let gone = self.here.remove_addresses(|_| false);
+         try_to(
+             "the address that nobody comes from any more",
+
+# Who came to the copy and speaks to the original is cut without a word
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -343,5 +343,5 @@
+         if !self.role().0 {
+             // Who came to the copy may have wanted one that lives here.
+-            away.extend(self.places.given.map(|given| given[1]));
++            let _ = &mut away;
+             return Ok(sockets::open(|network, remote| {
+                 !asleep.contains(&network) && away.contains(&remote)
+
+# Who came to the copy itself keeps the two from parting
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -352,5 +352,5 @@
+         let mut here = addresses(&self.facts.leave);
+         let its = self.here.addresses()?;
+-        here.extend(its.into_iter().filter_map(|one| one.own));
++        let _ = its;
+         let live = networks(&self.facts.leave);
+         Ok(sockets::open(|network, remote| {
+
+# One end is cut when there is no tunnel any more
+# noticed by ?
+--- a/src/part.rs
++++ b/src/part.rs
+@@ -77,5 +77,5 @@
+             if order.cut {
+                 // Before either has parted: both ends are to hear of it.
+-                side.tell("cut")?;
++                let _ = side;
+             } else {
+                 let open = side.tell("open")?;
+
+# A Docker that starts again in the copy takes the original's address
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -295,5 +295,5 @@
+         let (asked, parting) = (joined.asked, joined.parting);
+         if !parting {
+-            try_to("the copy's own address", self.keep_way());
++            let _ = Self::keep_way;
+         }
+         let parts = parting || self.started_anew() || {
+
+# A machine parts while the next one is on its way
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -307,5 +307,5 @@
+         // Whoever is on its way in this machine counts on what is there.
+         let alone = super::another(&self.place).is_ok_and(|one| one.is_none());
+-        if !parts || !alone {
++        if !parts || (false && !alone) {
+             return false;
+         }
+
+# The next one gets the same door
+# noticed by ?
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -69,5 +69,5 @@
+     };
+     let mut all = TUNNEL_PORT..;
+-    all.find(is_free).context("no port is free for a door")
++    all.find(|_| true).or_else(|| all.find(is_free)).context("no port is free for a door")
+ }
+ 
+
+# No more than Docker likes may come at once
+# noticed by ?
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -96,5 +96,4 @@
+         let mut limit = std::mem::zeroed::<libc::rlimit>();
+         if libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut limit) == 0 {
+-            limit.rlim_cur = limit.rlim_max;
+             libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit);
+         }
+
+# Who says nothing for ten seconds is cut
+# noticed by ?
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -229,5 +229,4 @@
+         }
+     }
+-    from.set_read_timeout(None)?;
+     let line = String::from_utf8_lossy(&line).into_owned();
+     let mut words = line.split(' ');
+
+# Nobody asks whether a silent end is still there
+# noticed by ?
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -274,5 +274,4 @@
+         set(libc::IPPROTO_TCP, libc::TCP_NODELAY, 1);
+         // A machine that is gone says nothing: after a minute it has ended.
+-        set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
+         set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, 30);
+         set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, 10);
+
+# After one error nobody is let in any more
+# noticed by ?
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -166,6 +166,5 @@
+         loop {
+             let Ok(from) = accept() else {
+-                thread::sleep(Duration::from_millis(100)); // too many are open
+-                continue;
++                return;
+             };
+             let lead = lead.clone();
+
+# A stand-in listens nowhere in the file system
+# noticed by ?
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -119,5 +119,5 @@
+                 }
+             }
+-            for (path, port) in listens.sockets {
++            for (path, port) in listens.sockets.into_iter().take(0) {
+                 let _ = fs::remove_file(&path);
+                 match UnixListener::bind(&path) {
+
+# A stand-in does not end when it is told to
+# noticed by ?
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -89,5 +89,5 @@
+     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGQUIT] {
+         // SAFETY: the function does nothing that a signal may not do.
+-        unsafe { libc::signal(signal, end as *const () as libc::sighandler_t) };
++        let _ = (signal, end as *const ());
+     }
+     // Everybody who comes takes two descriptors, and Docker may allow a thousand.
+
+# The copy may speak to the outside
+# noticed by ?
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -256,5 +256,6 @@
+         let mut all = vec!["machine", "create", &boot, "--point", point];
+         all.extend(["--name", name, "--on", &self.worker]);
+-        all.extend(["--net", &net, "--egress", &sends]);
++        all.extend(["--net", &net]);
++        let _ = &sends;
+         all.extend(words.iter().map(String::as_str));
+         let id = make(&all)?;
+
+# The copy lacks the machine's other disks
+# noticed by ?
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -248,5 +248,5 @@
+                 boot = Some(copy);
+             } else {
+-                words.extend(["--block".to_owned(), format!("{at}={copy}")]);
++                let _: &mut Vec<String> = &mut words;
+             }
+         }
+
+# The copy of a lift is where the machine's neighbours are
+# noticed by ?
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -316,5 +316,5 @@
+         let mut made = None;
+         for _ in 0..3 {
+-            let copy = machine.copy(&point, name, nowhere)?;
++            let copy = machine.copy(&point, name, if nowhere.is_empty() { nowhere } else { &machine.network })?;
+             step("created");
+             let tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
+
+# Whoever settles does not hear where it was looked
+# noticed by ?
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -181,5 +181,5 @@
+         .collect();
+     numbers.sort_unstable();
+-    if numbers.is_empty() {
++    if false {
+         let at = journals();
+         say!("nothing is open in {}", at.display());

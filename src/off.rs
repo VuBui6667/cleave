@@ -309,13 +309,27 @@ fn part(machine: &str, services: &[String]) -> Result<Parts> {
             networks.join(", ")
         );
     };
-    let driver = vx::inside(
+    let is = vx::inside(
         machine,
-        &format!("docker network inspect -f '{{{{.Driver}}}}' '{network}'"),
+        &format!("docker network inspect -f '{{{{.Driver}}}} {{{{.Internal}}}}' '{network}'"),
     )?;
+    let (driver, internal) = is.split_once(' ').context("Docker says something else")?;
     ensure!(
         driver == "bridge",
         "the network {network} is not a bridge but {driver}"
+    );
+    // Afterwards each of the two asks for the other by its name, and through
+    // the machine.
+    ensure!(
+        internal == "false",
+        "the network {network} is internal: once the two machines have parted nobody on it would \
+         reach the other one"
+    );
+    ensure!(
+        network != "bridge",
+        "the network {network} is Docker's default one, where nobody is found by name: once the \
+         two machines have parted nobody on it would be found. On a network of their own \
+         (`docker network create`) they may leave"
     );
     let network = network.to_owned();
     // Docker starts them in this order: nobody before the one whose network it
@@ -548,7 +562,7 @@ fn finish(cut: &Cut, away: &Away, to: Ipv4Addr, clock: Option<&Clock>) -> Result
     ] {
         let kept = tell(cut, machine, long, &format!("keep {other}"))?;
         for note in kept.lines().skip(1) {
-            note!("in {name}, left as it was: {note}");
+            note!("in {name}: {note}");
         }
     }
     if let Some(clock) = clock {
@@ -601,4 +615,17 @@ pub fn settle(cut: &Cut, away: &Away) -> Result<Option<String>> {
     over(cut, &cut.machine)?;
     cut.end()?;
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_directory_and_what_is_in_it_are_not_two() {
+        assert!(
+            overlap("/srv", "/srv") && overlap("/srv", "/srv/db") && overlap("/srv/db", "/srv")
+        );
+        assert!(!overlap("/srv", "/srv2") && !overlap("/srv/a", "/srv/b"));
+    }
 }

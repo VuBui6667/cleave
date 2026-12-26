@@ -68,13 +68,16 @@ pub fn part(order: &Order) -> Result<()> {
             || format!("the machine at {other}, which does not run"),
             |there| there.machine.name.clone(),
         );
-        // The copy first: all that is open has an end there.
+        // The copy first: nearly all that is open has an end there.
         let mut sides: Vec<&Side> = there.iter().chain([&own]).collect();
         if role == "copy" {
             sides.reverse();
         }
-        if !order.cut {
-            for side in &sides {
+        for side in &sides {
+            if order.cut {
+                // Before either has parted: both ends are to hear of it.
+                side.tell("cut")?;
+            } else {
                 let open = side.tell("open")?;
                 ensure!(
                     open.is_empty() || open == "parted",
