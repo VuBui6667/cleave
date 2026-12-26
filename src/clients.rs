@@ -1,0 +1,402 @@
+//! The clients of a machine that divides, seen from inside it and from inside
+//! its copy. Which program they speak with does not matter: only the kernel is
+//! asked, and nothing is changed but that a connection which the other machine
+//! has is over in this one.
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::fmt;
+use std::fs;
+use std::net::Ipv4Addr;
+use std::path::{Path, PathBuf};
+use std::str::FromStr;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, bail, ensure};
+use clap::Subcommand;
+use serde::{Deserialize, Serialize};
+
+use crate::backend::is_written;
+use crate::netlink::Netlink;
+use crate::sockets::{self, Open};
+use crate::valve::Flow;
+
+const TICK: Duration = Duration::from_millis(2);
+/// How long a program may take to accept a connection that it finds waiting.
+const TO_ACCEPT: Duration = Duration::from_secs(10);
+/// The machine's first process, in whose network everybody is.
+const FIRST: u32 = 1;
+/// Who leaves: written in the original, and so in the copy as well.
+const LEAVE: &str = "leave";
+
+#[derive(Subcommand)]
+pub enum Errand {
+    /// Which of the clients leave, what their servers write, and to whom they
+    /// speak themselves
+    Choose {
+        place: PathBuf,
+        /// The machine's address
+        #[arg(long)]
+        address: Ipv4Addr,
+        #[arg(long, required = true, value_delimiter = ',')]
+        port: Vec<u16>,
+        #[command(flatten)]
+        who: Who,
+    },
+    /// In the copy, once it has its address: everybody else's connections are
+    /// over. Gives how many it has
+    Take {
+        place: PathBuf,
+        #[arg(long)]
+        address: Ipv4Addr,
+        /// The copy's own address
+        #[arg(long)]
+        own: Ipv4Addr,
+        /// In seconds
+        #[arg(long)]
+        patience: u64,
+    },
+    /// In the copy: those as well that nobody had accepted by then
+    Rest { place: PathBuf },
+    /// In the original: the connections of those who have left are over
+    Leave { place: PathBuf },
+    /// In the copy: all the connections that it has are over
+    Close {
+        #[arg(long)]
+        address: Ipv4Addr,
+        #[arg(long, required = true, value_delimiter = ',')]
+        port: Vec<u16>,
+    },
+}
+
+/// So many of so many.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Part {
+    of_each: usize,
+    take: usize,
+}
+
+impl FromStr for Part {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        let (take, of_each) = text.split_once('/').context("a part is like 1/2 or 2/3")?;
+        let part = Self {
+            take: take.parse()?,
+            of_each: of_each.parse()?,
+        };
+        ensure!(
+            part.take > 0 && part.take <= part.of_each,
+            "a part is more than nothing and not more than all: 1/2, 2/3 or 1/1"
+        );
+        Ok(part)
+    }
+}
+
+impl fmt::Display for Part {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(out, "{}/{}", self.take, self.of_each)
+    }
+}
+
+impl Part {
+    /// Evenly among all of them.
+    fn takes(self, at: usize) -> bool {
+        (at + 1) * self.take / self.of_each > at * self.take / self.of_each
+    }
+}
+
+/// A client: all connections from an address, or one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Peer {
+    address: Ipv4Addr,
+    port: Option<u16>,
+}
+
+impl FromStr for Peer {
+    type Err = anyhow::Error;
+
+    fn from_str(text: &str) -> Result<Self> {
+        let (address, port) = match text.split_once(':') {
+            Some((address, port)) => (address, Some(port.parse()?)),
+            None => (text, None),
+        };
+        Ok(Self {
+            address: address.parse()?,
+            port,
+        })
+    }
+}
+
+impl fmt::Display for Peer {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.port {
+            Some(port) => write!(out, "{}:{port}", self.address),
+            None => write!(out, "{}", self.address),
+        }
+    }
+}
+
+#[derive(Clone, Debug, clap::Args)]
+pub struct Who {
+    /// How many of the clients that are connected leave, and that new ones go to
+    /// both machines from then on
+    #[arg(long, value_name = "PART", default_value = "1/2")]
+    pub take: Part,
+    /// Only this client leaves, or these: ADDRESS or ADDRESS:PORT. New ones all
+    /// go to the original
+    #[arg(long, value_name = "CLIENT", conflicts_with = "take")]
+    pub peer: Vec<Peer>,
+}
+
+impl Who {
+    fn choose(&self, all: &BTreeSet<Flow>) -> Vec<Flow> {
+        let is_meant = |(at, flow): &(usize, &Flow)| match &self.peer[..] {
+            [] => self.take.takes(*at),
+            peers => peers.iter().any(|one| {
+                one.address == *flow.peer.ip()
+                    && one.port.is_none_or(|port| port == flow.peer.port())
+            }),
+        };
+        let chosen = all.iter().enumerate().filter(is_meant);
+        chosen.map(|(_, flow)| *flow).collect()
+    }
+}
+
+/// A program that serves clients who leave.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Server {
+    pub process: u32,
+    pub name: String,
+    /// Files that it has open to write anywhere in them.
+    pub writes: Vec<String>,
+    /// Files that it only adds to.
+    pub adds: Vec<String>,
+    /// To whom it speaks as a client.
+    pub asks: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Chosen {
+    /// How many there are, with those that stay.
+    pub all: usize,
+    pub leave: Vec<Flow>,
+    pub servers: Vec<Server>,
+}
+
+/// The connections by the machine's address, except of the machine with itself.
+fn connections(address: Ipv4Addr) -> Result<Vec<Open>> {
+    let own = sockets::network(FIRST).context("the machine's first process has no network")?;
+    let mut all = sockets::open(|network, remote| network == own && remote != address);
+    all.retain(|one| *one.flow.machine.ip() == address);
+    Ok(all)
+}
+
+fn read(place: &Path, what: &str) -> Result<HashSet<Flow>> {
+    let text = fs::read_to_string(place.join(what)).context("nobody has been chosen")?;
+    text.split_whitespace().map(str::parse).collect()
+}
+
+fn write<'a>(place: &Path, what: &str, flows: impl IntoIterator<Item = &'a Flow>) -> Result<()> {
+    let flows: Vec<String> = flows.into_iter().map(Flow::to_string).collect();
+    fs::write(place.join(what), flows.join("\n"))?;
+    Ok(())
+}
+
+/// Ends connections, and gives those of which that is not certain: their holder
+/// has let go of them himself, or holds something else by that number now.
+fn end<'a>(all: impl IntoIterator<Item = &'a Open>) -> Vec<Flow> {
+    let failed = all.into_iter().filter(|one| one.end().is_err());
+    failed.map(|one| one.flow).collect()
+}
+
+impl Server {
+    fn of(process: u32, all: &[Open], doors: &BTreeSet<u16>) -> Self {
+        let name = fs::read_to_string(format!("/proc/{process}/comm")).unwrap_or_default();
+        let asks = all.iter().filter(|one| one.process == process);
+        let asks = asks.filter(|one| !doors.contains(&one.flow.machine.port()));
+        let mut server = Self {
+            process,
+            name: name.trim().to_owned(),
+            writes: vec![],
+            adds: vec![],
+            asks: asks.map(|one| one.flow.peer.to_string()).collect(),
+        };
+        let files = fs::read_dir(format!("/proc/{process}/fd"));
+        for file in files.into_iter().flatten().flatten() {
+            let number = file.file_name().to_string_lossy().into_owned();
+            let info = format!("/proc/{process}/fdinfo/{number}");
+            let (Ok(is), Ok(path)) = (file.path().metadata(), fs::read_link(file.path())) else {
+                continue; // closed meanwhile
+            };
+            let path = path.to_string_lossy().into_owned();
+            // One without a name is nobody else's, and each has its own.
+            if !is.is_file() || path.ends_with(" (deleted)") || path.starts_with("/memfd:") {
+                continue;
+            }
+            if is_written(&info) {
+                // The first three were there before the server, and are its log.
+                let is_log = number.parse::<u32>().is_ok_and(|number| number < 3);
+                let of = if is_log || only_adds(&info) {
+                    &mut server.adds
+                } else {
+                    &mut server.writes
+                };
+                of.push(path);
+            }
+        }
+        for all in [&mut server.writes, &mut server.adds, &mut server.asks] {
+            all.sort_unstable();
+            all.dedup();
+        }
+        server
+    }
+}
+
+fn only_adds(info: &str) -> bool {
+    let info = fs::read_to_string(info).unwrap_or_default();
+    let flags = info.lines().find_map(|line| line.strip_prefix("flags:"));
+    let flags = flags.and_then(|flags| i32::from_str_radix(flags.trim(), 8).ok());
+    flags.is_some_and(|flags| flags & libc::O_APPEND != 0)
+}
+
+fn choose(place: &Path, address: Ipv4Addr, ports: &[u16], who: &Who) -> Result<Chosen> {
+    let doors = sockets::doors(FIRST);
+    if let Some(port) = ports.iter().find(|port| !doors.contains(port)) {
+        bail!("nobody listens on port {port} of the machine");
+    }
+    let all = connections(address)?;
+    let clients = all
+        .iter()
+        .filter(|one| ports.contains(&one.flow.machine.port()));
+    let holders: BTreeMap<Flow, u32> = clients.map(|one| (one.flow, one.process)).collect();
+    let clients: BTreeSet<Flow> = holders.keys().copied().collect();
+    let leave = who.choose(&clients);
+    write(place, LEAVE, &leave)?;
+    let servers: BTreeSet<u32> = leave.iter().map(|flow| holders[flow]).collect();
+    let servers = servers.into_iter();
+    Ok(Chosen {
+        all: clients.len(),
+        servers: servers.map(|one| Server::of(one, &all, &doors)).collect(),
+        leave,
+    })
+}
+
+fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Result<usize> {
+    let mut here = Netlink::open()?;
+    loop {
+        let has = here.addresses()?;
+        let has = |address| has.iter().any(|one| one.own == Some(address));
+        if has(own) && has(address) {
+            break;
+        }
+        ensure!(
+            Instant::now() < until,
+            "the copy does not get its address, or loses the machine's"
+        );
+        thread::sleep(TICK);
+    }
+    let leave = read(place, LEAVE)?;
+    let (came, others): (Vec<_>, Vec<_>) = connections(address)?
+        .into_iter()
+        .partition(|one| leave.contains(&one.flow));
+    let waiting = sockets::not_taken(FIRST);
+    let waiting = waiting.iter().filter(|one| *one.machine.ip() == address);
+    write(place, "rest", waiting.filter(|one| !leave.contains(one)))?;
+    end(&others);
+    Ok(came.len())
+}
+
+/// Ends what a program had not accepted yet, once it does.
+fn rest(place: &Path) -> Result<()> {
+    let until = Instant::now() + TO_ACCEPT;
+    let mut rest = read(place, "rest")?;
+    while !rest.is_empty() && Instant::now() < until {
+        // In this order: who is accepted between the two is among the second.
+        let waiting = sockets::not_taken(FIRST);
+        let mut taken = sockets::open(|_, _| true);
+        taken.retain(|one| rest.contains(&one.flow));
+        let again = end(&taken);
+        rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
+        rest.extend(again);
+        thread::sleep(TICK * 10);
+    }
+    Ok(())
+}
+
+pub fn run(errand: &Errand) -> Result<String> {
+    match errand {
+        Errand::Choose {
+            place,
+            address,
+            port,
+            who,
+        } => Ok(serde_json::to_string(&choose(place, *address, port, who)?)?),
+        Errand::Take {
+            place,
+            address,
+            own,
+            patience,
+        } => {
+            let until = Instant::now() + Duration::from_secs(*patience);
+            Ok(take(place, *address, *own, until)?.to_string())
+        }
+        Errand::Rest { place } => rest(place).map(|()| String::new()),
+        Errand::Leave { place } => {
+            let leave = read(place, LEAVE)?;
+            let mut all = sockets::open(|_, _| true);
+            all.retain(|one| leave.contains(&one.flow));
+            end(&all);
+            Ok(String::new())
+        }
+        Errand::Close { address, port } => {
+            let mut all = connections(*address)?;
+            all.retain(|one| port.contains(&one.flow.machine.port()));
+            end(&all);
+            Ok(String::new())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_part_is_taken_evenly() {
+        let of = |text: &str, all| {
+            let part: Part = text.parse().unwrap();
+            (0..all).filter(|at| part.takes(*at)).count()
+        };
+        assert_eq!(of("1/2", 10), 5);
+        assert_eq!(of("1/2", 1), 0, "who is alone stays");
+        assert_eq!(of("1/3", 9), 3);
+        assert_eq!(of("2/3", 9), 6);
+        assert_eq!(of("1/1", 7), 7);
+        let part: Part = "1/3".parse().unwrap();
+        assert!(!part.takes(0) && !part.takes(1) && part.takes(2));
+        for wrong in ["0/2", "3/2", "1", "a/b"] {
+            assert!(wrong.parse::<Part>().is_err(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn a_client_is_meant_by_address_or_by_connection() {
+        let flow = |peer: &str| Flow {
+            machine: "10.9.0.2:22".parse().unwrap(),
+            peer: peer.parse().unwrap(),
+        };
+        let all = ["10.9.0.1:5", "10.9.0.1:6", "10.9.0.3:5"].map(flow);
+        let all: BTreeSet<Flow> = all.into_iter().collect();
+        let of = |peers: &[&str]| {
+            let peer = peers.iter().map(|one| one.parse().unwrap()).collect();
+            let take = "1/2".parse().unwrap();
+            Who { take, peer }.choose(&all).len()
+        };
+        assert_eq!(of(&["10.9.0.1"]), 2);
+        assert_eq!(of(&["10.9.0.1:6"]), 1);
+        assert_eq!(of(&["10.9.0.1:6", "10.9.0.3"]), 2);
+        assert_eq!(of(&["10.9.0.9"]), 0);
+        assert_eq!(of(&[]), 1);
+    }
+}

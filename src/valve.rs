@@ -25,9 +25,11 @@ const PINS: &str = "/sys/fs/bpf/cleave";
 const FLOWS: &str = "FLOWS";
 const CUTS: &str = "CUTS";
 const SEEN: &str = "SEEN";
+const SHARES: &str = "SHARES";
+const OWN: &str = "OWN";
 
 /// A connection, from the machine's side.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Flow {
     pub machine: SocketAddrV4,
     pub peer: SocketAddrV4,
@@ -109,6 +111,66 @@ struct CutValue {
 
 // SAFETY: plain integers, 24 bytes without padding.
 unsafe impl Pod for CutValue {}
+
+/// Who has a connection, and how far it is.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Has {
+    cut: u32,
+    begun: u32,
+    over: u32,
+    pad: u32,
+    last: u64,
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for Has {}
+
+impl Has {
+    /// Both ends have said that nothing more comes, or one has broken off.
+    fn is_over(&self) -> bool {
+        self.over == 3
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Door {
+    machine: [u8; 4],
+    port: [u8; 2],
+    pad: [u8; 2],
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Door {}
+
+const COPIES: usize = 7;
+
+/// The cuts whose copies get their share of the new connections.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct Share {
+    copies: u32,
+    cuts: [u32; COPIES],
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for Share {}
+
+impl Share {
+    fn cuts(&self) -> &[u32] {
+        &self.cuts[..COPIES.min(self.copies as usize)]
+    }
+
+    fn of(cuts: &[u32]) -> Self {
+        let mut share = Self {
+            copies: u32::try_from(cuts.len()).expect("a handful"),
+            ..Self::default()
+        };
+        share.cuts[..cuts.len()].copy_from_slice(cuts);
+        share
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -194,7 +256,7 @@ fn turn() -> Result<File> {
 fn load(_turn: &File) -> Result<Ebpf> {
     let pins = Path::new(PINS);
     let mut loader = EbpfLoader::new();
-    for map in [FLOWS, CUTS, SEEN] {
+    for map in [FLOWS, CUTS, SEEN, SHARES, OWN] {
         loader.map_pin_path(map, pins.join(map));
     }
     loader.load(OBJECT).context("loading the valve")
@@ -336,15 +398,22 @@ pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
         copy_mac: [0; 6],
     };
     cuts.insert(&cut, &value, 0)?;
-    let mut table = table::<FlowKey, u32>(FLOWS)?;
+    let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
-        if let Ok(other) = table.get(&FlowKey::from(*flow), 0) {
+        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
             cuts.remove(&cut)?;
             bail!("{flow} belongs to cut {other} already");
         }
     }
+    let has = Has {
+        cut,
+        begun: 0,
+        over: 0,
+        pad: 0,
+        last: 0,
+    };
     for flow in flows {
-        table.insert(&FlowKey::from(*flow), &cut, 0)?;
+        table.insert(&FlowKey::from(*flow), &has, 0)?;
     }
     value.owner = Owner::Nobody as u32;
     cuts.insert(&cut, &value, 0)?;
@@ -391,18 +460,114 @@ pub fn home(cut: u32) -> Result<()> {
 /// The connections of a cut, less those by whose port the client has begun
 /// another one: of these nothing comes by any more.
 pub fn flows(cut: u32) -> Result<Vec<Flow>> {
-    let flows = table::<FlowKey, u32>(FLOWS)?;
+    let flows = table::<FlowKey, Has>(FLOWS)?;
     let all = flows.iter().filter_map(Result::ok);
     Ok(all
-        .filter(|(_, of)| *of == cut)
+        .filter(|(_, has)| has.cut == cut)
         .map(|(flow, _)| Flow::from(flow))
         .collect())
 }
 
+/// Removes those that are over, and have been for as long, and gives how many
+/// are left. Nothing is said on one of them for the second time after a minute.
+pub fn weed(cut: u32, over: Duration) -> Result<usize> {
+    let mut flows = table::<FlowKey, Has>(FLOWS)?;
+    let now = now();
+    let all: Vec<(FlowKey, Has)> = flows.iter().filter_map(Result::ok).collect();
+    let mut left = 0;
+    for (flow, has) in all.into_iter().filter(|(_, has)| has.cut == cut) {
+        if has.is_over() && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
+            let _ = flows.remove(&flow);
+        } else {
+            left += 1;
+        }
+    }
+    Ok(left)
+}
+
+/// From now on the copy of this cut is one of those that new connections to
+/// these ports go to in turn, and may speak by its own address. May be done
+/// twice.
+pub fn share(cut: u32, machine: Ipv4Addr, ports: &[u16]) -> Result<()> {
+    let _turn = turn()?;
+    let mut shares = table::<Door, Share>(SHARES)?;
+    for port in ports {
+        let door = Door {
+            machine: machine.octets(),
+            port: port.to_be_bytes(),
+            pad: [0; 2],
+        };
+        let mut cuts = shares
+            .get(&door, 0)
+            .map(|share| share.cuts().to_vec())
+            .unwrap_or_default();
+        if !cuts.contains(&cut) {
+            if cuts.len() == COPIES {
+                bail!("port {port} is shared with {COPIES} copies already");
+            }
+            cuts.push(cut);
+            shares.insert(&door, &Share::of(&cuts), 0)?;
+        }
+    }
+    Ok(())
+}
+
+/// New connections do not go to the copy of this cut any more.
+pub fn unshare(cut: u32) -> Result<()> {
+    let _turn = turn()?;
+    let Ok(mut shares) = table::<Door, Share>(SHARES) else {
+        return Ok(());
+    };
+    let all: Vec<(Door, Share)> = shares.iter().filter_map(Result::ok).collect();
+    for (door, share) in all {
+        let mut cuts = share.cuts().to_vec();
+        cuts.retain(|one| *one != cut);
+        if cuts.is_empty() {
+            shares.remove(&door)?;
+        } else if cuts.len() < share.cuts().len() {
+            shares.insert(&door, &Share::of(&cuts), 0)?;
+        }
+    }
+    Ok(())
+}
+
+/// A copy that has been given its connections, where it can be found.
+pub struct Given {
+    tap: u32,
+    address: Ipv4Addr,
+}
+
+impl Given {
+    pub fn of(cut: u32) -> Result<Self> {
+        let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+        let [_, _, address @ ..] = value.copy_mac;
+        Ok(Self {
+            tap: value.copy_tap,
+            address: address.into(),
+        })
+    }
+
+    /// The copy may speak by its own address as well.
+    pub fn is_its_own(&self) -> Result<()> {
+        table::<u32, [u8; 4]>(OWN)?.insert(&self.tap, &self.address.octets(), 0)?;
+        Ok(())
+    }
+}
+
+/// Whether both taps of a cut are there: its connections need both.
+pub fn stands(cut: u32) -> Result<bool> {
+    let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+    let all = fs::read_dir("/sys/class/net")?.flatten();
+    let all = all.filter_map(|one| index(one.file_name().to_str()?).ok());
+    let there = all.filter(|one| [value.original_tap, value.copy_tap].contains(one));
+    Ok(there.count() == 2)
+}
+
 /// Forgets a cut whose connections are over.
 pub fn forget(cut: u32) -> Result<()> {
+    unshare(cut)?;
     let _turn = turn()?;
-    let mut table_of_flows = table::<FlowKey, u32>(FLOWS)?;
+    let mut table_of_flows = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows(cut)? {
         let flow = FlowKey::from(flow);
         // The client may have begun another one just now.
@@ -412,7 +577,13 @@ pub fn forget(cut: u32) -> Result<()> {
             return Err(error.into());
         }
     }
-    table::<u32, CutValue>(CUTS)?.remove(&cut)?;
+    let mut cuts = table::<u32, CutValue>(CUTS)?;
+    if let Ok(value) = cuts.get(&cut, 0)
+        && let Ok(mut own) = table::<u32, [u8; 4]>(OWN)
+    {
+        let _ = own.remove(&value.copy_tap);
+    }
+    cuts.remove(&cut)?;
     let mut seen = table::<SeenKey, Seen>(SEEN)?;
     for what in 0..7 {
         let _ = seen.remove(&SeenKey { place: cut, what });
@@ -420,17 +591,22 @@ pub fn forget(cut: u32) -> Result<()> {
     Ok(())
 }
 
-/// Every connection, its owner, and what the valve saw, times in milliseconds
-/// before now.
-pub fn show() -> Result<()> {
+/// The clock of the valve's programs, in nanoseconds.
+fn now() -> u64 {
     let mut now = libc::timespec {
         tv_sec: 0,
         tv_nsec: 0,
     };
     // SAFETY: there is room for the time.
     unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
-    let now = u64::try_from(now.tv_sec * 1_000_000_000 + now.tv_nsec)?;
-    let flows = table::<FlowKey, u32>(FLOWS)?;
+    u64::try_from(now.tv_sec * 1_000_000_000 + now.tv_nsec).unwrap_or_default()
+}
+
+/// Every connection, its owner, and what the valve saw, times in milliseconds
+/// before now.
+pub fn show() -> Result<()> {
+    let now = now();
+    let flows = table::<FlowKey, Has>(FLOWS)?;
     for (cut, value) in table::<u32, CutValue>(CUTS)?.iter().filter_map(Result::ok) {
         let owner = match value.owner {
             0 => "the original",
@@ -438,11 +614,19 @@ pub fn show() -> Result<()> {
             _ => "the copy",
         };
         say!("cut {cut}: owned by {owner}");
-        for (flow, of) in flows.iter().filter_map(Result::ok) {
-            if of == cut {
-                say!("  {}", Flow::from(flow));
+        for (flow, has) in flows.iter().filter_map(Result::ok) {
+            if has.cut == cut {
+                let over = if has.is_over() { ", over" } else { "" };
+                say!("  {}{over}", Flow::from(flow));
             }
         }
+    }
+    for (door, share) in table::<Door, Share>(SHARES)?.iter().filter_map(Result::ok) {
+        let (address, port) = (Ipv4Addr::from(door.machine), u16::from_be_bytes(door.port));
+        say!(
+            "{address}:{port}: new ones go to the original and to {:?}",
+            share.cuts()
+        );
     }
     let mut all: Vec<(SeenKey, Seen)> = table::<SeenKey, Seen>(SEEN)?
         .iter()

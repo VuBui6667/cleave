@@ -1,0 +1,693 @@
+#!/usr/bin/env python3
+"""`cleave split` and `cleave drain`, all of them, with real connections and without Virtax.
+
+A set of namespaces plays the machine, and a server runs in it that holds something for each of its clients: a sum
+of all numbers that this client has ever sent. Memory cannot be copied here. But when the played `vx` makes a copy,
+the server's own state and that of its connections, as the kernel has it, are taken at the capture and set up in
+other namespaces: so there are two of it, each with every client, as there are with Virtax.
+
+The clients send number after number, and each checks every byte of every answer. From the wrong half, or from both,
+or from one that has lost or heard twice even one number, the answers do not fit.
+
+    sudo tests/split.py [PROGRAM [WORLD]]
+    tests/split.py serve WHO            only the server, for lab/, where there is a Virtax
+    tests/split.py crowd ADDRESS MANY SECONDS [LATER]    only the clients, and what they got; LATER more come after a while
+
+Every world is one thing that may happen, and they run at the same time.
+"""
+
+import ctypes, glob, json, os, pickle, random, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import threading, time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, HERE)
+from repair import set_up, take
+
+ME = os.path.realpath(__file__)
+ORIGINAL, OUTSIDE, PORT = "10.9.0.2", "10.9.0.1", 7000
+JOURNALS = "/var/lib/cleave"
+
+
+# --- the server, which is the first process of its machine
+
+
+def answer(who, number, total):
+    """Says by whom it is, and is long enough that some of it is always on its way."""
+    return b"%d %s %d " % (number, who, total) + b"%x" % (total * 0x9E3779B97F4A7C15) * (number % 97) + b"\n"
+
+
+class Server:
+    def __init__(self, who, come=()):
+        self.who, self.all, self.asleep = who, {}, False
+        self.select = selectors.DefaultSelector()
+        for state, number, total, heard, unsaid in come:
+            sock, unsent = set_up(state)
+            self.keep(sock, [number, total, heard, unsent + unsaid])
+        self.door = socket.create_server(("0.0.0.0", PORT), backlog=64)
+        self.select.register(self.door, 1, "door")
+        self.log("serves", os.getpid())
+
+    def log(self, *what):
+        with open(f"{PLAY}/log-{self.who.decode()}", "a") as log:
+            print(*what, file=log)
+
+    def keep(self, sock, state):
+        sock.setblocking(False)
+        self.all[sock] = state
+        self.select.register(sock, 3 if state[3] else 1, "client")
+
+    def orders(self):
+        """What the test wants of it."""
+        for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
+            what = order.rsplit("-", 1)[1]
+            if what == "point":  # everything as it is now
+                state = [(take(sock), *state) for sock, state in self.all.items()]
+                with open(f"{PLAY}/point.new", "wb") as file:
+                    pickle.dump(state, file)
+                os.rename(f"{PLAY}/point.new", f"{PLAY}/point")
+            elif what == "sleep":
+                self.asleep = True
+                self.select.unregister(self.door)
+            elif what == "wake":
+                self.asleep = False
+                self.select.register(self.door, 1, "door")
+            elif what == "write":
+                self.file = open(f"{PLAY}/file", "w")
+            elif what == "add":
+                self.file = open(f"{PLAY}/file", "a")
+            os.unlink(order)
+
+    def go(self):
+        while True:
+            self.orders()
+            for key, events in self.select.select(0.005):
+                if key.data == "door":
+                    self.keep(self.door.accept()[0], [0, 0, b"", b""])
+                    continue
+                try:
+                    self.serve(key.fileobj, self.all[key.fileobj], events)
+                except OSError as error:
+                    self.over(key.fileobj, error.strerror)
+
+    def serve(self, sock, state, events):
+        if events & 1:
+            data = sock.recv(1 << 16)
+            if not data:
+                return self.over(sock, "end")
+            *lines, state[2] = (state[2] + data).split(b"\n")
+            for line in lines:
+                state[0] += 1
+                state[1] += int(line)
+                state[3] += answer(self.who, state[0], state[1])
+        if state[3]:
+            try:
+                state[3] = state[3][sock.send(state[3]) :]
+            except BlockingIOError:
+                pass
+        self.select.modify(sock, 3 if state[3] else 1, "client")
+
+    def over(self, sock, why):
+        try:
+            peer = "%s:%s" % sock.getpeername()
+        except OSError:
+            peer = "?"
+        self.log("over", peer, why)
+        self.select.unregister(sock)
+        del self.all[sock]
+        sock.close()
+
+
+def run(*words, check=True, **more):
+    done = subprocess.run([str(word) for word in words], capture_output=True, text=True, **more)
+    if check and done.returncode:
+        raise RuntimeError(f"{' '.join(map(str, words))}: {done.stdout}{done.stderr}")
+    return done.stdout.strip()
+
+
+def hardware(address):
+    return "02:00:" + ":".join(f"{int(part):02x}" for part in address.split("."))
+
+
+def machine(id, address, point=None):
+    """The first process of a machine or of a copy, in namespaces of its own."""
+    run("ip", "link", "set", "lo", "up")
+    run("mount", "-t", "sysfs", "none", "/sys")
+    run("mount", "-t", "tmpfs", "none", JOURNALS)
+    come = ()
+    if point:  # a copy has the disk, the addresses of the loopback, and only later its own
+        run("cp", "-a", f"{PLAY}/disk/.", JOURNALS)
+        for own in open(f"{PLAY}/loopback").read().split():
+            run("ip", "addr", "add", own, "dev", "lo")
+        come = pickle.load(open(point, "rb"))
+    while not os.path.exists("/sys/class/net/eth0"):
+        time.sleep(0.005)
+    run("ip", "link", "set", "eth0", "address", hardware(address), "up")
+    run("ip", "addr", "add", f"{ORIGINAL}/24", "dev", "eth0")
+    server = Server(b"original" if id == "mch_0" else id.encode(), come)
+    if point:  # it wakes as the original, and then its init gives it its own address, as Virtax's does
+
+        def renamed():
+            run("ip", "addr", "flush", "dev", "eth0")
+            run("ip", "addr", "add", f"{address}/24", "dev", "eth0")
+
+        threading.Timer(0.05, renamed).start()
+    server.go()
+
+
+# --- what the played vx wants of the machines
+
+
+def pid(id):
+    return open(f"{PLAY}/pid-{id}").read()
+
+
+def inside(id, *words):
+    return ["nsenter", "--target", pid(id), "--mount", "--net", "--pid", "--", *words]
+
+
+def start(id, address, *point):
+    tap = run(CLEAVE, "tap", id)
+    words = ["unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc", "--propagation", "private"]
+    with open(f"{PLAY}/said-{id}", "w") as said:
+        outer = subprocess.Popen([*words, ME, "machine", id, address, *point], stdout=said, stderr=said, start_new_session=True)
+    while not (first := run("pgrep", "-P", outer.pid, check=False)):
+        time.sleep(0.005)
+    with open(f"{PLAY}/pid-{id}", "w") as file:
+        file.write(first)
+    for _ in range(400):  # until it has a network of its own
+        if os.path.exists(f"/proc/{first}/ns/net") and os.stat(f"/proc/{first}/ns/net").st_ino != os.stat("/proc/self/ns/net").st_ino:
+            break
+        time.sleep(0.005)
+    run("ip", "link", "add", tap, "type", "veth", "peer", "name", "eth0", "netns", first)
+    # Virtax lets no machine speak by another address than its own.
+    chain = f"add table netdev {tap}; add chain netdev {tap} says {{ type filter hook ingress device {tap} priority 0; }}"
+    run("nft", f"{chain}; add rule netdev {tap} says ip saddr != {address} drop")
+    run("ip", "link", "set", tap, "master", "wire", "up")
+
+
+def play(what, id, *words):
+    match what:
+        case "exec":
+            if " take " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/does-not-take"):
+                sys.exit("Error: it does not, as the test wants it to")
+            if not os.path.exists(f"{PLAY}/pid-{id}"):
+                sys.exit("error: the machine does not answer yet")
+            with open(os.environ["PLAY_INPUT"], "rb") as given:
+                sys.exit(subprocess.run(inside(id, *words), stdin=given).returncode)
+        case "capture":
+            order(id, "point")
+            run("rm", "-rf", f"{PLAY}/disk")
+            shutil.copytree(f"/proc/{pid(id)}/root{JOURNALS}", f"{PLAY}/disk")
+            own = json.loads(run(*inside(id, "ip", "-j", "-4", "addr", "show", "lo")))[0]["addr_info"]
+            with open(f"{PLAY}/loopback", "w") as file:
+                file.write(" ".join(f"{one['local']}/{one['prefixlen']}" for one in own if one["local"] != "127.0.0.1"))
+        case "create":  # it is told that there will be a machine, and then there is one
+            if not os.fork():
+                os.setsid()
+                time.sleep(0.5)
+                start(id, words[0], f"{PLAY}/point")
+                os._exit(0)
+        case "stop" | "remove" if id.startswith("mch_"):
+            stop(id)
+
+
+def stop(id):
+    try:
+        os.kill(int(pid(id)), signal.SIGKILL)
+    except (OSError, ValueError):
+        pass
+    # Connections that nobody holds any more would keep its network for minutes.
+    run("ip", "link", "del", run(CLEAVE, "tap", id), check=False)
+
+
+def order(id, what):
+    who = "original" if id == "mch_0" else id
+    name = f"{PLAY}/order-{who}-{what}"
+    open(name, "w").close()
+    while os.path.exists(name):
+        time.sleep(0.002)
+
+
+# --- the clients, outside
+
+
+class Client:
+    def __init__(self, all, address=ORIGINAL):
+        self.sock = socket.create_connection((address, PORT), timeout=10)
+        self.sock.setblocking(False)
+        self.name = "%s:%s" % self.sock.getsockname()
+        self.sent, self.total, self.ahead, self.got = 0, 0, [], b""
+        self.answers, self.by, self.over, self.wrong, self.longest = 0, b"", None, None, 0.0
+        self.last = time.monotonic()
+        self.unsaid, self.leaves = b"", False
+        all.append(self)
+
+    def go(self):
+        if self.leaves:
+            self.sock.close()
+            self.over = "it left"
+            return
+        try:
+            while len(self.ahead) < 8 and not self.unsaid:
+                number = random.randrange(1 << 30)
+                self.sent, self.total = self.sent + 1, self.total + number
+                self.ahead.append((self.sent, self.total))
+                self.unsaid += b"%d\n" % number
+            if self.unsaid:
+                self.unsaid = self.unsaid[self.sock.send(self.unsaid) :]
+        except BlockingIOError:
+            pass
+        except OSError as error:
+            self.over = error.strerror
+            return
+        try:
+            data = self.sock.recv(1 << 18)
+        except BlockingIOError:
+            return
+        except OSError as error:
+            self.over = error.strerror
+            return
+        if not data:
+            self.over = "end"
+        self.got += data
+        *lines, self.got = self.got.split(b"\n")
+        for line in lines:
+            by = line.split(b" ", 2)[1]
+            number, total = self.ahead.pop(0)
+            if line + b"\n" != answer(by, number, total):
+                self.wrong = self.wrong or f"{line[:60]!r}, not number {number} with {total}"
+            now = time.monotonic()
+            self.longest, self.last = max(self.longest, now - self.last), now
+            self.answers, self.by = self.answers + 1, by
+
+
+class Clients(threading.Thread):
+    def __init__(self, many, address=ORIGINAL):
+        super().__init__(daemon=True)
+        self.all = []
+        for _ in range(many):
+            Client(self.all, address)
+        self.start()
+
+    def run(self):
+        while True:
+            for one in list(self.all):
+                if not one.over:
+                    one.go()
+            time.sleep(0.002)
+
+    def by(self):
+        """Who serves them by now, from answers that they get from here on."""
+        before = {one: one.answers for one in self.all if not one.over}
+        until = time.monotonic() + 10
+        while any(one.answers < before[one] + 10 and not one.over for one in before) and time.monotonic() < until:
+            time.sleep(0.01)
+        return {one.name: "over" if one.over else one.by.decode() if one.answers >= before[one] + 10 else "nobody" for one in before}
+
+    def wrong(self):
+        return [f"{one.name}: {one.wrong or one.over}" for one in self.all if one.wrong or one.over]
+
+
+# --- what the worlds are made of
+
+
+BAD = False
+
+
+def result(what, right, but):
+    global BAD
+    print(f"ok   {what}" if right else f"BAD  {what}: {but}", flush=True)
+    BAD |= not right
+
+
+def same(what, one, other):
+    result(what, one == other, f"{one!r}, not {other!r}")
+
+
+def has(what, text, part):
+    result(what, part in text, f"no {part!r} in {text!r}")
+
+
+def world(many=8):
+    run("ip", "link", "add", "wire", "address", hardware(OUTSIDE), "type", "bridge")
+    run("ip", "addr", "add", f"{OUTSIDE}/24", "dev", "wire")
+    run("ip", "link", "set", "wire", "up")
+    # Virtax itself says who has an address, whatever two machines say of it.
+    run("ip", "neigh", "add", ORIGINAL, "lladdr", hardware(ORIGINAL), "dev", "wire", "nud", "permanent")
+    with open(f"{PLAY}/state", "w") as state:
+        first = {"mch_0": {"name": "web", "address": ORIGINAL, "on": "worker-0", "phase": "running"}}
+        json.dump({"made": 0, "machine": first, "disk": {}, "point": {}, "network": {}}, state)
+    start("mch_0", ORIGINAL)
+    for _ in range(1000):
+        if os.path.exists(f"{PLAY}/log-original"):
+            break
+        time.sleep(0.01)
+    time.sleep(0.05)
+    return Clients(many)
+
+
+def cleave(*words, die_at=None):
+    env = os.environ | ({"CLEAVE_DIE_AT": die_at} if die_at else {})
+    done = subprocess.run([CLEAVE, *map(str, words)], capture_output=True, text=True, env=env, timeout=40)
+    return done.returncode, done.stdout + done.stderr
+
+
+def split(*words, **more):
+    return cleave("split", "web", "--port", PORT, *words, **more)
+
+
+def vx(*words):
+    return subprocess.run([f"{HERE}/vx.py", *words], capture_output=True, text=True).stdout
+
+
+def made(kind):
+    return sorted(one["name"] for one in json.loads(vx(kind, "list"))[f"{kind}s"])
+
+
+def copy(cut=1):
+    """The one that has been given somebody, if the journal is still there."""
+    if os.path.exists(f"{JOURNALS}/{cut}.json"):
+        with open(f"{JOURNALS}/{cut}.json") as journal:
+            copy.last = json.load(journal)["work"]["split"]["copy"]
+    return copy.last
+
+
+def journals():
+    return sorted(os.path.basename(one) for one in glob.glob(f"{JOURNALS}/*.json"))
+
+
+def settled():
+    for _ in range(600):
+        if not journals():
+            break
+        time.sleep(0.05)
+    for log in glob.glob(f"{JOURNALS}/*.log"):
+        print(open(log).read(), end="")
+    left = [made(kind) for kind in ("machine", "disk", "point", "network")]
+    rest = [one for one in os.listdir(JOURNALS) if not one.endswith(".lock")]
+    show = [line for line in cleave("show")[1].splitlines() if line.startswith(("cut", "10."))]
+    same("nothing is left of it", [left, rest, show], [[["web"], [], [], []], [], []])
+    own = json.loads(run(*inside("mch_0", "ip", "-j", "-4", "addr", "show", "lo")))[0]["addr_info"]
+    same("nor in the machine", [os.listdir(f"/proc/{pid('mch_0')}/root{JOURNALS}"), len(own)], [[], 1])
+
+
+def count(by):
+    counted = {}
+    for who in by.values():
+        counted[who] = counted.get(who, 0) + 1
+    return counted
+
+
+def log(who):
+    return open(f"{PLAY}/log-{who}").read()
+
+
+def wait(what, seconds=10):
+    until = time.monotonic() + seconds
+    while not what() and time.monotonic() < until:
+        time.sleep(0.02)
+    return what()
+
+
+# --- the worlds
+
+
+def world_whole():
+    print("== it divides, and comes together again")
+    clients = world(10)
+    same("all are the original's", count(clients.by()), {"original": 10})
+    ended, said = split()
+    same("it is done", ended, 0)
+    has("and says so", said, "divided: whoever comes from now on goes to one of the two")
+    by = clients.by()
+    same("half of them goes on with the copy", count(by), {"original": 5, copy(): 5})
+    same("and nobody has noticed", clients.wrong(), [])
+    ports = sorted((int(name.split(":")[1]), who) for name, who in by.items())
+    same("one here, one there", [who for _, who in ports], ["original", copy()] * 5)
+    moved = sorted(name for name, who in by.items() if who == copy())
+    gone = lambda who: sorted(line.split()[1] for line in log(who).splitlines() if line.startswith("over"))
+    same("for the original those are gone", gone("original"), moved)
+    same("and for the copy the others", gone(copy()), sorted(set(by) - set(moved)))
+    has("who asks hears of it", cleave("settle")[1], "stands, 5 connections at the copy " + copy())
+    same("and it is no error", cleave("settle")[0], 0)
+    news = Clients(40)
+    counted = count(news.by())
+    result("new ones go to both", min(counted.get("original", 0), counted.get(copy(), 0)) >= 8 and len(counted) == 2, counted)
+    own = json.loads(vx("machine", "get", copy()))["shape"]["devices"][0]["address"]
+    talk = f"import socket; s = socket.socket(); s.settimeout(1); s.bind(('%s', 0)); s.connect(('{OUTSIDE}', 9))"
+    speaks = lambda by: run(*inside(copy(), "python3", "-c", talk % by), check=False) or subprocess.run(
+        inside(copy(), "python3", "-c", talk % by), capture_output=True, text=True).stderr.splitlines()[-1]
+    has("the copy speaks by its own address", speaks(own), "refused")
+    has("and by the original's only on what it was given", speaks(ORIGINAL), "timed out")
+
+    draining = subprocess.Popen([CLEAVE, "drain", "1"], stdout=subprocess.PIPE, text=True)
+    wait(lambda: "new ones go" not in cleave("show")[1])
+    late = Clients(12)
+    same("while it ends new ones go to the original", count(late.by()), {"original": 12})
+    time.sleep(1.5)
+    same("whoever is there stays", [draining.poll(), clients.by() == by, clients.wrong() + news.wrong() + late.wrong()], [None, True, []])
+    for one in clients.all + news.all:
+        if one.by == copy().encode():
+            one.leaves = True
+    draining.wait(12)
+    has("and when they have gone, the copy goes", draining.stdout.read(), "the copy is removed")
+    settled()
+    stay = [one.over for one in clients.all + news.all + late.all if one.by == b"original"]
+    same("the others go on", set(stay), {None})
+
+
+BEFORE, AFTER = ("journal", "ready", "held", "captured", "created", "fenced", "checked"), ("given", "ended")
+
+
+def killed(step, stands):
+    print(f"== it is killed at: {step}")
+    clients = world(6)
+    _, said = split(die_at=step)
+    has("it is killed", said, f"killed at: {step}")
+    if not stands:
+        settled()
+        same(f"{step}: everybody goes on with the original", count(clients.by()), {"original": 6})
+    else:
+        wait(lambda: log("original").count("over") == 3)
+        same(f"{step}: it is divided all the same", count(clients.by()), {"original": 3, copy(): 3})
+        wait(lambda: "new ones go" in cleave("show")[1])
+        same("new ones go to both", len(count(Clients(20).by())), 2)
+        for one in clients.all:
+            one.leaves = True
+        same("and it can end", cleave("drain", 1, "--within", 1)[0], 0)
+        settled()
+    if not stands:
+        same("nobody has noticed", clients.wrong(), [])
+
+
+for _step in BEFORE:
+    globals()[f"world_killed_{_step}"] = lambda step=_step: killed(step, False)
+for _step in AFTER:
+    globals()[f"world_killed_{_step}"] = lambda step=_step: killed(step, True)
+
+
+def world_one_client():
+    print("== only one leaves")
+    clients = world(5)
+    name = clients.all[2].name
+    ended, said = split("--peer", name, "--first", f"echo so >{PLAY}/first")
+    same("it is done", ended, 0)
+    same("what the copy had to do first is done", open(f"{PLAY}/first").read(), "so\n")
+    by = clients.by()
+    same("this one, and nobody else", [one for one, who in by.items() if who != "original"], [name])
+    same("new ones all go to the original", count(Clients(12).by()), {"original": 12})
+    same("the client can be ended from here", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+    result("and hears it, and nobody else", clients.all[2].over and not any(one.over for one in clients.all if one.name != name), "no")
+
+
+def world_refused():
+    print("== it is refused, and nothing has been")
+    clients = world(4)
+    for words, why in (
+        (["--port", 7001], "nobody listens on port 7001"),
+        (["--port", PORT, "--peer", "10.9.0.77"], "that client is not connected"),
+        (["--port", PORT, "--take", "1/9"], "1/9 of 4 connections is nobody"),
+        (["--port", PORT, "--take", "3/2"], "a part is more than nothing"),
+    ):
+        ended, said = cleave("split", "web", *words)
+        has(f"{' '.join(map(str, words))}", said if ended else "it is done", why)
+    order("mch_0", "write")
+    ended, said = split()
+    has("a server that writes a file", said if ended else "it is done", f"writes {PLAY}/file: from then on each of the two")
+    settled()
+    order("mch_0", "add")
+    open(f"{PLAY}/does-not-take", "w").close()
+    ended, said = split("--patience", 2)
+    has("a copy that does not take them", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
+    has("whoever only adds to one is told", said, f"adds to {PLAY}/file, {PLAY}/said-mch_0: each machine has its own")
+    os.unlink(f"{PLAY}/does-not-take")
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("6")
+    ended, said = split("--patience", 1)
+    has("a copy that comes too late", said if ended else "it is done", "the copy was not ready within 1 s")
+    settled()
+    same("all are the original's", count(clients.by()), {"original": 4})
+    same("nobody has noticed", clients.wrong(), [])
+    result("nor waited for long", max(one.longest for one in clients.all) < 4, [one.longest for one in clients.all])
+
+
+def world_again():
+    print("== it divides again, and they end one after the other")
+    clients = world(12)
+    same("it is done", split()[0], 0)
+    same("and again", split()[0], 0)
+    counted = count(clients.by())
+    same("there are three", sorted(counted.values()), [3, 3, 6])
+    news = Clients(60)
+    counted = count(news.by())
+    result("new ones go to all three", len(counted) == 3 and min(counted.values()) >= 8, counted)
+    second = copy(2)
+    same("one ends", cleave("drain", 1, "--within", 0)[0], 0)
+    same("the other stands", count(news.by()).get(second), counted[second])
+    has("and shares with the original", cleave("show")[1], "to the original and to [2]")
+    same("it ends too", cleave("drain", 2, "--within", 0)[0], 0)
+    settled()
+    same("nobody has heard anything wrong", [one.wrong for one in clients.all + news.all if one.wrong], [])
+
+
+def world_keeper():
+    print("== nobody stays with it any more")
+    clients = world(6)
+    same("it is done", split()[0], 0)
+    keeper = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
+    wait(keeper)
+    for one in keeper():
+        os.kill(int(one), signal.SIGKILL)
+    same("it stands", count(clients.by()), {"original": 3, copy(): 3})
+    has("who asks hears of it", cleave("settle")[1], "")
+    wait(keeper)
+    same("and it is looked after again", len(keeper()), 1)
+    for one in keeper():
+        os.kill(int(one), signal.SIGKILL)
+    same("without anybody it can be ended", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_copy_dies():
+    print("== the copy dies")
+    clients = world(6)
+    same("it is done", split()[0], 0)
+    vx("machine", "stop", copy())
+    result("nobody new is sent to it", wait(lambda: "new ones go" not in cleave("show")[1]), cleave("show")[1])
+    same("they go to the original", count(Clients(12).by()), {"original": 12})
+    has("who asks hears of it", cleave("settle")[1], "is over: its copy does not run")
+    same("it can be ended", cleave("drain", 1)[0], 0)
+    settled()
+    same("the others go on", count(clients.by()).get("original"), 3)
+
+
+def world_not_accepted():
+    print("== somebody was waiting at the door when the machine was copied")
+    clients = world(2)
+    order("mch_0", "sleep")
+    waits = socket.create_connection((ORIGINAL, PORT))
+    name = "%s:%s" % waits.getsockname()
+    program = f"{PLAY}/cleave"
+    shutil.copy(CLEAVE, program)
+    here = f"{PLAY}/here"
+    os.mkdir(here)
+    ask = lambda *words: run(*inside("mch_0", program, "clients", *words))
+    chosen = json.loads(ask("choose", here, "--address", ORIGINAL, "--port", PORT, "--take", "1/2"))
+    same("one that nobody has accepted is not chosen", [chosen["all"], len(chosen["leave"])], [2, 1])
+    gone = lambda: [line.split()[1] for line in log("original").splitlines() if line.startswith("over")]
+    same("one is taken", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "1")
+    wait(lambda: len(gone()) == 1)
+    same("the other is over", len(gone()), 1)
+    rest = subprocess.Popen(inside("mch_0", program, "clients", "rest", here))
+    time.sleep(0.3)
+    order("mch_0", "wake")
+    same("the one at the door as well, once it is let in", [rest.wait(12), wait(lambda: name in gone())], [0, True])
+
+
+def crowd(address, many, seconds, later=0):
+    """In lab/: in the middle of it the machine divides."""
+    since = time.monotonic()
+    all = [Clients(many, address)]
+    while time.monotonic() < since + seconds:
+        if later and time.monotonic() > since + seconds * 2 / 3:
+            all.append(Clients(later, address))
+            later = 0
+        time.sleep(0.1)
+    for clients in all:
+        clients.by()
+        is_there = [one for one in clients.all if not one.over]
+        print(
+            f"{len(clients.all)} clients: {len(is_there)} still connected, {sum(one.answers for one in clients.all)} answers, "
+            f"each with the right sum; the longest wait was {max(one.longest for one in clients.all):.2f} s"
+            if not clients.wrong()
+            else f"wrong: {clients.wrong()[:5]} and {len(clients.wrong())} in all"
+        )
+        result("everybody has got everything", not clients.wrong() and len(is_there) == len(clients.all), "no")
+
+
+# --- all worlds, each with its own network, mounts and processes, of which nothing stays
+
+
+WORLDS = [name.removeprefix("world_") for name in list(globals()) if name.startswith("world_")]
+
+
+def main():
+    global CLEAVE, PLAY
+    CLEAVE = os.environ.get("CLEAVE", "")
+    PLAY = os.environ.get("PLAY", "")
+    match sys.argv[1:]:
+        case ["play", *words]:
+            return play(*words)
+        case ["machine", *words]:
+            return machine(*words)
+        case ["serve", who]:
+            os.makedirs(PLAY := "/tmp/play", exist_ok=True)
+            return Server(who.encode()).go()
+        case ["crowd", address, *numbers]:
+            crowd(address, *map(int, numbers))
+            sys.exit(BAD)
+        case ["in", name]:
+            run("ip", "link", "set", "lo", "up")
+            for kind, where in (("sysfs", "/sys"), ("bpf", "/sys/fs/bpf"), ("tmpfs", JOURNALS)):
+                run("mount", "-t", kind, "none", where)
+            try:
+                globals()[f"world_{name}"]()
+            except BaseException:
+                print(cleave("show")[1], *(open(one).read() for one in glob.glob(f"{JOURNALS}/*.[jl]*")), sep="\n")
+                print("".join(open(f"{PLAY}/calls").readlines()[-12:]), flush=True)
+                raise
+            finally:
+                for one in glob.glob(f"{PLAY}/said-*"):
+                    text = "".join(line for line in open(one) if line.strip() and not line.startswith("unshare: sigprocmask"))
+                    if text:
+                        print(f"BAD  {one}: {text}")
+            sys.exit(BAD or bool(text))
+    os.makedirs(JOURNALS, exist_ok=True)
+    program = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else f"{HERE}/../target/x86_64-unknown-linux-musl/release/cleave")
+    worlds = sys.argv[2:] or WORLDS
+    words = ["timeout", "-s", "KILL", "120", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
+    bad, running, ahead = False, {}, list(worlds)
+    with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
+        while ahead or running:
+            while ahead and len(running) < os.cpu_count():
+                name = ahead.pop(0)
+                place = f"{base}/{name}"
+                os.mkdir(place)
+                env = os.environ | {"PLAY": place, "PLAY_TEST": ME, "CLEAVE_VX": f"{HERE}/vx.py", "CLEAVE": program}
+                out = open(f"{place}/out", "w")
+                running[name] = subprocess.Popen([*words, "--propagation", "private", ME, "in", name], stdout=out, stderr=out, env=env)
+            for name, one in list(running.items()):
+                if one.poll() is not None:
+                    del running[name]
+                    print(open(f"{base}/{name}/out").read(), end="", flush=True)
+                    if one.returncode:
+                        print(f"BAD  {name} ended with {one.returncode}")
+                        bad = True
+            time.sleep(0.05)
+    print("" if bad else "all well")
+    sys.exit(bad)
+
+
+if __name__ == "__main__":
+    main()

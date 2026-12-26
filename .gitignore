@@ -2,3 +2,4 @@ target/
 lab/.order
 lab/.seconds
 *.bpf.o
+__pycache__/

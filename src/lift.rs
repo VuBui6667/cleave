@@ -5,9 +5,8 @@
 //! it, the rest is done.
 
 use std::net::Ipv4Addr;
-use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
@@ -15,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::backend::{self, Session, Which};
 use crate::cut::{Clock, Cut, Work, step};
+use crate::held::{Fenced, Held};
 use crate::valve::{self, Flow, Owner};
 use crate::vx::{self, Machine};
 
@@ -115,7 +115,7 @@ fn sql(machine: &str, user: &str, statement: &str) -> Result<String> {
 
 /// Sends the program on an errand inside a machine: whether it got there, and
 /// what it says.
-fn errand(
+pub fn errand(
     machine: &str,
     place: &str,
     patience: Duration,
@@ -180,62 +180,6 @@ pub fn lift(order: &Order) -> Result<()> {
     };
     let who = away.say("the session has", "the sessions have");
     done.map_err(|open| anyhow!("{who} left; {}", cut.stays_open(&open)))
-}
-
-/// Connections on which nobody speaks, for no longer than the patience lasts:
-/// whatever Virtax does meanwhile, they go home in time.
-struct Held {
-    cut: u32,
-    since: Instant,
-    patience: Duration,
-    /// Whether it is over, one way or the other.
-    over: Arc<Mutex<bool>>,
-}
-
-impl Held {
-    fn begin(cut: u32, tap: &str, flows: &[Flow], patience: Duration) -> Result<Self> {
-        valve::hold(cut, tap, flows)?;
-        let since = Instant::now();
-        let over = Arc::new(Mutex::new(false));
-        let still = Arc::clone(&over);
-        thread::spawn(move || {
-            thread::sleep(patience);
-            let mut over = still.lock().expect("no panic");
-            if !*over {
-                *over = true;
-                if let Err(error) = valve::home(cut) {
-                    note!("sending the connections home: {error:#}");
-                }
-                vx::stop();
-            }
-        });
-        Ok(Self {
-            cut,
-            since,
-            patience,
-            over,
-        })
-    }
-
-    fn left(&self) -> Duration {
-        self.patience.saturating_sub(self.since.elapsed())
-    }
-
-    /// The decision, unless it comes too late.
-    fn give(&self, tap: &str, fenced: u32, copy: Ipv4Addr) -> Result<()> {
-        let mut over = self.over.lock().expect("no panic");
-        ensure!(!*over, "it is too late");
-        valve::give(self.cut, tap, Some(fenced), copy)?;
-        *over = true;
-        Ok(())
-    }
-}
-
-impl Drop for Held {
-    fn drop(&mut self) {
-        *self.over.lock().expect("no panic") = true;
-        vx::go_on();
-    }
 }
 
 /// Up to the decision, and the decision.
@@ -313,21 +257,7 @@ fn hand_over(
         // They have heard nothing since before the capture. What the original
         // says of them now was so then.
         let now = scope.spawn(|| away.errand(id, held.left(), "still", &[]).flatten());
-        let mut made = None;
-        for _ in 0..3 {
-            let copy = machine.copy(&point, name, nowhere)?;
-            step("created");
-            let tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
-            let fence = valve::fence(&tap, held.left()).context("the copy did not come in time")?;
-            if fence.before == 0 {
-                made = Some((copy, tap, fence.index));
-                break;
-            }
-            clock.say("the fence was late: another copy");
-            let _ = vx::run(&["machine", "stop", &copy.id]);
-        }
-        let (copy, tap, fenced) = made.context("the fence was late three times")?;
-        step("fenced");
+        let Fenced { copy, tap, index } = held.copy(clock, machine, &point, name, nowhere)?;
 
         // In the copy: it has its address, the sessions are there and may still
         // leave, and end with their transactions.
@@ -343,7 +273,7 @@ fn hand_over(
             "the sessions have changed meanwhile",
         ))?;
         step("checked");
-        held.give(&tap, fenced, copy.address)?;
+        held.give(&tap, index, copy.address)?;
         Ok(copy.id)
     })
 }
@@ -447,26 +377,8 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
         valve::forget(cut.number)?;
     }
     valve::sweep();
-    leave(cut, away)?;
+    cut.leave(&away.place, away.address)?;
     cut.end()
-}
-
-/// Takes the address and the program out of the machine again.
-fn leave(cut: &Cut, away: &Away) -> Result<()> {
-    let (machine, place, address) = (&cut.machine, &away.place, away.address);
-    if !vx::runs(machine)? {
-        note!("{machine} does not run: {place} is left in it");
-        return Ok(());
-    }
-    vx::inside(
-        machine,
-        &format!(
-            "cd '{place}' || exit 0; \
-             [ ! -x cleave ] || ./cleave backend release {address} '{place}' && rm -rf '{place}'"
-        ),
-    )
-    .context("tidying up in the machine")?;
-    Ok(())
 }
 
 /// Finishes or undoes what a killed lift left.

@@ -5,12 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io;
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddrV4};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 use crate::relay::Listens;
+use crate::valve::Flow;
 
 /// Established, or ended by one side while the other still has something to say.
 const OPEN: [&str; 4] = ["01", "04", "05", "08"];
@@ -20,7 +21,22 @@ const LISTENS: &str = "0A";
 struct Tcp {
     state: String,
     own: (IpAddr, u16),
-    remote: IpAddr,
+    remote: (IpAddr, u16),
+}
+
+impl Tcp {
+    /// A connection over IPv4 that still has something to say.
+    fn open(&self) -> Option<Flow> {
+        let end = |(address, port)| match address {
+            IpAddr::V4(address) => Some(SocketAddrV4::new(address, port)),
+            IpAddr::V6(_) => None,
+        };
+        OPEN.contains(&self.state.as_str()).then_some(())?;
+        Some(Flow {
+            machine: end(self.own)?,
+            peer: end(self.remote)?,
+        })
+    }
 }
 
 /// An address and a port as /proc writes them: words of the machine's own
@@ -39,9 +55,10 @@ fn end(text: &str) -> Option<(IpAddr, u16)> {
     Some((address.to_canonical(), u16::from_str_radix(port, 16).ok()?))
 }
 
-/// The TCP sockets in the network of a process, by their numbers.
-fn tcp(process: u32) -> HashMap<u64, Tcp> {
-    let mut all = HashMap::new();
+/// The TCP sockets in the network of a process, and their numbers. One that
+/// nobody holds has none.
+fn tcp(process: u32) -> Vec<(u64, Tcp)> {
+    let mut all = vec![];
     for kind in ["tcp", "tcp6"] {
         let table = fs::read_to_string(format!("/proc/{process}/net/{kind}")).unwrap_or_default();
         all.extend(table.lines().skip(1).filter_map(|line| {
@@ -49,7 +66,7 @@ fn tcp(process: u32) -> HashMap<u64, Tcp> {
             let socket = Tcp {
                 state: (*words.get(3)?).to_owned(),
                 own: end(words.get(1)?)?,
-                remote: end(words.get(2)?)?.0,
+                remote: end(words.get(2)?)?,
             };
             Some((words.get(9)?.parse().ok()?, socket))
         }));
@@ -75,7 +92,7 @@ pub fn listens(processes: &[u32]) -> Listens {
     let Some(first) = processes.first() else {
         return Listens::default();
     };
-    let tcp = tcp(*first);
+    let tcp: HashMap<_, _> = tcp(*first).into_iter().collect();
     let named = fs::read_to_string(format!("/proc/{first}/net/unix")).unwrap_or_default();
     let named = named.lines().filter_map(|line| {
         let words: Vec<_> = line.split_whitespace().collect();
@@ -104,9 +121,9 @@ pub fn listens(processes: &[u32]) -> Listens {
 /// A connection, and one who holds it.
 pub struct Open {
     number: u64,
-    process: u32,
+    pub process: u32,
     own: i32,
-    pub remote: Ipv4Addr,
+    pub flow: Flow,
 }
 
 /// The number of the network that a process is in.
@@ -125,26 +142,38 @@ pub fn open(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
         let Some(network) = network(process) else {
             continue; // it has ended, or is one of the kernel's
         };
-        let tcp = networks.entry(network).or_insert_with(|| tcp(process));
+        let tcp = networks
+            .entry(network)
+            .or_insert_with(|| tcp(process).into_iter().collect::<HashMap<_, _>>());
         for (number, own) in held(process) {
-            if let Some(Tcp {
-                state,
-                remote: IpAddr::V4(remote),
-                ..
-            }) = tcp.get(&number)
-                && OPEN.contains(&state.as_str())
-                && which(network, *remote)
+            if let Some(flow) = tcp.get(&number).and_then(Tcp::open)
+                && which(network, *flow.peer.ip())
             {
                 all.entry(number).or_insert(Open {
                     number,
                     process,
                     own,
-                    remote: *remote,
+                    flow,
                 });
             }
         }
     }
     all.into_values().collect()
+}
+
+/// The connections in the network of a process that nobody holds yet: whoever
+/// listens there has not taken them.
+pub fn not_taken(process: u32) -> Vec<Flow> {
+    let all = tcp(process).into_iter();
+    let all = all.filter(|(number, _)| *number == 0);
+    all.filter_map(|(_, one)| one.open()).collect()
+}
+
+/// The ports on which anybody in the network of a process listens.
+pub fn doors(process: u32) -> BTreeSet<u16> {
+    let all = tcp(process).into_iter();
+    let all = all.filter(|(_, one)| one.state == LISTENS);
+    all.map(|(_, one)| one.own.1).collect()
 }
 
 impl Open {

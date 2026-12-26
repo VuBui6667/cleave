@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Takes away what world.sh and town.sh have made, also where one of them did not
+# Takes away what world.sh, town.sh and split.sh have made, also where one of them did not
 # come to its end: every machine on their networks, the copies among them, with
 # its disks and its public ports, the networks, and what the trials wrote down.
 # It touches nothing else in the cluster. What stays are the valve's three maps
 # on the worker, in /sys/fs/bpf/cleave until it starts again, and its empty lock
-# files in /var/lib/cleave. lab/clean.sh [world|town]
+# files in /var/lib/cleave. lab/clean.sh [world|town|crowd]
 set -uo pipefail
 NEEDS="vx jq"
 . "$(dirname "$0")/here.sh"
 left() { for kind in machine point disk network; do ours "$which" $kind || return; done; }
-for which in ${*:-world town}; do
+for which in ${*:-world town crowd}; do
     networks=$(ours "$which" network) && LEFT=$(left) || exit
     [ -n "$LEFT" ] || [ -d "$LAB/$which" ] || { echo "there is no $which"; continue; }
     for machine in $(vx machine list --json | jq -r '.machines[].id'); do
