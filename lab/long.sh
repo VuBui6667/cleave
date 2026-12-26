@@ -48,6 +48,8 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     read -r MOVED MS <<<"$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*held for \([0-9]*\) ms.*/\1 \2/p' "$R/$ROUNDS")"
     if [ -n "$MOVED" ]; then WENT=$((WENT + MOVED)); HELD+=("$MS"); fi
     sleep 10
+    # Whoever comes after a killed command may take longer: a machine whose program does not end when it is asked to has ten seconds.
+    [ -z "$DIE" ] || for _ in $(seq 40); do as_root settle >>"$R/$ROUNDS" 2>&1 && break; sleep 0.5; done
     for cut in $(sudo sh -c 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "round $ROUNDS: left behind: $LEFT"
     echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; the command was killed at \"$DIE\"}"

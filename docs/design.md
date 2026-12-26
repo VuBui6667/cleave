@@ -79,6 +79,11 @@ has worked in vain for a moment. If the request changes something elsewhere, say
 that may happen twice, as when somebody asks again who got no answer. There the same helps as against that: a number
 that each request has, and that counts once.
 
+**What a router says.** On the way to a client there may be a network that takes only smaller packets. The router before
+it then says so, about the packet that was too long and to the address that it came from, and TCP says the same again in
+smaller ones. But that address is the original's, which knows nothing of the connection any more, and the copy would go
+on saying what never arrives. So the valve reads which connection it is about, and leads it to whoever has that one.
+
 ### The copy goes to another worker
 
 A machine that has more to do than its worker can carry gains nothing from a copy beside it. So `--to WORKER` has it
@@ -101,7 +106,8 @@ what a client says goes there as something that the original says to its copy:
   with what it answers. So the server still sees who its client is, and the connection is the one that it was.
 - **Nothing grows.** Only addresses and ports change, and Virtax's network does not carry a longer frame. A connection
   that is new has to say whom its way stands for, and does so once: its first segment, which is short, has a second IP
-  header around it, and the number of that header is the way.
+  header around it, and the number of that header is the way. What a router says goes there in a second header too. It
+  is short as well, and about the connection as the copy knows it.
 
 They change over while everybody speaks, in three steps. First the valve understands both ways. Whoever begins a
 connection in that moment is not answered, and asks again a second later, as TCP does. Then the copy answers by the far

@@ -1522,7 +1522,7 @@
 --- a/src/backend.rs
 +++ b/src/backend.rs
 @@ -563,3 +563,2 @@
-         // whoever says so says it to the original.
+         // not every router says so.
 -        fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
          Ok(())
 
@@ -3329,3 +3329,62 @@
 +    if chosen.others.len() > 100 {
          let others: Vec<&str> = chosen.others.iter().map(String::as_str).collect();
 
+# What a router says about the copy's connection stays with the original
+# noticed by valve: wrong: that something was too long does not come to the copy if it was the copy's, and else to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -520,3 +520,3 @@
+ 	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+-	if (!cut || cut->owner != COPY)
++	if (!cut || cut->owner != COPY || cut->how != 9)
+ 		return TCX_NEXT;
+
+# Whatever a router says about it goes to the copy
+# noticed by valve: wrong: that something was too long does not come to the copy if it was the copy's, and else to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -511,3 +511,3 @@
+ 	if (skb->protocol != bpf_htons(ETH_P_IP) || bpf_skb_load_bytes(skb, ETH_HLEN, &heard, sizeof(heard)) ||
+-	    !is_plain(&heard.ip, IPPROTO_ICMP) || heard.says.type != UNREACHABLE || heard.says.code != TOO_LONG ||
++	    !is_plain(&heard.ip, IPPROTO_ICMP) || heard.says.type != UNREACHABLE ||
+ 	    !is_plain(&heard.says.dropped, IPPROTO_TCP))
+
+# What a router says goes to a copy that has nothing yet
+# noticed by valve: wrong: a part of something else, or what a router says, does not come by while a connection is held
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -520,3 +520,3 @@
+ 	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+-	if (!cut || cut->owner != COPY)
++	if (!cut)
+ 		return TCX_NEXT;
+
+# What a router says to the copy bears the original's hardware address
+# noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -523,4 +523,2 @@
+ 	original_tap = cut->original_tap;
+-	if (bpf_skb_store_bytes(skb, offsetof(struct ethhdr, h_dest), cut->copy_mac, ETH_ALEN, 0))
+-		return TCX_DROP;
+ 	if (cut->how != FAR)
+
+# What a router says goes to the tap that the copy had before it moved
+# noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -525,3 +525,3 @@
+ 		return TCX_DROP;
+-	if (cut->how != FAR)
++	if (cut->copy_tap)
+ 		return bpf_redirect(cut->copy_tap, 0);
+
+# A copy elsewhere does not understand what a router says
+# noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -108,3 +108,3 @@
+ 			learn(headers->ip.id, &is);
+-		} else if (!is_plain(&within.ip, IPPROTO_ICMP)) {
++		} else {
+ 			return TCX_NEXT;

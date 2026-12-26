@@ -20,8 +20,10 @@ struct ends {
 	__u8 pad[2];
 };
 
-// What is in the first segment of a connection whose way is not known here yet:
-// the valve has put one more header around it, and that bears the way's number.
+// What the valve has put one more header around. That is the first segment of a
+// connection, whose way is not known here yet, and then the header bears the
+// way's number; or what a router says about a connection. It has no way, and is
+// longer than this.
 struct within {
 	struct iphdr ip;
 	struct tcphdr tcp;
@@ -97,12 +99,16 @@ int far_in(struct __sk_buff *skb)
 		struct within within;
 
 		if (bpf_skb_load_bytes(skb, sizeof(struct ethhdr) + sizeof(struct iphdr), &within, sizeof(within)) ||
-		    !is_plain(&within.ip, IPPROTO_TCP) || within.ip.daddr != between->original)
+		    within.ip.daddr != between->original)
 			return TCX_NEXT;
-		is.address = within.ip.saddr;
-		is.port = within.tcp.source;
-		is.door = within.tcp.dest;
-		learn(headers->ip.id, &is);
+		if (is_plain(&within.ip, IPPROTO_TCP)) {
+			is.address = within.ip.saddr;
+			is.port = within.tcp.source;
+			is.door = within.tcp.dest;
+			learn(headers->ip.id, &is);
+		} else if (!is_plain(&within.ip, IPPROTO_ICMP)) {
+			return TCX_NEXT;
+		}
 		if (bpf_skb_adjust_room(skb, -(int)sizeof(struct iphdr), BPF_ADJ_ROOM_MAC, 0))
 			return TCX_DROP;
 		return TCX_NEXT;

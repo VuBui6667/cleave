@@ -560,7 +560,7 @@ impl Sessions {
             })?;
         }
         // The way to the client may take smaller packets than the card, and
-        // whoever says so says it to the original.
+        // not every router says so.
         fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
         Ok(())
     }

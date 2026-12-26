@@ -149,12 +149,14 @@ def machine(id, address, point=None):
         time.sleep(0.005)
     run("ip", "link", "set", "eth0", "address", hardware(address), "up")
     run("ip", "addr", "add", f"{ORIGINAL}/24", "dev", "eth0")
+    run("ip", "route", "add", "default", "via", OUTSIDE)
     server = Server(b"original" if id == "mch_0" else id.encode(), come)
     if point:  # it wakes as the original, and then its init gives it its own address, as Virtax's does
 
         def renamed():
             run("ip", "addr", "flush", "dev", "eth0")
             run("ip", "addr", "add", f"{address}/24", "dev", "eth0")
+            run("ip", "route", "add", "default", "via", OUTSIDE)
 
         threading.Timer(0.05, renamed).start()
     server.go()
@@ -1015,6 +1017,67 @@ def world_elsewhere():
     same("it can end", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
     same("the others go on", {one.over for one in clients.all + news.all if one.by == b"original"}, {None})
+
+
+def narrow_way():
+    """To another network, by which only packets of at most 1300 bytes go. The outside passes them on, and says so.
+    Gives what makes clients there."""
+    away = subprocess.Popen(["unshare", "--net", "sleep", "infinity"])
+    of = lambda who: f"/proc/{who}/ns/net"
+    wait(lambda: os.stat(of(away.pid)).st_ino != os.stat(of("self")).st_ino)
+    there = ["nsenter", "--target", away.pid, "--net", "--"]
+    run("ip", "link", "add", "narrow", "mtu", 1300, "type", "veth", "peer", "name", "eth0", "netns", away.pid)
+    run("ip", "addr", "add", "10.8.0.1/24", "dev", "narrow")
+    run("ip", "link", "set", "narrow", "up")
+    run(*there, "ip", "addr", "add", "10.8.0.2/24", "dev", "eth0")
+    run(*there, "ip", "link", "set", "eth0", "up")
+    run(*there, "ip", "route", "add", "default", "via", "10.8.0.1")
+    with open("/proc/sys/net/ipv4/ip_forward", "w") as forward:
+        forward.write("1")
+
+    def clients(many):
+        with open(of("self")) as home, open(of(away.pid)) as other:
+            os.setns(other)  # a socket stays in the network in which it was made
+            try:
+                return Clients(many)
+            finally:
+                os.setns(home)
+
+    return clients
+
+
+def narrow(*to):
+    world(2)
+    come = narrow_way()
+    clients = come(6)
+    same("who comes by a narrow way is served", count(clients.by()), {"original": 6})
+    ended, said = split(*to)
+    same("it is done", [ended, said[-600:] if ended else ""], [0, ""])
+    by = count(clients.by())
+    result("of those who were there some go on with the copy", by.get(copy(), 0) >= 2 and len(by) == 2, by)
+    # The machines are to learn anew how much goes through.
+    for id in ["mch_0", copy()]:
+        run(*inside(id, "ip", "route", "flush", "cache"))
+    news = come(20)
+    by = count(news.by())
+    result("new ones as well", by.get(copy(), 0) >= 4 and len(by) == 2, by)
+    # The first answers are short. Long ones fill packets that do not go through.
+    everybody = clients.all + news.all
+    wait(lambda: all(one.answers > 300 for one in everybody), 10)
+    same("and everybody gets long answers too", [f"{one.name} by {one.by.decode()}: {one.answers}" for one in everybody if one.answers <= 300], [])
+    same("nobody has noticed", clients.wrong() + news.wrong(), [])
+    longest = max(one.longest for one in news.all)
+    result("nor do the new ones wait", longest < 1, longest)
+
+
+def world_narrow():
+    print("== to some of the clients goes a narrow way, and a router says so")
+    narrow()
+
+
+def world_narrow_elsewhere():
+    print("== the same, and the copy moves to another worker")
+    narrow("--to", "worker-1")
 
 
 def world_served_first():

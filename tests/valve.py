@@ -214,6 +214,15 @@ def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK):
     raw.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, offset, ttl, TCP, 0, *ends) + segment, (to, 0))
 
 
+def says(code, address, port, to, to_port, ttl):
+    """A router on the way says to somebody that something of theirs has not come there: 4 if it was too long."""
+    raw = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
+    ends = socket.inet_aton(address), socket.inet_aton(to)
+    about = struct.pack("!BBHHHBBH4s4sHHI", 0x45, 0, 1500, 1, 0x4000, 63, TCP, 0, *ends, port, to_port, 1)
+    ahead = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 28 + len(about), 1, 0, ttl, socket.IPPROTO_ICMP, 0, *reversed(ends))
+    raw.sendto(ahead + struct.pack("!BBHHH", 3, code, 0, 0, 1300) + about, (address, 0))
+
+
 def asks():
     """Somebody asks for a hardware address, which Virtax itself answers. It says who asks where others say how far."""
     raw = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
@@ -262,7 +271,7 @@ def manners(number, taps, places):
     served, _ = door.accept()
     port = sock.getsockname()[1]
     at_client, at_original = Ear(taps["client"], WRONG), Ear(taps["original"], WRONG)
-    client_whole, whole = Ear(taps["client"], RIGHT), Ear(taps["original"], RIGHT)
+    client_whole, whole, copy_whole = (Ear(taps[name], RIGHT) for name in ("client", "original", "copy"))
     try:
         refused("there is no cut", "give", number, taps["copy"], COPY)
         cleave("hold", number, taps["original"], f"{ORIGINAL}:5431={CLIENT}:{port}")
@@ -272,9 +281,10 @@ def manners(number, taps, places):
             end.sendall(b"one of us is not there")
         with places["client"]:  # a later part of something cut up is no segment, whatever is in it
             spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, offset=1)
+            says(4, ORIGINAL, 5431, CLIENT, port, RIGHT)
         time.sleep(0.5)
-        if len(whole.heard()) != 1:
-            raise Wrong("a part of something else does not come by while a connection is held")
+        if len(whole.heard()) != 2:
+            raise Wrong("a part of something else, or what a router says, does not come by while a connection is held")
         cleave("give", number, taps["copy"], COPY)
         refused("are not held", "give", number, taps["copy"], COPY)
         refused("are not held", "home", number)
@@ -294,7 +304,13 @@ def manners(number, taps, places):
             raise Wrong(f"{len(frames)} frames have come to the client that are not the copy's, or carry a mark")
         if frames := at_original.heard():
             raise Wrong(f"{len(frames)} frames have come to the original that are not for it")
-        whole.heard()
+        whole.heard(), copy_whole.heard()
+        with places["client"]:
+            for code, whose in ((4, port), (4, port + 1), (1, port)):
+                says(code, ORIGINAL, 5431, CLIENT, whose, RIGHT)
+        time.sleep(0.1)
+        if [len(copy_whole.heard()), len(whole.heard())] != [1, 2]:
+            raise Wrong("that something was too long does not come to the copy if it was the copy's, and else to the original")
         with places["client"]:  # by the port of a connection that is over somebody begins another one
             for flags in (SYN, ACK):
                 spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags)

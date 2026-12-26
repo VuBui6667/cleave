@@ -391,9 +391,11 @@ static __always_inline __sum16 check(void *header, __u32 length)
 	return ~sum;
 }
 
-// "That host cannot be reached": an ICMP header, and what it is about.
+// "That host cannot be reached", or "that is too long for the way from here on":
+// an ICMP header, and what it is about.
 #define UNREACHABLE 3
 #define HOST 1
+#define TOO_LONG 4
 
 struct unreachable {
 	__u8 type;
@@ -401,7 +403,9 @@ struct unreachable {
 	__sum16 check;
 	__be32 unused;
 	struct iphdr dropped;
-	__be32 begin[2]; // of the segment: ports and number
+	__be16 source; // where the segment begins
+	__be16 dest;
+	__be32 number;
 };
 
 // Answers a segment that is dropped because nobody owns the connection: "that
@@ -431,7 +435,9 @@ static __always_inline int not_now(struct __sk_buff *skb, struct headers *header
 	answer.ip.daddr = headers->ip.saddr;
 	answer.ip.check = check(&answer.ip, sizeof(answer.ip));
 	__builtin_memcpy(&answer.says.dropped, &headers->ip, sizeof(answer.says.dropped));
-	__builtin_memcpy(answer.says.begin, &headers->tcp, sizeof(answer.says.begin));
+	answer.says.source = headers->tcp.source;
+	answer.says.dest = headers->tcp.dest;
+	answer.says.number = headers->tcp.seq;
 	answer.says.check = check(&answer.says, sizeof(answer.says));
 	// The card may still have to fill in the sum of the segment. It must not do
 	// so in the answer. The kernel forgets that when the place is cut off, and
@@ -448,8 +454,9 @@ static __always_inline int not_now_here(struct __sk_buff *skb, struct headers *h
 	return not_now(skb, headers) ? bpf_redirect(skb->ifindex, 0) : TCX_DROP;
 }
 
-// One more header around the first segment of a connection, which is short, so
-// that the far end learns whom its way stands for: that is the header's number.
+// One more header around something short. If it is the first segment of a
+// connection, the far end learns from it whom its way stands for: that is the
+// header's number.
 static __always_inline long wrap(struct __sk_buff *skb, __be32 from, __be32 to, __be16 way)
 {
 	struct iphdr outer = {
@@ -485,6 +492,45 @@ static __always_inline int by_the_far_way(struct __sk_buff *skb, struct headers 
 			 other_address(skb, offsetof(struct headers, ip.daddr), flow->machine, cut->copy_address) ||
 			 other_port(skb, offsetof(struct headers, tcp.source), flow->peer_port, way);
 	return failed ? TCX_DROP : as_the_original(skb, original_tap);
+}
+
+// A router between the machine and a client says that a packet was too long for
+// what comes after it. It says so to the address that the packet came from, but
+// it is for whoever has the connection.
+static __always_inline int too_long(struct __sk_buff *skb)
+{
+	struct {
+		struct iphdr ip;
+		struct unreachable says;
+	} heard;
+	struct flow flow = {};
+	__u32 original_tap;
+	struct has *has;
+	struct cut *cut;
+
+	if (skb->protocol != bpf_htons(ETH_P_IP) || bpf_skb_load_bytes(skb, ETH_HLEN, &heard, sizeof(heard)) ||
+	    !is_plain(&heard.ip, IPPROTO_ICMP) || heard.says.type != UNREACHABLE || heard.says.code != TOO_LONG ||
+	    !is_plain(&heard.says.dropped, IPPROTO_TCP))
+		return TCX_NEXT;
+	flow.machine = heard.says.dropped.saddr;
+	flow.peer = heard.says.dropped.daddr;
+	flow.machine_port = heard.says.source;
+	flow.peer_port = heard.says.dest;
+	has = bpf_map_lookup_elem(&FLOWS, &flow);
+	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+	if (!cut || cut->owner != COPY)
+		return TCX_NEXT;
+	original_tap = cut->original_tap;
+	if (bpf_skb_store_bytes(skb, offsetof(struct ethhdr, h_dest), cut->copy_mac, ETH_ALEN, 0))
+		return TCX_DROP;
+	if (cut->how != FAR)
+		return bpf_redirect(cut->copy_tap, 0);
+	// What it is about bears the addresses that the client and the copy know,
+	// and is right as it is.
+	if (bpf_skb_store_bytes(skb, offsetof(struct ethhdr, h_source), cut->original_mac, ETH_ALEN, 0) ||
+	    wrap(skb, flow.machine, cut->copy_address, 0))
+		return TCX_DROP;
+	return as_the_original(skb, original_tap);
 }
 
 // Whether a copy says this to one of the original's clients, by the far way, and
@@ -578,7 +624,7 @@ int original_in(struct __sk_buff *skb)
 	__u32 id = 0;
 
 	if (!headers)
-		return TCX_NEXT;
+		return too_long(skb);
 	has = is_from_far(headers, &flow);
 	if (has)
 		return from_far(skb, headers, &flow, has);
