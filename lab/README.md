@@ -14,7 +14,7 @@ lab/town.sh && LAST=60 lab/off.sh first       # any x86-64 Linux where vx works
 lab/clean.sh
 ```
 
-All of it takes some fifteen minutes. To look on in your browser while a machine divides: `lab/watch.sh`, on the worker.
+All of it takes some fifteen minutes. To look on in your browser while a machine divides: `./try.sh`, on the worker.
 
 **What they need.** `vx`, `cleave`, `jq` and `bc` in the `PATH`, and `VIRTAX_API` and `VIRTAX_API_KEY` exported; for
 `off` it is enough that `vx` is signed in. `cleave split` and `cleave lift` work on a worker's taps, so the trials of

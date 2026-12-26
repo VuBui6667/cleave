@@ -42,7 +42,7 @@ and copied, for 3.8 s at most here. After that two machines compute. In a trial 
 unmodified.
 
 **[Watch it](docs/watch.html)**: every answer as it came, word by word, recorded on a real Virtax. Download the page and
-open it; it needs nothing else. With a cluster of your own `lab/watch.sh` shows it live, and you press the button.
+open it; it needs nothing else. With a cluster of your own `./try.sh` shows it live, and you press the button.
 
 ## What has been divided
 
@@ -217,7 +217,8 @@ to another worker. We have used Virtax 0.1.19 and 0.1.21, the newest on 26 Decem
 Cleave relies on are not in Virtax's documentation, and may change: how a tap is named, and the page of memory with the
 counter. If they do, [nothing goes wrong, but less works](docs/design.md#limits).
 
-It is one static program. To build it on Ubuntu 24.04, whose packaged `cargo` is too old:
+It is one static program: take it from the [releases](../../releases), or build it. On Ubuntu 24.04, whose packaged
+`cargo` is too old:
 
 ```
 sudo apt-get install clang libbpf-dev rustup && rustup default stable
@@ -266,13 +267,20 @@ show`** says who owns which connection.
 
 ### See it happen
 
-On a cluster of your own, on the worker. The scripts make machines for themselves, with a label by which `clean.sh`
-finds them, and touch no others. They need `vx`, `cleave`, `jq`, `bc` and `python3`, and of the worker 30 GiB of disk to
-spare and 4.5 GiB of memory.
+One command, on a worker of your own cluster. It installs nothing, makes machines for itself, and takes them away again:
 
 ```
-lab/watch.sh                               # a machine divides, in your browser: http://127.0.0.1:8300
-lab/split.sh first answers                 # the same as a trial; TO=1 before it: to another worker
+./try.sh             # a page in your browser: 32 clients ask a language model, and you press the button
+./try.sh terminal    # no page: it divides by itself, and says what came of it
+TO=1 ./try.sh        # the copy goes to another worker
+```
+
+It needs `vx`, `jq`, `bc` and `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of memory. If you have
+not built Cleave it takes the program from our release, and checks its sum. There is more to look at, for which `cleave`
+has to be installed:
+
+```
+lab/split.sh first shells                  # eight people at work over SSH, and the machine divides; TO=1: as above
 lab/clean.sh                               # takes these machines away again
 lab/world.sh && lab/lift.sh first          # a pg_dump leaves its database
 lab/clean.sh
@@ -281,8 +289,8 @@ lab/live.sh on-air                         # and a server for live video, on air
 lab/clean.sh
 ```
 
-Each trial ends with a line such as `first: OK`. The first one with new machines is the slowest, because Virtax then
-saves all of their memory.
+The scripts give their machines a label, by which `clean.sh` finds them, and touch no others. Each trial ends with a
+line such as `first: OK`. The first one with new machines is the slowest, because Virtax then saves all of their memory.
 
 **No Virtax at hand?** Fork this repository, turn Actions on in the fork, and clone it. `lab/start` then installs Virtax
 on a runner of GitHub Actions, with one worker or two, in four to eight minutes: [lab/README.md](lab/README.md).

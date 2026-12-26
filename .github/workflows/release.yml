@@ -1,0 +1,26 @@
+# The program as it is run: one static file, for try.sh and for whoever does not
+# want to build it. git tag v0.1.0 && git push origin v0.1.0
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: |
+          cp target/x86_64-unknown-linux-musl/release/cleave .
+          sha256sum cleave >SHA256SUMS
+          ./cleave --version
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" cleave SHA256SUMS --verify-tag --title "$GITHUB_REF_NAME" --notes \
+              "One static program for x86-64 Linux, built by .github/workflows/release.yml from $GITHUB_SHA."
