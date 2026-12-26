@@ -3010,7 +3010,7 @@
                  note!(
 
 # The checksum forgets the other address
-# noticed by split: and it is looked after again: 2, not 1
+# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
 @@ -59,3 +59,3 @@
@@ -3126,7 +3126,7 @@
              thread::sleep(Duration::from_millis(50));
 
 # What the copy's kernel says again counts as an answer
-# noticed by split: understood: it is there all the same: ['worker-0', False], not ['worke
+# noticed by valve: wrong: what the kernel of the copy says again counts as an answer, or what comes
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -238,3 +238,3 @@

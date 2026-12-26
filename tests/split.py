@@ -215,6 +215,14 @@ def plug(name, tap, address, *there, silent=False):
     run(*there, "ip", "link", "set", name, "master", "wire", "up")
 
 
+# What `ethtool -K between tx off` does.
+WITH_SUMS = """
+import array, fcntl, socket, struct
+value = array.array("B", struct.pack("II", 0x17, 0))
+fcntl.ioctl(socket.socket(), 0x8946, struct.pack("16sP", b"between", value.buffer_info()[0]))
+"""
+
+
 def move(id, back=False):
     """To another worker: its card goes there, and nothing of it is left here. Or back again."""
     tap, there = run(CLEAVE, "tap", id), f"{PLAY}/elsewhere"
@@ -227,6 +235,8 @@ def move(id, back=False):
         run("ip", "link", "set", "between", "master", "wire", "up")
         for words in (["add", "wire", "type", "bridge"], ["set", "wire", "up"], ["set", "between", "master", "wire", "up"]):
             run("nsenter", "--target", other.pid, "--net", "ip", "link", *words)
+        for who in ([], ["nsenter", "--target", other.pid, "--net"]):  # and, as with a card, every sum is on the wire
+            run(*who, sys.executable, "-c", WITH_SUMS)
     other = ["nsenter", "--target", open(there).read(), "--net"]
     with open(f"{PLAY}/moved", "w") as moved:
         print(time.monotonic(), file=moved)

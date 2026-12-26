@@ -18,7 +18,7 @@ asks of one connection who may speak on it, and what the valve leaves alone.
 
 import argparse, ctypes, fcntl, os, random, socket, struct, subprocess, sys, time
 
-from repair import TCP, set_up, take
+from repair import SENT, TCP, set_up, take
 
 CLIENT, ORIGINAL, COPY = "10.8.0.1", "10.8.0.2", "10.8.0.3"
 RECORD = 16
@@ -206,12 +206,12 @@ WRONG, RIGHT = 77, 78  # how far a frame may still go: tells the ones that may n
 ACK, SYN = 16, 2
 
 
-def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK):
+def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK, at=1, what=b""):
     """Somebody says something on a connection that need not be theirs."""
     raw = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
     ends = socket.inet_aton(address), socket.inet_aton(to)
-    segment = struct.pack("!HHIIBBHHH", port, to_port, 1, 1, 5 << 4, flags, 1, 0, 0)
-    raw.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, offset, ttl, TCP, 0, *ends) + segment, (to, 0))
+    segment = struct.pack("!HHIIBBHHH", port, to_port, at, 1, 5 << 4, flags, 1, 0, 0) + what
+    raw.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(segment), 1, offset, ttl, TCP, 0, *ends) + segment, (to, 0))
 
 
 def says(code, address, port, to, to_port, ttl):
@@ -221,6 +221,19 @@ def says(code, address, port, to, to_port, ttl):
     about = struct.pack("!BBHHHBBH4s4sHHI", 0x45, 0, 1500, 1, 0x4000, 63, TCP, 0, *ends, port, to_port, 1)
     ahead = struct.pack("!BBHHHBBH4s4s", 0x45, 0, 28 + len(about), 1, 0, ttl, socket.IPPROTO_ICMP, 0, *reversed(ends))
     raw.sendto(ahead + struct.pack("!BBHHH", 3, code, 0, 0, 1300) + about, (address, 0))
+
+
+def answered(address, port, to, to_port):
+    """Whether the copy has said something new on this connection, as the valve has it written down (`served`)."""
+    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/FLOWS")
+    ask = lambda what, *words: libc.syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
+    flows = ask(7, "Q", ctypes.addressof(path))  # BPF_OBJ_GET
+    key = ctypes.create_string_buffer(struct.pack("!4s4sHH", *map(socket.inet_aton, (address, to)), port, to_port))
+    has = ctypes.create_string_buffer(32)
+    if ask(1, "=IxxxxQQ", flows, ctypes.addressof(key), ctypes.addressof(has)):  # BPF_MAP_LOOKUP_ELEM
+        raise Wrong("the valve does not know the connection")
+    os.close(flows)
+    return struct.unpack_from("H", has, 16)[0] != 0
 
 
 def asks():
@@ -285,7 +298,15 @@ def manners(number, taps, places):
         time.sleep(0.5)
         if len(whole.heard()) != 2:
             raise Wrong("a part of something else, or what a router says, does not come by while a connection is held")
+        begin, said = take(served)[SENT]
         cleave("give", number, taps["copy"], COPY)
+        with places["copy"]:
+            for more in (b"", b"!"):  # its kernel says again what nobody has heard, and then the server says more
+                spoken(ORIGINAL, 5431, CLIENT, port, RIGHT, at=begin, what=said + more)
+                time.sleep(0.1)
+                if answered(ORIGINAL, 5431, CLIENT, port) != bool(more):
+                    raise Wrong("what the kernel of the copy says again counts as an answer, or what comes then does not")
+        client_whole.heard()
         refused("are not held", "give", number, taps["copy"], COPY)
         refused("are not held", "home", number)
         for name in ("original", "another"):  # who has lost it, and who never had it
