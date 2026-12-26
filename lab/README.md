@@ -101,3 +101,4 @@ computer. Timings are those of a small and busy host.
 | `queue.sh` | runs what is written into `~/.cleave-lab/queue`, line after line, so that the lab is never idle |
 | `outside.sh MACHINE PORT` | a client that is on no network of Virtax and comes in by a public port; with `OUTSIDE=1` for `lift.sh` and `off.sh`, and only on our runner |
 | `up.sh`, `start`, `do`, `loop.sh` | the runner: Virtax for one worker, or two; the session, from here and over there |
+| `servers.sh` | Virtax on two servers of their own, with a pool for both, for `TO=1`; it writes over a disk |

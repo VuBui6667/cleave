@@ -21,7 +21,7 @@ clients are in more than one machine, two more words are the number of the first
 machine has started later than the first one.
 """
 
-import hashlib, http.client, json, os, socket, subprocess, sys, threading, time
+import hashlib, http.client, json, os, signal, socket, subprocess, sys, threading, time
 
 QUESTIONS = [
     "Explain to a child why the sky is blue.",
@@ -345,6 +345,7 @@ match sys.argv[1:]:
     case ["sum", place, begins, ends, *other]:
         total(place, float(begins), float(ends), *other)
     case ["wall", address, many, pieces]:
+        signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
         wall(address, int(many), int(pieces))
     case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" as kind, address, place, many, what, *first]:
         os.makedirs(place, exist_ok=True)
