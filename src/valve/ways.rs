@@ -33,7 +33,6 @@ const FAR: u32 = 2;
 #[derive(Clone, Copy)]
 struct Way {
     port: [u8; 2],
-    from_mac: [u8; 6],
 }
 
 // SAFETY: plain bytes without padding.
@@ -93,7 +92,6 @@ impl Ways {
             };
             let way = Way {
                 port: port.to_be_bytes(),
-                from_mac: [0; 6],
             };
             self.ways.insert(&key, &way, 0)?;
             all.push((flow, port));

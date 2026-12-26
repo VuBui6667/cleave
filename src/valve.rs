@@ -124,7 +124,9 @@ struct Has {
     cut: u32,
     begun: u32,
     over: u32,
-    pad: u32,
+    said: u32,
+    served: u16,
+    hop: [u8; 6],
     last: u64,
 }
 
@@ -137,7 +139,9 @@ impl Has {
             cut,
             begun: 0,
             over: 0,
-            pad: 0,
+            said: 0,
+            served: 0,
+            hop: [0; 6],
             last: 0,
         }
     }
@@ -547,6 +551,13 @@ pub fn flows(cut: u32) -> Result<Vec<Flow>> {
         .filter(|(_, has)| has.cut == cut)
         .map(|(flow, _)| Flow::from(flow))
         .collect())
+}
+
+/// Whether the copy has said something new to all whom it has been given.
+pub fn all_are_served(cut: u32) -> Result<bool> {
+    let flows = table::<FlowKey, Has>(FLOWS)?;
+    let mut all = flows.iter().filter_map(Result::ok);
+    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.over != 0))
 }
 
 /// Removes those that are over, and have been for as long, and gives how many

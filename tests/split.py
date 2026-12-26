@@ -80,6 +80,9 @@ class Server:
             os.unlink(order)
 
     def go(self):
+        if self.who != b"original" and os.path.exists(f"{PLAY}/wakes-slowly"):
+            time.sleep(2)  # its memory comes from the disk
+            self.log("awake", time.monotonic())
         while True:
             self.orders()
             for key, events in self.select.select(0.005):
@@ -217,6 +220,8 @@ def move(id):
         for words in (["add", "wire", "type", "bridge"], ["set", "wire", "up"], ["set", "between", "master", "wire", "up"]):
             run("nsenter", "--target", other.pid, "--net", "ip", "link", *words)
     other = open(there).read()
+    with open(f"{PLAY}/moved", "w") as moved:
+        print(time.monotonic(), file=moved)
     run("ip", "link", "set", tap, "netns", other)
     address = json.load(open(f"{PLAY}/state"))["machine"][id]["address"]
     plug(tap, tap, address, "nsenter", "--target", other, "--net")
@@ -229,6 +234,8 @@ def play(what, id, *words):
         case "exec":
             if " take " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/does-not-take"):
                 sys.exit("Error: it does not, as the test wants it to")
+            if " go-far " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/told-slowly"):
+                time.sleep(0.4)
             if not os.path.exists(f"{PLAY}/pid-{id}"):
                 sys.exit("error: the machine does not answer yet")
             with open(os.environ["PLAY_INPUT"], "rb") as given:
@@ -665,18 +672,18 @@ def world_together():
 def together_killed(step, stands):
     print(f"== those who stay together, and it is killed at: {step}")
     world(0)
-    addresses, clients = from_addresses(6), Clients(0)
+    addresses, clients = from_addresses(12), Clients(0)
     for one in addresses * 2:
         Client(clients.all, source=one)
     has("it is killed", split("--together", die_at=step)[1], f"killed at: {step}")
     if stands:
-        wait(lambda: "new ones go" in cleave("show")[1])
+        wait(lambda: "and to [1]" in cleave("show")[1])  # not before: until then all who are new stay
     else:
         settled()
     for one in addresses:
         Client(clients.all, source=one)
     where = [who[0] if len(who) == 1 else who for who in of_each(clients, addresses).values()]
-    same("each has one machine", sorted(where), sorted([copy()] * 3 + ["original"] * 3 if stands else ["original"] * 6))
+    same("each has one machine", sorted(where, key=str), sorted([copy()] * 6 + ["original"] * 6 if stands else ["original"] * 12))
     same("nobody has noticed", clients.wrong(), [])
     if stands:
         same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
@@ -809,6 +816,31 @@ def world_elsewhere():
     same("the others go on", {one.over for one in clients.all + news.all if one.by == b"original"}, {None})
 
 
+def world_served_first():
+    print("== the copy needs a while until it answers, and only then does it move")
+    clients = world(6)
+    open(f"{PLAY}/wakes-slowly", "w").close()
+    same("it is done", split("--to", "worker-1")[0], 0)
+    awake = next(float(line.split()[1]) for line in log(copy()).splitlines() if line.startswith("awake"))
+    later = float(open(f"{PLAY}/moved").read()) - awake
+    result("it has moved soon after its first answers", 0 < later < 1.5, later)
+    same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
+    same("nobody has noticed", clients.wrong(), [])
+
+
+def world_nobody_asks():
+    print("== nobody wants anything of the copy, and it moves all the same")
+    world(0)
+    idle = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)]
+    begun = time.monotonic()
+    same("it is done", split("--to", "worker-1")[0], 0)
+    result("after a while", 4 < float(open(f"{PLAY}/moved").read()) - begun < 12, float(open(f"{PLAY}/moved").read()) - begun)
+    for one in idle:
+        one.settimeout(5)
+        one.sendall(b"7\n")
+    same("all can ask", count({n: one.recv(100).split()[1].decode() for n, one in enumerate(idle)}), {"original": 2, copy(): 2})
+
+
 def far_killed(step):
     print(f"== the copy goes to another worker, and it is killed at: {step}")
     clients = world(6)
@@ -835,6 +867,7 @@ def world_cannot_move():
     for one in addresses * 2:
         Client(clients.all, source=one)
     open(f"{PLAY}/fail-machine-move", "w").close()
+    open(f"{PLAY}/told-slowly", "w").close()  # and somebody comes while the copy is told of the ways
     over = threading.Event()
     come = [threading.Thread(target=come_and_come, args=(clients, [one], over), daemon=True) for one in addresses]
     for one in come:
@@ -851,7 +884,7 @@ def world_cannot_move():
     for one in addresses:
         Client(clients.all, source=one)
     where = of_each(clients, addresses)
-    same("each still has one machine", sorted(who[0] if len(who) == 1 else who for who in where.values()), sorted([copy()] * 3 + ["original"] * 3))
+    same("each still has one machine", sorted((who[0] if len(who) == 1 else who for who in where.values()), key=str), sorted([copy()] * 3 + ["original"] * 3))
     same("nobody has noticed", [is_here(copy()), clients.wrong()], [False, []])
     vx("machine", "stop", copy())
     result("nobody new is sent to a copy that has died there", wait(lambda: "new ones go" not in cleave("show")[1], 12), cleave("show")[1])

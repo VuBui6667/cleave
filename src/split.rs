@@ -26,6 +26,10 @@ use crate::vx::{self, Machine};
 
 const LONG: Duration = Duration::from_secs(60);
 const SHORT: Duration = Duration::from_millis(5);
+/// The live move reads all of the copy's memory, and so does the copy itself when
+/// it wakes. Those whom it has been given would wait for both, so they are
+/// served once before, if they want something.
+const TO_SERVE: Duration = Duration::from_secs(5);
 /// How long after its end something may still be said on a connection.
 const LAST_WORDS: Duration = Duration::from_secs(60);
 /// The same while the copy is only waited for.
@@ -432,6 +436,10 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         is_done(cut, |away| away.then = None)?;
     }
     if let Some((worker, copy)) = to {
+        let since = Instant::now();
+        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
+            thread::sleep(Duration::from_millis(50));
+        }
         match (vx::go(copy, worker), clock) {
             (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
             (Ok(()), None) => {}

@@ -88,7 +88,10 @@ what a client says goes there as something that the original says to its copy:
 
 They change over while everybody speaks, in three steps. First the valve understands both ways. Whoever begins a
 connection in that moment is not answered, and asks again a second later, as TCP does. Then the copy answers by the far
-way. Then the valve takes it too. Now it does not matter any more where the copy is, and it moves.
+way. Then the valve takes it too. Now it does not matter any more where the copy is, and it moves. It does so once it
+has said something new to each of its clients, or after five seconds if one of them wants nothing. For the copy's memory
+comes from the disk when it wakes, and the live move reads all of it as well: whoever waits for an answer would wait for
+both.
 
 If there is no room for it on the other worker it stays, and is reached all the same; `vx machine move` can be said
 again later. Nobody on this worker sees whether a copy elsewhere still runs, so Virtax is asked every five seconds.

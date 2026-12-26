@@ -1701,20 +1701,20 @@
 # noticed by valve: wrong: 1 frames have come to the client that are not the copy's, or carry a mark
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -331,3 +331,3 @@
+@@ -629,3 +629,3 @@
  		cut = said_on(headers, &id, &has);
 -		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {
 +		if (cut && cut->owner == COPY) {
- 			marks(has, headers, MACHINE_ENDS);
+ 			serves(has, skb, headers);
 
 # The original's hardware address is not put in
 # noticed by valve: wrong: what the copy says on the connection does not come from the original's hardware address
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -333,3 +333,2 @@
- 			marks(has, headers, MACHINE_ENDS);
+@@ -631,3 +631,2 @@
+ 			serves(has, skb, headers);
 -			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
- 			saw(skb, id, COPY_SAID);
+ 			return as_the_original(skb, cut->original_tap);
 
 # The copy's hardware address is not put in
 # noticed by valve: 60 cuts, 0 MB, 21 s: 60 wrong (seed 7), such as: the client and the copy do not hear each other
@@ -1739,9 +1739,9 @@
 # noticed by valve: wrong: 3 frames have come to the original that are not for it
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -212,3 +212,3 @@
- 		saw(skb, id, HELD_HEARD);
--		return TCX_DROP;
+@@ -594,3 +594,3 @@
+ 		id = cut->original_tap;
+-		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
 +		return TCX_NEXT;
  	default:
 
@@ -2755,7 +2755,7 @@
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # A connection is over when one of the two has said all
-# noticed by ?
+# noticed by split: he hears it to the end: [False, ConnectionResetError(104, 'Connection
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -131,3 +131,3 @@
@@ -2804,7 +2804,7 @@
      }
 
 # The addresses that stay are not remembered
-# noticed by ?
+# noticed by split: each has one machine
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -333,3 +333,3 @@
@@ -2833,7 +2833,7 @@
      write(place, LEAVE, &leave)?;
 
 # Nobody waits until the server has taken who has just come
-# noticed by ?
+# noticed by split: and that one with him: [1, False], not [2, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -345,3 +345,3 @@
@@ -2853,7 +2853,7 @@
              let _ = homes.remove(&home); // it may have been forgotten just now
 
 # The copy moves before it is led to by the far way
-# noticed by ?
+# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -413,3 +413,3 @@
@@ -2863,7 +2863,7 @@
      {
 
 # The far way is taken before the copy knows it
-# noticed by ?
+# noticed by nobody: the copy's kernel takes nothing from its own old address yet, and TCP says it again a little later
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -387,2 +387,3 @@
@@ -2872,7 +2872,7 @@
      let go = ["go-far", &away.place, "--address", &address, "--own", &own];
 
 # The copy is not told whom the ways stand for
-# noticed by ?
+# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -381,3 +381,3 @@
@@ -2882,7 +2882,7 @@
      )?;
 
 # Whoever begins while the copy is told of the ways gets none
-# noticed by ?
+# noticed by split: cannot_move ended with 1
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -299,4 +299,2 @@
@@ -2892,7 +2892,7 @@
  	// If there is no room to remember it, it is the original's.
 
 # Whoever begins later comes by a way that the copy does not know
-# noticed by ?
+# noticed by split: elsewhere ended with 1
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -416,3 +416,3 @@
@@ -2918,15 +2918,6 @@
      }
 -    ways::sweep()?;
      let mut cuts = table::<u32, CutValue>(CUTS)?;
-
-# It is not kept who has handed a client's frames over
-# noticed by ?
---- a/bpf/valve.bpf.c
-+++ b/bpf/valve.bpf.c
-@@ -506,3 +506,2 @@
- 			}
--			__builtin_memcpy(way->from_mac, headers->ethernet.h_source, ETH_ALEN);
- 			if (cut->how == FAR) {
 
 # Whoever speaks to a port that is a way is taken for the copy
 # noticed by ?
@@ -3082,4 +3073,52 @@
 -	       !bpf_skb_adjust_room(skb, -(__s32)ahead, BPF_ADJ_ROOM_MAC, 0) &&
 +	       !bpf_skb_change_tail(skb, ETH_HLEN + sizeof(answer), 0) &&
  	       !bpf_skb_store_bytes(skb, 0, &ethernet, sizeof(ethernet), BPF_F_RECOMPUTE_CSUM) &&
+
+# The copy moves before it has answered those whom it was given
+# noticed by ?
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -439,3 +439,3 @@
+         let since = Instant::now();
+-        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
++        while false && !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
+             thread::sleep(Duration::from_millis(50));
+
+# What the copy's kernel says again counts as an answer
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -238,3 +238,3 @@
+ 	marks(has, headers, MACHINE_ENDS);
+-	if (end && (!has->said || (__s32)(end - has->said) > 0))
++	if (end)
+ 		has->served = 1;
+
+# The copy never moves if nobody wants anything of it
+# noticed by ?
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -439,3 +439,4 @@
+         let since = Instant::now();
+-        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
++        while !valve::all_are_served(cut.number)? {
++            let _ = (since, TO_SERVE);
+             thread::sleep(Duration::from_millis(50));
+
+# It is not kept through whom somebody is reached who only waits
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -255,3 +255,2 @@
+ 		return NULL;
+-	__builtin_memcpy((*has)->hop, headers->ethernet.h_dest, ETH_ALEN);
+ 	*id = (*has)->cut;
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -361,3 +361,4 @@
+ 		return begins(headers) ? begun(headers, flow, id) : NULL;
+-	__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
++	if (0)
++		__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
+ 	*id = has->cut;
 

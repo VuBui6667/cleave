@@ -145,6 +145,11 @@ if arguments.record:
     time.sleep(max(0, arguments.last - (time.monotonic() - BEGAN)))
     with news:
         kept = [event for event in events if "busy" not in event]
+    # It takes a moment to see that some are held. The command has said when it was.
+    since = next((event["t"] for event in kept if " held: " in event.get("line", "")), None)
+    if since and (seen := next((event for event in kept if event.get("held") and event["t"] > since), None)):
+        seen["t"] = since
+        kept.sort(key=lambda event: event["t"])
     about = {"what": os.environ.get("WHAT", ""), "how": os.environ.get("HOW", "")}
     text = json.dumps({"about": about, "events": kept}, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     if arguments.record.endswith(".html"):

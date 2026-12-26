@@ -73,8 +73,10 @@ CLIENT=${CLIENTS[0]}
 # another one runs.
 processors() { ps -eLo tid=,comm= | awk '$2 ~ /^virtax-cpu/ {print $1}'; }
 share() {
-    local at; at=/sys/fs/cgroup$(cut -d: -f3 "/proc/$1/cgroup"); at=${at%/lab-share-*}
-    sudo sh -c "mkdir -p $at/lab-share-$1 && cd $at/lab-share-$1 && { [ \"\$(cat cgroup.type)\" = threaded ] || echo threaded >cgroup.type; } &&
+    local at one up=/sys/fs/cgroup; at=$(cut -d: -f3 "/proc/$1/cgroup"); at=${at%/lab-share-*}
+    # A worker in a container has a part of the tree in which nobody has wanted to share processors before.
+    for one in ${at//\// }; do echo +cpu | sudo tee "$up/cgroup.subtree_control" >/dev/null; up+=/$one; done
+    sudo sh -c "mkdir -p $up/lab-share-$1 && cd $up/lab-share-$1 && { [ \"\$(cat cgroup.type)\" = threaded ] || echo threaded >cgroup.type; } &&
         echo +cpu >../cgroup.subtree_control && echo $((SHARE * 200)) 20000 >cpu.max && echo $1 >cgroup.threads && taskset -pc $(($(nproc) - 1)) $1"
 }
 if [ -n "${SHARE:-}" ]; then
@@ -82,6 +84,9 @@ if [ -n "${SHARE:-}" ]; then
     while sleep 0.05; do for one in $(processors); do [[ " $OTHERS " == *" $one "* ]] || { share "$one" && OTHERS+=" $one"; }; done; done >"$R/share" 2>&1 &
     trap 'kill %1 2>/dev/null; sudo find /sys/fs/cgroup -name "lab-share-*" -type d -delete 2>/dev/null' EXIT
 fi
+
+# What the machines of this trial have used of a processor: the kernel counts in hundredths of a second.
+used() { for one in $(processors); do [[ " $OTHERS " == *" $one "* ]] || echo "$one $(sed 's/.*) //' "/proc/$one/stat" | awk '{print $12 + $13}')"; done; }
 
 FIRST=${FIRST:-12} # how long they are there before it divides
 case $KIND in
@@ -190,6 +195,11 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
 done
 sleep 1; ENDS=$(at)
+if [ -n "${SHARE:-}" ]; then
+    used >"$R/used"; sleep 10; USED=$(used | join "$R/used" - | awk '{printf "%s%d%%", (NR > 1 ? " and " : ""), ($3 - $2) / 10}')
+    echo "    of a processor its machines had $USED"
+    for one in ${USED//[^0-9]/ }; do [ "$one" -le $((SHARE + 5)) ] || fail "more than the $SHARE% that it was to have"; done
+fi
 [ -z "${TO:-}${DIE:-}" ] || vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-")) | "    the copy is on \(.on)"'
 as_root show 2>/dev/null | sed -n 's/^\(cut .*\|.*new ones.*\)/    \1/p'
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
