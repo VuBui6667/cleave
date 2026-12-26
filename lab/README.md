@@ -8,20 +8,26 @@ away afterwards.
 ```
 lab/world.sh && lab/lift.sh first             # on the worker
 lab/clean.sh
-lab/town.sh && LAST=60 lab/off.sh first       # wherever vx runs
+lab/town.sh && LAST=60 lab/off.sh first       # any x86-64 Linux where vx works
 lab/clean.sh
 ```
 
-**What they need.** `vx`, `cleave`, `jq` and `bc` in the `PATH`, and `vx` signed in, or `VIRTAX_API` and
-`VIRTAX_API_KEY` exported. `cleave lift` works on a worker's taps, so `world.sh` and the trials of `lift` run there, and
-use `sudo`. The worker needs 2.5 GiB of memory to spare for `lift` and 4.5 GiB for `off`, or 2.5 GiB with `MEMORY=1G
-lab/town.sh`. It needs 30 GiB of disk to spare: with less than 20 GiB free Virtax lets every write wait. The images come
-from Docker Hub.
+All of it takes less than ten minutes.
+
+**What they need.** `vx`, `cleave`, `jq` and `bc` in the `PATH`, and `VIRTAX_API` and `VIRTAX_API_KEY` exported; for
+`off` it is enough that `vx` is signed in. `cleave lift` works on a worker's taps, so `world.sh` and the trials of
+`lift` run there, and use `sudo`: root does not have your sign-in, and gets these two. If you use Virtax from another
+computer, copy `cleave` (it is one file) and this directory to the worker. The worker needs 2.5 GiB of memory to spare
+for `lift` and 4.5 GiB for `off`, or 2.5 GiB with `MEMORY=1G lab/town.sh`. It needs 30 GiB of disk to spare: with less
+than 20 GiB free Virtax lets every write wait. The images come from Docker Hub, and what `live.sh` needs besides from
+Alpine's mirror.
 
 **What they do to the cluster.** Each of the two makes a network and two machines with their disks, all with the label
 `cleave-lab`, and notes in `~/.cleave-lab` which they are. `clean.sh` takes away what has that label, and every machine
 that is only on these networks, which are the copies: also when a script was broken off halfway. It touches nothing
-else, whatever else there is and whatever it is called. There can be one lab in a cluster; a second one is refused.
+else, whatever else there is and whatever it is called. On the worker three small maps of the valve stay in
+`/sys/fs/bpf/cleave` until it starts again, and empty lock files in `/var/lib/cleave`. There can be one lab in a
+cluster; a second one is refused.
 
 **What a trial says.** Its last line begins with its name, and then:
 

@@ -16,6 +16,11 @@
 # later    somebody makes a copy of each of the two afterwards, on the same
 #          network: neither has a part in what goes on between them
 # again    somebody starts the database where it no longer lives
+# direct   somebody has come to the new machine itself, and stays when the two
+#          part; and somebody else came there for the report, which stayed
+# bound    from another project: a Redis that may not write its own files, and
+#          has its data in a directory of the machine, leaves. Then the old
+#          machine is started anew, while somebody counts at the new one
 # lifted   the machine has its address a second time, as a lift leaves it
 # refused  what must not leave
 #
@@ -211,11 +216,51 @@ again)
     no "up at home" "$HOST" $COMPOSE up -d; asks "$HOST" shop-app-1
     no "up in the copy" "$COPY" $COMPOSE up -d; asks "$HOST" shop-app-1
     run "$HOST" $COMPOSE restart -t 1 db >"$R/said" 2>&1 || fail "restart at home: $(cat "$R/said")"
-    asks "$HOST" shop-app-1; parted "$HOST" "$COPY"; asks "$HOST" shop-app-1
+    BEGAN=$(date +%s.%N) TRIED=1 # as after every restart, somebody may be refused for a moment
+    until [ "$(run "$HOST" docker exec -e PGCONNECT_TIMEOUT=10 shop-app-1 psql -XAtc 'select 1' 2>/dev/null)" = 1 ] || [ $TRIED = 20 ]; do TRIED=$((TRIED + 1)); done
+    say "restart at home: the app got through at try $TRIED, after $(bc <<<"scale=1; ($(date +%s.%N) - $BEGAN) / 1") s"
+    parted "$HOST" "$COPY"; asks "$HOST" shop-app-1
     GONE=yes; [ -z "$(run "$HOST" pgrep -x postgres)" ] || fail "restart at home: it runs twice"
     run "$HOST" $COMPOSE down -t 1 >/dev/null 2>&1; no "down and up at home" "$HOST" $COMPOSE up -d
     [ -z "$(run "$HOST" pgrep -x postgres)" ] || fail "down and up at home: it runs twice"
     money "$COPY"; [ "$SUMS" = "$WAS" ] || fail "it was $WAS, and is $SUMS"
+    ;;
+direct)
+    anew; load 15; sleep 2; off "$HOST" db
+    COPY=$(called shop-db); loaded "$HOST" "$COPY"
+    run "$GUEST" sh -c "(for i in \$(seq 100); do echo 'select pg_backend_pid();'; sleep 0.3; done) | psql -h $(address "$COPY") -p 5433 -U postgres -XAtq 2>&1; echo ended" >"$R/direct" & DIRECT=$!
+    sleep 3; part "$HOST"; two "$HOST" "$COPY"; asks "$HOST" shop-app-1
+    [ "$(run "$COPY" sh -c 'ip -o -4 addr show | grep -c "br-.*/32 "')" = 1 ] || fail "the address of who is there has gone"
+    wait $DIRECT; [ "$(sort "$R/direct" | uniq -c | awk '{print $1}' | paste -sd' ')" = "100 1" ] || fail "who had come to the new machine: $(sort "$R/direct" | uniq -c | paste -sd,)"
+    for _ in $(seq 20); do [ "$(run "$COPY" sh -c 'ip -o -4 addr show | grep -c "br-.*/32 "')" = 0 ] && break; sleep 1; done
+    [ "$(run "$COPY" sh -c 'ip -o -4 addr show | grep -c "br-.*/32 "')" = 0 ] || fail "the address is still there when nobody comes from it any more"
+    say "who had come to the new machine has had 100 answers on one connection"
+    ;;
+bound)
+    anew
+    run "$HOST" mkdir -p /notes/data
+    give "$HOST" /notes/compose.yaml <<'Y'
+name: notes
+services:
+  store: {image: "redis:8-alpine", command: redis-server --appendonly yes --appendfsync always --save "", restart: always, read_only: true, user: root, ports: ["6380:6379"], volumes: ["/notes/data:/data"]}
+  clerk: {image: "redis:8-alpine", command: sleep 1000000, restart: always}
+Y
+    clerk() { run "$HOST" docker exec "$@"; }
+    kept() { run "$HOST" sh -c 'find /notes/data -type f | sort | xargs md5sum | md5sum'; }
+    run "$HOST" docker compose -f /notes/compose.yaml up -d --quiet-pull >"$R/up" 2>&1
+    for _ in $(seq 60); do [ "$(clerk notes-clerk-1 redis-cli -h store ping 2>/dev/null)" = PONG ] && break; sleep 0.5; done
+    clerk notes-store-1 touch /file >/dev/null 2>&1 && fail "it may write its own files"
+    off "$HOST" store; COPY=$(called shop-store); WAS=$(kept)
+    ! grep -q '^in ' "$R/off" || fail "something is said: $(grep '^in ' "$R/off")"
+    run "$GUEST" sh -c "exec 3<>/dev/null; (echo client id; for i in \$(seq 200); do echo incr n; sleep 0.3; done; echo client id) | nc -w 5 $(address "$COPY") 6380; echo ended" >"$R/count" & COUNTS=$!
+    sleep 3; starts_anew "$HOST"; parted "$HOST" "$COPY"
+    wait $COUNTS; tr -d '\r:' <"$R/count" >"$R/counted"
+    awk 'NR == 1 {id = $1} NR > 1 && NR <= 201 && $1 != NR - 1 {bad = 1} NR == 202 && $1 != id {bad = 1} END {exit bad || NR != 203}' "$R/counted" ||
+        fail "who counts at the new machine: $(tail -n 4 "$R/counted" | paste -sd' ')"
+    [ "$(kept)" = "$WAS" ] || fail "somebody has written into the data that was left behind"
+    [ "$(clerk notes-clerk-1 redis-cli -h store get n)" = 200 ] || fail "the clerk does not find the store: $(clerk notes-clerk-1 redis-cli -h store get n 2>&1)"
+    [ -z "$(run "$HOST" pgrep redis-server)" ] || fail "it runs twice"
+    say "counted to 200 on one connection, while the old machine started anew"
     ;;
 lifted)
     anew; run "$HOST" ip addr add "$(address "$HOST")/32" dev lo; load 40; sleep 3; off "$HOST" db

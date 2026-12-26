@@ -45,7 +45,7 @@ six seconds before the command had even begun, because the lab's disk was nearly
 
 When the tunnel had been changed, as the first broadcast [showed to be needed](#what-was-mended), the database left
 three times more, and was away for 1.0 s, 1.1 s and, on one server, 0.9 s. The app waited for 1.5, 2.3 and 1.3 s. And
-with 571 MB of files, to [compare it with CRIU](criu.md#the-database), it was away for 1.1, 1.2 and 1.3 s.
+with 571 MB of files, to [compare it with CRIU](criu.md#the-database), it was away for 1.1 to 1.5 s, in six trials.
 
 In the trials with `lab/off.sh` the app made more than 290,000 transfers altogether, and each of them was in the
 database once.
@@ -54,6 +54,19 @@ The live move is Virtax's own. Four of the sixteen databases moved to the other 
 busy. That was one more silence, of 0.6 s at most, and so it was in [demo-off.tsv](trials/demo-off.tsv), where the move
 took 10 s. On the day before, of which there is no log here, it was 2 s in the worst case, late in a session of two
 hours, when the small host had begun to swap: while a machine moves, its memory is there more than once.
+
+**Where the second goes.** In two trials every call of `vx` was timed (`VX_TIMES`, see [lab/off.sh](../lab/off.sh)), and
+Virtax's own log says when the copy ran. The database was away for 1.08 and 1.07 s:
+
+| From when everything stands still | |
+| --- | --- |
+| Virtax has captured the machine | after 0.20 s |
+| Cleave has ordered a disk and a machine | 0.12 s later |
+| Virtax has started the copy | 0.18 and 0.24 s later |
+| The copy's half has woken, has the copy's own address, and the two have decided | 0.57 and 0.49 s later |
+
+So half of it is the copy's first steps. They are slow whoever takes them, since the copy's memory comes only when it is
+asked for: Virtax's own first question to the copy was answered after 0.46 and 0.40 s.
 
 **The first copy of a machine.** Virtax then saves all of its memory. Until the command was ready to let everything
 stand still it needed from 7 to 31 s, instead of 2 to 14. How often a machine has been copied before makes no
@@ -178,6 +191,10 @@ seconds, as OBS does, and the viewers after one.
 | A viewer by HLS misses | nothing | 100 pictures, 4 s |
 | mpv stands still for | 0.05 to 0.11 s | 1.2 to 1.3 s |
 
+Of the 17 times that the server was started anew, the viewer by RTMP missed 35 pictures in the middle one. The example
+in the README shows 83. How much is lost then depends on how soon everybody tries again. In nine of the 17 broadcasts
+the new machine then moved on to the other worker, and in seven of these nobody missed anything.
+
 The server was away for 1.1 to 2.3 s. In five of the 15 the command was killed, at five steps, and its second process
 did the rest: the server moved twice, and three times it stayed where it was, and nobody missed anything either way. The
 shop took some 2,750 orders in each minute, and all of them are there.
@@ -235,9 +252,10 @@ A question that the app asks over a connection that is open, one row by its key,
 through the tunnel, and in 0.53 and 0.58 ms by way of the two programs.
 
 **Started where it no longer lives.** As long as there is a tunnel, `docker compose up` fails in either machine, since
-Docker does not start what is paused. `restart` in the old one starts the stand-in there, and with that the two part.
-After `down` and `up` in the old one there is no stand-in any more, but the database does not start either, because its
-data is not there:
+Docker does not start what is paused. `restart` in the old one starts the stand-in there, and with that the two part:
+what is open ends, and for a moment somebody new may be refused, as when the database itself is started again. After
+`down` and `up` in the old one there is no stand-in any more, but the database does not start either, because its data
+is not there:
 
 ```
 up, in either:         cannot start a paused container, try unpause instead
@@ -272,6 +290,25 @@ The first of the broadcasts above showed one more. **Whoever sent much from outs
 into nothing: a packet that fills the network does not fit into the tunnel, and nobody told the sender. The clients from
 outside had only asked short questions before, and got long answers. Now the machine tells them, and `tests/off.sh` has
 clients that send much, by the port of either machine.
+
+Then the same three roles went through it once more, and knew nothing of the first time. They found eight more faults,
+most of them in what happens when the two machines part, or have parted:
+
+- **A container that nothing can stand in for** started a second time in the old machine when the two parted. One whose
+  program lies in a volume is such a one, and so is one that may not write its own files. The second kind has a stand-in
+  now, and for the first Docker is kept from starting it, and the command says so.
+- **A service that names no port** was found by nobody any more. Its stand-in is started too now, unless nobody can need
+  it.
+- **On an `internal` network, and on Docker's default one,** the two could not find each other after parting. `off`
+  refuses now, before anything has changed, and says why.
+- **Whoever had come to the new machine by its own address** was cut off when the two parted. They stay now.
+- **A Docker with `live-restore` that started again in the new machine** took the old machine's address on the network.
+- **With more than some hundred clients at once** the small program that leads them had no more descriptors, and
+  stopped.
+- **`cleave settle`** did not say that it looks for what is left of a `lift` only as root.
+- **A stand-in that was half written** when the machine was switched off stayed so. It is put in place whole now.
+
+The trials `direct` and `bound` of `lab/more.sh` show on a real Virtax what became of the fourth and the first.
 
 ## Learned on the way
 

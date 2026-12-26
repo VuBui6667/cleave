@@ -22,7 +22,7 @@ end notices no more than the pause.
 | Silence | the worker drops the connections' frames | the containers stand still, their cables are pulled |
 | Who decides | an entry in a map in the worker's kernel | the original, on its disk |
 | The way to the copy | the worker turns the frames around | a tunnel between the two machines |
-| Where the command runs | as root on the machine's worker | anywhere `vx` does |
+| Where the command runs | as root on the machine's worker | any x86-64 Linux where `vx` works |
 | Can the copy change its worker? | no | yes, live |
 
 ## `lift`
@@ -54,7 +54,7 @@ survives the command that made it.
 6. **In the copy**: is the session still there, and may it still leave? From here on it ends with this transaction (see
    below). The original is asked too, whether the session is still in the same transaction, and whether somebody else
    has come to need its locks. If several leave, the others in the copy are told to end first, and whoever waits for a
-   lock there has to be gone: he could be in their way. If one leaves, they are told afterwards.
+   lock there has to be gone: they could be in the way. If one leaves, they are told afterwards.
 7. **Give**: the owner is the copy. Its frames get the original's hardware address and go in at the original's tap, so
    that Virtax's rules, its address translation and its published ports apply to them as before. What comes back is
    turned around the same way.
@@ -81,15 +81,15 @@ in the copy, before the decision.
 exports its snapshot. The others read by that snapshot, each one table after the other, and rely on the first one's
 locks: should they go, an `ALTER TABLE` could write a table anew behind their backs, and by the old snapshot the new one
 looks empty. The dump would end well, with rows missing. So `--app pg_dump` takes all sessions of that name, by one
-decision or not at all, and whoever would be left behind without his locks keeps the others from leaving, too.
+decision or not at all, and whoever would be left behind without those locks keeps the others from leaving, too.
 
 PostgreSQL does not say who reads by whose snapshot. But it leaves traces. An exported snapshot is a file, which names
-the oldest transaction that counts for it. Whoever reads by it has the same one as his `backend_xmin` until he ends, and
-an isolation level that reads at one moment, which is in his memory. Whoever has both is taken for one of them. A dump
-with `--snapshot` has its snapshot from somebody else, and its first session exports none; there the same is asked of
-sessions that also have the same `application_name` and come from the same address. This can be wrong in one direction:
-on a quiet database two dumps that have nothing to do with each other may look as if they had. Then they can only leave
-together.
+the oldest transaction that counts for it. Whoever reads by it has the same one as `backend_xmin` until the end, and an
+isolation level that reads at one moment, which is in the backend's memory. Whoever has both is taken for one of them. A
+dump with `--snapshot` has its snapshot from somebody else, and its first session exports none; there the same is asked
+of sessions that also have the same `application_name` and come from the same address. This can be wrong in one
+direction: on a quiet database two dumps that have nothing to do with each other may look as if they had. Then they can
+only leave together.
 
 Two moments are left. Before the others have come: the first session has exported its snapshot and nobody reads by it
 yet, so it stays. And between the last look and the end of the original's run: from there on the snapshot's file says
@@ -155,9 +155,13 @@ connections, the same processes.
    more for later, before it was copied: as long as machines are joined they are all on one network, and there may be a
    third from an earlier `off`.
 9. **Nobody shall start one of them a second time**, on the data that it left behind. In place of its program there is
-   now Cleave's own, the *stand-in*: that is what starts if Docker starts the container. The data of the Docker volumes
-   that only it used has another name (`_data.left`), and where it was there is a file that says where the container
-   lives. Docker mounts no file where an image has a directory, so it starts nothing new on that either.
+   now Cleave's own, the *stand-in*: that is what starts if Docker starts the container. That goes for a container that
+   may only read its own files as well. The data of the Docker volumes that only it used has another name
+   (`_data.left`), and where it was there is a file that says where the container lives. Docker mounts no file where an
+   image has a directory, so it starts nothing new on that either. If there can be no stand-in, because the container's
+   program is not in its own files or something is mounted within its volume, Docker is kept from starting the container
+   at all: there is a file where its `/proc` would have to be. The command says so, and then nobody is found by that
+   name in this machine once the two have parted.
 
 The copy is an ordinary Virtax machine from then on. `vx machine move` takes it to another worker, live, and the tunnel
 goes along, because it is a connection between two addresses that Virtax keeps. `--to WORKER` does that at the end. The
@@ -177,7 +181,11 @@ watches over it, and the two *part*
   is; `--cut` ends them.
 
 The half then ends what is still open, so that both ends hear of it, removes the tunnel, gives the copy's network its
-own gateway back, has Docker start the placeholders, and is gone. From then on new connections go another way:
+own gateway back, has Docker start the stand-ins, and is gone. In the copy it stays a little longer if somebody has come
+to that machine by its own address. To the containers such a connection comes from the address that the copy had on
+their network until then. So the copy keeps this one address, alone and without a network, until the last of these
+connections has ended, and nobody who has one notices that the two have parted. From then on new connections go another
+way:
 
 ```
  original                                    copy
@@ -228,7 +236,7 @@ among themselves: either the copy arrives and has them, or the original's patien
 everything goes on where it was. Whoever comes later finds the decision on the original's disk and tidies up.
 
 Somebody may copy the same machine for a reason of their own, just then. That copy, too, wakes up as a half and asks for
-the containers. So the command tells the original which copy is meant, and it listens to no other. Is nobody there to
+the containers. So the command tells the original which copy is meant, and it listens to no other. If nobody is there to
 say so, it takes the first one that has asked for a second.
 
 Once it is decided there is no way back, so what then does not work is tried again until it does: Docker may be slow to
@@ -251,7 +259,8 @@ terminal. It then reads what has been decided and undoes or finishes. Everything
 that it is found without a list. If Virtax does not answer it tries again, for as long as it takes, and writes down why
 in `/var/lib/cleave` (or `~/.local/state/cleave`, if the command did not run as root).
 
-`cleave settle` does the same by hand, should both have been killed. What somebody is still at it leaves alone.
+`cleave settle` does the same by hand, should both have been killed, and leaves alone what another process is still
+working on.
 
 ## Why not another way
 
@@ -316,14 +325,22 @@ both silent, who decides, and who leads the packets.
   begin again. The original has ended its run of the session by then.
 - The map has no clock. If the command and its second process are both killed while a connection is held, it stays held
   until somebody runs `cleave settle`, or the client gives up.
-- What the client still does within its transaction happens in the copy. In `READ COMMITTED`, where each statement sees
-  what is there when it begins, that is what was there when the machine was copied. A `COPY … TO '/a/file'` that begins
-  only then writes the file into the copy, and it is gone with it.
+- What the client still does within its transaction happens in the copy. A read-only transaction may say `NOTIFY` as
+  well, and then only the copy hears it. In `READ COMMITTED`, where each statement sees what is there when it begins,
+  that is what was there when the machine was copied. A `COPY … TO '/a/file'` that begins only then writes the file into
+  the copy, and it is gone with it.
 - A machine that is stopped while a session is away keeps a directory of a few megabytes, `/var/lib/cleave/session-…`.
 
 **`off`**:
 
-- Docker with cgroup v2; what leaves is on one bridge network and shares nothing that either writes with what stays.
+- Docker with cgroup v2; what leaves is on one bridge network and shares nothing that either writes with what stays. The
+  network may not be an internal one, nor Docker's default one, where nobody has a name: once the two have parted each
+  needs the other's name, and a way out to its machine.
+- As long as there is a tunnel, the two Dockers know nothing of each other's new containers. Start one in each machine
+  on that network, and both may get the same address. Then one of them is not found. Part the two first, or give them
+  addresses that you choose.
+- A container that Docker starts anew in the second between the decision and the end of the command, because its program
+  has just ended, may start once more in the machine where it no longer lives.
 - When the two part, what is open between them ends, as after any restart. Until then the original carries the traffic
   of those that left, also that of published ports, and what they say to the outside.
 - After that only TCP is led on. Whoever answers on UDP is reached at the other machine's address, and no longer by
@@ -349,15 +366,39 @@ both silent, who decides, and who leads the packets.
 - Should the copy die in the first seconds, after waking them and before the restart policies are set, Docker may start
   the others there once more, cut off from everybody.
 
+## Why it is not a service of Virtax's
+
+Virtax lets an operator put services of their own on every worker and into every machine. A service in a machine can be
+told of three moments: before a capture, after a start from a point, and after a wake. That sounds like what `off`
+needs, and does not suffice, as of 0.1.19:
+
+- **The original is not told when the capture is over.** It is the one that has to go on then with all that stays, and
+  the one that decides. The copy is told, but it does not have to be: it sees by the page that counts who it is.
+- **Before a capture everybody is told**, whoever captures and for whatever reason, and the capture waits for the
+  answer. The containers may only stand still for a capture of Cleave's own.
+- **It is set up once for the whole cluster**, by its operator. `off` works for whoever may use a machine, and leaves
+  nothing in the others.
+
+A service on the workers, which is the place for `lift`, runs as a user who may not touch the taps. What would help both
+is a hook *after a capture* in the original, and a way to put a program of one's own on the tap of one machine. Then
+Cleave would not have to know how Virtax names its taps.
+
 ## Earlier work
 
 **One machine becomes two.** [SnowFlock][] (2009) forks a running machine to have more hands, [FlurryDB][] (2011) that
 of a database, behind a proxy that knows of it, and [HyPer][] (2011) forks a database's process for reports. The copies
-are there for new work, and nobody who is connected goes along. A [patent][] that was filed in 2010 describes `off`: a
-machine is split, each half keeps one group of the programs, and one of them moves on. It says that the new half gets a
-new address and leaves it to the programs to live with that, and it wants the guest's system changed for it. A
-[thesis][] of 2014 has built it: it copies the machine, with its memory, and ends each program in one of the halves.
-What was connected is lost, or a proxy in front makes a new connection.
+are there for new work, and nobody who is connected goes along.
+
+**One machine is taken apart.** This is where `off` has its nearest relatives. A [patent of VMware's][vmware], filed in
+2009 and granted in 2017, copies a running machine, ends in each of the two the programs that go on in the other, and
+has a router, which may be a part of the hypervisor, lead each open TCP connection to the machine that its program is in
+now. So the idea of `off` is older than we are. The patent does not say what happens when something fails on the way,
+how the two learn which of them they are, or who keeps both quiet while the copy is made; nor does it speak of
+connections between two programs of the same machine. A [patent of Ericsson's][ericsson], filed in 2010, splits a
+machine into two, and one of them moves on. It gives the new half a new address and leaves it to the programs to live
+with that, says that a tunnel may be used, and wants the guest's system changed for it. A [thesis][] of 2014 has built
+such a thing: it copies the machine, with its memory, and ends each program in one of the halves. What was connected is
+lost, or a proxy in front makes a new connection.
 
 **One connection gets another end.** [LARD][] (1998), [Migratory TCP][] (2002), [tcpcp][] (2004) and [Prism][] (2021)
 hand an open connection to another computer. Each has a protocol, a kernel or a switch made for it, and programs that
@@ -369,14 +410,15 @@ machine ready, which takes over all of them when the first one dies. [CRIU][] ta
 takes it to another host, lately [Paguro][] with programs in eBPF that lead the packets. The one who was there before is
 gone then, or stands still for good.
 
-What we have found nowhere is an open connection that goes to the copy of a machine, with the usual programs at both
-ends, while the original runs on with all the others; nor two halves of a machine that can settle by themselves which of
-them has it.
+What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends;
+two halves of a machine that settle by themselves which of them has a service, whoever dies on the way; a way for
+connections that never leave the machine; and one session that leaves a server while the others stay.
 
 [SnowFlock]: https://doi.org/10.1145/1519065.1519067
 [FlurryDB]: https://doi.org/10.1145/1987816.1987818
 [HyPer]: https://doi.org/10.1109/ICDE.2011.5767867
-[patent]: https://patents.google.com/patent/US9459896B2/en
+[vmware]: https://patents.google.com/patent/US9817695B2/en
+[ericsson]: https://patents.google.com/patent/US20130212281A1/en
 [thesis]: https://wcl.cs.rpi.edu/theses/jonathangoldszmidt-master.pdf
 [LARD]: https://doi.org/10.1145/291069.291048
 [Migratory TCP]: https://doi.org/10.1109/ICDCS.2002.1022294

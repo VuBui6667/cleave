@@ -2,7 +2,9 @@
 # Takes away what world.sh and town.sh have made, also where one of them did not
 # come to its end: every machine on their networks, the copies among them, with
 # its disks and its public ports, the networks, and what the trials wrote down.
-# It touches nothing else in the cluster. lab/clean.sh [world|town]
+# It touches nothing else in the cluster. What stays are the valve's three maps
+# on the worker, in /sys/fs/bpf/cleave until it starts again, and its empty lock
+# files in /var/lib/cleave. lab/clean.sh [world|town]
 set -uo pipefail
 NEEDS="vx jq"
 . "$(dirname "$0")/here.sh"

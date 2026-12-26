@@ -16,4 +16,5 @@ address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind 
 # `cleave lift` works on the worker's network, and root knows neither where vx
 # is nor the key.
 CLEAVE_VX=$(command -v vx); export CLEAVE_VX
+[ -z "${VX_TIMES:-}" ] || { export VX_TIMES; CLEAVE_VX=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/timed.sh; }
 as_root() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"; }

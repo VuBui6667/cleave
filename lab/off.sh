@@ -10,7 +10,9 @@
 # anybody. MOVE=WORKER moves the copy there when it is done. LAST: for how many
 # seconds the clients are busy. OUTSIDE=1: the client from outside is on no
 # network of Virtax, and has come in by a public port. FILES=500: the database
-# has a table of so many MB besides, as in criu.sh.
+# has a table of so many MB besides, as in criu.sh. ALONE=1: only the app is
+# busy, as there. VX_TIMES=FILE: each call of vx is written there, with when it
+# began and ended.
 set -uo pipefail
 NAME=${1:?} DIE=${2:-} KILL=${KILL:-one} LAST=${LAST:-40} # OFF: more words for the command; GIVE_UP=1: it has to give up
 . "$(dirname "$0")/common.sh"
@@ -42,8 +44,9 @@ guest() { run "$GUEST" "$@"; }
     guest() { docker exec outside "$@"; }
 }
 run "$HOST" docker exec shop-app-1 pgbench -n -c 4 -R 100 -P 1 -T "$LAST" -l --log-prefix=/tmp/each >"$R/app" 2>&1 & APP=$!
-run "$HOST" docker exec shop-report-1 sh /tmp/report "$(bc <<<"scale=3; $LAST * 0.0035")" >"$R/report" 2>&1 & REPORT=$!
-guest sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq $((LAST * 10 - 30))); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $FRONT -p $DOOR -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); d = a[1] - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m, n}'" >"$R/guest" 2>&1 & GUESTS=$!
+[ -n "${ALONE:-}" ] || run "$HOST" docker exec shop-report-1 sh /tmp/report "$(bc <<<"scale=3; $LAST * 0.0035")" >"$R/report" 2>&1 & REPORT=$!
+[ -n "${ALONE:-}" ] || guest sh -c "(echo 'select pg_backend_pid();'; for i in \$(seq $((LAST * 10 - 30))); do echo 'select 1;'; sleep 0.1; done; echo 'select pg_backend_pid();') | psql -h $FRONT -p $DOOR -U postgres -XAtq 2>&1 | awk '{read_=\"cat /proc/uptime\"; read_ | getline u; close(read_); split(u, a, \" \"); d = a[1] - l; if (NR > 1 && d > m) {n = m; m = d} else if (NR > 1 && d > n) n = d; l = a[1]; if (\$1 != 1) print} END {print \"answers\", NR, \"silence\", m, n}'" >"$R/guest" 2>&1 & GUESTS=$!
+[ -z "${ALONE:-}" ] || { say "only the app is busy"; (head -1 "$LAB/town/twin"; echo "silence 0") >"$R/report"; printf '1\n1\nanswers %d silence 0 0\n' $((LAST * 10 - 28)) >"$R/guest"; }
 BEGUN=$SECONDS; sleep "${WAIT:-4}"
 if [ "$KILL" = both ]; then (until pkill -9 -f 'cleave settle'; do sleep 0.05; done) & fi
 CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} >"$R/off" 2>&1; CODE=$?

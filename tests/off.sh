@@ -397,6 +397,11 @@ world_restart() {
     compose a up -d >"$T/said" 2>&1 || cat "$T/said"
     is "up starts nobody anew" "$(ask a)" "b 1"
 }
+world_restart_one() {
+    echo "== only the one that has left starts again, in the original"; shop
+    off; settled; inside a docker restart -t 0 shop-db-1 >"$T/said" 2>&1 || cat "$T/said"
+    parted 1
+}
 world_restart_copy() {
     echo "== Docker alone starts again, in the copy"; shop
     off; settled; no_dockerd b; dockerd b; sleep 1
@@ -531,6 +536,8 @@ world_shared_volume() {
     for n in a b; do inside $n sh -c 'docker start archive && docker pause archive' >/dev/null; done
     off || cat "$T/said"; settled; gone
     inside a docker unpause archive >/dev/null; is "it has its files when it goes on" "$(inside a docker exec archive cat /data/log)" started
+    inside a docker restart -t 0 archive >"$T/said" 2>&1 || cat "$T/said"
+    is "and when it starts anew" "$(inside a docker exec archive cat /data/log 2>&1)" started
 }
 
 world_slow_copy() {

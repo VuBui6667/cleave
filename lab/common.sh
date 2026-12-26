@@ -5,7 +5,7 @@ R=$LAB/town/${NAME:?}; rm -rf "$R"; mkdir -p "$R"
 BAD=
 say() { echo "    $*"; }
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
-journals() { ls ~/.local/state/cleave/*.json 2>/dev/null; }
+journals() { if [ "$(id -u)" = 0 ]; then ls /var/lib/cleave/*.json; else ls ~/.local/state/cleave/*.json; fi 2>/dev/null; }
 # By name, on the town's network: others may have machines of the same name.
 called() {
     for one in $(vx machine list --json | jq -r --arg name "$1" '.machines[] | select(.name == $name) | .id'); do
@@ -34,7 +34,9 @@ parted() {
     done
 }
 asks() { # machine, container: a new connection, by the database's name
-    [ "$(run "$1" docker exec -e PGCONNECT_TIMEOUT=10 "$2" psql -XAtc 'select 1' 2>&1)" = 1 ] || fail "$2 does not find the database"
+    local began said; began=$(date +%s.%N)
+    said=$(run "$1" docker exec -e PGCONNECT_TIMEOUT=10 "$2" psql -XAtc 'select 1' 2>&1)
+    [ "$said" = 1 ] || fail "$2 does not find the database, after $(bc <<<"$(date +%s.%N) - $began") s: $(tail -n 1 <<<"$said" | cut -c1-200)"
 }
 # The shop as on its first day: every machine on the town's network but its two
 # is gone, and so is what earlier trials left in the host.

@@ -224,7 +224,7 @@
          }
 
 # The others keep their policy in the copy
-# noticed by off: they are joined: 'joined joined
+# noticed by nobody: what has no stand-in cannot be started any more; this is a second lock, for a Docker that begins again before that
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -131,3 +131,2 @@
@@ -733,7 +733,7 @@
          {
 
 # The stand-in is put where something is mounted
-# noticed by off: it is said that nobody keeps it from starting here: no 'in shop, left as it was: the program of tool: /tools/sleep is not in the container's own files…
+# noticed by off: it is said that nobody can stand in for it: no 'in shop: nothing can stand in for tool, and Docker cannot start it there any more: /tools/sleep is not in th…
 --- a/src/container.rs
 +++ b/src/container.rs
 @@ -155,3 +155,3 @@
@@ -849,7 +849,7 @@
      step("awake");
 
 # A volume that others read is set aside
-# noticed by off: they are joined: 'joined joined
+# noticed by off: and when it starts anew: 'Error response from daemon: container 612a090e6834 is not running', not 'started'
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -192,3 +192,3 @@
@@ -919,7 +919,7 @@
      let mut leave: Vec<Container> = vec![];
 
 # The names of the disks stay
-# noticed by off: with its disk: '', not 'shop-db'
+# noticed by off: with its disks: '', not 'shop-db shop-db'
 --- a/src/off.rs
 +++ b/src/off.rs
 @@ -544,3 +544,3 @@
@@ -1840,7 +1840,7 @@
              // Somebody has copied this machine: what it was joined to is not
 
 # Nobody sees that Docker has started a stand-in
-# noticed by off: they are joined: 'joined joined
+# noticed by off: they are not joined: '2.102 s shop and shop-db have parted shop-db is joined to no other machine', not 'shop is joined to no other machine shop-db is j…
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -297,5 +297,5 @@
@@ -1895,7 +1895,7 @@
              let port = format!("{}:{TUNNEL_PORT}", self.places.door);
 
 # What is open is left alone when the tunnel goes
-# noticed by off: there are two machines: 'shop', not 'shop shop-db'
+# noticed by off: both ends of both have heard of it: ' 2', not 'ended ended 0'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -386,3 +386,4 @@

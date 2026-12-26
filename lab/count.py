@@ -19,7 +19,7 @@ LIVE = re.compile(
     r"on air (?P<seconds>\d+) s; player still for (?P<still>[\d.]*) s; (?P<orders>\d*) orders"
 )
 MANY = re.compile(r"(?P<name>[\w.-]+): (?P<good>\d+) of (?P<all>\d+) lifts right, (?P<left>\d+) things left behind; (?P<rest>.*)")
-MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|store|later|again|lifted): (?P<said>OK|BAD)$")
+MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|store|later|again|lifted|direct|bound): (?P<said>OK|BAD)$")
 # Not Cleave: the same tasks done with Podman and CRIU.
 CRIU = re.compile(r"(?P<name>[\w.-]+) \((?P<kind>\w+), with CRIU\): (?P<said>OK|BAD(?: BAD)?|BAD 1)(?:, away for (?P<away>\d+) ms)?; ")
 WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")

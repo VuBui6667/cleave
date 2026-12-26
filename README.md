@@ -6,11 +6,12 @@ to the original [keeps talking to the original](https://docs.virtax.dev/build/fo
 
 **Cleave hands an open TCP connection, and the program behind it, to the copy.** The program goes on there at the byte
 where it was, and the original machine keeps all its other connections. Whoever is at the other end notices a pause of
-one or two seconds, and does not have to connect again. Client, server and Virtax are the usual builds, and nothing has
-to be prepared in them.
+one to three seconds, and does not have to connect again. Client, server and Virtax are the usual builds, and nothing
+has to be prepared in them.
 
 - **`cleave lift`** takes a client's session out of a PostgreSQL server, or all of its sessions, as long as they only
-  read: a backup that is hours from its end, say, also a `pg_dump -j` with its many connections.
+  read: a backup that is hours from its end, say, also a `pg_dump -j` with its many connections. The locks that they
+  held are free then, and whoever waited for them goes on.
 - **`cleave off`** takes whole Docker containers out of a machine, with all the connections that they have open: a
   database that needs a machine of its own, say, or a server for live video in the middle of a broadcast.
 
@@ -41,12 +42,13 @@ $ cleave off shop live --to worker-0
 
 The server runs in another machine now, on the other worker. Whoever was on air is still on air, by the same connection,
 and nobody who watched had to connect again. The shop took 2,801 orders in that minute, and all are there. For
-comparison the second half of the same video was sent once more, and this time the server was started anew. Everybody
-came again without being asked, as usual programs do:
+comparison the second half of the same video was sent once more, so there are fewer pictures in it, and this time the
+server was started anew. Everybody came again without being asked, as usual programs do. How soon they try is up to
+them. Here whoever is on air did so after two seconds, which is what OBS does, and the viewers after one:
 
 | | Moved by Cleave | Started anew |
 | --- | --- | --- |
-| Whoever is on air | sends on, by the same connection | is thrown out, and connects again after two seconds |
+| Whoever is on air | sends on, by the same connection | is thrown out, and connects again |
 | A viewer by RTMP, picture by picture | gets all 1,400 pictures, at most 2.5 s late | misses 83 of 550 |
 | A viewer by HLS, as in a browser | gets all pictures | misses 100 of 600, four seconds |
 | A usual player, by HLS | stands still for 0.11 s at most | stands still for 1.25 s |
@@ -57,8 +59,11 @@ Until the broadcast is over the packets go by way of the shop's machine. Then `c
 the two machines can be started anew without the other.
 
 The server is nginx with its RTMP module, and the player is mpv. A test video stands in for the camera, and programs for
-those who watch and buy. Fourteen of sixteen broadcasts went like this one, and in two a viewer missed something: how it
-was tried, what happened there, and when it is not worth it, is in [docs/off.md](docs/off.md#a-live-stream).
+those who watch and buy. Both workers of this lab are on one computer. We did this in 17 broadcasts, and in 15 of them
+nobody missed anything. In nine of the 17 the new machine moved on to the other worker, as here, and in two of these
+nine a viewer missed 24 and 57 pictures during that move. Starting the server anew cost a viewer 26 to 85 pictures, in
+17 trials, and 35 in the middle one. How all this was tried, and when it is not worth it, is in
+[docs/off.md](docs/off.md#a-live-stream).
 
 ## How it works
 
@@ -74,9 +79,11 @@ client ──── tap of the original ──[valve]── original     goes on
 **`lift`** works on the *worker*, the host that the machine runs on. A machine's *tap* is the host's end of its network
 card. Cleave puts three small [eBPF programs](bpf/valve.bpf.c) there, ahead of Virtax's own. Two of them are the valve,
 which lets the packets of a connection pass, drops them, or leads them to the copy. The third is the fence, which lets
-the copy speak on no other connection than the one that it was given. They all look up in one table whose a connection
-is: the original's, nobody's, or the copy's. `lift` writes *nobody*, has Virtax save the machine and start the copy, and
-then writes *the copy*. That one write is the decision. It has happened or it has not, and it outlives the command.
+the copy speak on no other connection than the one that it was given. They all look up in one table who owns a
+connection: the original, nobody, or the copy. `lift` writes *nobody*, has Virtax save the machine and start the copy,
+and then writes *the copy*. That one write is the decision. It has happened or it has not, and it outlives the command.
+The copy is thrown away in the end, so nothing may be written there: in the memory of that one PostgreSQL process, in
+the copy only, `lift` overwrites the function that begins a transaction, so that the session ends with the one it is in.
 
 **`off`** cannot decide at the tap, because most connections of a container have both ends inside the machine and never
 get there. So it starts a small program in the machine, which freezes all the containers. Then Virtax copies the
@@ -165,26 +172,33 @@ $ cleave part shop --cut
 
 ## What is new here
 
-The parts are known. Machines have been forked to get more of them ([SnowFlock][], 2009), and split so that each half
-keeps some of the programs (a [patent][] filed in 2010, a [thesis][] of 2014): there the new half has a new address, and
-what was open is lost, or a proxy opens it again. A connection has been handed to another process that was written for
-it ([Migratory TCP][], [Prism][]), to a replica of a program that was ported to it ([Split/Merge][]), or along with a
-whole container ([CRIU][], and [Paguro][] for Kubernetes) or a whole machine (every live move).
+The idea is not. A [patent of VMware's][vmware], filed in 2009, copies a running machine, ends some programs in the one
+and the others in the other, and has a router lead each open TCP connection to the machine whose program it belongs to.
+[Another one][ericsson], filed in 2010, and a [thesis][] of 2014 split machines too; in the thesis what was open is
+lost, or a proxy opens it again. Machines have been forked to get more of them ([SnowFlock][], 2009). A connection has
+been handed to another process that was written for it ([Migratory TCP][], [Prism][]), to a replica of a program that
+was ported to it ([Split/Merge][]), or along with a whole container ([CRIU][], and [Paguro][] for Kubernetes) or a whole
+machine (every live move).
 
-What we have found nowhere:
+What we have found nowhere, and what most of the work here went into:
 
-- **An open connection goes to the copy of a machine, and the original runs on with all the others.**
-- **The programs at both ends are the usual ones.** There is no proxy in front, nothing linked into the program, and no
-  driver that connects again. The trials use `pg_dump`, `psql`, `pgbench`, PostgreSQL and Redis out of their images, and
-  nginx, `ffmpeg` and mpv out of their packages.
-- **Two halves of one machine agree on who is who**, although at the moment of the copy they are the same in every bit,
-  and even if the command that made the copy is dead by then. The rules are one small function, and a test takes it
-  through every state that it can reach, with messages lost, late and doubled, and with each side dying at any point.
+- **One that works, and that you can read and run.** We know of no program that does what the first patent describes.
+  The programs at both ends are the usual ones, with no proxy in front, nothing linked in and no driver that connects
+  again. The trials use `pg_dump`, `psql`, `pgbench`, PostgreSQL and Redis out of their images, and nginx, `ffmpeg` and
+  mpv out of their packages.
+- **It may die at any point.** At the moment of the copy both halves are the same in every bit, and still they agree on
+  who is who, even if the command that made the copy is dead by then. The patents do not say what happens if something
+  fails midway. The rules are one small function, and a test takes it through every state that it can reach, with
+  messages lost, late and doubled, and with each side dying at any point.
+- **Connections that never leave the machine**, such as those between an app and its database, go on when only one of
+  the two leaves. No router outside gets to see them.
+- **One session out of a server**, while the others stay: `lift`.
 
 Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work).
 
 [SnowFlock]: https://doi.org/10.1145/1519065.1519067
-[patent]: https://patents.google.com/patent/US9459896B2/en
+[vmware]: https://patents.google.com/patent/US9817695B2/en
+[ericsson]: https://patents.google.com/patent/US20130212281A1/en
 [thesis]: https://wcl.cs.rpi.edu/theses/jonathangoldszmidt-master.pdf
 [Migratory TCP]: https://doi.org/10.1109/ICDCS.2002.1022294
 [Prism]: https://www.usenix.org/conference/nsdi21/presentation/hayakawa
@@ -202,16 +216,18 @@ Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work)
 | `vx machine resize` | the worker has room for good | the two have to get away from each other; `off` needs room for a second machine too, but only until the copy has moved |
 | Replicate, and switch over | it is a database, and its clients connect again well | the state is only in memory, or a statement runs for hours |
 | A proxy that lets the clients wait, such as PgBouncer | it has always been there, and transactions are short | a client is in the middle of a long one |
-| Move the container with CRIU | all of it may go, its kernel has CRIU, and somebody prepares the network and the files | one client of a server has to go, and the others stay; or the machine is made from an image: Virtax's kernel for those has no CRIU |
+| Move the container with CRIU | all of it may go, its kernel has CRIU, and somebody prepares the network and the files | one client of a server has to go, and the others stay; or the machine is made from an image: Virtax's kernel for those has no CRIU on x86-64 |
 
 Cleave is at its best with a long read that would have to begin again from the start, and with a service that has its
 state in memory only: a server for live video, say, or a Redis that writes nothing to disk.
 
 CRIU comes closest, so we had it move the same broadcast and the same database on the same Virtax. It is as fast for the
-broadcast, and sends 16 MB at most where Cleave copies a machine. The database, with 571 MB of files, was away for 3.1 s
-at least with CRIU and `rsync`, and for 1.3 s at most with Cleave. If whoever moves the service is killed on the way,
-CRIU leaves it running nowhere until somebody comes, and Cleave's halves come to a decision by themselves. When to take
-which, and how we tried it: [docs/criu.md](docs/criu.md).
+broadcast, sends 16 MB at most where Cleave copies a machine, and the service is on the other computer at once, while
+Cleave's copy moves there afterwards, with one more short silence. The database, with 571 MB of files, was away for 3.1
+s at least with CRIU and `rsync`, and for 1.5 s at most with Cleave. On a disk that can be handed from one machine to
+the other CRIU would not have to copy the files. If whoever moves the service stops halfway, CRIU leaves it running
+nowhere until somebody comes, and Cleave's halves come to a decision by themselves. When to take which, and how we tried
+it: [docs/criu.md](docs/criu.md).
 
 ## Run it
 
@@ -250,15 +266,18 @@ too, and a client that wants more has to connect again. For this `lift` overwrit
 one PostgreSQL process, in the copy: otherwise it could begin another transaction there, and write what would be lost
 ([more](docs/design.md#lift)). The machine needs `sh` and `psql`, which every image of PostgreSQL has.
 
-**`cleave off MACHINE SERVICE...`** runs wherever `vx` does. The services are those of a compose project, or containers
-by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs Docker with cgroup v2.
+**`cleave off MACHINE SERVICE...`** runs on any x86-64 Linux where `vx` works. The services are those of a compose
+project, or containers by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs
+Docker with cgroup v2.
 
 **`cleave part MACHINE`** ends the tunnel that an `off` has left between two machines, and names either of them. It
-refuses to as long as a connection is open through it, unless you add `--cut`.
+refuses to as long as a connection is open through it, unless you add `--cut`. Whoever has come to the new machine by
+its own address stays connected, and does not notice. A public port of Virtax that led to the old machine can lead
+straight to the new one from then on: `vx port route PORT --to MACHINE:eth0:5432`.
 
 If a command is killed together with its second process, **`cleave settle`** does by hand what that process would have
-done. The two halves of an `off` come to their decision without it. A client whose connection `lift` was just holding
-waits until you run it.
+done, for a `lift` as root. The two halves of an `off` come to their decision without it. A client whose connection
+`lift` was just holding waits until you run it.
 
 ### See both happen
 
@@ -269,14 +288,14 @@ also `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of memory 
 ```
 lab/world.sh && lab/lift.sh first          # on the worker: a pg_dump leaves its database
 lab/clean.sh                               # takes these machines away again
-lab/town.sh && LAST=60 lab/off.sh first    # wherever vx runs: a database leaves its app
+lab/town.sh && LAST=60 lab/off.sh first    # wherever vx works: a database leaves its app
 lab/live.sh on-air                         # and a server for live video, on air
 lab/clean.sh
 ```
 
-Each trial ends with a line such as `first: OK`, which also says how long everybody had to wait. `BAD` says that
-something was wrong, and the lines before it say what. The first trial with new machines is the slowest, because Virtax
-then saves all of their memory.
+All of it takes some seven minutes. Each trial ends with a line such as `first: OK`, which also says how long everybody
+had to wait. `BAD` says that something was wrong, and the lines before it say what. The first trial with new machines is
+the slowest, because Virtax then saves all of their memory.
 
 **No Virtax at hand?** Fork this repository, turn Actions on in the fork, and clone it. `lab/start` then installs Virtax
 on a runner of GitHub Actions, with one worker or two, in four to eight minutes: [lab/README.md](lab/README.md).
@@ -309,13 +328,13 @@ with four more faults that they showed, and `lab/count.py` counts.
   moved to the other worker: a viewer who fell behind missed 24 and 57 pictures, and the player stood still for 1.4 and
   6.9 s.
 - **In 31 of the 104 the two machines then parted**: 25 times by `cleave part`, and six times because a machine or a
-  container was started anew. So they did after each broadcast from the third on. The app found the database by its old
-  name each time, no container ran twice, and nothing was left of the tunnel.
+  container was started anew. So they did after 14 broadcasts. The app found the database by its old name each time, no
+  container ran twice, and nothing was left of the tunnel.
 - **In 87 of all these trials the command was killed**, at every step there is, and in 21 of them the second process as
   well; there the script ran `cleave settle` some seconds later. The connection or the service always ended up in one
-  place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only where nobody was left before the
-  decision did somebody wait for longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which
-  the original keeps what nobody has asked for.
+  place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only when both were killed before the
+  decision did anybody wait longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which the
+  original keeps what nobody has asked for.
 - **Without Virtax** a test takes the rules of the two halves through all 1,533 states that they can get into, and finds
   five mistakes planted in them. Another hands over 500 real TCP connections at random moments, and every byte arrives
   once. Both commands go from beginning to end with a real PostgreSQL and a real Docker, and are killed at every step.
@@ -344,6 +363,7 @@ And then:
 - After a `lift` the original has to stay on its worker until the client has hung up. If the copy dies before that, the
   client gets an error, and has to begin again.
 - When two machines part, what is open between them ends, as after any restart: that is why `cleave part` asks first.
+  They still need each other after that: whoever comes by the old name or address is led over by way of the old machine.
   From then on only TCP is led over, and the server sees the address of Cleave's program instead of its client's.
 - IPv4 only, one network card, and for `off` one Docker network and no volume shared with those that stay.
 - The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command
@@ -369,9 +389,9 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 and `off.sh`, network namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax.
 What only a copy of memory can show is tried in `lab/`.
 
-`broken.py` makes 206 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 200 were noticed. Of the other six
-it says why not: five change nothing that anybody could see for long, and one matters only when memory runs out.
+`broken.py` makes 235 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 228 were noticed. Of the other seven
+it says why not: six change nothing that anybody could see for long, and one matters only when memory runs out.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 
