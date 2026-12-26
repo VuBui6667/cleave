@@ -54,15 +54,15 @@ index 20379c6d..1bac6c79 100644
  
      async fn run(self, cx: &mut Cx) -> Ran {
 diff --git a/cli/src/making.rs b/cli/src/making.rs
-index 70f20193..95f13894 100644
+index 0179932b..52ee18cb 100644
 --- a/cli/src/making.rs
 +++ b/cli/src/making.rs
 @@ -150,7 +150,7 @@ pub struct Making {
          long,
          value_parser = words::egress_word,
          value_name = "NET=RULE",
--        help = "what one of its nets may send out, NET=all, NET=none or NET=RULE; give it once for each rule, in the order they are tried; a net it names nowhere lets everything out"
-+        help = "what one of its nets may send out, NET=all, NET=none (nothing to the outside), NET=silent (nothing to its own network either) or NET=RULE; give it once for each rule, in the order they are tried; a net it names nowhere lets everything out"
+-        help = "what one of its nets may send out, NET=all, NET=none or NET=RULE; give it once for each rule, in the order they are tried; a net it names nowhere lets everything out, or, for a machine made from a point, what its net let out at the point"
++        help = "what one of its nets may send out, NET=all, NET=none (nothing to the outside), NET=silent (nothing to its own network either) or NET=RULE; give it once for each rule, in the order they are tried; a net it names nowhere lets everything out, or, for a machine made from a point, what its net let out at the point"
      )]
      pub egress: Vec<(String, EgressWord)>,
      #[arg(
@@ -155,10 +155,10 @@ index c8cbef3d..1fed412c 100644
              egress_word("eth0=deny 0.0.0.0/0 tcp 25"),
              Ok((net, EgressWord::Rule(_))) if net == "eth0"
 diff --git a/cli/tests/machine.rs b/cli/tests/machine.rs
-index ca446757..34114289 100644
+index 837c7d01..c31f3bef 100644
 --- a/cli/tests/machine.rs
 +++ b/cli/tests/machine.rs
-@@ -1102,7 +1102,7 @@ fn egress_takes_exactly_one() {
+@@ -1162,7 +1162,7 @@ fn egress_takes_exactly_one() {
      assert_eq!(output.status.code(), Some(2));
      assert_eq!(
          text(&output.stderr),
@@ -167,7 +167,7 @@ index ca446757..34114289 100644
      );
  }
  
-@@ -2075,7 +2075,7 @@ async fn egress_is_said_at_create_for_each_net_and_at_plug() {
+@@ -2177,7 +2177,7 @@ async fn egress_is_said_at_create_for_each_net_and_at_plug() {
          assert_eq!(output.status.code(), Some(2), "{}", text(&output.stderr));
          assert!(
              text(&output.stderr).starts_with(
@@ -192,54 +192,54 @@ index 1c425db2..e6d779ce 100644
  
      #[test]
 diff --git a/cluster/src/lib.rs b/cluster/src/lib.rs
-index 84b12953..b23d43d5 100644
+index b23d43d5..3ff3d8cc 100644
 --- a/cluster/src/lib.rs
 +++ b/cluster/src/lib.rs
 @@ -1,7 +1,7 @@
  pub const BUILD: &str = env!("VIRTAX_CLUSTER_BUILD");
  
  /// The rules this build can apply changes by, oldest to newest.
--pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 10 };
-+pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 11 };
+-pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 11 };
++pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 12 };
  
  /// The rules `state` names; a state from before there were numbered rules
  /// names none, and is at the first.
 diff --git a/cluster/src/rules.rs b/cluster/src/rules.rs
-index f859713c..b848f9d8 100644
+index c2d87163..c08cbebb 100644
 --- a/cluster/src/rules.rs
 +++ b/cluster/src/rules.rs
-@@ -120,6 +120,23 @@ pub fn tenth_number(rules: u32) -> bool {
-     rules >= TENTH
+@@ -139,6 +139,23 @@ pub fn eleventh_number(rules: u32) -> bool {
+     rules >= ELEVENTH
  }
  
-+/// The number of the eleventh rules: a net can be silent. A worker of a build
++/// The number of the twelfth rules: a net can be silent. A worker of a build
 +/// before reads such an egress as one that says nothing, which keeps the
 +/// machine from the outside and not from its own network, so nobody is told
 +/// that a net is silent before every worker can make it so.
-+pub const ELEVENTH: u32 = 11;
++pub const TWELFTH: u32 = 12;
 +
-+/// Whether `state` applies changes by the eleventh rules or newer: only then
++/// Whether `state` applies changes by the twelfth rules or newer: only then
 +/// can a net be silent.
-+pub fn eleventh(state: &crate::state::State) -> bool {
-+    eleventh_number(crate::rules_of(state))
++pub fn twelfth(state: &crate::state::State) -> bool {
++    twelfth_number(crate::rules_of(state))
 +}
 +
-+/// [`eleventh`] for a number of rules that no state holds yet.
-+pub fn eleventh_number(rules: u32) -> bool {
-+    rules >= ELEVENTH
++/// [`twelfth`] for a number of rules that no state holds yet.
++pub fn twelfth_number(rules: u32) -> bool {
++    rules >= TWELFTH
 +}
 +
  /// Whether a node whose build said `applies` can apply `rules`: one that
  /// said nothing cannot.
  pub fn can(applies: Option<Applies>, rules: u32) -> bool {
 diff --git a/cluster/tests/same_state.rs b/cluster/tests/same_state.rs
-index 181dca02..e3e0e2e3 100644
+index 3bb3634e..2e4d72a0 100644
 --- a/cluster/tests/same_state.rs
 +++ b/cluster/tests/same_state.rs
-@@ -92,6 +92,7 @@ const NEVER_TAKEN_AT_FIVE: &[&str] = &[
-     "virtax.cluster.Change.change=pinned_said",
-     "virtax.cluster.Pin.thing=disk",
-     "virtax.cluster.Pin.thing=point",
+@@ -96,6 +96,7 @@ const NEVER_TAKEN_AT_FIVE: &[&str] = &[
+     "virtax.cluster.CertificateJudged.verdict=chain",
+     "virtax.cluster.CertificateJudged.verdict=why",
+     "virtax.cluster.Change.change=judge_certificates",
 +    "virtax.machine.Egress.egress=silent",
  ];
  
@@ -260,7 +260,7 @@ index 18c1cebd..1763cd03 100644
              read(&rules.rules)?;
              if virtax_machine::rules_counted(&rules.rules) > virtax_machine::MOST_RULES {
 diff --git a/control/bin/src/machine.rs b/control/bin/src/machine.rs
-index a12e5223..0c3d399a 100644
+index 3de7f646..bb80b5d1 100644
 --- a/control/bin/src/machine.rs
 +++ b/control/bin/src/machine.rs
 @@ -53,6 +53,41 @@ fn addresses(block: &str) -> Result<(Ipv4Addr, u32), Status> {
@@ -282,11 +282,11 @@ index a12e5223..0c3d399a 100644
 +            Some(virtax_machine::proto::egress::Egress::Silent(_))
 +        )
 +    });
-+    if silent && !virtax_cluster::rules::eleventh(state) {
++    if silent && !virtax_cluster::rules::twelfth(state) {
 +        return Err(crate::api::rules_not_agreed(
 +            state,
 +            controls,
-+            virtax_cluster::rules::ELEVENTH,
++            virtax_cluster::rules::TWELFTH,
 +        ));
 +    }
 +    Ok(())
@@ -305,7 +305,7 @@ index a12e5223..0c3d399a 100644
  /// The refusal of `given` for a net on a network whose nets' addresses come
  /// from `range`, unless it is an address a net may have: one of the range,
  /// and not the range's own address, its gateway's (the next) or its last,
-@@ -479,6 +514,7 @@ impl Service for Api {
+@@ -517,6 +552,7 @@ impl Service for Api {
          let kinds = kinds(&request.devices);
          let state = self.state();
          crate::limits::devices(&request.devices)?;
@@ -313,7 +313,7 @@ index a12e5223..0c3d399a 100644
          if let Some(start::From::Oci(oci)) =
              request.start.as_ref().and_then(|start| start.from.as_ref())
          {
-@@ -716,6 +752,7 @@ impl Service for Api {
+@@ -754,6 +790,7 @@ impl Service for Api {
          if let Some(refusal) = arriving(&state, &request.machine) {
              return Err(refusal);
          }
@@ -321,7 +321,7 @@ index a12e5223..0c3d399a 100644
          let device = self.new_devices(&state, kinds)?.pop();
          self.propose(Change::PlugDevice(PlugDevice {
              machine: request.machine,
-@@ -748,6 +785,7 @@ impl Service for Api {
+@@ -786,6 +823,7 @@ impl Service for Api {
          let request = request.into_inner();
          crate::given::Given::given(&request)?;
          crate::limits::rules(request.egress.as_ref())?;
@@ -329,7 +329,7 @@ index a12e5223..0c3d399a 100644
          self.propose(Change::SetEgress(SetEgress {
              machine: request.machine,
              net: request.net,
-@@ -885,6 +923,8 @@ mod not_arriving_tests;
+@@ -925,6 +963,8 @@ mod paused_tests;
  
  #[cfg(test)]
  mod left_tests;
@@ -340,7 +340,7 @@ index a12e5223..0c3d399a 100644
  mod capture_tests;
 diff --git a/control/bin/src/machine/silent_tests.rs b/control/bin/src/machine/silent_tests.rs
 new file mode 100644
-index 00000000..59ffe91d
+index 00000000..80f7507d
 --- /dev/null
 +++ b/control/bin/src/machine/silent_tests.rs
 @@ -0,0 +1,72 @@
@@ -351,13 +351,13 @@ index 00000000..59ffe91d
 +use super::{egresses, silence_agreed};
 +
 +/// A cluster at `rules` with the control node ctl-0 and the worker w-new,
-+/// which can apply the eleventh rules, and the worker w-old, which can not.
++/// which can apply the twelfth rules, and the worker w-old, which can not.
 +fn at(rules: u32) -> virtax_cluster::state::State {
 +    let mut state = virtax_cluster::state::State::from(virtax_cluster::proto::State {
 +        rules,
 +        ..Default::default()
 +    });
-+    for (name, to) in [("w-new", 11), ("w-old", 10)] {
++    for (name, to) in [("w-new", 12), ("w-old", 11)] {
 +        let mut member = Member {
 +            node: Some(Learner {
 +                kind: Some(learner::Kind::Worker(Worker {
@@ -374,7 +374,7 @@ index 00000000..59ffe91d
 +    let _ = state.put::<ControlBuilds>(ControlBuild::new(String::from("ctl-0"), String::from("b")));
 +    let _ = state.put::<ControlApplies>(ControlApplied::new(
 +        String::from("ctl-0"),
-+        Applies { from: 5, to: 11 },
++        Applies { from: 5, to: 12 },
 +    ));
 +    state
 +}
@@ -398,40 +398,40 @@ index 00000000..59ffe91d
 +        net(egress::Egress::Everything(false)),
 +        net(egress::Egress::Silent(true)),
 +    ];
-+    let refused = silence_agreed(&at(10), &controls, egresses(&devices))
++    let refused = silence_agreed(&at(11), &controls, egresses(&devices))
 +        .expect_err("w-old lets a silent net speak to its own network");
 +    let expected = crate::failure::failure(
 +        tonic::Code::Unavailable,
 +        "the cluster's nodes do not all run a build that can do this yet",
 +        "virtax.control.machine.RulesNotAgreed",
 +        &virtax_control_api::machine::RulesNotAgreed {
-+            needs: 11,
-+            agreed: 10,
++            needs: 12,
++            agreed: 11,
 +            waits_for: vec![String::from("w-old")],
 +        },
 +    );
 +    assert_eq!(refused.code(), expected.code());
 +    assert_eq!(refused.message(), expected.message());
 +    assert_eq!(refused.details(), expected.details());
-+    silence_agreed(&at(11), &controls, egresses(&devices)).expect("every node knows one");
-+    silence_agreed(&at(10), &controls, egresses(&devices[..1])).expect("nothing here is silent");
++    silence_agreed(&at(12), &controls, egresses(&devices)).expect("every node knows one");
++    silence_agreed(&at(11), &controls, egresses(&devices[..1])).expect("nothing here is silent");
 +}
 diff --git a/machine/proto/virtax/machine/model.proto b/machine/proto/virtax/machine/model.proto
-index bb28bbcc..1d47fbad 100644
+index 6fc26d2a..585d14a5 100644
 --- a/machine/proto/virtax/machine/model.proto
 +++ b/machine/proto/virtax/machine/model.proto
-@@ -296,6 +296,9 @@ message Egress {
+@@ -297,6 +297,9 @@ message Egress {
    oneof egress {
      bool everything = 1;
      Rules rules = 2;
-+    // From rules 11, and only ever true: nothing to anybody, the machines of
++    // From rules 12, and only ever true: nothing to anybody, the machines of
 +    // its own network among them. What is sent to the net still arrives.
 +    bool silent = 3;
    }
  }
  
 diff --git a/sdk/rust/src/json.rs b/sdk/rust/src/json.rs
-index 583c9737..d63e94cc 100644
+index 2b50017a..fb426aae 100644
 --- a/sdk/rust/src/json.rs
 +++ b/sdk/rust/src/json.rs
 @@ -130,6 +130,11 @@ impl Serialize for Egress {
@@ -447,10 +447,10 @@ index 583c9737..d63e94cc 100644
                  let mut out = serializer.serialize_seq(Some(rules.len()))?;
                  for rule in rules {
 diff --git a/sdk/rust/src/machine.rs b/sdk/rust/src/machine.rs
-index c29fdcbf..6c81c286 100644
+index d1584183..f271b844 100644
 --- a/sdk/rust/src/machine.rs
 +++ b/sdk/rust/src/machine.rs
-@@ -533,8 +533,10 @@ pub enum Egress {
+@@ -536,8 +536,10 @@ pub enum Egress {
      /// Everything.
      #[default]
      Everything,
@@ -462,7 +462,7 @@ index c29fdcbf..6c81c286 100644
      /// What the rules say: they are tried in order and the first that matches decides; what none matches may leave.
      Rules(Vec<Rule>),
  }
-@@ -547,6 +549,7 @@ impl Egress {
+@@ -550,6 +552,7 @@ impl Egress {
          Ok(match egress.map(|egress| egress.egress) {
              None | Some(Some(model::egress::Egress::Everything(true))) => Self::Everything,
              Some(None | Some(model::egress::Egress::Everything(false))) => Self::Nothing,
@@ -470,7 +470,7 @@ index c29fdcbf..6c81c286 100644
              Some(Some(model::egress::Egress::Rules(rules))) => Self::Rules(
                  rules
                      .rules
-@@ -562,6 +565,7 @@ impl Egress {
+@@ -565,6 +568,7 @@ impl Egress {
              egress: Some(match self {
                  Self::Everything => model::egress::Egress::Everything(true),
                  Self::Nothing => model::egress::Egress::Everything(false),
@@ -479,10 +479,10 @@ index c29fdcbf..6c81c286 100644
                      rules: rules.into_iter().map(Rule::wire).collect(),
                  }),
 diff --git a/worker/bin/src/net.rs b/worker/bin/src/net.rs
-index 92316a69..a9f09d86 100644
+index d9db9860..a941c01e 100644
 --- a/worker/bin/src/net.rs
 +++ b/worker/bin/src/net.rs
-@@ -100,6 +100,7 @@ fn egress(egress: Option<&model::Egress>) -> Egress {
+@@ -100,6 +100,7 @@ pub(crate) fn egress(egress: Option<&model::Egress>) -> Egress {
      match egress.and_then(|egress| egress.egress.as_ref()) {
          Some(model::egress::Egress::Everything(true)) => Egress::Everything,
          Some(model::egress::Egress::Everything(false)) => Egress::Nothing,
@@ -522,7 +522,7 @@ index 6eb90c96..72b19f35 100644
      let count = usize::from(egress.count);
      let mut at = 0;
 diff --git a/worker/ebpf/src/machine.rs b/worker/ebpf/src/machine.rs
-index ba91e4db..0f8c3b91 100644
+index ee81f8f5..2cd49b25 100644
 --- a/worker/ebpf/src/machine.rs
 +++ b/worker/ebpf/src/machine.rs
 @@ -126,6 +126,9 @@ fn route(
@@ -536,10 +536,10 @@ index ba91e4db..0f8c3b91 100644
          return Decision::Drop(Reason::Node);
      }
 diff --git a/worker/network/maps/src/lib.rs b/worker/network/maps/src/lib.rs
-index dbf3678b..e3b47e1f 100644
+index 65196ecc..b6cde39c 100644
 --- a/worker/network/maps/src/lib.rs
 +++ b/worker/network/maps/src/lib.rs
-@@ -300,6 +300,8 @@ pub mod verdict {
+@@ -315,6 +315,8 @@ pub mod verdict {
      pub const EVERYTHING: u8 = 1;
      pub const NOTHING: u8 = 2;
      pub const RULES: u8 = 3;
@@ -549,7 +549,7 @@ index dbf3678b..e3b47e1f 100644
  
  pub mod protocol {
 diff --git a/worker/network/src/entries.rs b/worker/network/src/entries.rs
-index cd848da4..7a712982 100644
+index b2f19900..76036157 100644
 --- a/worker/network/src/entries.rs
 +++ b/worker/network/src/entries.rs
 @@ -108,7 +108,11 @@ pub(crate) fn egresses<'a>(
@@ -574,10 +574,10 @@ index cd848da4..7a712982 100644
          Egress::Unread { rule, why } => {
              return Err(Error::RuleNotRead {
 diff --git a/worker/network/src/model.rs b/worker/network/src/model.rs
-index 252ebeec..36547706 100644
+index 539f8239..e14af382 100644
 --- a/worker/network/src/model.rs
 +++ b/worker/network/src/model.rs
-@@ -249,6 +249,9 @@ pub enum Place {
+@@ -259,6 +259,9 @@ pub enum Place {
  pub enum Egress {
      Everything,
      Nothing,
@@ -588,10 +588,10 @@ index 252ebeec..36547706 100644
      /// Rules of which the one at `rule`, counted from 0, cannot be read:
      /// the net lets nothing out rather than carry out a part of them.
 diff --git a/worker/network/src/network.rs b/worker/network/src/network.rs
-index c7928470..60278ac0 100644
+index 431df8bf..3be5529d 100644
 --- a/worker/network/src/network.rs
 +++ b/worker/network/src/network.rs
-@@ -1356,6 +1356,9 @@ impl Network {
+@@ -1436,6 +1436,9 @@ impl Network {
              .chain(routes.services.iter().copied())
              .map(|address| (address.octets(), 1))
              .collect();
@@ -601,7 +601,7 @@ index c7928470..60278ac0 100644
          bring(&mut self.ebpf, names::NETS, &nets, entries::replaces)?;
          let own: Vec<NetRoute> = routes
              .nets
-@@ -1423,7 +1426,6 @@ impl Network {
+@@ -1503,7 +1506,6 @@ impl Network {
              .filter(|net| !net.owner.is_empty())
              .map(|net| (net.address, net.owner.clone()))
              .collect();
@@ -609,7 +609,7 @@ index c7928470..60278ac0 100644
          bring(&mut self.ebpf, names::HOSTS, &hosts, entries::always)?;
          bring(
              &mut self.ebpf,
-@@ -1550,18 +1552,19 @@ impl Network {
+@@ -1630,18 +1632,19 @@ impl Network {
              // The scopes before their nets: a net of a scope not yet known
              // is dropped as of no scope, by what comes from the fabric for it.
              bring(&mut self.ebpf, names::SCOPES, &scopes, entries::always)?;
@@ -636,10 +636,10 @@ index c7928470..60278ac0 100644
              self.bring_names(&here)?;
              self.bring_ranges(&routes.connected)?;
 diff --git a/worker/network/tests/programs.rs b/worker/network/tests/programs.rs
-index 3d681b53..0851d49e 100644
+index e7cb587a..8d966230 100644
 --- a/worker/network/tests/programs.rs
 +++ b/worker/network/tests/programs.rs
-@@ -1278,6 +1278,48 @@ fn to_the_outside_with_nothing_allowed_is_denied() {
+@@ -1584,6 +1584,48 @@ fn to_the_outside_with_nothing_allowed_is_denied() {
      into_the_host(&kernel.sent_by_the_machine(&tcp_from_sender(SERVICE, 53)));
  }
  
@@ -688,7 +688,7 @@ index 3d681b53..0851d49e 100644
  #[test]
  #[ignore = "needs CAP_BPF: ./check runs it with sudo"]
  fn to_the_outside_by_an_allow_rule_is_allowed() {
-@@ -3220,6 +3262,22 @@ fn a_nets_rules_for_what_it_sends_out_are_applied_before_the_fabric() {
+@@ -3526,6 +3568,22 @@ fn a_nets_rules_for_what_it_sends_out_are_applied_before_the_fabric() {
      );
  }
  

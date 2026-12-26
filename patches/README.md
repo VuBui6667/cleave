@@ -1,7 +1,7 @@
 # A copy that says nothing until it may
 
-`virtax-0.1.21-silent.patch` is a small change to Virtax itself. **Cleave does not need it**: everything in this
-repository runs on Virtax 0.1.21 as it is released. With it, one thing that Cleave has to do by being quick is done by
+`virtax-0.1.22-silent.patch` is a small change to Virtax itself. **Cleave does not need it**: everything in this
+repository runs on Virtax 0.1.22 as it is released. With it, one thing that Cleave has to do by being quick is done by
 Virtax.
 
 ## The problem
@@ -45,7 +45,7 @@ dropped by Virtax's own program on its tap, and counted there with what else an 
 | --- | --- |
 | `machine/proto/…/model.proto` | `bool silent = 3` beside `everything` and `rules` |
 | `worker/ebpf`, `worker/network` | one more verdict, looked at before the packet's destination is; and a net's verdict is written before the net is, so that there is no moment in which its network knows it and its verdict is missing |
-| `control`, `cluster` | the word is refused, with the names of the nodes in question, while a node of the cluster runs a build that does not know it (rules 11). An older worker would read it as `none`: as less than what was asked for |
+| `control`, `cluster` | the word is refused, with the names of the nodes in question, while a node of the cluster runs a build that does not know it (rules 12). An older worker would read it as `none`: as less than what was asked for |
 | `cli`, `sdk/rust` | `--egress NET=silent`, `vx machine egress --silent`, and how it is shown |
 
 Without the tests these are about 140 lines. The SDKs for TypeScript and Python and the console do not know the word
@@ -58,7 +58,8 @@ then that the copy may speak, while they wait for it to wake. It does not matter
 or a cluster that does not know it, everything is as before (`tests/split.py PROGRAM silent` goes through both, without
 Virtax).
 
-We have tried it on two servers at AWS, with the patched Virtax on both ([log](../docs/trials/22-silent-copies.log)):
+We have tried it on two servers at AWS, with the patched Virtax on both. First with 0.1.21, which was the newest then
+([log](../docs/trials/22-silent-copies.log)):
 
 - `silent.sh`, three times, with the neighbour on the same worker and on the other one: he hears nothing of a silent
   copy, and the first word 17 to 21 ms after `vx machine egress` began, which takes that long itself.
@@ -67,32 +68,36 @@ We have tried it on two servers at AWS, with the patched Virtax on both ([log](.
 - One server for 25 minutes, whose machine divided and came together again in 22 rounds while clients came and went, two
   hundred at a time; in four of the rounds the command was killed. 9,369 clients had 85 million answers, each of them
   right, and nobody lost a connection.
-- `split` once more while the cluster had not yet agreed on rules 11. `vx` knows the word then, and the cluster refuses
-  it. Cleave made an ordinary copy, and all went well.
+- `split` once more while the cluster had not yet agreed on the new rules. `vx` knows the word then, and the cluster
+  refuses it. Cleave made an ordinary copy, and all went well.
+
+Then with 0.1.22, on two new servers of the same kind ([log](../docs/trials/24-silent-copies-0.1.22.log)): `silent.sh`
+twice, `split` seven times, one of them before the cluster had agreed and one in which the command was killed, and
+`lift` eleven times. All were right, and the neighbour again heard nothing of a silent copy.
 
 ## Trying it
 
-On Ubuntu 24.04, for a cluster that has 0.1.21 and that you can do without:
+On Ubuntu 24.04, for a cluster that has 0.1.22 and that you can do without:
 
 ```
-git clone --branch v0.1.21 https://github.com/boxd-sh/virtax && cd virtax
-git apply .../patches/virtax-0.1.21-silent.patch
+git clone --branch v0.1.22 https://github.com/boxd-sh/virtax && cd virtax
+git apply .../patches/virtax-0.1.22-silent.patch
 ./setup && cargo build --release --package virtax-cli --package virtax-control --package virtax-worker
 ```
 
 Then stop `virtax-control`, `virtax-worker` and `virtax-storage` on every server, put the new programs into
-`/usr/local/bin`, and start them again; `vx node list` shows `5-11` under RULES. The cluster agrees on the new rules
+`/usr/local/bin`, and start them again; `vx node list` shows `5-12` under RULES. The cluster agrees on the new rules
 when that has lasted an hour, or as many seconds as `raise_after` says in the `[common]` part of its configuration. Do
-all this while no machine runs. There is no way back: a cluster that has once agreed on rules 11 does not take the
-released 0.1.21 any more.
+all this while no machine runs. There is no way back: a cluster that has once agreed on rules 12 does not take the
+released 0.1.22 any more.
 
 Its tests: `cargo test -p virtax-network --test programs -- --include-ignored silent` loads the changed programs into
 the kernel and sends frames through them, as root; `cargo test -p virtax-control silent`, `-p virtax-client egress` and
-`-p virtax-cli egress` are for the rest. All 134 tests of `virtax-network` itself pass with it too, on kernel 6.17.
+`-p virtax-cli egress` are for the rest. All 316 tests of `virtax-network` itself pass with it too, on kernel 6.17.
 
 ## Its licence
 
 The patch changes files of Virtax, and each of its parts is under the licence of the file that it changes: the programs
 in the kernel under GPL-2.0-only, the command line, the SDK and the protocol under Apache-2.0, and the rest under
-Virtax's [core licence](https://github.com/boxd-sh/virtax/blob/v0.1.21/LICENSE). Virtax takes issues and no pull
+Virtax's [core licence](https://github.com/boxd-sh/virtax/blob/v0.1.22/LICENSE). Virtax takes issues and no pull
 requests, so this is not one. It shows that what we ask for is small, and that it does what we say.

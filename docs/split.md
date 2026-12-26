@@ -49,6 +49,13 @@ written down when each call of `vx` began and ended (`VX_TIMES`). Of 1165 ms the
 0.1 s, and 0.1 s later it answered. To end the others' 1,000 connections in the copy took 0.7 s. With 100 connections,
 held for 606 ms, that was 0.2 s, and the others were as long.
 
+**For an hour.** `lab/long.sh` has one server, and clients who come, stay for a while and leave, two hundred at a time.
+Its machine divides, the copy goes to the other worker and ends when its clients have left, and then it divides again:
+50 times in an hour on Virtax 0.1.22 ([log](trials/23-virtax-0.1.22.log)). In every fifth round the command is killed,
+at another step each time. 22,399 clients had 215,205,969 answers. Each was right, nobody lost a connection, and the
+longest wait was 1.32 s. 4,280 of them went on with a copy, held for 541 to 847 ms. After each round nothing of it was
+left, on the workers or in the machine.
+
 ## The same on one computer
 
 Before that, and for most of the trials, both workers were on one of GitHub's runners: two threads of one core for

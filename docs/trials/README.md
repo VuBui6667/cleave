@@ -36,7 +36,8 @@ lab/count.py docs/trials/2[3-9]-*.log                         # Virtax 0.1.22
 | `20-two-servers.log` | 26 December 2026, 14:58 to 16:25 | **two servers at AWS**, `m8i.large`, on different hardware, as `lab/servers.sh` makes them | the same program: every kind of trial of `split`, then `off`, `lift` and `try.sh` |
 | `21-two-servers.log` | 26 December 2026, 17:08 to 17:14 | the same two servers, installed anew | the commit that brought this file here. It asks for a silent copy, which this Virtax does not know, and does without: a few trials to see that all is as before |
 | `22-silent-copies.log` | 26 December 2026, 17:22 to 18:25 | the same, but **with our [change to Virtax](../../patches/README.md)**. In the first trial the cluster has not yet agreed on its new rules, and so the copy is an ordinary one; in all others it is silent until it may speak | the same |
-| `23-virtax-0.1.22.log` | 26 December 2026, 18:39 to 20:00 | two servers of the same kind, new ones, with **Virtax 0.1.22** as it is released | the same as in 21, and from the line `from here on the program that leads on what routers say` on `f820a1e` |
+| `23-virtax-0.1.22.log` | 26 December 2026, 18:39 to 21:02 | two servers of the same kind, new ones, with **Virtax 0.1.22** as it is released | the same as in 21, and from the line `from here on the program that leads on what routers say` on `f820a1e` |
+| `24-silent-copies-0.1.22.log` | 26 December 2026, 21:03 to 21:26 | the same two, but **with our [change to Virtax](../../patches/README.md)**, made anew for 0.1.22. In `quiet-not-yet-2` the cluster has not yet agreed on its new rules. At the end `try.sh`, with one worker and with two | `f820a1e` |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -59,9 +60,12 @@ In the twenty-third:
   `split` said so, and nothing was divided.
 - **`long-1: FAILED`**: the script again, and we ended it after 42 of its 120 minutes. In the 35th round the command was
   killed just before the decision, and the second process took the copy away. The copy ran a program that does not end
-  when it is asked to, for which Virtax waits ten seconds. The script waited for ten seconds too, and looked while it was
-  still going on. The 200 clients noticed nothing: until then they had had 145 million answers, each of them right. The
-  script now waits until all is put right.
+  when it is asked to, for which Virtax waits ten seconds. The script waited for ten seconds too, and looked while it
+  was still going on. The 200 clients noticed nothing: until then they had had 145 million answers, each of them right.
+  The script now waits until all is put right, and `long-2` went on for its whole hour with that.
+- Before `quiet-not-yet` the Virtax was to be changed for the one with our change. That was refused, because machines
+  were still running. So this one is with Virtax as it is released, and `quiet-not-yet-2` in the next file is what it
+  was to be.
 - `take-1` to `take-3`, `nar-…` and `back-1` are by small scripts of the moment that are not in `lab/`. In `take-…` the
   copy gets the original's address, with `vx machine unplug` and `plug`, after everybody has gone over to it. That works
   and is nothing that Cleave does. The `nar-…` are clients behind a narrow network: `nar-1` had no such network because

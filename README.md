@@ -113,7 +113,9 @@ whoever was connected to it hears that the connection is over, and nobody else d
 **What it uses of Virtax**: points, which are snapshots of a machine with its memory; copies of disks; machines that are
 started from a point; networks, egress rules and live moves. All of this goes through `vx`, Virtax's own command. Only
 the eBPF programs go where Virtax has no way in for others yet: beside its own, on the taps, with no change to them.
-Such integration points are on [its roadmap](https://github.com/boxd-sh/virtax#what-we-are-working-on-next).
+Such integration points are on [its roadmap](https://github.com/boxd-sh/virtax#what-we-are-working-on-next). Cleave runs
+on Virtax as it is released. What it would like Virtax to do for it, a copy that is silent until it may speak, we have
+built and tried too: [patches/](patches/README.md).
 
 All of it, and why there are never two that go on: [docs/design.md](docs/design.md).
 
@@ -162,6 +164,10 @@ $ cleave lift db --app pg_dump
 
 The backup went on in the copy, on the connection that it had, and is the same byte for byte as one that nobody had
 disturbed. A `pg_dump -j` leaves with all of its connections, by one decision ([docs/lift.md](docs/lift.md)).
+
+A long read keeps PostgreSQL from cleaning up as well. In our trials 500,000 dead rows stayed in another table for as
+long as the backup read, and the table grew from 7 MB to 21. As soon as it read in the copy, `VACUUM` took all of them
+away ([how it was measured](docs/lift.md#what-vacuum-may-take-away)).
 
 ## What is new here
 
@@ -214,9 +220,9 @@ fast for the broadcast, and it was slower for the database, whose files it does 
 
 **What it needs**: Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room
 for a second machine of the same size, for as long as the copy is there. One server is enough for everything but a move
-to another worker. We have used Virtax 0.1.19 and 0.1.21, the newest on 26 December, and no other. Two things that
-Cleave relies on are not in Virtax's documentation, and may change: how a tap is named, and the page of memory with the
-counter. If they do, [nothing goes wrong, but less works](docs/design.md#limits).
+to another worker. We have used Virtax 0.1.19, 0.1.21 and 0.1.22, which came out on 26 December, and no other. Two
+things that Cleave relies on are not in Virtax's documentation, and may change: how a tap is named, and the page of
+memory with the counter. If they do, [nothing goes wrong, but less works](docs/design.md#limits).
 
 It is one static program: take it from the [releases](../../releases), or build it. On Ubuntu 24.04, whose packaged
 `cargo` is too old:
@@ -247,6 +253,11 @@ new ones go to the original, and when nobody is connected to the copy any more i
 | `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
 | `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
 | `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
+
+**When there is less to do again** the copy comes home, live, with those who are connected to it: `vx machine move COPY
+--to worker-0`. The other server is free then, and `cleave drain` ends the copy as its clients hang up. Two machines do
+not become one by that: what each half has come to know stays its own
+([docs/split.md](docs/split.md#when-there-is-less-to-do-again)).
 
 It is for servers whose clients have little to do with each other. Two halves do not know what the other one is told: a
 chat room would become two rooms, and a database two databases. For a database there are `off` and `lift`.
@@ -298,14 +309,21 @@ on a runner of GitHub Actions, with one worker or two, in four to eight minutes:
 
 ## What has been tried
 
-On Virtax 0.1.19 and 0.1.21. First in labs on GitHub's runners: two processors, nested KVM, and either one server with
-everything on it or two workers, which share one computer there. Then, with the program as it is now, on two servers at
-AWS, on different hardware. The clients were busy all the while. At the end of each trial what they had got was compared
-byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of every trial, also of those that went
-wrong, with what was mended then, and `lab/count.py` counts.
+On Virtax 0.1.19, 0.1.21 and 0.1.22. First in labs on GitHub's runners: two processors, nested KVM, and either one
+server with everything on it or two workers, which share one computer there. Then, with the program as it is now, on two
+servers at AWS, on different hardware. The clients were busy all the while. At the end of each trial what they had got
+was compared byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of every trial, also of
+those that went wrong, with what was mended then, and `lab/count.py` counts.
 
-- **`split`, 132 times with the program as it is now**, 65 of them between the two servers at AWS. All were right but
-  one, in which the script was wrong. 48 times the command was killed, at every step there is.
+- **One server for an hour, busy all the time**, between two servers with Virtax 0.1.22 and the program as it is now:
+  200 clients at a time came and went, 22,399 in all, and meanwhile its machine divided and came together again 50
+  times. In 10 of these rounds the command was killed. The clients had 215 million answers, each of them right, nobody
+  lost a connection, and nobody waited longer than 1.32 s ([log](docs/trials/23-virtax-0.1.22.log)).
+- **103 more since release 0.1.0**, 40 of them on Virtax 0.1.22, and 59 on a Virtax with [our
+  change](patches/README.md), with which a copy can be silent until it may speak. All were right but one, in which the
+  script was wrong.
+- **`split`, 132 times with the program of release 0.1.0**, 65 of them between the two servers at AWS. All were right
+  but one, in which the script was wrong. 48 times the command was killed, at every step there is.
 - **`split`, 247 times in all** on 0.1.21, 231 of them right, 194 of these to another worker. In 7 the clients were on
   no network of Virtax, and came by a public port, and in 6 we stopped the copy, to see that those whom it had hear of
   it. In all the others 63,536 clients were in the middle of something, 21,423 of them went on with a copy, and nobody
@@ -334,7 +352,8 @@ What each trial compares, what went wrong and what was not tried: [docs/split.md
 
 ## What it does not do
 
-- We have had two servers, small ones, for one day. It has not been tried with more, or with bigger ones, or for longer.
+- We have had two servers, small ones, for some hours at a time. It has not been tried with more, or with bigger ones,
+  or for days.
 - TCP over IPv4 only, one network card, and Virtax's `oci` machines.
 - `split`: what the copy writes is thrown away with it, and what clients share only in the server's memory is there
   twice from then on. A request that is being worked on at the moment of the copy is worked on in both halves. The
@@ -370,8 +389,8 @@ apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, 
 namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax. What only a copy of
 memory can show is tried in `lab/`.
 
-`broken.py` makes 315 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 305 were noticed. Of the other ten
+`broken.py` makes 324 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[tests/broken.patch](tests/broken.patch) has them all, and says which test noticed. 314 were noticed. Of the other ten
 it says why not.
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
