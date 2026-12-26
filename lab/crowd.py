@@ -4,8 +4,14 @@
     crowd.py answers ADDRESS DIRECTORY MANY PIECES   ask a language model (llama-server) and read its answers
     crowd.py talks ADDRESS DIRECTORY MANY PIECES     ask it, and ask again about its answer, each time by a new connection:
                                                      the server has to remember the talk
+    crowd.py ollama ADDRESS DIRECTORY MANY PIECES    the same as answers, of an Ollama server
+    crowd.py notebooks ADDRESS DIRECTORY MANY LINES  open a notebook on a Jupyter server, put something into its memory, and
+                                                     have it calculate
+    crowd.py wall ADDRESS MANY PIECES                the same as answers, each again and again, and what they get is said
+                                                     at once, for watch.py
     crowd.py shells ADDRESS DIRECTORY MANY LINES     work in a terminal over SSH, and leave when that many lines are done
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
+    crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py sum DIRECTORY FROM TO [OTHER]           how fast it came before FROM and after TO, and if it was all there;
                                                      and how long the same pieces took in another directory, where
                                                      nothing has divided
@@ -142,6 +148,107 @@ def files(address, number, sha256, tell):
     return "whole" if got.hexdigest() == sha256 else "it is another file"
 
 
+def secure(address, number, sha256, tell):
+    words = ["curl", "-sSk", "--http2", "--tlsv1.3", "--limit-rate", "5M", "-w", "%{stderr}%{local_port} %{http_version}", f"https://{address}/file"]
+    curl = subprocess.Popen(words, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    tell(by="?", asks="the file")
+    got, since, some = hashlib.sha256(), time.monotonic(), 0
+    while data := curl.stdout.read1(1 << 18):
+        got.update(data)
+        some += len(data)
+        if time.monotonic() - since > 0.05:
+            tell(some)
+            since, some = time.monotonic(), 0
+    said = curl.stderr.read().decode().split()
+    if curl.wait() or said[1:] != ["2"]:
+        return f"curl says {' '.join(said)}"
+    tell(by=int(said[0]))
+    return "whole" if got.hexdigest() == sha256 else "it is another file"
+
+
+def ollama(address, number, pieces, tell):
+    question = QUESTIONS[number % len(QUESTIONS)]
+    order = {"model": "smollm2:135m", "prompt": question, "options": {"num_predict": int(pieces), "temperature": 0, "stop": [], "num_ctx": 2048}}
+    line = http.client.HTTPConnection(address, 11434, timeout=60)
+    line.request("POST", "/api/generate", json.dumps(order), {"Content-Type": "application/json"})
+    tell(by=line.sock.getsockname()[1], asks=question)
+    for event in line.getresponse():
+        event = json.loads(event)
+        tell(event["response"])
+        if event["done"]:
+            return "whole"
+    return "it stopped in the middle"
+
+
+CELL = """
+import hashlib, os
+table = os.urandom(50_000_000)
+def of(what): return hashlib.sha256(what).hexdigest()
+print("table", of(table))
+"""
+WORK = """
+row = table
+for number in range(1, %s + 1):
+    for _ in range(10):
+        row = hashlib.sha256(row).digest() * 700_000
+    print(number, flush=True)
+print("table", of(table))
+"""
+
+
+def notebooks(address, number, lines, tell):
+    """What a notebook has calculated is in the memory of a process of its own, the kernel."""
+    import websocket  # of the package websocket-client
+
+    def ask(how, what):
+        line = http.client.HTTPConnection(address, 8888, timeout=60)
+        line.request(how, what)
+        answer = line.getresponse()
+        return json.loads(answer.read() or "null") if answer.status < 300 else sys.exit(f"{what}: {answer.status}")
+
+    kernel = ask("POST", "/api/kernels")["id"]
+    line = websocket.create_connection(f"ws://{address}:8888/api/kernels/{kernel}/channels", timeout=60)
+    tell(by=line.sock.getsockname()[1], asks="a notebook", kernel=kernel)
+
+    def cell(code):
+        head = {"msg_id": os.urandom(8).hex(), "msg_type": "execute_request", "username": "", "session": f"{number}", "version": "5.3"}
+        content = {"code": code, "silent": False, "store_history": True, "user_expressions": {}, "allow_stdin": False}
+        line.send(json.dumps({"header": head, "parent_header": {}, "metadata": {}, "content": content, "channel": "shell"}))
+        text = ""
+        while True:
+            said = json.loads(line.recv())
+            if said["parent_header"].get("msg_id") != head["msg_id"]:
+                continue
+            if said["msg_type"] == "stream":
+                *lines, text = (text + said["content"]["text"]).split("\n")
+                yield from lines
+            elif said["msg_type"] == "error":
+                yield f"error: {said['content']['evalue']}"
+            elif said["msg_type"] == "execute_reply":
+                return
+
+    [table] = list(cell(CELL))
+    done = 0
+    for text in cell(WORK % lines):
+        if text.isdigit():
+            if int(text) != done + 1:
+                return f"after {done} came {text}"
+            done += 1
+            tell(text)
+        elif text != table:
+            return f"it knows something else: {text}, not {table}"
+    if done != int(lines):
+        return f"it stopped after {done}"
+    # By new connections it is the same one.
+    is_now = ask("GET", f"/api/kernels/{kernel}")
+    if is_now["connections"] != 1:
+        return f"the server that new connections come to knows it as {is_now}"
+    if list(cell("print('table', of(table))")) != [table]:
+        return "its memory is another one"
+    ask("DELETE", f"/api/kernels/{kernel}")
+    return "whole"
+
+
 def one(kind, address, place, number, what):
     with open(f"{place}/{number}.seen", "w", buffering=1) as out:
 
@@ -153,6 +260,29 @@ def one(kind, address, place, number, what):
         except Exception as error:
             end = f"broken off: {error!r}"
         tell(end=end)
+
+
+def wall(address, many, pieces):
+    turn = threading.Lock()
+
+    def ask(number):
+        def tell(piece=None, **facts):
+            with turn:
+                print(json.dumps({"client": number, **(facts or {"say": piece})}), flush=True)
+
+        for again in range(1000):
+            try:
+                # The first ones are of different length, so that somebody always comes anew.
+                some = pieces if again else pieces * (1 + number % 5) // 5
+                end = answers(address, number + 5 * again, some, tell)
+            except Exception as error:
+                end = f"broken off: {error!r}"
+            tell(end=end)
+            if end != "whole":
+                return
+
+    for number in range(many):
+        threading.Thread(target=ask, args=(number,)).start()
 
 
 def read(place):
@@ -206,7 +336,9 @@ def total(place, begins, ends, other=None):
 match sys.argv[1:]:
     case ["sum", place, begins, ends, *other]:
         total(place, float(begins), float(ends), *other)
-    case ["answers" | "talks" | "shells" | "files" as kind, address, place, many, what, *first]:
+    case ["wall", address, many, pieces]:
+        wall(address, int(many), int(pieces))
+    case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" as kind, address, place, many, what, *first]:
         os.makedirs(place, exist_ok=True)
         begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
         numbers = range(begin, begin + int(many))

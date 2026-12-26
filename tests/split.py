@@ -511,9 +511,11 @@ def world_one_client():
     clients = world(5)
     open(f"{PLAY}/speaks-early", "w").close()
     name = clients.all[2].name
-    ended, said = split("--peer", name, "--first", f"echo so >{PLAY}/first")
+    ended, said = split("--peer", name, "--first", f"echo so >{PLAY}/first", "--then", f"echo and so >>{PLAY}/first; hostname >>{PLAY}/first; false")
     same("it is done", ended, 0)
-    same("what the copy had to do first is done", open(f"{PLAY}/first").read(), "so\n")
+    same("what the copy had to do first is done, and what the original had to do then", open(f"{PLAY}/first").read().split("\n")[:2], ["so", "and so"])
+    has("if that fails, it is said", said, "what the original was to do then")
+    same("and it is not done again", json.load(open(f"{JOURNALS}/1.json"))["work"]["split"]["then"], None)
     has("a copy that has spoken is not taken", said, "the fence was late: another copy")
     by = clients.by()
     same("this one, and nobody else", [one for one, who in by.items() if who != "original"], [name])

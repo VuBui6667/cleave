@@ -8,8 +8,12 @@
 #   talks     the same server: MANY in each of PEOPLE machines ask, and ask again
 #             about the answer, each time by a new connection. The server has to
 #             remember them, so it divides with --together, unless SPLIT is empty
+#   ollama    Ollama: the same as answers
+#   notebooks Jupyter: one user in each of PEOPLE machines has a calculation
+#             going on in a notebook, and one of them gets a machine of his own
 #   shells    sshd: MANY work in a terminal, each with something that takes time
 #   files     nginx: MANY fetch a big file
+#   secure    Caddy: the same over HTTPS, with HTTP/2
 #   sums      one of ours, that keeps a sum for each client: every answer is
 #             checked. MANY and then LATER more
 # SHARE: which part of a processor, in percent, each of these machines has. A
@@ -17,6 +21,7 @@
 # no more from it than one, and nobody can be served faster. With it all of them
 # take turns on the last thread, and the rest is for others.
 # WITHOUT=1 does the same without dividing. LIKE=NAME compares with that one.
+# WATCH: no trial, but the page of watch.py, with these words for it.
 # TIMES: how often it divides. ONE=1: only one of the clients leaves.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} DIE=${3:-} HERE=$(cd "$(dirname "$0")" && pwd)
@@ -48,10 +53,11 @@ clients() { # name: its machine
         one=$(machine "$1" docker.io/library/python:3-alpine 256M sleep 1000000)
         run "$one" sh -c 'apk add -q openssh-client && mkdir -p /crowd /root/.ssh && ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519' >"$R/client" 2>&1 || return
     fi
+    [ $KIND != notebooks ] || run "$one" sh -c 'python3 -c "import websocket" 2>/dev/null || pip install -q --root-user-action ignore websocket-client' >&2 || return
     for file in lab/crowd.py tests/split.py tests/repair.py; do give "$one" "/crowd/${file##*/}" <"$HERE/../$file"; done
     echo "$one"
 }
-CLIENTS=(); if [ "$KIND" = talks ]; then PEOPLE=${PEOPLE:-6}; else PEOPLE=1; fi
+CLIENTS=(); case $KIND in talks) PEOPLE=${PEOPLE:-6} ;; notebooks) PEOPLE=${PEOPLE:-4} ;; *) PEOPLE=1 ;; esac
 for one in clients $(seq -f 'clients-%.0f' 2 "$PEOPLE"); do
     CLIENTS+=("$(clients "$one")") || { fail "no clients: $(tail -n 3 "$R/client")"; exit 1; }
 done
@@ -85,6 +91,14 @@ answers | talks)
         exec /app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $ALL --kv-unified -c $((ALL * 400)) -t 1")
     give "$SERVER" /model.gguf <"$LAB/$FILE"; run "$SERVER" touch /ready
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
+ollama)
+    MANY=${MANY:-8} EACH=${EACH:-900} PORT=11434
+    SERVER=$(machine box-$NAME docker.io/ollama/ollama:latest 2G env OLLAMA_NUM_PARALLEL=$MANY OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_KEEP_ALIVE=1h OLLAMA_HOST=0.0.0.0 ollama serve)
+    ready() { run "$SERVER" ollama show smollm2:135m || run "$SERVER" ollama pull smollm2:135m; } ;;
+notebooks)
+    MANY=1 EACH=${EACH:-60} PORT=8888
+    SERVER=$(machine box-$NAME quay.io/jupyter/minimal-notebook:latest 2G start-notebook.py --IdentityProvider.token= --ServerApp.disable_check_xsrf=True)
+    ready() { run "$SERVER" /opt/conda/bin/python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8888/api")'; } ;;
 shells)
     MANY=${MANY:-8} EACH=${EACH:-120} PORT=22
     SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'apk add -q openssh-server && ssh-keygen -A && until [ -e /root/.ssh/authorized_keys ]; do sleep 0.1; done
@@ -97,6 +111,15 @@ files)
     run "$SERVER" sh -c 'head -c 200000000 /dev/urandom >/usr/share/nginx/html/file; sed -i "s/^}/  limit_rate 5m;\n}/" /etc/nginx/conf.d/default.conf; nginx -t 2>&1 && nginx -s reload' >"$R/nginx" 2>&1
     EACH=$(run "$SERVER" sha256sum /usr/share/nginx/html/file | cut -d' ' -f1)
     ready() { run "$SERVER" grep -q limit_rate /etc/nginx/conf.d/default.conf; } ;;
+secure)
+    MANY=${MANY:-8} PORT=443
+    SERVER=$(machine box-$NAME docker.io/library/caddy:alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec caddy run --config /Caddyfile')
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=box -days 2 -keyout "$R/key.pem" -out "$R/cert.pem" 2>/dev/null
+    for file in key.pem cert.pem; do give "$SERVER" /$file <"$R/$file"; done
+    printf ':443 {\n tls /cert.pem /key.pem\n root * /srv\n file_server\n}\n' | give "$SERVER" /Caddyfile
+    run "$SERVER" sh -c 'head -c 200000000 /dev/urandom >/srv/file; touch /ready'; EACH=$(run "$SERVER" sha256sum /srv/file | cut -d' ' -f1)
+    run "$CLIENT" sh -c 'command -v curl || apk add -q curl' >/dev/null
+    ready() { run "$SERVER" nc -z 127.0.0.1 443; } ;;
 sums)
     MANY=${MANY:-200} LATER=${LATER:-60} EACH=30 PORT=7000
     SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
@@ -106,7 +129,28 @@ sums)
 esac
 for _ in $(seq 240); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
+# --- how it comes together again, and is taken away
+
+away() {
+    [ -n "${WITHOUT:-}" ] || as_root settle 2>&1 | sed 's/^/    /'
+    for cut in $(sudo sh -c 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do
+        echo "\$ cleave drain $cut"; as_root drain "$cut" --within 5 2>&1 | sed 's/^/    /'
+    done
+    for _ in $(seq 60); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 0.5; done
+    LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
+    [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
+    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"
+    { vx machine stop "$SERVER"; vx machine wait "$SERVER" stopped; vx machine remove "$SERVER" --disks all; } >/dev/null 2>&1
+    [ -n "$BAD" ] || echo "$NAME: OK"
+}
+
 ADDRESS=$(address "$SERVER"); W=/crowd/$NAME CROWD=()
+if [ -n "${WATCH:-}" ]; then
+    trap : INT; read -ra WORDS <<<"$WATCH"
+    python3 "$HERE/watch.py" "$SERVER" "$CLIENT" "$ADDRESS" "$MANY" "$EACH" "${WORDS[@]}"; away; exit
+fi
+
+# --- they come
 
 for number in "${!CLIENTS[@]}"; do
     one=${CLIENTS[$number]}; run "$one" rm -rf "$W"; run "$one" mkdir -p "$W"
@@ -121,10 +165,26 @@ sleep "$FIRST"
 
 # --- it divides
 
+if [ "$KIND" = notebooks ]; then
+    # The other notebooks go on in the original, and this one in the copy: neither has to calculate for both.
+    KERNEL=$(run "${CLIENTS[1]}" cat "$W/1.seen" | jq -r '.kernel? // empty' 2>/dev/null)
+    give "$SERVER" /tmp/end.py <<'END'
+import json, subprocess, sys
+from urllib.request import Request, urlopen
+KERNELS = "http://127.0.0.1:8888/api/kernels"
+for one in json.load(urlopen(KERNELS)):
+    if (one["id"] == sys.argv[-1]) != ("all-but" in sys.argv):
+        subprocess.run(["pkill", "-KILL", "-f", one["id"]])
+        urlopen(Request(f"{KERNELS}/{one['id']}", method="DELETE"))
+END
+    END="/opt/conda/bin/python3 /tmp/end.py"
+    WORDS=(--peer "$(address "${CLIENTS[1]}")" --apart --first "$END all-but $KERNEL" --then "$END $KERNEL")
+fi
 [ -z "${ONE:-}" ] || SPLIT="--peer $(address "$CLIENT"):$(run "$CLIENT" cat "$W/1.seen" | jq -r '.by? // empty' 2>/dev/null | head -n 1) ${SPLIT:-}"
 BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
-    echo "\$ cleave split box-$NAME --port $PORT ${SPLIT:-}"
-    CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT ${SPLIT:-} >"$R/split-$time" 2>&1; CODE=$?
+    [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
+    echo "\$ cleave split box-$NAME --port $PORT ${WORDS[*]}"
+    CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
     [ -n "$DIE" ] || [ $CODE = 0 ] || fail "split ended with $CODE"
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
@@ -137,16 +197,4 @@ if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"
     sed 's/^/    /' "$R/sum"
 fi
-
-# --- and comes together again
-
-[ -n "${WITHOUT:-}" ] || as_root settle 2>&1 | sed 's/^/    /'
-for cut in $(sudo sh -c 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do
-    echo "\$ cleave drain $cut"; as_root drain "$cut" --within 5 2>&1 | sed 's/^/    /'
-done
-for _ in $(seq 60); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 0.5; done
-LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
-[ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
-LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"
-{ vx machine stop "$SERVER"; vx machine wait "$SERVER" stopped; vx machine remove "$SERVER" --disks all; } >/dev/null 2>&1
-[ -n "$BAD" ] || echo "$NAME: OK"
+away

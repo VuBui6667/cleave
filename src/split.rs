@@ -47,6 +47,10 @@ pub struct Order {
     /// what must not run twice
     #[arg(long, value_name = "COMMAND")]
     first: Option<String>,
+    /// What the original does once the others have left it, in a shell: such as
+    /// to end what has gone with them, where the server does not do so by itself
+    #[arg(long, value_name = "COMMAND")]
+    then: Option<String>,
     /// Give up, and leave everything as it was, when the connections have been
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
@@ -79,6 +83,9 @@ pub struct Away {
     /// fence was late.
     #[serde(default)]
     copy: Option<String>,
+    /// What the original has yet to do.
+    #[serde(default)]
+    then: Option<String>,
     /// The copy is to go when nobody needs it any more.
     #[serde(default)]
     drains: bool,
@@ -153,6 +160,7 @@ pub fn split(order: &Order) -> Result<()> {
         place: format!("/var/lib/cleave/split-{}", since.as_millis()),
         shared: order.who.peer.is_empty(),
         copy: None,
+        then: order.then.clone(),
         drains: false,
         until: None,
     };
@@ -256,6 +264,11 @@ fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen) -> Result<()> {
         match chosen.all {
             0 => bail!("nobody is connected to that port"),
             _ if !order.who.peer.is_empty() => bail!("that client is not connected"),
+            all if order.who.together => bail!(
+                "{} of the addresses that {} come from is none",
+                order.who.take,
+                some(all)
+            ),
             all => bail!("{} of {} is nobody", order.who.take, some(all)),
         }
     }
@@ -346,6 +359,17 @@ fn after(cut: &Cut, away: &Away) -> Result<()> {
         && vx::runs(copy)?
     {
         return Err(error.context("ending in the copy who has not come"));
+    }
+    if let Some(then) = &away.then {
+        // Who is divided stays so, whatever comes of it.
+        if let Err(error) = vx::inside(&cut.machine, then) {
+            note!("what the original was to do then: {error:#}");
+        }
+        let mut cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
+        if let Work::Split(away) = &mut cut.work {
+            away.then = None;
+        }
+        cut.write()?;
     }
     Ok(())
 }
