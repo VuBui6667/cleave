@@ -1,9 +1,12 @@
 # The program as it is run: one static file, for try.sh and for whoever does not
-# want to build it. git tag v0.1.0 && git push origin v0.1.0
+# want to build it. "Run workflow", under Actions, releases the version of
+# Cargo.toml as it is on that branch, and makes the tag. Pushing the tag does
+# the same: git tag v0.1.0 && git push origin v0.1.0
 name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -22,5 +25,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" cleave SHA256SUMS --verify-tag --title "$GITHUB_REF_NAME" --notes \
+          tag=v$(./cleave --version | cut -d ' ' -f 2)
+          [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" = "$tag" ] || { echo "the program says that it is $tag" >&2; exit 1; }
+          gh release create "$tag" cleave SHA256SUMS --target "$GITHUB_SHA" --title "$tag" --notes \
               "One static program for x86-64 Linux, built by .github/workflows/release.yml from $GITHUB_SHA."
