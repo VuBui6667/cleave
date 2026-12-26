@@ -22,6 +22,7 @@ lab/count.py docs/trials/*.log
 | `10-two-workers.log` | 25 December 2026, 19:07 to 19:23 | two workers | the commit that brought this file here: two more live streams, and once more some of the earlier kinds, as the tunnel had changed |
 | `11-one-worker.log` | 25 December 2026, 19:31 to 19:38 | one server | the same: the lines of the README's "See both happen", as they stand there |
 | `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
+| `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `4f2173d`, after a second review; the trials `direct` and `bound` are new |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -56,6 +57,17 @@ In the tenth and the eleventh file there is none. In the ninth there are five:
   worker, and a viewer who fell behind missed 24 and 57 pictures ([more](../off.md#a-live-stream)). `seventh` says `NO
   TRIAL` as well: the broadcast was over before the move was. At that time the host had 1.5 GiB in its swap, so we went
   on in a new lab. The same was tried again with `long-2`, `eighth` and `ninth`, and all of them were right.
+
+In the thirteenth file, once each unless it says so, and each was right when the script was mended and it was tried
+again:
+
+- **`direct: BAD`**: the script took all addresses that stand alone for one that Cleave keeps, and the machine has one
+  such of its own.
+- **`again: BAD`, twice**: the script starts the stand-in again where the database was, and asked for the database in
+  the same second. It was refused, as while a database starts. Between the two `BAD` it learned to say why, and before
+  the last one, which is right, to try again as a client would. Two earlier trials of this kind, in other files, and one
+  in between had been luckier.
+- **Four times `NO TRIAL: 23 GiB free`**: the lab's disk was nearly full. We went on in a new lab.
 
 In the seventh file, where the two machines part for the first time, seven trials are among them. Each was tried again
 until it was right:
