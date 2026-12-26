@@ -26,6 +26,7 @@ def take(sock):
             data = sock.recv(length, socket.MSG_PEEK) if length else b""
             whole &= len(data) == length
             state[queue] = ((end - length) & 0xFFFFFFFF, data)
+        state["window"] = sock.getsockopt(TCP, WINDOW, 20)
         if whole and counts().items() <= state.items():
             break  # or else something has come meanwhile
     sock.setsockopt(TCP, QUEUE, 0)
@@ -34,7 +35,6 @@ def take(sock):
     state["scales"] = (scales & 15) | (scales >> 4) << 16
     state["mss"] = sock.getsockopt(TCP, socket.TCP_MAXSEG)
     state["time"] = sock.getsockopt(TCP, TIMESTAMP)
-    state["window"] = sock.getsockopt(TCP, WINDOW, 20)
     state["ends"] = (sock.getsockname(), sock.getpeername())
     sock.setsockopt(TCP, REPAIR, -1)
     return state
