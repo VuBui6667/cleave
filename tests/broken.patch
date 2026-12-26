@@ -2493,7 +2493,7 @@
          say!("nothing is open in {}", at.display());
 
 # The original keeps those who have left
-# noticed by ?
+# noticed by split: for the original those are gone: [], not ['10.9.0.1:38383', '10.9.0.1:
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -359,3 +359,2 @@
@@ -2502,7 +2502,7 @@
      let there = sockets::not_taken(FIRST).into_iter();
 
 # The copy goes on with everybody
-# noticed by ?
+# noticed by split: and for the copy the others: [], not ['10.9.0.1:33829', '10.9.0.1:3397
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -305,3 +305,3 @@
@@ -2512,7 +2512,7 @@
      Ok(came.len())
 
 # Who was not accepted yet stays in the copy
-# noticed by ?
+# noticed by split: the one at the door as well, once it is let in: [0, False], not [0, Tr
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -318,3 +318,3 @@
@@ -2522,7 +2522,7 @@
          rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
 
 # The copy is not waited for until it has its address
-# noticed by ?
+# noticed by nobody: what it says too early is lost, and TCP says it again
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -289,3 +289,3 @@
@@ -2532,7 +2532,7 @@
              break;
 
 # A split takes the first half, not every other one
-# noticed by ?
+# noticed by unit: test clients::tests::a_part_is_taken_evenly ... FAILED
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -104,3 +104,3 @@
@@ -2542,7 +2542,7 @@
      }
 
 # Who is chosen may be any client of the machine, on any port
-# noticed by ?
+# noticed by split: who is connected to another port is not meant: {'original': 2, 'mch_5'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -323,3 +323,3 @@
@@ -2552,7 +2552,7 @@
      let holders: BTreeMap<Flow, u32> = clients.map(|one| (one.flow, one.process)).collect();
 
 # A server that writes a file is divided
-# noticed by ?
+# noticed by split: a server that writes a file: no 'writes /tmp/cleave-split.utj9f42y/ref
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -254,3 +254,3 @@
@@ -2562,7 +2562,7 @@
              "{who} writes {}: from then on each of the two machines would have its own, and neither \
 
 # A file that is only added to counts as written
-# noticed by ?
+# noticed by split: whoever only adds to one is told: no 'adds to /tmp/cleave-split.ln6hl4
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -239,3 +239,3 @@
@@ -2572,7 +2572,7 @@
                      &mut server.adds
 
 # New ones all go to the original after a split
-# noticed by ?
+# noticed by split: new ones go to both: {'original': 40}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -341,3 +341,2 @@
@@ -2581,7 +2581,7 @@
      }
 
 # New ones go to both when only one client was to leave
-# noticed by ?
+# noticed by split: new ones all go to the original: {'mch_8': 6, 'original': 6}, not {'or
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -177,3 +177,3 @@
@@ -2591,7 +2591,7 @@
          copy: None,
 
 # The copy cannot speak by its own address
-# noticed by ?
+# noticed by split: the copy speaks by its own address: no 'refused' in 'TimeoutError: tim
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -397,3 +397,2 @@
@@ -2600,7 +2600,7 @@
      // At the original those who have left are gone, as they are for whoever
 
 # The journal does not say which one the copy is
-# noticed by ?
+# noticed by split: half of them goes on with the copy: {'original': 5, 'mch_5': 5}, not {
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -304,3 +304,2 @@
@@ -2609,7 +2609,7 @@
      step("checked");
 
 # Who comes after a crash undoes a split that is decided
-# noticed by ?
+# noticed by split: new ones go to both: {'original': 40}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -383,3 +383,3 @@
@@ -2619,7 +2619,7 @@
          return undo(cut, away);
 
 # Who comes after a crash does not finish the split
-# noticed by ?
+# noticed by split: new ones go to both: 1, not 2
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -499,3 +499,2 @@
@@ -2628,7 +2628,7 @@
      if stay { tend(cut) } else { cut.come_after() }
 
 # Nobody new is kept away from a copy that is gone
-# noticed by ?
+# noticed by split: nobody new is sent to it: cut 1: owned by the copy
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -401,3 +401,2 @@
@@ -2637,7 +2637,7 @@
              note!("one of the two does not run any more: nobody new is sent to the copy");
 
 # While it ends new ones still go to the copy
-# noticed by ?
+# noticed by split: while it ends new ones go to the original: {'original': 6, 'mch_5': 6}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -459,3 +459,2 @@
@@ -2652,7 +2652,7 @@
          let left = valve::weed(cut.number, LAST_WORDS_NOW)?;
 
 # The copy goes while somebody is still connected to it
-# noticed by ?
+# noticed by split: whoever is there stays: [None, False, ['10.9.0.1:44105: Broken pipe',
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -412,3 +412,3 @@
@@ -2662,7 +2662,7 @@
              return clean(cut, away);
 
 # Nobody is ever over
-# noticed by ?
+# noticed by split: whole ended with 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -478,3 +478,3 @@
@@ -2679,7 +2679,7 @@
              return clean(cut, away);
 
 # Draining waits for ever
-# noticed by ?
+# noticed by split: killed_given ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -416,3 +416,3 @@
@@ -2689,7 +2689,7 @@
          {
 
 # Draining does without a keeper
-# noticed by ?
+# noticed by split: keeper ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -470,3 +470,2 @@
@@ -2698,7 +2698,7 @@
          }
 
 # Settle starts no keeper for a split that stands
-# noticed by ?
+# noticed by split: and it is looked after again: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -500,3 +500,3 @@
@@ -2708,7 +2708,7 @@
  }
 
 # Settle counts a split that stands as open
-# noticed by ?
+# noticed by split: who asks hears of it: no 'stands, 5 connections at the copy mch_5' in
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -249,3 +249,3 @@
@@ -2718,7 +2718,7 @@
              (None, _) => Err(anyhow!("somebody is at it")),
 
 # One split that ends takes the sharing of the others with it
-# noticed by ?
+# noticed by split: and shares with the original: no 'to the original and to [2]' in 'cut
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -523,3 +523,3 @@
@@ -2728,7 +2728,7 @@
          if cuts.is_empty() {
 
 # A split may be shared twice
-# noticed by ?
+# noticed by split: and shares with the original: no 'to the original and to [2]' in 'cut
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -622,3 +622,3 @@
@@ -2738,7 +2738,7 @@
              if cuts.len() == COPIES {
 
 # What is said again at the beginning goes elsewhere
-# noticed by ?
+# noticed by split: each time by the same one: [1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2,
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -281,3 +281,3 @@
@@ -2765,7 +2765,7 @@
      }
 
 # What the copy does first is left out
-# noticed by ?
+# noticed by split: what the copy had to do first is done, and what the original had to do
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -299,3 +299,3 @@
@@ -2775,7 +2775,7 @@
      }
 
 # Nobody remembers where the first connection of an address went
-# noticed by ?
+# noticed by split: only from the original has anybody gone, to the second copy: {('origin
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -246,3 +246,3 @@
@@ -2785,7 +2785,7 @@
  	}
 
 # Who comes from an address that is leaving goes to the original
-# noticed by ?
+# noticed by split: all that is his is at the copy: {'mch_5', 'original'}, not {'mch_5'}
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -296,3 +296,3 @@
@@ -2795,7 +2795,7 @@
  	// Nor while the copy is told of the ways that there are: this would be one
 
 # The addresses that leave are not remembered
-# noticed by ?
+# noticed by split: together_finished ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -218,3 +218,2 @@
@@ -2814,7 +2814,7 @@
          }
 
 # Who has come from an address since it was chosen is not held
-# noticed by ?
+# noticed by split: and nobody has noticed: ['10.9.0.101:43639: end', '10.9.0.101:34355: e
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -227,3 +227,2 @@
@@ -2823,7 +2823,7 @@
          many += more.len();
 
 # Who has come from an address since it was chosen is not written down
-# noticed by ?
+# noticed by split: all that is his is at the copy: {'mch_5', 'original'}, not {'mch_5'}
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -350,3 +350,3 @@
@@ -2843,7 +2843,7 @@
          thread::sleep(TICK);
 
 # Where the connections of an address go is remembered for ever
-# noticed by ?
+# noticed by split: cannot_move ended with 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -636,3 +636,3 @@
@@ -3032,4 +3032,54 @@
      if let Some((_, copy)) = to
 -        && !ways::are_taken(cut.number)?
      {
+
+# Whoever speaks to a machine while the connection is held hears nothing, and asks ever more seldom
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -562,3 +562,3 @@
+ 		id = cut->original_tap;
+-		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
++		return TCX_DROP;
+ 	default:
+
+# Nor does the original
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -529,3 +529,3 @@
+ 		saw(skb, id, HELD_SAID);
+-		return not_now_here(skb, headers);
++		return TCX_DROP;
+ 	default:
+
+# Nor does the copy
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -608,3 +608,3 @@
+ 			saw(skb, skb->ifindex, FENCED);
+-			return not_now_here(skb, headers);
++			return TCX_DROP;
+ 		}
+
+# Whoever begins a connection is told as well that nobody can be reached
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -391,4 +391,2 @@
+ 
+-	if (headers->tcp.syn || headers->tcp.rst)
+-		return 0;
+ 	__builtin_memcpy(ethernet.h_source, headers->ethernet.h_dest, ETH_ALEN);
+
+# The card fills in the sum of the segment in what is an answer to it by now
+# noticed by ?
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -406,3 +406,3 @@
+ 	return !bpf_skb_change_tail(skb, ETH_HLEN + ahead + sizeof(answer), 0) &&
+-	       !bpf_skb_adjust_room(skb, -(__s32)ahead, BPF_ADJ_ROOM_MAC, 0) &&
++	       !bpf_skb_change_tail(skb, ETH_HLEN + sizeof(answer), 0) &&
+ 	       !bpf_skb_store_bytes(skb, 0, &ethernet, sizeof(ethernet), BPF_F_RECOMPUTE_CSUM) &&
 

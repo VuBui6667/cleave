@@ -12,7 +12,7 @@
 #   notebooks Jupyter: one user in each of PEOPLE machines has a calculation
 #             going on in a notebook, and one of them gets a machine of his own
 #   shells    sshd: MANY work in a terminal, each with something that takes time
-#   files     nginx: MANY fetch a big file
+#   files     nginx: MANY fetch a big file. OF=httpd: Apache, OF=tomcat: Tomcat
 #   secure    Caddy: the same over HTTPS, with HTTP/2
 #   sums      one of ours, that keeps a sum for each client: every answer is
 #             checked. MANY and then LATER more
@@ -110,10 +110,13 @@ shells)
     ready() { run "$SERVER" pgrep sshd; } ;;
 files)
     MANY=${MANY:-12} PORT=80
-    SERVER=$(machine box-$NAME docker.io/library/nginx:alpine 512M nginx -g 'daemon off;')
-    run "$SERVER" sh -c 'head -c 200000000 /dev/urandom >/usr/share/nginx/html/file; sed -i "s/^}/  limit_rate 5m;\n}/" /etc/nginx/conf.d/default.conf; nginx -t 2>&1 && nginx -s reload' >"$R/nginx" 2>&1
-    EACH=$(run "$SERVER" sha256sum /usr/share/nginx/html/file | cut -d' ' -f1)
-    ready() { run "$SERVER" grep -q limit_rate /etc/nginx/conf.d/default.conf; } ;;
+    case ${OF:-nginx} in
+    nginx) FILE=/usr/share/nginx/html/file SERVER=$(machine box-$NAME docker.io/library/nginx:alpine 512M nginx -g 'daemon off;') ;;
+    httpd) FILE=/usr/local/apache2/htdocs/file SERVER=$(machine box-$NAME docker.io/library/httpd:alpine 512M sh -c 'exec httpd-foreground') ;;
+    tomcat) PORT=8080 FILE=/usr/local/tomcat/webapps/ROOT/file SERVER=$(machine box-$NAME docker.io/library/tomcat:latest 1G catalina.sh run) ;;
+    esac
+    run "$SERVER" sh -c "mkdir -p ${FILE%/*}; head -c 200000000 /dev/urandom >$FILE"; EACH=$(run "$SERVER" sha256sum $FILE | cut -d' ' -f1)
+    ready() { run "$CLIENT" wget -q -T 2 --spider "http://$(address "$SERVER"):$PORT/file"; } ;;
 secure)
     MANY=${MANY:-8} PORT=443
     SERVER=$(machine box-$NAME docker.io/library/caddy:alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec caddy run --config /Caddyfile')
@@ -160,7 +163,7 @@ for number in "${!CLIENTS[@]}"; do
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
     sums) run "$one" python3 /crowd/split.py crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" >"$R/crowd" 2>&1 & ;;
-    *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
+    *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
     CROWD+=($!)
 done
@@ -189,7 +192,7 @@ done
 sleep 1; ENDS=$(at)
 [ -z "${TO:-}${DIE:-}" ] || vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-")) | "    the copy is on \(.on)"'
 as_root show 2>/dev/null | sed -n 's/^\(cut .*\|.*new ones.*\)/    \1/p'
-for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 3 "$R/crowd")"; done
+for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"

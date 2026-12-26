@@ -8,7 +8,7 @@
 
 #include "segment.h"
 
-// On a frame of a copy while it goes in at the original's tap. Only a redirect
+// On a frame of ours, or of a copy, while it goes in at the original's tap. Only a redirect
 // of ours sets it: a machine cannot.
 #define OF_A_COPY 0xc1ea7e01u
 
@@ -341,43 +341,78 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 	return cut;
 }
 
-// What the original sends.
-SEC("classifier")
-int original_out(struct __sk_buff *skb)
-{
-	struct headers *headers;
-	struct cut *cut;
-	struct has *has;
-	__u32 id = 0;
-
-	if (skb->mark == OF_A_COPY) {
-		skb->mark = 0;
-		return TCX_NEXT;
-	}
-	headers = segment(skb);
-	if (!headers)
-		return TCX_NEXT;
-	cut = said_on(headers, &id, &has);
-	if (!cut)
-		return TCX_NEXT;
-	switch (cut->owner) {
-	case ORIGINAL:
-		saw(skb, id, ORIGINAL_SAID);
-		return TCX_NEXT;
-	case NOBODY:
-		saw(skb, id, HELD_SAID);
-		return TCX_DROP;
-	default:
-		saw(skb, id, LATE_SAID);
-		return TCX_DROP;
-	}
-}
-
 // A frame goes in at the original's tap, as if the original had sent it.
 static __always_inline int as_the_original(struct __sk_buff *skb, __u32 original_tap)
 {
 	skb->mark = OF_A_COPY;
 	return bpf_redirect(original_tap, BPF_F_INGRESS);
+}
+
+// The sum over a header that is not in the frame yet, with a sum of zero in it.
+static __always_inline __sum16 check(void *header, __u32 length)
+{
+	__s64 sum = bpf_csum_diff(NULL, 0, header, length, 0);
+
+	sum = (sum & 0xffff) + (sum >> 16);
+	sum = (sum & 0xffff) + (sum >> 16);
+	return ~sum;
+}
+
+// "That host cannot be reached": an ICMP header, and what it is about.
+#define UNREACHABLE 3
+#define HOST 1
+
+struct unreachable {
+	__u8 type;
+	__u8 code;
+	__sum16 check;
+	__be32 unused;
+	struct iphdr dropped;
+	__be32 begin[2]; // of the segment: ports and number
+};
+
+// Answers a segment that is dropped because nobody owns the connection: "that
+// host cannot be reached just now". Without it TCP asks again after ever longer
+// times, and most of these would be over long after the connection is given. With
+// it TCP does not double the time (RFC 6069), and asks four or five times a
+// second. For a connection that stands this is no error. One that is only being
+// made would end by it: whoever begins gets no answer.
+static __always_inline int not_now(struct __sk_buff *skb, struct headers *headers)
+{
+	struct ethhdr ethernet;
+	struct {
+		struct iphdr ip;
+		struct unreachable says;
+	} answer = {
+		.ip = {.version = 4, .ihl = 5, .ttl = 64, .protocol = IPPROTO_ICMP, .tot_len = bpf_htons(sizeof(answer))},
+		.says = {.type = UNREACHABLE, .code = HOST},
+	};
+	const __u32 ahead = sizeof(struct iphdr) + sizeof(struct tcphdr);
+
+	if (headers->tcp.syn || headers->tcp.rst)
+		return 0;
+	__builtin_memcpy(ethernet.h_source, headers->ethernet.h_dest, ETH_ALEN);
+	__builtin_memcpy(ethernet.h_dest, headers->ethernet.h_source, ETH_ALEN);
+	ethernet.h_proto = bpf_htons(ETH_P_IP);
+	answer.ip.saddr = headers->ip.daddr;
+	answer.ip.daddr = headers->ip.saddr;
+	answer.ip.check = check(&answer.ip, sizeof(answer.ip));
+	__builtin_memcpy(&answer.says.dropped, &headers->ip, sizeof(answer.says.dropped));
+	__builtin_memcpy(answer.says.begin, &headers->tcp, sizeof(answer.says.begin));
+	answer.says.check = check(&answer.says, sizeof(answer.says));
+	// The card may still have to fill in the sum of the segment. It must not do
+	// so in the answer. The kernel forgets that when the place is cut off, and
+	// something is written then.
+	return !bpf_skb_change_tail(skb, ETH_HLEN + ahead + sizeof(answer), 0) &&
+	       !bpf_skb_adjust_room(skb, -(__s32)ahead, BPF_ADJ_ROOM_MAC, 0) &&
+	       !bpf_skb_store_bytes(skb, 0, &ethernet, sizeof(ethernet), BPF_F_RECOMPUTE_CSUM) &&
+	       !bpf_skb_store_bytes(skb, ETH_HLEN, &answer, sizeof(answer), BPF_F_RECOMPUTE_CSUM);
+}
+
+// The same to a machine, by its own tap.
+static __always_inline int not_now_here(struct __sk_buff *skb, struct headers *headers)
+{
+	return not_now(skb, headers) ? bpf_redirect(skb->ifindex, 0) : TCX_DROP;
 }
 
 // One more header around the first segment of a connection, which is short, so
@@ -393,13 +428,9 @@ static __always_inline long wrap(struct __sk_buff *skb, __be32 from, __be32 to, 
 		.saddr = from,
 		.daddr = to,
 	};
-	__s64 sum;
 
 	outer.tot_len = bpf_htons(skb->len - ETH_HLEN + sizeof(outer));
-	sum = bpf_csum_diff(NULL, 0, (__be32 *)&outer, sizeof(outer), 0);
-	sum = (sum & 0xffff) + (sum >> 16);
-	sum = (sum & 0xffff) + (sum >> 16);
-	outer.check = ~sum;
+	outer.check = check(&outer, sizeof(outer));
 	return bpf_skb_adjust_room(skb, sizeof(outer), BPF_ADJ_ROOM_MAC, BPF_F_ADJ_ROOM_ENCAP_L3_IPV4) ||
 	       bpf_skb_store_bytes(skb, ETH_HLEN, &outer, sizeof(outer), 0);
 }
@@ -471,6 +502,38 @@ static __always_inline int from_far(struct __sk_buff *skb, struct headers *heade
 	return as_the_original(skb, original_tap);
 }
 
+// What the original sends.
+SEC("classifier")
+int original_out(struct __sk_buff *skb)
+{
+	struct headers *headers;
+	struct cut *cut;
+	struct has *has;
+	__u32 id = 0;
+
+	if (skb->mark == OF_A_COPY) {
+		skb->mark = 0;
+		return TCX_NEXT;
+	}
+	headers = segment(skb);
+	if (!headers)
+		return TCX_NEXT;
+	cut = said_on(headers, &id, &has);
+	if (!cut)
+		return TCX_NEXT;
+	switch (cut->owner) {
+	case ORIGINAL:
+		saw(skb, id, ORIGINAL_SAID);
+		return TCX_NEXT;
+	case NOBODY:
+		saw(skb, id, HELD_SAID);
+		return not_now_here(skb, headers);
+	default:
+		saw(skb, id, LATE_SAID);
+		return TCX_DROP;
+	}
+}
+
 // What is for the original.
 SEC("classifier")
 int original_in(struct __sk_buff *skb)
@@ -496,7 +559,8 @@ int original_in(struct __sk_buff *skb)
 		return TCX_NEXT;
 	case NOBODY:
 		saw(skb, id, HELD_HEARD);
-		return TCX_DROP;
+		id = cut->original_tap;
+		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
 	default:
 		if (cut->how != NEAR) {
 			way = bpf_map_lookup_elem(&WAYS, &flow);
@@ -539,6 +603,10 @@ int copy_out(struct __sk_buff *skb)
 			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
 			saw(skb, id, COPY_SAID);
 			return as_the_original(skb, cut->original_tap);
+		}
+		if (cut && cut->owner == NOBODY) {
+			saw(skb, skb->ifindex, FENCED);
+			return not_now_here(skb, headers);
 		}
 	}
 	id = skb->ifindex;

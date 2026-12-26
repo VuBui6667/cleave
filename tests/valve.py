@@ -16,7 +16,7 @@ the cuts it leaves out one safeguard after the other, and has to notice; and it
 asks of one connection who may speak on it, and what the valve leaves alone.
 """
 
-import argparse, ctypes, os, random, socket, struct, subprocess, sys, time
+import argparse, ctypes, fcntl, os, random, socket, struct, subprocess, sys, time
 
 from repair import TCP, set_up, take
 
@@ -317,6 +317,58 @@ def manners(number, taps, places):
             subprocess.run([PROGRAM, "forget", str(one)], capture_output=True)
 
 
+def no_sums(tap):
+    """The kernel fills in the sum of each segment before it is handed to this device, as before a cable."""
+    words = ctypes.create_string_buffer(struct.pack("II", 0x17, 0))  # ETHTOOL_STXCSUM
+    with socket.socket() as any:
+        fcntl.ioctl(any, 0x8946, struct.pack("16sP", tap.encode(), ctypes.addressof(words)))
+
+
+def comes(sock, what, since):
+    """How long after something else all of this has come."""
+    sock.setblocking(True)
+    sock.settimeout(10)
+    some = b""
+    while len(some) < len(what):
+        some += sock.recv(1 << 16)
+    check("there has come", some, what)
+    return time.monotonic() - since
+
+
+def soon(number, taps, places, given):
+    """What is said while a connection is held is said again soon after. TCP alone would wait until some 6 or 8 s are over."""
+    for tap in taps.values():
+        no_sums(tap)
+    with places["original"]:
+        door = socket.create_server((ORIGINAL, 5429 + given))
+    with places["client"]:
+        sock = socket.create_connection((ORIGINAL, 5429 + given))
+    served, _ = door.accept()
+    ends = [sock, served]
+    try:
+        sock.sendall(b"hello"), served.sendall(b"hello")
+        comes(sock, b"hello", 0), comes(served, b"hello", 0)
+        time.sleep(0.1)  # and both have heard that it came
+        cleave("hold", number, taps["original"], f"{ORIGINAL}:{5429 + given}={CLIENT}:{sock.getsockname()[1]}")
+        if given:
+            state = take(served)
+            with places["copy"]:
+                ends.append(set_up(state)[0])
+        sock.sendall(b"are you there?"), ends[-1].sendall(b"are you?")
+        time.sleep(4.5)
+        cleave("give", number, taps["copy"], COPY) if given else cleave("home", number)
+        begun = time.monotonic()
+        took = {"machine": comes(ends[-1], b"are you there?", begun), "client": comes(sock, b"are you?", begun)}
+        for who, seconds in took.items():
+            if seconds > 1:
+                raise Wrong(f"the {who} has to wait for {seconds:.1f} s after the connection is {'given' if given else 'home'}")
+        return max(took.values())
+    finally:
+        for one in (*ends, door):
+            one.close()
+        subprocess.run([PROGRAM, "forget", str(number)], capture_output=True)
+
+
 def many(cuts, at_once=16):
     """Runs them, some at a time, and gives what each came to."""
     ahead, running, results = list(cuts), {}, []
@@ -372,6 +424,12 @@ def main():
         try:
             manners(first - 3, taps, places)
             print("nobody speaks out of turn, and what is not of a connection comes by")
+        except Wrong as wrong:
+            print(f"wrong: {wrong}")
+            bad = True
+        try:
+            waited = [soon(first - 5 - given, taps, places, given) for given in (False, True)]
+            print(f"what was said meanwhile is said again after {', '.join(f'{one:.2f}' for one in waited)} s")
         except Wrong as wrong:
             print(f"wrong: {wrong}")
             bad = True

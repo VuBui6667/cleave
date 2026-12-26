@@ -586,8 +586,8 @@ def world_refused():
 
 
 def from_addresses(many, since=101):
-    """More addresses from which clients may come."""
-    all = [f"10.9.0.{number}" for number in range(since, since + many)]
+    """More addresses from which clients may come. Which half of them somebody new is in follows from the address."""
+    all = [f"10.9.0.{number}" for number in random.sample(range(since, since + 2 * many), many)]
     for one in all:
         run("ip", "addr", "add", f"{one}/24", "dev", "wire")
     return all
@@ -603,7 +603,10 @@ def come_and_come(clients, addresses, over):
     """One connection after the other from these addresses, while the machine divides."""
     while not over.is_set():
         for one in addresses:
-            Client(clients.all, source=one)
+            try:
+                Client(clients.all, source=one)
+            except OSError as error:
+                result("whoever comes meanwhile gets in", False, error)
             time.sleep(0.01)
 
 
@@ -860,24 +863,102 @@ def world_cannot_move():
     settled()
 
 
+def world_said_again():
+    print("== the first segment of a connection is said several times")
+    world(2)
+    same("it is done", split()[0], 0)
+    run("nft", "add table ip quiet; add chain ip quiet out { type filter hook output priority 0; }; add rule ip quiet out tcp flags rst drop")
+    says = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
+    hears = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_TCP)
+    ends = socket.inet_aton(OUTSIDE), socket.inet_aton(ORIGINAL)
+    answers = {port: set() for port in range(20000, 20024)}
+    for _ in range(5):
+        for port in answers:
+            segment = struct.pack("!HHIIBBHHH", port, PORT, port * 7919, 0, 5 << 4, 2, 64240, 0, 0)
+            total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
+            total = (total & 0xFFFF) + (total >> 16)
+            segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
+            says.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, 0, 64, 6, 0, *ends) + segment, (ORIGINAL, 0))
+        time.sleep(0.1)
+    until = time.monotonic() + 1
+    while time.monotonic() < until:  # the others go on all the while
+        said = hears.recv(1 << 16)[20:]
+        by, to, begins = struct.unpack("!HHI", said[:8])
+        if by == PORT and to in answers and said[13] == 0x12:  # each of the two begins at a number of its own
+            answers[to].add(begins)
+    same("each time by the same one", [len(all) for all in answers.values()], [1] * len(answers))
+
+
+def world_half_over():
+    print("== somebody has said all, and has yet to hear most of it, when the copy shall go")
+    clients = world(2)
+    same("it is done", split()[0], 0)
+    who, late = None, None
+    while who != copy():
+        late = socket.socket()
+        late.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        late.settimeout(20)
+        late.connect((ORIGINAL, PORT))
+        late.sendall(b"1\n")
+        who = late.recv(1 << 16).split()[1].decode()
+    late.sendall(b"1\n" * 2000)
+    time.sleep(0.5)  # it is all said, and waits for him
+    late.shutdown(socket.SHUT_WR)
+    done = []
+    drain = threading.Thread(target=lambda: done.append(cleave("drain", 1)[0]), daemon=True)
+    drain.start()
+    time.sleep(11)  # until the copy asks ever more seldom whether he has room for more
+    heard = 0
+    try:
+        while data := late.recv(1 << 16):
+            heard += len(data)
+        end = "the end"
+    except OSError as error:
+        end = error
+    same("he hears it to the end", [heard > 20000, end], [True, "the end"])
+    for one in clients.all:
+        one.leaves = True
+    drain.join(30)
+    same("then it goes", done, [0])
+
+
+def asked():
+    """What Cleave does in the machine, one thing after the other: how to ask for it, and where it keeps its notes."""
+    shutil.copy(CLEAVE, f"{PLAY}/cleave")
+    os.mkdir(f"{PLAY}/here")
+    return lambda *words: run(*inside("mch_0", f"{PLAY}/cleave", "clients", *words)), f"{PLAY}/here"
+
+
+def world_just_come():
+    print("== somebody who leaves has just begun one more connection, and the server has not taken it yet")
+    clients, ask, here = world(2), *asked()
+    [his] = from_addresses(1)
+    own, at = Clients(1, source=his), ("--address", ORIGINAL, "--port", PORT)
+    chosen = json.loads(ask("choose", here, *at, "--peer", his))
+    same("he leaves", [chosen["all"], len(chosen["leave"]), chosen["homes"]], [3, 1, [his]])
+    order("mch_0", "sleep")
+    waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
+    again = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "again", here, *map(str, at)), stdout=subprocess.PIPE, text=True)
+    time.sleep(0.2)
+    order("mch_0", "wake")
+    said = again.communicate(timeout=20)[0]
+    same("and that one with him", [len(json.loads(said)), "%s:%s" % waits.getsockname() in said], [2, True])
+    same("nobody has noticed", clients.wrong() + own.wrong(), [])
+
+
 def world_not_accepted():
     print("== somebody was waiting at the door when the machine was copied")
-    clients = world(2)
+    clients, ask, here = world(2), *asked()
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT))
     name = "%s:%s" % waits.getsockname()
-    program = f"{PLAY}/cleave"
-    shutil.copy(CLEAVE, program)
-    here = f"{PLAY}/here"
-    os.mkdir(here)
-    ask = lambda *words: run(*inside("mch_0", program, "clients", *words))
     chosen = json.loads(ask("choose", here, "--address", ORIGINAL, "--port", PORT, "--take", "1/2"))
     same("one that nobody has accepted is not chosen", [chosen["all"], len(chosen["leave"])], [2, 1])
     gone = lambda: [line.split()[1] for line in log("original").splitlines() if line.startswith("over")]
     same("one is taken", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "1")
     wait(lambda: len(gone()) == 1)
     same("the other is over", len(gone()), 1)
-    rest = subprocess.Popen(inside("mch_0", program, "clients", "rest", here))
+    rest = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "rest", here))
     time.sleep(0.3)
     order("mch_0", "wake")
     same("the one at the door as well, once it is let in", [rest.wait(12), wait(lambda: name in gone())], [0, True])

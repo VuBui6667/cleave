@@ -107,6 +107,13 @@ For each connection they look up which hand-over it belongs to, and whose that o
 copy's. The decision is one write into that second map, also for several connections. Nobody sees half of it, and it
 survives the command that made it.
 
+**A pause that ends when it ends.** While nobody owns a connection its segments are dropped, and TCP says them again:
+after 0.2 s, then 0.4, 0.8, 1.6 and so on. If the pause is over just after one of these, most of the next one is still
+to come, and for the client a pause of 1.5 s is one of 3 s. So the valve answers each segment that it drops, in the name
+of the other end: "host unreachable". For a connection that stands this is no error, and Linux takes it as a sign to go
+on asking at the first interval ([RFC 6069][]): four or five times a second. Whoever only begins a connection gets no
+such answer, for it would end his attempt. The same is said to the machine and to its copy.
+
 1. **Check** that the session may leave, or all that are to leave together (below). For this the program itself goes
    into the machine, one static binary, so that nothing has to be installed there.
 2. **Give the machine its own address a second time**, on its loopback. Virtax's init takes the old address off the
@@ -540,6 +547,7 @@ the machine; and one session that leaves a server while the others stay.
 [Prism]: https://www.usenix.org/conference/nsdi21/presentation/hayakawa
 [Split/Merge]: https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/rajagopalan
 [Capybara]: https://doi.org/10.1145/3609510.3609813
+[RFC 6069]: https://www.rfc-editor.org/rfc/rfc6069
 [Kaleidoscope]: https://doi.org/10.1145/1966445.1966471
 [Llumnix]: https://www.usenix.org/conference/osdi24/presentation/sun-biao
 [Remus]: https://www.usenix.org/conference/nsdi-08/remus-high-availability-asynchronous-virtual-machine-replication

@@ -28,7 +28,7 @@ arguments = arguments.parse_args()
 
 BEGAN = time.monotonic()
 CLEAVE = ["sudo", "--preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX", subprocess.run(["which", "cleave"], capture_output=True, text=True).stdout.strip()]
-events, news, busy = [], threading.Condition(), False
+events, news, busy, quick = [], threading.Condition(), False, False
 
 
 def tell(**what):
@@ -64,11 +64,11 @@ def owners():
         if (at, held) != before:
             before = at, held
             tell(at=at, held=held)
-        time.sleep(0.1 if busy else 1)  # each look costs the processor something that the machines may need
+        time.sleep(0.1 if quick else 1)  # each look costs the processor something that the machines may need
 
 
 def command(*words):
-    global busy
+    global busy, quick
     with news:
         if busy:
             return
@@ -77,6 +77,7 @@ def command(*words):
     tell(line="$ cleave " + " ".join(words).replace(arguments.machine, "box"))
     does = subprocess.Popen([*CLEAVE, *words], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for line in does.stdout:
+        quick = "ready to hold" in line or "held:" in line
         tell(line=line.rstrip().replace(arguments.machine, "box"))
     does.wait()
     busy = False

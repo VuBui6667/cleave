@@ -21,7 +21,7 @@ clients are in more than one machine, two more words are the number of the first
 machine has started later than the first one.
 """
 
-import hashlib, http.client, json, os, subprocess, sys, threading, time
+import hashlib, http.client, json, os, socket, subprocess, sys, threading, time
 
 QUESTIONS = [
     "Explain to a child why the sky is blue.",
@@ -134,12 +134,20 @@ def shells(address, number, lines, tell):
 
 
 def files(address, number, sha256, tell):
-    line = http.client.HTTPConnection(address, 80, timeout=60)
+    # 5 MB a second, and little that waits here: a silence shall be heard.
+    line = http.client.HTTPConnection(address, timeout=60)
+    line.sock = socket.socket()
+    line.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 17)
+    line.sock.settimeout(60)
+    line.sock.connect((line.host, line.port))
     line.request("GET", "/file")
     tell(by=line.sock.getsockname()[1], asks="the file")
     got, since, some = hashlib.sha256(), time.monotonic(), 0
+    due = since
     with line.getresponse() as answer:
-        while data := answer.read1(1 << 18):
+        while data := answer.read1(1 << 16):
+            due = max(due, time.monotonic()) + len(data) / 5e6
+            time.sleep(max(0, due - time.monotonic()))
             got.update(data)
             some += len(data)
             if time.monotonic() - since > 0.05:  # not every packet has a line
