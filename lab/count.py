@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Counts what the trials' own words in the logs come to: lab/count.py docs/trials/*.log
+"""Counts what the trials' own words in the logs come to: lab/count.py FILE...
 
 It prints every trial, then every line that says something went wrong or did not take place, and the sums. The
-numbers in README.md, docs/lift.md and docs/off.md are these.
+numbers in README.md, docs/lift.md and docs/off.md are these; docs/trials/README.md says of which files.
 """
 import re, sys
 from statistics import median

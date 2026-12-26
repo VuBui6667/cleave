@@ -233,9 +233,9 @@ it: [docs/criu.md](docs/criu.md).
 
 **What it needs**: Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room
 for a second machine of the same size, for as long as the copy is there. One server is enough for everything but a move
-to another worker. We have used Virtax 0.1.19 and no other. Two things that Cleave relies on are not in Virtax's
-documentation, and may change: how a tap is named, and the page of memory with the counter. If they do, [nothing goes
-wrong, but less works](docs/design.md#limits).
+to another worker. We have used Virtax 0.1.19 and 0.1.21, the newest on 26 December, and no other. Two things that
+Cleave relies on are not in Virtax's documentation, and may change: how a tap is named, and the page of memory with the
+counter. If they do, [nothing goes wrong, but less works](docs/design.md#limits).
 
 It is one static program. To build it on Ubuntu 24.04, whose packaged `cargo` is too old:
 
@@ -336,6 +336,10 @@ another eight. [docs/trials](docs/trials) has the log of every trial, with five 
   place, and of what Cleave makes in a cluster for a hand-over nothing was left. Only when both were killed before the
   decision did anybody wait longer: a dump for 6 or 7 s, until `cleave settle`, and the app for 10 s, after which the
   original keeps what nobody has asked for.
+- **On Virtax 0.1.21**, which came out on 25 December, 15 trials more, which are in none of the numbers above. All were
+  right: five long answers and two dumps by `lift`, a whole `pg_dump -j`, and seven times `off`, two of them in the
+  middle of a broadcast, where no picture was missed. Three times the command was killed. The pauses stayed within what
+  is said above.
 - **Without Virtax** a test takes the rules of the two halves through all 1,533 states that they can get into, and finds
   five mistakes planted in them. Another hands over 500 real TCP connections at random moments, and every byte arrives
   once. Both commands go from beginning to end with a real PostgreSQL and a real Docker, and are killed at every step.

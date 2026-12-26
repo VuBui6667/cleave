@@ -1,9 +1,9 @@
 # `cleave off`, tried
 
-On Virtax 0.1.19, in the lab of [lab/README.md](../lab/README.md): GitHub runners with 2 processors and nested KVM,
-where everything shares one disk. `lab/town.sh` makes a machine with 2 processors and 1 or 2 GiB, and in it a compose
-project: PostgreSQL 17, an app, a report. A second machine, on the other worker if there is one, is the client from
-outside.
+On Virtax 0.1.19, and [seven times on 0.1.21](trials/15-virtax-0.1.21.log) with the same result, in the lab of
+[lab/README.md](../lab/README.md): GitHub runners with 2 processors and nested KVM, where everything shares one disk.
+`lab/town.sh` makes a machine with 2 processors and 1 or 2 GiB, and in it a compose project: PostgreSQL 17, an app, a
+report. A second machine, on the other worker if there is one, is the client from outside.
 
 ## What a trial is
 

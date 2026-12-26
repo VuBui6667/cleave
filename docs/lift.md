@@ -1,8 +1,9 @@
 # `cleave lift`, tried
 
-On Virtax 0.1.19, in the lab of [lab/README.md](../lab/README.md): GitHub runners with 2 processors and nested KVM,
-where everything shares one disk. `lab/world.sh` makes two machines out of the usual image of PostgreSQL 17, a database
-with 1 processor and 1 GiB, and its clients, which are on the other worker if there is one.
+On Virtax 0.1.19, and [eight times on 0.1.21](trials/15-virtax-0.1.21.log) with the same result, in the lab of
+[lab/README.md](../lab/README.md): GitHub runners with 2 processors and nested KVM, where everything shares one disk.
+`lab/world.sh` makes two machines out of the usual image of PostgreSQL 17, a database with 1 processor and 1 GiB, and
+its clients, which are on the other worker if there is one.
 
 ## What a trial is
 

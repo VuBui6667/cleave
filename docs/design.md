@@ -308,10 +308,10 @@ both silent, who decides, and who leads the packets.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Two things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19 and no other. *How a tap is named*: if `lift` finds none of the name that it expects, it says that
-  the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not there, or of another version,
-  the original does not go on by its own clock when nobody asks for the containers, but only when it is told to. The
-  command tells it, or its second process, or `cleave settle`.
+  have used 0.1.19 and 0.1.21, and no other. *How a tap is named*: if `lift` finds none of the name that it expects, it
+  says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not there, or of another
+  version, the original does not go on by its own clock when nobody asks for the containers, but only when it is told
+  to. The command tells it, or its second process, or `cleave settle`.
 
 **`lift`**:
 
@@ -370,7 +370,7 @@ both silent, who decides, and who leads the packets.
 
 Virtax lets an operator put services of their own on every worker and into every machine. A service in a machine can be
 told of three moments: before a capture, after a start from a point, and after a wake. That sounds like what `off`
-needs, and does not suffice, as of 0.1.19:
+needs, and does not suffice, in 0.1.19 and in 0.1.21:
 
 - **The original is not told when the capture is over.** It is the one that has to go on then with all that stays, and
   the one that decides. The copy is told, but it does not have to be: it sees by the page that counts who it is.

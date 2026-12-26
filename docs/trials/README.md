@@ -5,7 +5,8 @@ and what the trial made of it. The numbers in the [README](../../README.md), in 
 [off.md](../off.md) are counted from these files:
 
 ```
-lab/count.py docs/trials/*.log
+lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
+lab/count.py docs/trials/15-*.log                             # Virtax 0.1.21
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -24,6 +25,7 @@ lab/count.py docs/trials/*.log
 | `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
 | `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `580c88b`, after a second review; the trials `direct` and `bound` are new |
 | `14-two-workers.log` | 26 December 2026, 07:01 to 07:28 | two workers | `dd41a61`, and from the line `from here on with the mend of what eleventh showed` on the commit that brought this file here |
+| `15-virtax-0.1.21.log` | 26 December 2026, 08:07 to 08:28 | two workers, with **Virtax 0.1.21**; all others are with 0.1.19 | `c11b575`, the program of the end of the file before |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
