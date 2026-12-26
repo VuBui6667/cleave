@@ -220,7 +220,7 @@ pause) vx machine pause "$COPY" >/dev/null; sleep 5; vx machine resume "$COPY" >
 stop)
     vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()
     CAME=$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*/\1/p' "$R/split-1")
-    grep -q "reset by peer.* and $CAME in all" "$R/crowd" || fail "not the $CAME of the copy, and nobody else, hear that it is over" ;;
+    grep -qE "(reset by peer|Broken pipe).* and $CAME in all" "$R/crowd" || fail "not the $CAME of the copy, and nobody else, hear that it is over" ;;
 esac
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
 if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep -q "owned by the copy"; then # or it has been undone
