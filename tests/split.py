@@ -1980,6 +1980,7 @@ def world_just_come():
     clients, ask, here = world(2), *asked()
     [his] = from_addresses(1)
     own, at = Clients(1, source=his), ("--address", ORIGINAL, "--port", PORT)
+    own.by()  # or else the server may not have taken this one either
     chosen = json.loads(ask("choose", here, *at, "--peer", his))
     same("he leaves", [chosen["all"], len(chosen["leave"]), chosen["homes"]], [3, 1, [his]])
     order("mch_0", "sleep")

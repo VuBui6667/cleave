@@ -33,6 +33,7 @@ TESTS = {
     "split": ["timeout", "400", "tests/split.py", PROGRAM],
     "direct": ["timeout", "400", "tests/split.py", PROGRAM, *DIRECT],
 }
+PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
     "src/protocol.rs": ["unit", "halves"],
     "src/half.rs": ["unit", "halves", "off"],
@@ -75,6 +76,10 @@ def run(*words, **more):
 
 
 def fails(test, tree):
+    # What a mistake has left in the lists of the kernel is not there for the next one.
+    for kind, where in PLACES:
+        subprocess.run(["umount", "--lazy", where], check=True)
+        subprocess.run(["mount", "-t", kind, "none", where], check=True)
     done = run(*TESTS[test], cwd=tree)
     if done.returncode == 0:
         return None
@@ -94,8 +99,9 @@ mistakes = [one for one in mistakes if not arguments.new or one[1].splitlines()[
 
 os.makedirs("/var/lib/cleave", exist_ok=True)
 os.unshare(os.CLONE_NEWNS)
-for words in (["--make-rprivate", "/"], ["-t", "tmpfs", "none", "/var/lib/cleave"], ["-t", "bpf", "none", "/sys/fs/bpf"]):
-    subprocess.run(["mount", *words], check=True)
+subprocess.run(["mount", "--make-rprivate", "/"], check=True)
+for kind, where in PLACES:
+    subprocess.run(["mount", "-t", kind, "none", where], check=True)
 with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
     tree = shutil.copytree(TREE, f"{place}/tree", ignore=shutil.ignore_patterns(".git"), symlinks=True)
     noticed, wrong, used = 0, 0, {}
