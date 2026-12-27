@@ -12,6 +12,7 @@ lab/count.py docs/trials/2[12]-*.log                          # the program that
 lab/count.py docs/trials/2[34]-*.log                          # Virtax 0.1.22
 lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, and the program of release 0.1.3
 lab/count.py docs/trials/2[89]-*.log                          # split --edge
+lab/count.py docs/trials/30-*.log                             # everything else, with the same program
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -45,6 +46,7 @@ lab/count.py docs/trials/2[89]-*.log                          # split --edge
 | `27-found-0.1.23.log` | 27 December 2026, 14:16 to 14:24 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | no Cleave: [what we learned about Virtax](../found.md), looked at again with `vx` alone. Put together from what the lab had printed |
 | `28-direct.log` | 27 December 2026, 17:10 to 17:57 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.23** | `split --edge` while it was made: `3d962cc`, and from the lines that say so on `00e34cf` and `bff63c4`. Put together from what the lab had printed. That two of them lost everybody was [the lab's doing](../split.md#from-outside-without-the-original) |
 | `29-direct.log` | 27 December 2026, 18:03 to 18:52 and 20:27 to 20:41 | the same | `17d6592`, whose program is that of `bff63c4`, and from the lines that say so on `f94a3a3` and `7a47e63` |
+| `30-everything.log` | 27 December 2026, 20:49 to 21:28 | the same | `7a47e63`: every kind of trial of `split` without `--edge`, then `off`, `lift` and `try.sh`, as the program in the kernel had changed |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -59,22 +61,23 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-803 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
+836 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with the one that is released now. `lab/count.py` counts.
+version of Cleave it was: 52 are with release 0.1.3, and 46 with the program that came after it, once it was mended.
+`lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
-| `split` | 0.1.21 to 0.1.23 | 404 | 377 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In five our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
+| `split` | 0.1.21 to 0.1.23 | 430 | 400 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
 | `lift`, a whole `pg_dump -j` | 0.1.19 | 26 | 24 | 1.4 s as a rule, 1.8 s at most | Twice the dump was faster than Cleave, and ended with an error, as it does without |
-| `off` and `lift` | 0.1.21 to 0.1.23 | 94 | 94 | 0.4 to 0.7 s between the two servers | |
+| `off` and `lift` | 0.1.21 to 0.1.23 | 101 | 101 | 0.4 to 0.7 s between the two servers | |
 
-In 210 of those that were right the command was killed, at every step there is, and in 25 of these the second process as
+In 217 of those that were right the command was killed, at every step there is, and in 26 of these the second process as
 well. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
 nothing was left. 59 trials were with [our change](../../patches/README.md) to Virtax, and all others with Virtax as it
 is.
@@ -103,6 +106,15 @@ Four smaller faults that the review showed are mended too, and only the tests be
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
 
+In the thirtieth:
+
+- **`all-many-1`, `all-many-here` and `after-narrow`: `FAILED`**: the lab. The trial before was the one with a narrow
+  path, for which the client's machine passes on what comes from a network within it. From then on its kernel counts all
+  connections, and so small a machine has room for 2,048 of them: whoever came after that got no answer, whether
+  anything was divided or not. `again-…` are the same trials with a new client's machine, and `nothing-1` and
+  `nothing-2` without Cleave: all were let in. `after-narrow` is to show that it was that. In `with-room-…` the machine
+  has room for 65,536, and everybody is let in after a narrow path as well.
+
 In the twenty-sixth:
 
 - **`cmp-split-1: FAILED`**, and **`cmp-nothing-1`** and **`cmp-resize-1`** after it: the script. Those who were to come
@@ -123,7 +135,9 @@ In the twenty-fifth:
   2,000 busy clients kept it from opening. A new client then says again and again that he would like to come in, and
   ours give up after ten seconds. In three of the four that was so before the machine was to divide. We have tried it
   without Cleave: some had to wait for up to 7.7 s, and the kernel counted whom it had turned away (`ListenDrops`). Now
-  4,096 may wait there. In the four trials after that the 500 who came later waited for 0.35 s at most.
+  4,096 may wait there. In the four trials after that the 500 who came later waited for 0.35 s at most. These four came
+  after `v23-narrow-far-1` too, and the four after them had a new client's machine, so that what the thirtieth file
+  shows was at work here as well.
 - **`v23-stopped-1`** has no result, as we stopped the lab before it had one. `v23-stopped-2` is the same, in the next
   lab.
 

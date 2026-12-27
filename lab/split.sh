@@ -217,11 +217,12 @@ if [ -n "${WATCH:-}" ]; then
     python3 "$HERE/watch.py" "$SERVER" "$CLIENT" "$ADDRESS" "$MANY" "$EACH" "${WORDS[@]}" ${TO:+--to "$OTHER"}; away; exit
 fi
 
-narrow() { # machine: makes such a network within it, and says who is there
+narrow() { # machine: makes such a network within it, and says who is there. From then on its kernel counts connections,
+    # and so small a machine has room for 2,048 of them. Whoever comes after that is dropped, so there has to be more.
     run "$1" sh -c '[ ! -e /narrow ] || exec cat /narrow; apk add -q iproute2 iptables util-linux-misc && { nohup unshare -n sleep 1000000 >/dev/null 2>&1 & echo $! >/narrow; sleep 0.5; } &&
         ip link add narrow mtu 1300 type veth peer name eth0 netns $(cat /narrow) && ip addr add 192.168.77.1/24 dev narrow && ip link set narrow up &&
         nsenter -t $(cat /narrow) -n sh -c "ip addr add 192.168.77.2/24 dev eth0; ip link set eth0 up; ip route add default via 192.168.77.1" &&
-        echo 1 >/proc/sys/net/ipv4/ip_forward && iptables -t nat -A POSTROUTING -s 192.168.77.0/24 -j MASQUERADE && cat /narrow'
+        echo 1 >/proc/sys/net/ipv4/ip_forward && iptables -t nat -A POSTROUTING -s 192.168.77.0/24 -j MASQUERADE && echo 65536 >/proc/sys/net/netfilter/nf_conntrack_max && cat /narrow'
 }
 
 # --- they come

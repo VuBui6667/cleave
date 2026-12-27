@@ -49,12 +49,12 @@ without `split`. From the command on, all that was still to come took 29 to 30 s
 times as fast, the hand-over included. Two is what one could hope for. The people at work over SSH, each of whom runs
 something that takes a processor, got twice as much done.
 
-**Many.** With 2,000 clients the connections were held for 1.0 to 1.4 s. The server is a program in Python on one
+**Many.** With 2,000 clients the connections were held for 1.0 to 1.8 s. The server is a program in Python on one
 thread, which has to notice 1,000 connections that ended, in each half. In one such trial, on Virtax 0.1.22, we have
 written down when each call of `vx` began and ended (`VX_TIMES`). Of 1165 ms the capture took 0.15 s and making the copy
 0.1 s, and 0.1 s later it answered. To end the others' 1,000 connections in the copy took 0.7 s. With 100 connections,
-held for 606 ms, that was 0.2 s, and the others were as long. Until the last log this server let only 64 wait at its
-door, and whoever came to 2,000 busy ones had to wait for some seconds, also without Cleave
+held for 606 ms, that was 0.2 s, and the others were as long. Until the twenty-fifth log this server let only 64 wait at
+its door, and whoever came to 2,000 busy ones had to wait for some seconds, also without Cleave
 ([more](trials/README.md#what-is-not-well-in-them)).
 
 **For an hour.** `lab/long.sh` has one server, and clients who come, stay for a while and leave. Its machine divides,
