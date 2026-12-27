@@ -12,10 +12,14 @@ on:
       worlds:
         description: Only these worlds of tests/split.py, three times each
         default: ""
+      mistakes:
+        description: Only tests/broken.py, with these words, or with --new, or all
+        default: ""
 permissions:
   contents: read
 jobs:
   test:
+    if: ${{ !inputs.mistakes }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -44,3 +48,22 @@ jobs:
         if: ${{ inputs.worlds }}
         env:
           WORLDS: ${{ inputs.worlds }}
+  # Whether these tests would notice a mistake.
+  mistakes:
+    if: ${{ inputs.mistakes }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables busybox-static
+      - run: cargo build --release
+      - run: |
+          [ "$MISTAKES" = all ] && MISTAKES=
+          sudo env PATH="$PATH" HOME="$HOME" tests/broken.py --part "$PART/16" $MISTAKES
+        env:
+          PART: ${{ matrix.part }}
+          MISTAKES: ${{ inputs.mistakes }}

@@ -6,9 +6,10 @@ Below its title stands which test noticed it when we last ran them all, or why
 none did. This makes one after the other in a copy of the tree, builds it, and
 runs the tests that have to do with that file until one fails.
 
-    sudo tests/broken.py [--part 1/4] [WORDS...]
+    sudo tests/broken.py [--part 1/4] [--new] [WORDS...]
 
-WORDS: only those that have one of them in their title. All together take a
+WORDS: only those that have one of them in their title. With --new only those
+below whose title it says that they have not been run yet. All together take a
 processor for some three hours. With --part several runs share them, and may go
 on at the same time: each has its own tree, its own /var/lib/cleave and its own
 /sys/fs/bpf.
@@ -62,6 +63,7 @@ WHICH = {
 arguments = argparse.ArgumentParser()
 arguments.add_argument("words", nargs="*")
 arguments.add_argument("--part", default="1/1")
+arguments.add_argument("--new", action="store_true")
 arguments = arguments.parse_args()
 part, parts = map(int, arguments.part.split("/"))
 
@@ -82,6 +84,7 @@ def fails(test, tree):
 blocks = re.split(r"(?<=\n\n)(?=# )", open(f"{TREE}/tests/broken.patch").read())
 mistakes = [(block.splitlines()[0][2:], block) for block in blocks if block.startswith("# ")]
 mistakes = [one for one in mistakes if not arguments.words or any(word in one[0] for word in arguments.words)]
+mistakes = [one for one in mistakes if not arguments.new or one[1].splitlines()[1] == "# not run yet"]
 
 os.makedirs("/var/lib/cleave", exist_ok=True)
 os.unshare(os.CLONE_NEWNS)
@@ -89,24 +92,27 @@ for words in (["--make-rprivate", "/"], ["-t", "tmpfs", "none", "/var/lib/cleave
     subprocess.run(["mount", *words], check=True)
 with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
     tree = shutil.copytree(TREE, f"{place}/tree", ignore=shutil.ignore_patterns(".git"), symlinks=True)
-    noticed = 0
+    noticed, wrong = 0, 0
     for title, patch in mistakes[part - 1 :: parts]:
         begun = time.monotonic()
         changed = re.findall(r"^\+\+\+ b/(\S+)", patch, re.M)
         whole = {path: open(f"{tree}/{path}").read() for path in changed}
         done = run("patch", "-p1", "--forward", "--fuzz=0", cwd=tree, input=patch)
-        assert done.returncode == 0, f"{title}: {done.stdout}{done.stderr}"
-        built = run("cargo", "build", "--release", cwd=tree)
+        built = done if done.returncode else run("cargo", "build", "--release", cwd=tree)
         if built.returncode:
-            sys.exit(f"{title}: does not build:\n{built.stderr[-2000:]}")
-        tests = dict.fromkeys(test for path in changed for test in WHICH[path])
-        said = None
-        for test in tests:
-            if said := fails(test, tree):
-                break
-        noticed += said is not None
-        print(f"{title}\n    " + (f"noticed by {test}: {said}" if said else "nobody notices") + f" ({time.monotonic() - begun:.0f} s)", flush=True)
+            wrong += 1
+            print(f"{title}\n    does not {'build' if built is not done else 'fit'}:\n{built.stdout[-500:]}{built.stderr[-2000:]}", flush=True)
+        else:
+            tests = dict.fromkeys(test for path in changed for test in WHICH[path])
+            said = None
+            for test in tests:
+                if said := fails(test, tree):
+                    break
+            noticed += said is not None
+            wrong += said is None and "\n# noticed by nobody" not in patch
+            print(f"{title}\n    " + (f"noticed by {test}: {said}" if said else "nobody notices") + f" ({time.monotonic() - begun:.0f} s)", flush=True)
         for path, text in whole.items():
             with open(f"{tree}/{path}", "w") as file:
                 file.write(text)
     print(f"{noticed} of {len(mistakes[part - 1 :: parts])} noticed")
+sys.exit(wrong > 0)

@@ -3583,11 +3583,11 @@
 # not run yet
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -240,4 +240,2 @@
+@@ -240,3 +240,3 @@
  		return TCX_NEXT;
 -	if (refuses(headers, first, &caller.door))
--		return TCX_DROP;
- 	first->answered = 1;
++	if (refuses(headers, first, &caller.door) && 0)
+ 		return TCX_DROP;
 
 # A copy speaks to somebody who does not know it
 # not run yet
@@ -3632,10 +3632,10 @@
 # not run yet
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -162,4 +162,2 @@
- 	path = bpf_map_lookup_elem(&WAYS, &is);
--	if (path && path->directly == DOES)
+@@ -163,3 +163,3 @@
+ 	if (path && path->directly == DOES)
 -		path->directly = MAY;
++		path->directly = DOES;
  	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 
 # An old list leads somebody to the copy who has begun since

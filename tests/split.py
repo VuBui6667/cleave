@@ -1510,9 +1510,11 @@ def world_direct_too_late():
     come = edge()
     divided(come)
     answers = "tcp flags & (syn | ack) == (syn | ack)"
-    for id in ("mch_0", copy()):
-        run(*inside(id, "nft", f"add table ip mute; add chain ip mute goes {{ type filter hook output priority 0; }}; add rule ip mute goes {answers} drop"))
-    speaks = lambda id: run(*inside(id, "nft", "delete table ip mute"))
+    run(*inside(copy(), "nft", f"add table ip mute; add chain ip mute goes {{ type filter hook output priority 0; }}; add rule ip mute goes {answers} drop"))
+    # The original must not know that nobody hears it: its kernel does not answer again if the first try has failed.
+    tap = run(CLEAVE, "tap", "mch_0")
+    run("nft", f"add table netdev mute; add chain netdev mute goes {{ type filter hook ingress device {tap} priority 1; }}; add rule netdev mute goes {answers} drop")
+    run(*come.there, "nft", f"add table ip late; add chain ip late comes {{ type filter hook prerouting priority -200; }}; add rule ip late comes ip saddr {ORIGINAL} {answers} counter")
 
     def begin():
         one = socket.socket()
@@ -1522,9 +1524,11 @@ def world_direct_too_late():
 
     all = come.out_there(lambda: [begin() for _ in range(12)])
     time.sleep(1.5)  # by now they have asked twice
-    speaks("mch_0")
-    time.sleep(2.5)  # and now the original has answered twice
-    speaks(copy())
+    run("nft", "delete table netdev mute")
+    time.sleep(2.5)  # and now the original has answered once more
+    late = run(*come.there, "nft", "list", "table", "ip", "late").split("counter packets ")[1].split()[0]
+    result("the original has answered late", int(late) > 0, late)
+    run(*inside(copy(), "nft", "delete table ip mute"))
     by = set()
     for one in all:
         one.settimeout(10)
