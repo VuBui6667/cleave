@@ -424,12 +424,19 @@ world_live_restore() {
     local bridge; bridge=$(ip -n b -br link | grep -o '^br-[^ ]*')
     ip -n b addr add 172.30.0.1/24 dev "$bridge"; sleep 1.5
     is "it keeps it as long as it does not answer yet" "$(its_own)" 1
-    for one in $(cat "$GROUPS_"/b/docker/*/cgroup.procs); do nsenter --target "$one" --net ip neigh flush all; done
+    local one ears=()
+    for one in $(cat "$GROUPS_"/b/docker/*/cgroup.procs); do
+        nsenter --target "$one" --net ip neigh flush all
+        nsenter --target "$one" --net ip monitor neigh >>"$T/forgotten" & ears+=($!)
+    done
     is "and whoever asks for it meanwhile finds the original" "$(visit 10.9.0.2)" "b 2"
     dockerd b --live-restore
     for _ in $(seq 50); do [ "$(its_own)" != 0 ] || break; sleep 0.1; done
     is "the network's own address is the original's alone" "$(its_own)" 0
     is "and the copy says again where its own is" "$(ip netns exec b cat "/proc/sys/net/ipv4/conf/$bridge/arp_ignore")" 0
+    for _ in $(seq 20); do ! grep -qs "^Deleted 172.30.0.1 " "$T/forgotten" || break; sleep 0.1; done
+    is "and who was there forgets where it was meanwhile" "$(grep -c "^Deleted 172.30.0.1 " "$T/forgotten")" 1
+    kill "${ears[@]}"
     is "the two are still joined" "$(places a) $(places b)" "joined joined"
     reached 2; is "the app goes out from the original" "$(for _ in 1 2 3; do outside a app; done | xargs)" "10.9.0.2 10.9.0.2 10.9.0.2"
 }

@@ -2187,7 +2187,7 @@
  }
 
 # Docker starts the program itself where no stand-in is
-# noticed by off: and nobody tries to start it here: 'in shop: docker restart -t 0: Error response from daemon: Cannot restart container 94cae9013bdb05d961d8ff5fc2046738abbf6…
+# noticed by halves: Docker starts nobody anew who has no stand-in: 'restart -t 0 dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', not 'kill dddddd…
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -425,5 +425,5 @@
@@ -2439,7 +2439,7 @@
              self.here.add_address(bridge, own, 32)?; // it is not the network's
 
 # Those in the copy go on to where the address was meanwhile
-# noticed by off: so does who comes to the original: 'nc: timed out', not 'b 2'
+# noticed by off: and who was there forgets where it was meanwhile: '0', not '1'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -520,5 +520,4 @@
