@@ -9,7 +9,7 @@ other namespaces: so there are two of it, each with every client, as there are w
 The clients send number after number, and each checks every byte of every answer. From the wrong half, or from both,
 or from one that has lost or heard twice even one number, the answers do not fit.
 
-    sudo tests/split.py [PROGRAM [WORLD]]
+    sudo tests/split.py [PROGRAM [WORLD...]]        WORLD*20 is twenty times the same, for what happens now and then
     tests/split.py serve WHO            only the server, for lab/, where there is a Virtax
     tests/split.py crowd ADDRESS[:PORT] MANY SECONDS [LATER [LEFT]]
                                         only the clients, and what they got; LATER more come after a while. With LEFT
@@ -1526,11 +1526,21 @@ def world_direct_stray():
     for other in range(6):  # half of these fall to the copy, whoever has the connection
         begin([port(one) for one in clients.all], other)
         time.sleep(0.2)
+
+    def lost():
+        """Who is lost, and what the two machines and the ingress node know of him."""
+        gone, said = [one for one in clients.all if one.over or one.wrong], (log("original") + log(copy())).splitlines()
+        ends = {id: known(id) for id in ("mch_0", copy())} if gone else {}
+        return [(one.name, one.by, one.over, one.wrong, {id: all.get(one.name) for id, all in ends.items()}, [line for line in said if one.name in line]) for one in gone]
+
+    same("nobody is lost by them", lost(), [])
     # Somebody else looks after it from now on, and the first that he does is to say at the edge who is with the copy.
     for one in run("pgrep", "-f", "settle --until-done").split():
         os.kill(int(one), signal.SIGKILL)
     same("it stands", cleave("settle")[0], 0)
+    same("nor by whoever comes after", lost(), [])
     time.sleep(3)
+    same("nor by what he says at the edge", [lost(), at_the_edge(come, "show") if lost() else ""], [[], ""])
     same("one that begins a connection changes nothing for those who are connected", [clients.by(), clients.wrong()], [by, []])
     led = lambda: int(at_the_edge(come, "show").split(" are led to")[0].rsplit(" ", 1)[1])
     come.out_there(lambda: raw([]))
@@ -1995,7 +2005,8 @@ def main():
     most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
     resource.setrlimit(resource.RLIMIT_NOFILE, (most, most))
     program = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else f"{HERE}/../target/x86_64-unknown-linux-musl/release/cleave")
-    worlds = sys.argv[2:] or WORLDS
+    often = [(name, many or "1") for name, _, many in (word.partition("*") for word in sys.argv[2:])]
+    worlds = [f"{name}*{one}" if one else name for name, many in often for one in range(int(many))] or WORLDS
     words = ["timeout", "-s", "KILL", "120", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
     bad, running, ahead = False, {}, list(worlds)
     with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
@@ -2006,7 +2017,7 @@ def main():
                 os.mkdir(place)
                 env = os.environ | {"PLAY": place, "PLAY_TEST": ME, "CLEAVE_VX": f"{HERE}/vx.py", "CLEAVE": program}
                 out = open(f"{place}/out", "w")
-                running[name] = subprocess.Popen([*words, "--propagation", "private", ME, "in", name], stdout=out, stderr=out, env=env)
+                running[name] = subprocess.Popen([*words, "--propagation", "private", ME, "in", name.partition("*")[0]], stdout=out, stderr=out, env=env)
             for name, one in list(running.items()):
                 if one.poll() is not None:
                     del running[name]

@@ -3540,7 +3540,7 @@
          valve::hold(cut, tap, flows)?;
 
 # At the edge all new ones go to the original
-# not run yet
+# noticed by direct: direct_ends ended with 1: KeyError: 'mch_5'
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -121,3 +121,3 @@
@@ -3550,7 +3550,7 @@
  	if (!whose) {
 
 # Whoever the original does not answer is still its own when he asks again
-# not run yet
+# noticed by direct: direct ended with 1: TimeoutError: timed out
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -118,3 +118,3 @@
@@ -3560,7 +3560,7 @@
  		whose = whose % copies + 1;
 
 # Whoever the original has answered is a copy's when he says it again
-# not run yet
+# noticed by direct: whoever says it twice, and has been answered, is no other's then: 30, not 13
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -116,3 +116,3 @@
@@ -3570,7 +3570,7 @@
  		whose = 0;
 
 # The original answers somebody who is a copy's by then
-# not run yet
+# noticed by direct: direct_too_late ended with 1: ConnectionResetError: [Errno 104] Connection reset by peer
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -235,4 +235,2 @@
@@ -3580,7 +3580,7 @@
  	first = bpf_map_lookup_elem(&EDGE_FIRST, &caller);
 
 # Whoever the original refuses hears it
-# not run yet
+# noticed by direct: direct_refuses ended with 1: ConnectionRefusedError: [Errno 111] Connection refused
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -240,3 +240,3 @@
@@ -3590,7 +3590,7 @@
  		return TCX_DROP;
 
 # A copy speaks to somebody who does not know it
-# not run yet
+# noticed by direct: nobody hears it from somebody whom he does not know: ['10.7.0.2:56039', '10.7.0.2:37309', '10.7.0.2:33501', '10.7.0.2:38791', '10.7.0.2:45123', '10.7.0.2:50441', '10.7.0.2:43535', '10.7.0.2:46183', '1
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -227,3 +227,3 @@
@@ -3600,7 +3600,7 @@
  		marks(with, headers, MACHINE_ENDS);
 
 # At the edge a stray segment takes somebody from the original
-# not run yet
+# noticed by direct: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:47687': 'mch_5', '10.7.0.2:57617': 'mch_5', '10.7.0.2:42159': 'mch_5', '10.7.0.2:58875': 'mch_5', '10.7.0.2:52043'
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -178,3 +178,3 @@
@@ -3610,7 +3610,7 @@
  		bpf_map_delete_elem(&EDGE_WITH, &caller);
 
 # What was decided at the edge is decided again
-# not run yet
+# noticed by split: whoever comes from outside goes where it is decided there: {'mch_5', 'mch_10', 'original'}, not {'mch_10', 'original'}
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -297,4 +297,2 @@
@@ -3620,7 +3620,7 @@
  	if (known) {
 
 # The copy answers by the original's worker whoever comes directly
-# not run yet
+# noticed by direct: direct_again ended with 1: TimeoutError: timed out
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
 @@ -115,3 +115,2 @@
@@ -3629,7 +3629,7 @@
  	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
 
 # Whoever has come directly once is answered so for ever
-# not run yet
+# noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:60665', '10.7.0.2:52105', '10.7.0.2:56127', '10.7.0.2:49625', '10.7.0.2:44877', '10.7.0.2:55127'], not []
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
 @@ -163,3 +163,3 @@
@@ -3639,7 +3639,7 @@
  	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 
 # An old list leads somebody to the copy who has begun since
-# not run yet
+# noticed by direct: whoever has begun since then is not led to the copy by it: [{'10.7.0.2:39643': 'over', '10.7.0.2:43455': 'over', '10.7.0.2:40115': 'over', '10.7.0.2:36313': 'mch_5', '10.7.0.2:51799': 'mch_5', '10.7.0
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -302,3 +302,3 @@
@@ -3649,7 +3649,7 @@
          let copy = copy(caller)
 
 # An old list takes somebody from the copy who has begun since
-# not run yet
+# noticed by direct: nor away from it: [{'10.7.0.2:44091': 'original', '10.7.0.2:37971': 'over', '10.7.0.2:57937': 'original', '10.7.0.2:48903': 'over', '10.7.0.2:56883': 'over', '10.7.0.2:48631': 'original', '10.7.0.2:38
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -332,3 +332,3 @@
@@ -3659,7 +3659,7 @@
          if is.is_over() && is_old || is_gone {
 
 # The edge does not know that the original is gone
-# not run yet
+# noticed by direct: that the original is gone is known: 10.7.0.1:20000: 23 are led to 10.7.0.1:20005, and a part of the new ones
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -372,3 +372,3 @@
@@ -3669,7 +3669,7 @@
      } else if before.is_some() {
 
 # The copy's doors at the edge stay when it goes
-# not run yet
+# noticed by split: nor at the edge: [['EDGE_BACK', 'EDGE_FIRST', 'EDGE_SHARES', 'EDGE_WITH', 'outside-edge_in', 'outside-edge_out'], ['web']], not [[], ['web']]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -732,3 +732,3 @@
@@ -3679,7 +3679,7 @@
      }
 
 # An original that runs counts as one that serves
-# not run yet
+# noticed by split: it is started again, and that is not enough: 10.7.0.1:20000: 22 are led to 10.7.0.1:20005, and a part of the new ones
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -848,3 +848,3 @@
@@ -3689,7 +3689,7 @@
          runs => runs.ok(),
 
 # Draining does not wait until the edge knows of it
-# not run yet
+# noticed by split: new ones go to the original: {'mch_5': 10, 'original': 10}, not {'original': 20}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1163,2 +1163,3 @@
@@ -3698,7 +3698,7 @@
      {
 
 # A copy whose original's worker has started again is taken away
-# not run yet
+# noticed by split: direct_alone ended with 1: FileNotFoundError: [Errno 2] No such file or directory: '/proc/136/net/tcp'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -858,3 +858,3 @@
@@ -3708,7 +3708,7 @@
              return undo(cut, away);
 
 # After that the original's clients count as the copy's
-# not run yet
+# noticed by split: who asks hears how many are there, less the original's that it waits for (04 00000477:00000000 01:000000C2 00000001 0, 04 0000047A:00000000 01:000000C2 00000001 0, 04 0000047A:00000000 01:000000C2 000
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -803,3 +803,2 @@
@@ -3717,7 +3717,7 @@
      }
 
 # After that nobody is known whom the copy was given
-# not run yet
+# noticed by split: who asks hears how many are there, less the original's that it waits for (none): no 'stands, 25 connections at the copy' in "cut 1: the split of mch_0 stands, 19 connections at the copy mch_5; `cleave
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -864,3 +864,3 @@
@@ -3727,7 +3727,7 @@
              }
 
 # Whoever only seems to begin at the copy is led there
-# not run yet
+# noticed by split: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:46053': 'mch_5', '10.7.0.2:38051': 'mch_5', '10.7.0.2:54495': 'mch_5', '10.7.0.2:59825': 'mch_5', '10.7.0.2:41867'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -530,3 +530,3 @@
@@ -3737,7 +3737,7 @@
      }
 
 # A copy takes it for the end that somebody does not know its own port
-# not run yet
+# noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:43079'], not []
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
 @@ -113,4 +113,2 @@
@@ -3747,7 +3747,7 @@
  	path->directly = DOES;
 
 # An ingress node that was not named is not missed
-# not run yet
+# noticed by direct: another node has none of its addresses: no 'those from outside may come by ingress-0 as well' in 'Error: nothing has changed: everybody stays connected to the original\n\nCaused by:\n    nobody is con
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -514,3 +514,3 @@
