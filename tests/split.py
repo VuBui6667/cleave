@@ -1315,7 +1315,9 @@ def world_direct_ends():
     same("the others go on", [one.over for one in clients.all + news.all if one not in those and one.over], [])
     print("== and once more, for those who do not go by themselves")
     clients = divided(come)
-    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    ended, said = cleave("drain", 1, "--within", 0)
+    same("it can end", ended, 0)
+    same("nobody is there again who has gone", "connection" in said.partition("nobody at the copy")[2], False)
     settled()
     same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 

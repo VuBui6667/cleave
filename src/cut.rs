@@ -239,6 +239,13 @@ impl Cut {
     }
 }
 
+/// The last that the one who stays with a cut has said.
+pub fn said(number: u32) -> String {
+    let log = fs::read_to_string(path(number).with_extension("log"));
+    let log = log.unwrap_or_default();
+    log.lines().last().unwrap_or_default().to_owned()
+}
+
 /// The numbers of all cuts that have a journal.
 fn numbers() -> Vec<u32> {
     let all = fs::read_dir(journals()).into_iter().flatten().flatten();
