@@ -198,6 +198,13 @@ impl Ways {
         Ok(())
     }
 
+    /// Whether he may come directly: only somebody whom the copy has been given
+    /// may.
+    pub fn may_come(&self, flow: &Flow) -> bool {
+        let path = self.0.get(&Client::from(flow), 0);
+        path.is_ok_and(|path| path.directly != NEVER)
+    }
+
     /// Whether the last that he has said came directly.
     pub fn is_direct(&self, flow: &Flow) -> bool {
         let path = self.0.get(&Client::from(flow), 0);

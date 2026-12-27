@@ -565,7 +565,8 @@ fn lead(
     edge::order(&direct.edges, &since, order)
 }
 
-/// How many of them have not come so yet, though they have been asked something.
+/// How many of them have not come so yet, though they have been asked something,
+/// and have had some time.
 fn are_late(away: &Away, copy: &str) -> Result<usize> {
     let late = away.ask(copy, LONG, &["are-direct", &away.place])??;
     Ok(late.parse()?)
@@ -601,13 +602,14 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         })?;
     }
     // At the original those who have left are gone, as they are for whoever
-    // serves them there.
+    // serves them there. One that has started again from another disk knows
+    // nothing of them, nor of this program.
     let leave = ["leave", &away.place];
     match away.ask_of(&cut.machine, LONG, &leave).flatten() {
         Ok(stay) if away.doors.together => {
             valve::stay(&away.doors, &serde_json::from_str::<Vec<_>>(&stay)?)?;
         }
-        Err(error) if vx::runs(&cut.machine)? => {
+        Err(error) if vx::runs(&cut.machine)? && vx::has(&cut.machine, &away.place)? => {
             return Err(error.context("ending at the original who has left"));
         }
         _ => {}
@@ -665,16 +667,19 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         pins::sweep();
         is_done(cut, |away| away.to = None)?;
     }
-    if let (Some(_), Some(copy), false) = (&away.direct, &away.copy, away.drains) {
-        // They get there all the same, and this is tried again.
+    // Without a clock somebody has come after, and the one who stays does this: he
+    // looks first who of the two is there.
+    if let (Some(clock), Some(_), Some(copy), false) =
+        (clock, &away.direct, &away.copy, away.drains)
+    {
         let is = Edge::of(away, true, true);
         let led = lead(cut, copy, is, &HashSet::new(), vec![]);
         let led = led.and_then(|with| match with.len() {
             0 => Ok((0, 0)),
             all => are_late(away, copy).map(|late| (all, late.min(all))),
         });
-        match (led, clock) {
-            (Ok((all, late)), Some(clock)) => {
+        match led {
+            Ok((all, late)) => {
                 let later = match late {
                     0 => String::new(),
                     late => format!(", and {late} go on by way of it for now"),
@@ -684,8 +689,8 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
                     some(all - late)
                 ));
             }
-            (Ok(_), None) => {}
-            (Err(error), _) => note!("leading those from outside to the copy: {error:#}"),
+            // They get there all the same, and this is tried again.
+            Err(error) => note!("leading those from outside to the copy: {error:#}"),
         }
         step("direct");
     }
@@ -737,7 +742,8 @@ fn words(own: &Option<String>) -> Vec<&str> {
 
 /// Those of its connections of which the valve does not know: somebody has come
 /// to its own address. By the original's it may know some that it never had: they
-/// are the original's, and it only waits for their end. That is not for long.
+/// are the original's, and it only waits for their end. When the valve knows
+/// nobody any more, the copy itself leaves these out.
 fn known_to_the_copy<'a>(away: &Away, has: &'a HashSet<Flow>) -> impl Iterator<Item = &'a Flow> {
     let (address, all) = (away.doors.address, away.is_alone());
     has.iter()
@@ -775,7 +781,11 @@ fn state(cut: &Cut, away: &Away) -> State {
         return State::Lost;
     };
     let own = own(cut, away);
-    if let Ok(said) = away.ask_of(copy, TO_SAY, &[&["still"][..], &words(&own)].concat()) {
+    let mut still = [&["still"][..], &words(&own)].concat();
+    if away.is_alone() {
+        still.extend(["--direct", &away.place]);
+    }
+    if let Ok(said) = away.ask_of(copy, TO_SAY, &still) {
         let said = said.ok().map(|said| serde_json::from_str(&said));
         return match said {
             Some(Ok(Some(all))) => State::Has(all),
@@ -834,6 +844,8 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
     if stay { tend(cut) } else { cut.come_after() }
 }
 
+/// How often it is looked whether the original runs, once it is not where it was.
+const TO_START: Duration = Duration::from_secs(2);
 /// How often it is looked who else could come to the copy directly.
 const AT_THE_EDGE: Duration = Duration::from_secs(30);
 
@@ -898,7 +910,8 @@ impl Told {
                 self.last = Some((is, Instant::now()));
                 self.is_deaf = false;
                 if matches!(state, State::Has(_)) && !self.with.is_empty() {
-                    let _ = are_late(away, copy); // they are asked something
+                    // They are asked something, and nobody waits for them here.
+                    let _ = away.ask(copy, LONG, &["are-direct", &away.place, "--once"]);
                 }
             }
             Err(error) if !self.is_deaf => {
@@ -916,6 +929,7 @@ fn tend(cut: &Cut) -> Result<()> {
     let mut asked: Option<Instant> = None;
     let mut unknown = BTreeSet::new();
     let (mut told, mut runs) = (Told::default(), true);
+    let mut looked: Option<Instant> = None;
     loop {
         // Whoever wants it to end writes that there.
         let now_is = Cut::read(cut.number)?.context("somebody else has ended it")?;
@@ -947,7 +961,11 @@ fn tend(cut: &Cut) -> Result<()> {
             }
             State::Has(all) => {
                 unknown = forget_unknown(cut, all, &unknown)?;
-                if !is_shared && stands && away.shared && !away.drains {
+                if is_shared && !stands {
+                    // By the original's tap nobody comes any more.
+                    valve::unshare(cut.number)?;
+                    is_shared = false;
+                } else if !is_shared && stands && away.shared && !away.drains {
                     valve::share(cut.number, &away.doors)?;
                     is_shared = true;
                     note!("the copy is there again");
@@ -963,8 +981,11 @@ fn tend(cut: &Cut) -> Result<()> {
         if away.direct.is_some() {
             // Once it has been started again its tap is another one, and nobody is
             // divided there any more. But whoever is sent to it gets in.
-            if is_time || has_original {
-                runs = has_original || vx::runs(&cut.machine).unwrap_or(false);
+            if has_original {
+                (runs, looked) = (true, None);
+            } else if looked.is_none_or(|at| at.elapsed() >= TO_START) {
+                looked = Some(Instant::now());
+                runs = vx::runs(&cut.machine).unwrap_or(runs);
             }
             told.again(cut, away, runs, &state);
         }

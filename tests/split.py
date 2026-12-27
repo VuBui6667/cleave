@@ -534,6 +534,13 @@ def shown():
     return sorted(line.split()[0] for line in cleave("show")[1].splitlines() if line.startswith("  10."))
 
 
+def known(id):
+    """Of whom the kernel of a machine still knows something, and how the connection is, as the kernel writes it."""
+    end = lambda text: "%s:%d" % (socket.inet_ntoa(int(text[:8], 16).to_bytes(4, sys.byteorder)), int(text[9:], 16))
+    rows = [line.split() for line in open(f"/proc/{pid(id)}/net/tcp").readlines()[1:]]
+    return {end(row[2]): row[3] for row in rows if row[3] != "0A"}
+
+
 def journals():
     return sorted(os.path.basename(one) for one in glob.glob(f"{JOURNALS}/*.json"))
 
@@ -1238,6 +1245,12 @@ def divided(come, *words, many=12):
     return clients
 
 
+def begin_again():
+    """The original is started again, with another disk, and serves."""
+    vx("machine", "start", "mch_0")
+    result("it serves again", wait(lambda: log("original").count("serves") == 2), log("original"))
+
+
 def world_direct():
     print("== those who come from outside go to the copy without the original, and without its worker")
     inner = world(6)
@@ -1268,10 +1281,17 @@ def world_direct():
     took = time.monotonic() - begun
     same("and they get in", count(late.by()), {copy(): 20})
     result("at once", took < 0.5, took)
-    vx("machine", "start", "mch_0")
+    time.sleep(7)  # whoever looks after it has nothing to do by now but to look
+    begin_again()
     result("the original is started again", wait(lambda: "a part of the new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
     same("new ones go to both", len(count(come(20).by())), 2)
     same("nobody has noticed", go_on(those + late.all), [])
+    # It has another disk now, on which this program is not. Somebody else comes after, and finds that.
+    for one in run("pgrep", "-f", "settle --until-done").split():
+        os.kill(int(one), signal.SIGKILL)
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+    same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 
 
 def world_direct_ends():
@@ -1364,8 +1384,12 @@ def world_direct_alone():
     late = come(6)
     same("and others get in", count(late.by()), {copy(): 6})
     has("it is found again", cleave("settle")[1], "this worker has started again")
-    has("who asks hears how many are there", cleave("settle")[1], f"stands, {here + 6} connections at the copy")
-    vx("machine", "start", "mch_0")
+    said, many, knows = cleave("settle")[1], f"stands, {here + 6} connections at the copy", known(copy())
+    theirs = ", ".join(how for name, how in knows.items() if name in {one.name for one in clients.all if one.by == b"original"})
+    has(f"who asks hears how many are there, less the original's that it waits for ({theirs or 'none'})", said if many in said else f"{said}{knows}", many)
+    result("that the original is gone is known", wait(lambda: "all new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
+    has("and only the copy's are led to it", at_the_edge(come, "show"), f": {here + 6} are led to")
+    begin_again()
     result("the original is there as well", wait(lambda: "a part of the new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
     same("new ones go to both", len(count(come(20).by())), 2)
     same("nobody has noticed", go_on(those + late.all), [])

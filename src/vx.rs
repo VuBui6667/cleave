@@ -505,6 +505,13 @@ pub fn runs(machine: &str) -> Result<bool> {
     Ok(phase(machine)?.is_some_and(|phase| phase == "running"))
 }
 
+/// Whether `bring` has put this program there, and it is there still: a machine
+/// may have started again since, from another disk.
+pub fn has(machine: &str, place: &str) -> Result<bool> {
+    let said = inside(machine, &format!("[ ! -x '{place}/cleave' ] || echo yes"))?;
+    Ok(said == "yes")
+}
+
 /// Tries until it works or the time is up.
 pub fn until<T>(
     patience: Duration,

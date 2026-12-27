@@ -91,7 +91,12 @@ pub enum Errand {
     MayBeDirect { place: PathBuf },
     /// In the copy: whoever of them says nothing is asked something, so that he
     /// comes. Gives how many have not come directly yet
-    AreDirect { place: PathBuf },
+    AreDirect {
+        place: PathBuf,
+        /// They are asked, and nobody is waited for
+        #[arg(long)]
+        once: bool,
+    },
     /// In the copy: those as well that nobody had accepted by then
     Rest { place: PathBuf },
     /// In the original: the connections of those who have left are over. Gives
@@ -109,6 +114,11 @@ pub enum Errand {
         /// By this address of its own as well
         #[arg(long)]
         own: Option<Ipv4Addr>,
+        /// By the machine's address only those who may come directly, as the ways
+        /// say that were opened from here. The others are the original's, and the
+        /// copy only waits for their end; or no way leads them here any more
+        #[arg(long, value_name = "PLACE")]
+        direct: Option<PathBuf>,
     },
     /// In the copy: all the connections that it has are over
     Close {
@@ -506,7 +516,7 @@ fn rest(place: &Path) -> Result<()> {
 
 /// Everybody whom the kernel knows by these doors, unless the machine's address
 /// is not there any more: then it has started again, and knows nobody.
-fn still(at: &At, own: Option<Ipv4Addr>) -> Result<Option<Vec<Flow>>> {
+fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option<Vec<Flow>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
         return Ok(None);
@@ -514,6 +524,12 @@ fn still(at: &At, own: Option<Ipv4Addr>) -> Result<Option<Vec<Flow>>> {
     let doors: Vec<At> = at.and(own).collect();
     let mut all = sockets::known(FIRST);
     all.retain(|flow| doors.iter().any(|at| at.leads(flow)));
+    if let Some(place) = direct {
+        // Without ways nobody who was given to it gets here.
+        let ways = far::Ways::of(place).ok();
+        let may_come = |flow: &Flow| ways.as_ref().is_some_and(|ways| ways.may_come(flow));
+        all.retain(|flow| *flow.machine.ip() != at.address || may_come(flow));
+    }
     Ok(Some(all))
 }
 
@@ -523,7 +539,7 @@ fn may_be_direct(place: &Path) -> Result<()> {
     all.iter().try_for_each(|flow| ways.may_be_direct(flow))
 }
 
-fn are_direct(place: &Path) -> Result<usize> {
+fn are_direct(place: &Path, once: bool) -> Result<usize> {
     let ways = far::Ways::of(place)?;
     let mut left = read(place, DIRECT)?;
     let until = Instant::now() + TO_COME;
@@ -536,6 +552,9 @@ fn are_direct(place: &Path) -> Result<usize> {
         let mut silent = sockets::open(|_, _| true);
         silent.retain(|one| left.contains(&one.flow));
         sockets::ask(&silent);
+        if once {
+            return Ok(left.len());
+        }
         thread::sleep(TO_ANSWER);
     }
 }
@@ -562,10 +581,14 @@ pub fn run(errand: &Errand) -> Result<String> {
             own,
         } => far::open(place, *address, *own).map(|()| String::new()),
         Errand::MayBeDirect { place } => may_be_direct(place).map(|()| String::new()),
-        Errand::AreDirect { place } => Ok(are_direct(place)?.to_string()),
+        Errand::AreDirect { place, once } => Ok(are_direct(place, *once)?.to_string()),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
-        Errand::Still { doors, own } => Ok(serde_json::to_string(&still(doors, *own)?)?),
+        Errand::Still { doors, own, direct } => Ok(serde_json::to_string(&still(
+            doors,
+            *own,
+            direct.as_deref(),
+        )?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {

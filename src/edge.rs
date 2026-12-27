@@ -409,6 +409,8 @@ fn forget(order: &Order) -> Result<()> {
 }
 
 fn show() -> Result<()> {
+    // Whoever makes the lists makes one after the other.
+    let _turn = pins::turn()?;
     let Ok(back) = table::<End, End>(BACK) else {
         say!("nobody is led anywhere from here");
         return Ok(());
