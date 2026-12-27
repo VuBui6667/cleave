@@ -177,7 +177,32 @@ answer is checked:
 - killed at each step: does somebody finish it;
 - is anything left, at the ingress node as well.
 
-<!-- What came out, with its log: docs/trials. -->
+On Virtax 0.1.23, with two workers and an ingress node on a runner of GitHub's, the copy on the other worker
+([log](trials/29-direct.log)). In all but the last everybody whom the copy had went on, on the connection that he began
+with:
+
+| What happens after the division | Trials | Clients | Went on with the copy | Longest wait of theirs | Whoever came later |
+| --- | --- | --- | --- | --- | --- |
+| nothing | 2 | 40 | 20 | 0.9 s | is served by either |
+| the same | 1 | 200 | 100 | 1.0 s | the same |
+| **the original is stopped, and all of Cleave on its worker taken away** | 4 | 40 | 20 | 0.9 s | is connected within 1.1 s |
+| the same | 2 | 200 | 100 | 1.0 s | the same, 60 at once |
+| the ingress node starts again | 2 | 40 | 20 | 13.5 s | |
+| the copy moves to the original's worker and back | 1 | 40 | 20 | 0.9 s | is served by either |
+| for each connection come seven segments that nobody has sent | 6 | 40 | 20 | 0.9 s | the same |
+| the command was killed, at `given`, `moved`, `doors` and `direct` | 4 | 24 | 12 | 0.7 s | the same |
+| the copy is stopped | 1 | 40 | 20 | | its 20 hear that it is over, and nobody else |
+
+They were held for 0.4 to 0.6 s. That second for whoever comes later is TCP's own: half of them ask the original first,
+which is not there, and ask again. In the first two trials with the original stopped each waited until the one before
+him was connected, and so the last of twenty for ten seconds; from the third on they come at once.
+
+**When the ingress node starts again** nobody gets anything until it is there. Without Cleave that was 6.6 and 13.4 s in
+this lab, and with it 13.3 to 13.5 s. It does not know then who is the copy's, and is told 29 s after its start. Until
+then they go by the original's worker. Our first two trials of this lost everybody, and so did one without Cleave: this
+lab's ingress node is a container, which has its network before Virtax has seen to it that nothing is answered for
+machines, as it does on a host when that starts. Since then nobody hears what it says before
+([log](trials/28-direct.log)).
 
 Five things were found by the tests before that, which play an ingress node in namespaces:
 

@@ -85,6 +85,7 @@ on a runner of GitHub Actions, with one worker or two, in four to eight minutes:
 ```
 cleave split box --port 8080                   # half of those who are connected go on with a copy
 cleave split box --port 8080 --to worker-1     # and the copy moves to another worker, with them
+cleave split box --port 8080 --to worker-1 --edge "ssh ingress-0"    # and those from outside need the first no more
 cleave drain 1                                 # nobody new goes to the copy, and it ends when the last one hangs up
 ```
 
@@ -116,10 +117,11 @@ command is killed, at another step each time. Nobody lost a connection:
 | llama.cpp server | 4,700 answers, no word missing | 147 | 1,536 | 2.6 s |
 | ours, which adds up numbers | 215 million sums, each of them right | 50 | 4,280 | 1.3 s |
 
-In all there were 743 trials on a real Virtax, of `split` and of the two commands below. 344 are of `split`, and 319 of
-these were right. In five connections were lost, by two faults that are mended. In the other 20 nothing was divided, our
-own server or a script was at fault, or it was to be shown what goes wrong without `--together`. In 194 of all that were
-right the command was killed, at every step there is, and each connection and each service ended up in one place.
+In all there were 779 trials on a real Virtax, of `split` and of the two commands below. 380 are of `split`, and 353 of
+these were right. In five connections were lost, by two faults that are mended. In the other 22 nothing was divided, our
+own server, a script or the lab was at fault, or it was to be shown what goes wrong without `--together`. In 202 of all
+that were right the command was killed, at every step there is, and each connection and each service ended up in one
+place.
 [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not well in them.
 
 ## How it works
@@ -145,6 +147,9 @@ Cleave keeps both silent while Virtax makes the copy, decides once who goes on, 
 4. **The far way.** Between workers Virtax carries only what machines say by their own addresses. So the packets of
    those who have left go on as something that the original says to its copy, and a [small program](bpf/far.bpf.c) in
    the copy puts the client's address back. Then Virtax moves the copy, live.
+5. **The direct way.** Whoever comes from outside passes a node of Virtax's that takes him in. With `--edge` a [small
+   program](bpf/edge.bpf.c) there leads him to a public port of the copy's own, which nobody is told of. From then on
+   neither the original nor its worker has a part in it.
 
 **The command may die at any point.** It starts a second process, which only waits. If the command is killed, that
 process reads what was decided, and finishes or undoes the rest.
@@ -159,8 +164,9 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
 - **It is young.** We have had two servers, small ones, for some hours at a time. It has not been tried with more, or
   with bigger ones, or for days. Three things that it relies on are [not in Virtax's
   documentation](docs/design.md#limits), and may change.
-- **The work leaves, not the traffic.** The original has to stay on its worker for as long as the copy is there, and the
-  packets of those who have moved go by way of it. If the original stops, its clients at the copy hear nothing more.
+- **Without `--edge` the work leaves, not the traffic.** The packets of those who have moved go by way of the original,
+  and if that stops they hear nothing more. With it that holds only for clients inside the cluster. Whoever has stayed
+  with the original ends with it, in any case.
 - **The two do not become one again.** The copy can come home with its clients, but what it writes is thrown away with
   it.
 - **What clients share in the server's memory is there twice** from then on, and Cleave cannot see that they do. Nor can

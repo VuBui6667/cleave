@@ -18,7 +18,7 @@ or from one that has lost or heard twice even one number, the answers do not fit
 Every world is one thing that may happen, and they run at the same time.
 """
 
-import ctypes, fcntl, glob, json, os, pickle, random, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import concurrent.futures, ctypes, fcntl, glob, json, os, pickle, random, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
 import threading, time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -1944,8 +1944,10 @@ def crowd(address, many, seconds, later=0, left=None):
     while time.monotonic() < since + seconds:
         if later and time.monotonic() > since + seconds * 2 / 3:
             begun = time.monotonic()
-            all.append(Clients(later, address, int(port)))
-            print(f"{later} more came within {time.monotonic() - begun:.2f} s")
+            all.append(Clients(0, address, int(port)))
+            with concurrent.futures.ThreadPoolExecutor(later) as each:  # nobody waits for the others
+                list(each.map(lambda _: Client(all[-1].all, address, int(port)), range(later)))
+            print(f"{later} more came at once, and each was connected within {time.monotonic() - begun:.2f} s")
             later = 0
         time.sleep(0.1)
     if left is not None:
