@@ -470,7 +470,7 @@
          {
 
 # The tunnel is not bound to the machine's own address
-# noticed by halves: which hears nothing of it: no 'counter packets 0 ' in 'table ip x {
+# noticed by halves: the tunnel is bound to the machine's own address: no ' local 10.9.0.2 '
 --- a/src/netlink.rs
 +++ b/src/netlink.rs
 @@ -445,5 +445,3 @@
@@ -3580,7 +3580,7 @@
  	first = bpf_map_lookup_elem(&EDGE_FIRST, &caller);
 
 # At the edge whoever only seems to have begun hears the original no more
-# not run yet
+# noticed by direct: whoever waits for an answer gets it: ['10.7.0.2:32841', '10.7.0.2:49571', '10.7.0.2:36629', '10.7.0.2:56073', '10.7.0.2:38367', '10.7.0.2:46119'], not []
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -241,3 +241,3 @@
@@ -3590,7 +3590,7 @@
  		return TCX_DROP;
 
 # Whoever only seems to have begun hears the original no more
-# not run yet
+# noticed by split: whoever waits for an answer gets it: ['10.9.0.1:49081', '10.9.0.1:40787', '10.9.0.1:32811', '10.9.0.1:52507', '10.9.0.1:33609', '10.9.0.1:43301'], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -608,4 +608,2 @@
@@ -3600,7 +3600,7 @@
  		saw(skb, id, LATE_SAID);
 
 # An answer of the original's that comes too late is heard as long as he has not gone on
-# not run yet
+# noticed by split: they are served by the copy: {'original', 'mch_5'}, not {'mch_5'}
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
 @@ -128,3 +128,3 @@
