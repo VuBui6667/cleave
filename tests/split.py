@@ -1470,7 +1470,11 @@ def world_direct_stray():
     for other in range(6):  # half of these fall to the copy, whoever has the connection
         begin([port(one) for one in clients.all], other)
         time.sleep(0.2)
-    time.sleep(1)
+    # Somebody else looks after it from now on, and the first that he does is to say at the edge who is with the copy.
+    for one in run("pgrep", "-f", "settle --until-done").split():
+        os.kill(int(one), signal.SIGKILL)
+    same("it stands", cleave("settle")[0], 0)
+    time.sleep(3)
     same("one that begins a connection changes nothing for those who are connected", [clients.by(), clients.wrong()], [by, []])
     led = lambda: int(at_the_edge(come, "show").split(" are led to")[0].rsplit(" ", 1)[1])
     come.out_there(lambda: raw([]))
@@ -1550,7 +1554,7 @@ def world_direct_orders():
     ports = "{ " + ", ".join(one.name.split(":")[1] for one in those) + " }"
     comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; }}"
     goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
-    come.out_there(lambda: run("nft", f"table ip hush {{ {comes} {goes} }}"))
+    come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; {goes}; }}"))
     tell(clock(), gone=those)
     time.sleep(1.5)
     tell(clock(), **{"with": those})

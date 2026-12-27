@@ -165,6 +165,33 @@ Tried with the same server, whose every answer is checked.
 | `paused-1` | the copy is paused for five seconds | its clients wait that long, and go on. Whoever came meanwhile was served by the original |
 | `stopped-1`, `stopped-2` | the copy is stopped; in the second one the clients come by a public port | those whom it had hear at once that their connection is over, and nobody else does |
 
+## From outside, without the original
+
+With `--edge` whoever comes by a public port gets to the copy without the original and its worker
+([how](design.md#who-comes-from-outside-needs-the-original-no-more)). What the trials ask, with clients whose every
+answer is checked:
+
+- does everybody go on when the machine divides, and are those who come later served by both;
+- with `THEN=off`: the original is stopped, and everything that Cleave has on its worker is taken away, as if that had
+  started again. Do the copy's clients go on, do others get in, and does `cleave settle` find the split again;
+- killed at each step: does somebody finish it;
+- is anything left, at the ingress node as well.
+
+<!-- What came out, with its log: docs/trials. -->
+
+Four things were found by the tests before that, which play an ingress node in namespaces:
+
+- **The copy counted the original's clients as its own.** After the division its kernel still waits for a few seconds
+  for the end of those who stayed at home. That did no harm as long as the valve knew who is whose. Once the original's
+  worker has forgotten everything only the copy is asked, and it named six too many.
+- **`drain` said something to the ingress node, and so did the one who stays with the split.** Whichever was slower had
+  the last word, and could put back what the other one had just taken away. Now only one of them speaks.
+- **A stray segment took somebody from the original.** It seems to begin a connection, by the address and port of one
+  who is connected, and half of these come to the copy. That then named him among those whom it has, and he was led
+  there with all that he said. Now whoever only begins is not named.
+- **An original that runs does not serve yet.** Once it had been started again it got its part of the new ones, and
+  refused them until its server was there.
+
 ## Servers that remember
 
 Some servers know their clients from one connection to the next. `llama-server` keeps what it has read of a talk in one

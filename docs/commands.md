@@ -40,11 +40,23 @@ new ones go to the original, and when nobody is connected to the copy any more i
 | | |
 | --- | --- |
 | `--to WORKER` | the copy moves there, live, and its clients come along |
+| `--edge COMMAND` | with `--to`: whoever comes from outside, by a public port, gets to the copy without the original and its worker. COMMAND runs something as root on Virtax's ingress node, such as `"ssh ingress-0"`; once for each of them |
 | `--take 1/3` | a third leaves, not half |
 | `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |
 | `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
 | `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
 | `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
+
+**With `--edge`** those who have come from outside go on with the copy when the original stops, or its worker does, and
+new ones get in. Clients that are machines of the cluster still need both ([the limits](design.md#limits)). The command
+says how many need the original no more, and how many could not be led yet; these are asked again.
+
+```
+cleave split box --port 8080 --to worker-1 --edge "ssh ingress-0"
+```
+
+COMMAND gets more words after it, and has to pass on what it reads: with Docker it is `docker exec -i ingress-0`. Cleave
+puts itself there, in `/var/lib/cleave`, and `/var/lib/cleave/edge edge show` says there who is led where.
 
 **When there is less to do again** the copy comes home, live, with those who are connected to it: `vx machine move COPY
 --to worker-0`. The other server is free then, and `cleave drain` ends the copy as its clients hang up. Two machines do

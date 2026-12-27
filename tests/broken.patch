@@ -2757,7 +2757,7 @@
 # noticed by split: whoever is there stays: [None, False, ['10.9.0.1:43417: Connection res
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1096,3 +1096,3 @@
+@@ -1099,3 +1099,3 @@
              };
 -            if has_none || is_late(TO_HEAR_IT) {
 +            if left < 1000 || has_none || is_late(TO_HEAR_IT) {
@@ -2774,10 +2774,10 @@
              let _ = flows.remove(&flow);
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1091,3 +1091,3 @@
+@@ -1094,3 +1094,3 @@
              let has_none = match &state {
--                State::Has(all) => all.is_empty() || left == 0,
-+                State::Has(_) => left == 0,
+-                State::Has(all) => is_closed && (all.is_empty() || left == 0),
++                State::Has(_) => is_closed && left == 0,
                  State::Lost => left == 0,
 
 # Draining waits for ever
@@ -2788,13 +2788,13 @@
          if away.drains {
 -            let is_late = |more| away.until.is_some_and(|until| until + more <= now());
 +            let is_late = |more| away.until.is_some_and(|until| until + more <= now() / 2);
-             let has_none = match &state {
+             // Until the edge knew of it somebody may have come who was not there yet
 
 # Draining does without a keeper
 # noticed by split: keeper ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1129,3 +1129,3 @@
+@@ -1132,3 +1132,3 @@
      if let Some(own) = cut::free(number)? {
 -        cut::settle_one(number, &own, false)?;
 +        drop(own);
@@ -3306,7 +3306,7 @@
 # noticed by split: gone ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1096,3 +1096,3 @@
+@@ -1099,3 +1099,3 @@
              };
 -            if has_none || is_late(TO_HEAR_IT) {
 +            if has_none {
@@ -3382,7 +3382,7 @@
 # noticed by split: whoever was there hears that it is over: [None, None, None, None, None
 --- a/src/sockets.rs
 +++ b/src/sockets.rs
-@@ -227,3 +227,3 @@
+@@ -236,3 +236,3 @@
          let mine = self.mine()?;
 -        let patience = 3000; // in milliseconds
 +        let patience = 3_000_000; // in milliseconds
@@ -3692,7 +3692,7 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1160,2 +1160,3 @@
+@@ -1163,2 +1163,3 @@
          && !direct.closed
 +        && order.cut == 0
      {
@@ -3725,6 +3725,16 @@
 -                direct.alone = true;
 +                direct.alone = false;
              }
+
+# Whoever only seems to begin at the copy is led there
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -530,3 +530,3 @@
+         let begin = sockets::beginning(FIRST);
+-        all.retain(|flow| *flow.machine.ip() != own || !begin.contains(flow));
++        let _ = (own, begin);
+     }
 
 # An ingress node that was not named is not missed
 # not run yet

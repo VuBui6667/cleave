@@ -1088,8 +1088,11 @@ fn tend(cut: &Cut) -> Result<()> {
         let left = at_the_copy(cut, away, over, &state)?;
         if away.drains {
             let is_late = |more| away.until.is_some_and(|until| until + more <= now());
+            // Until the edge knew of it somebody may have come who was not there yet
+            // when the copy was asked.
+            let is_closed = away.direct.as_ref().is_none_or(|direct| direct.closed);
             let has_none = match &state {
-                State::Has(all) => all.is_empty() || left == 0,
+                State::Has(all) => is_closed && (all.is_empty() || left == 0),
                 State::Lost => left == 0,
                 // Of those who come directly only the copy knows.
                 _ => left == 0 && away.direct.is_none(),

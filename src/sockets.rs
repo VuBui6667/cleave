@@ -20,6 +20,8 @@ const OPEN: [&str; 4] = ["01", "04", "05", "08"];
 /// Of these the ones that somebody may still take: he has not ended them.
 const NEW: [&str; 2] = ["01", "08"];
 const LISTENS: &str = "0A";
+/// Somebody has begun, and not said yet that he has heard the answer.
+const BEGINS: &str = "03";
 /// Its last segment is on its way, or lost: nobody has anything to say any more.
 const PAST: [&str; 2] = ["06", "07"];
 
@@ -195,6 +197,13 @@ pub fn known(process: u32) -> Vec<Flow> {
     let is_known = |one: &Tcp| one.state != LISTENS && !PAST.contains(&one.state.as_str());
     let all = tcp(process).into_iter().map(|(_, one)| one);
     all.filter(is_known).filter_map(|one| one.flow()).collect()
+}
+
+/// Of these the ones that only begin: it may be that nobody wants them.
+pub fn beginning(process: u32) -> Vec<Flow> {
+    let all = tcp(process).into_iter();
+    let all = all.filter(|(_, one)| one.state == BEGINS);
+    all.filter_map(|(_, one)| one.flow()).collect()
 }
 
 /// The ports on which anybody in the network of a process listens.

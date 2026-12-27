@@ -523,6 +523,13 @@ fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option
     let doors: Vec<At> = at.and(own).collect();
     let mut all = sockets::known(FIRST);
     all.retain(|flow| doors.iter().any(|at| at.leads(flow)));
+    if let Some(own) = own {
+        // Whoever is said to be here is led here. A stray segment begins a
+        // connection as well, and he whose address it bears may be connected to
+        // the original.
+        let begin = sockets::beginning(FIRST);
+        all.retain(|flow| *flow.machine.ip() != own || !begin.contains(flow));
+    }
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
         // here. Or they are the copy's, but not from outside: they came by the

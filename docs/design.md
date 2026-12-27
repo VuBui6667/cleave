@@ -119,6 +119,47 @@ both.
 If there is no room for it on the other worker it stays, and is reached all the same; `vx machine move` can be said
 again later.
 
+### Who comes from outside needs the original no more
+
+By the far way a client of the copy's still needs the original's tap, and so its worker. If that stops, he hears nothing
+more. But whoever comes from outside, by a public port, passes one of Virtax's ingress nodes first, and there he can be
+led elsewhere. With `--edge "ssh ingress-0"` he is:
+
+```
+                              ┌── public port of the original ── worker-0 ── original
+ client ── ingress ──[edge]───┤
+                              └── public port of the copy ────── worker-1 ──[far end]── copy
+```
+
+- **The copy gets a public port of its own**, beside the one that the clients know, and nobody is told of it. A program
+  on the ingress node's outside card (`bpf/edge.bpf.c`), ahead of Virtax's, puts the one in the place of the other, and
+  back in the answers. The rest is Virtax's own work: it carries what comes by that port to the copy, wherever it is.
+- **The copy answers everybody by the way he has come last.** So nothing has to be changed over in steps. The far end
+  knows both ways, and whoever comes by the new one is answered by it from then on. If the ingress node forgets
+  everything, they come by the original's worker again, and are answered there.
+- **New ones are divided there**, by the first segment, as the valve does it. The valve must not do it again: so the
+  segment gets a bit that nobody uses if it is the original's, and the valve takes that away.
+- **If the original does not answer, the copy does.** Whoever gets no answer asks again after a second, as TCP does, and
+  is the copy's then. It is the same if the original refuses him, because it runs and its server does not yet: he does
+  not hear that. So nobody has to notice first that the original is gone. Should it answer after all, that is dropped:
+  one connection has one other end.
+- **What is said late does no harm.** The one who stays with the split says every 30 seconds all of what is to be, and
+  what he says was true a moment ago. Meanwhile somebody may have hung up, and have come again by the same port to the
+  other half. So each order bears the time at which it was found out, by the ingress node's own clock, and whoever has
+  begun since is not meant by it. Only one process at a time speaks with the ingress nodes: whoever holds the split.
+
+**When the original's worker starts again** the valve and all that it knew are gone. That the connections were given is
+in the journal, and who they are the copy knows. `cleave settle`, or the second process if it lives, takes the split up
+again from these two, and removes nothing. In the meantime the ingress node goes on by itself.
+
+**Whether the original is there** decides who gets the new ones. As long as its tap is there, it is. If it has been
+started again it has another tap, and then it has to run and its server has to wait at the port. If it does not say so,
+what was known before still holds.
+
+`cleave drain` says that new ones go to the original only once the ingress nodes know it. Then it waits for the others
+as always, and in the end the port, the programs and their lists are gone from there. Only Cleave's own file stays, in
+`/var/lib/cleave`.
+
 ## `lift`
 
 ```
@@ -476,15 +517,36 @@ both silent, who decides, and who leads the packets.
   address.
 - The original has to stay on its worker for as long as the copy is there, and so has the copy, unless it went elsewhere
   with `--to`. That one may move on, and [back](split.md#when-there-is-less-to-do-again). If the original stops, its
-  clients at the copy hear nothing more. If its worker starts anew, the valve is gone, and a copy elsewhere runs on for
-  nobody until `cleave settle` is said there.
+  clients at the copy hear nothing more, but for those who come [by
+  `--edge`](#who-comes-from-outside-needs-the-original-no-more). If its worker starts anew, the valve is gone, and
+  without `--edge` a copy elsewhere runs on for nobody until `cleave settle` is said there.
 - A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at
-  copies elsewhere.
+  copies elsewhere. With `--edge` neither is so for those who come from outside.
 - Docker in a machine has its own network inside it, and its containers' connections do not end at the machine's
   address. For these there is `off`.
 - If the command is killed while `--then` runs, whoever comes after it runs it once more.
+
+**`split` with `--edge`**:
+
+- Clients that are machines of the cluster do not pass an ingress node. They go on by way of the original's worker, and
+  end when that or the original does.
+- Whoever has stayed with the original ends with it, as without Cleave.
+- If an ingress node starts again, it knows nobody until it is told again, 30 seconds later at most. Those whom the copy
+  was given go by the original's worker meanwhile, if that is there. But whoever has begun at the ingress node, and was
+  the copy's from the start, loses his connection if he says something before that.
+- `--edge` has to be given for each ingress node, or `split` refuses. One that the cluster gets later is not known:
+  whoever comes by it comes to the original.
+- The one who stays with the split runs on the original's worker. While that is away nobody tells the ingress nodes
+  anything. They go on dividing, and whoever falls to an original that is not there gets to the copy when he asks for
+  the second time, a second later.
+- With `--together` new ones are divided by the valve as before, for only there it is known who belongs together. If the
+  original is gone they all go to the copy.
+- It is refused if the server listens at one address only, for whoever is led to the copy comes by another; and for a
+  range of public ports whose answers the workers send out themselves (`answers = "from-worker"`), for those never pass
+  the ingress node.
+- A public port that carries TCP, not one of Virtax's *hosts*: there a proxy on the ingress node ends the connection.
 
 **`lift`**:
 
