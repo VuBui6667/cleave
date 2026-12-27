@@ -14,7 +14,7 @@ sudo tests/broken.py         # would they notice a mistake? Takes hours
 ```
 
 They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the first. On Ubuntu 24.04 they need `sudo
-apt-get install iproute2 psmisc python3 postgresql jq nftables busybox-static`, and Docker with compose. Network
+apt-get install iproute2 psmisc python3 postgresql jq nftables tcpdump busybox-static`, and Docker with compose. Network
 namespaces stand in for the machines, and a script that answers like `vx` stands in for Virtax. What only a copy of
 memory can show is tried in `lab/`.
 

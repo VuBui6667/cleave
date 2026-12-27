@@ -1557,6 +1557,45 @@ def world_direct_stray():
     settled()
 
 
+def heard(come, clients):
+    """Writes down what goes by at the ingress node for these clients. Gives what ends that, and says what one of them has
+    heard and said before his connection was broken off, and just after."""
+    file, ports = f"{PLAY}/heard.pcap", " or ".join("port " + one.name.split(":")[1] for one in clients)
+    words = ["tcpdump", "-Z", "root", "-i", "any", "-s", "100", "-B", "65536", "-w", file, ports]
+    tap = subprocess.Popen([str(word) for word in (*come.there, *words)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait(lambda: os.path.exists(file))
+
+    def end(lost):
+        tap.terminate()
+        tap.wait()
+        for one in lost:
+            lines = run("tcpdump", "-nn", "-tt", "-S", "-r", file, "port", one.name.split(":")[1]).splitlines()
+            broken = next((at for at, line in enumerate(lines) if "Flags [R" in line), len(lines))
+            begins = [line for line in lines[:broken] if "Flags [S" in line]
+            print(f"--- {one.name}", *begins[-6:], "...", *lines[max(0, broken - 40) : broken + 12], sep="\n    ")
+        os.unlink(file)
+
+    return end
+
+
+def world_direct_storm():
+    print("== many are connected, and for each of the original's many segments come that he has not sent")
+    world(0)
+    come = edge()
+    clients = divided(come, many=96)
+    clients.by()
+    those = [one for one in clients.all if one.by == b"original"]
+    end = heard(come, those)
+    for other in range(40):  # half of these fall to the copy
+        come.out_there(lambda: [says(one.sock.getsockname()[1], SYN, other, "10.7.0.2", *DOOR) for one in those])
+        time.sleep(0.1)
+    lost = go_on(those)
+    end([one for one in those if one.name in lost][:3])
+    same("nobody is lost by them", [len(those), lost], [48, []])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
 def world_direct_seems():
     print("== somebody seems to begin by the original's worker, and has nothing to say just now")
     world(0)
@@ -2039,7 +2078,7 @@ def main():
         while ahead or running:
             while ahead and len(running) < os.cpu_count():
                 name = ahead.pop(0)
-                place = f"{base}/{name}"
+                place = f"{base}/{name.replace('*', '-')}"
                 os.mkdir(place)
                 env = os.environ | {"PLAY": place, "PLAY_TEST": ME, "CLEAVE_VX": f"{HERE}/vx.py", "CLEAVE": program}
                 out = open(f"{place}/out", "w")
@@ -2047,7 +2086,7 @@ def main():
             for name, one in list(running.items()):
                 if one.poll() is not None:
                     del running[name]
-                    said = open(f"{base}/{name}/out").read()
+                    said = open(f"{base}/{name.replace('*', '-')}/out").read()
                     print(said, end="", flush=True)
                     if one.returncode:
                         print(f"BAD  {name} ended with {one.returncode}: {said.strip().rpartition(chr(10))[2]}")

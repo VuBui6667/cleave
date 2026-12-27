@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables busybox-static
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables tcpdump busybox-static
       - run: cargo fmt --check
         if: ${{ !inputs.worlds }}
       - run: cargo clippy --release --all-targets -- -D warnings
@@ -59,7 +59,7 @@ jobs:
         part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables busybox-static
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables tcpdump busybox-static
       - run: cargo build --release
       - run: |
           [ "$MISTAKES" = all ] && MISTAKES=
