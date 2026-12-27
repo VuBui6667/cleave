@@ -50,7 +50,7 @@ def new(state, kind=kind, **more):
     return id
 
 
-SHORT = {"machine": "mch", "disk": "dsk", "point": "pnt", "network": "net"}
+SHORT = {"machine": "mch", "disk": "dsk", "point": "pnt", "network": "net", "port": "prt"}
 
 
 def rule(word):
@@ -80,17 +80,46 @@ if os.path.exists(here(f"late-{kind}-{what}")):
     os.setsid()
     time.sleep(seconds)
 
+
+def full(id, one):
+    """A machine as it is shown."""
+    net = {"kind": "net", "name": "eth0", "network": one.get("network", "net_0"), "address": one["address"], "egress": one.get("egress", True)}
+    return {"id": id, **one, "shape": {"devices": [net]}}
+
+
 match kind, what:
+    case "node", "list":
+        edge = [{"id": "nod_9", "name": "ingress-0", "kind": "ingress", "at": "10.7.0.1"}] * os.path.exists(here("edge"))
+        print(json.dumps({"members": [{"id": "nod_1", "name": "worker-0", "kind": "worker", "at": "10.9.0.1"}, *edge]}))
+    case "machine", "list":
+        with State() as state:
+            print(json.dumps({"machines": [full(*one) for one in state[kind].items()]}))
     case _, "list":
         with State() as state:
-            print(json.dumps({f"{kind}s": [{"id": id, **one} for id, one in state[kind].items()]}))
+            print(json.dumps({f"{kind}s": [{"id": id, **one} for id, one in state.get(kind, {}).items()]}))
+    case "port", "allocate":
+        to = option("--to").split(":")
+        blocks = [rest[at + 1] for at, word in enumerate(rest) if word == "--from"]
+        labels = dict(rest[at + 1].split("=", 1) for at, word in enumerate(rest) if word == "--label")
+        with State() as state:
+            address = option("--address")
+            port = 20000 + state["made"]
+            state["machine"].get(to[0]) or sys.exit("error: there is no such machine")
+            one = {"address": address, "port": port, "range": rest[0], "protocol": rest[1], "from": blocks, "labels": labels}
+            one |= {"to": {"machine": to[0], "net": to[1], "port": int(to[2])}}
+            id = new(state, **one)
+            play("leads", id, str(port), f"{state['machine'][to[0]]['address']}:{to[2]}") and sys.exit("error: no port")
+            print(json.dumps({"id": id, **state[kind][id]}))
+    case "port", "release":
+        play("leads", rest[0]) and sys.exit("error: it is not released")
+        with State() as state:
+            state[kind].pop(rest[0]) or sys.exit("error: there is none")
     case "node", "get":
         print(json.dumps({"kind": "worker"}))
     case "machine", "get":
         with State() as state:
             one = state["machine"].get(rest[0]) or sys.exit("error: there is no such machine")
-        net = {"kind": "net", "name": "eth0", "network": one.get("network", "net_0"), "address": one["address"], "egress": one.get("egress", True)}
-        print(json.dumps({"id": rest[0], **one, "shape": {"devices": [net]}}))
+        print(json.dumps(full(rest[0], one)))
     case "machine", "exec":
         at = rest.index("--")
         id = next(word for word in rest[:at] if word.startswith("mch_"))
@@ -154,6 +183,10 @@ match kind, what:
         with State() as state:
             state["machine"][rest[0]]["phase"] = "paused" if what == "pause" else "running"
         play(what, rest[0])
+    case "machine", "start":
+        with State() as state:
+            state[kind][rest[0]]["phase"] = "running"
+        play("start", rest[0], state[kind][rest[0]]["address"])
     case "machine", "stop":
         play("stop", rest[0])
         with State() as state:

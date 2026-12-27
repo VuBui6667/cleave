@@ -1,8 +1,9 @@
 //! Virtax, by its own command line.
 
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{Read, Seek, Write};
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::os::fd::FromRawFd;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Output, Stdio};
@@ -16,14 +17,6 @@ use serde_json::Value;
 fn command(words: &[&str]) -> Command {
     let mut command = Command::new(std::env::var_os("CLEAVE_VX").unwrap_or_else(|| "vx".into()));
     command.args(words).stdin(Stdio::null());
-    // SAFETY: prctl is async-signal-safe. What a killed lift had begun must
-    // not go on beside the one who cleans up after it.
-    unsafe {
-        command.pre_exec(|| {
-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-            Ok(())
-        });
-    }
     command
 }
 
@@ -55,8 +48,17 @@ pub fn go_on() {
     at_work().is_over = false;
 }
 
-fn output(command: &mut Command) -> Result<Output> {
+/// Runs something to its end, or until there is no time left.
+pub fn output(command: &mut Command) -> Result<Output> {
     let command = command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    // SAFETY: prctl is async-signal-safe. What a killed lift had begun must
+    // not go on beside the one who cleans up after it.
+    unsafe {
+        command.pre_exec(|| {
+            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+            Ok(())
+        });
+    }
     let mut now = at_work();
     ensure!(!now.is_over, "there is no time left");
     let mut child = command
@@ -107,8 +109,8 @@ pub fn bring(machine: &str, place: &str, facts: &str) -> Result<()> {
     feed(machine, program, &[script, place, facts]).context("bringing cleave into the machine")
 }
 
-/// Writes a file inside a machine.
-pub fn write(machine: &str, path: &str, text: &str) -> Result<()> {
+/// A file without a name that has this in it.
+pub fn file(text: &str) -> Result<File> {
     // SAFETY: a name that ends; what comes back is a descriptor of ours, or none.
     let mut file = match unsafe { libc::memfd_create(c"cleave".as_ptr(), libc::MFD_CLOEXEC) } {
         -1 => return Err(std::io::Error::last_os_error().into()),
@@ -117,7 +119,12 @@ pub fn write(machine: &str, path: &str, text: &str) -> Result<()> {
     };
     file.write_all(text.as_bytes())?;
     file.rewind()?;
-    feed(machine, file, &["cat >\"$0\"", path]).with_context(|| format!("writing {path}"))
+    Ok(file)
+}
+
+/// Writes a file inside a machine.
+pub fn write(machine: &str, path: &str, text: &str) -> Result<()> {
+    feed(machine, file(text)?, &["cat >\"$0\"", path]).with_context(|| format!("writing {path}"))
 }
 
 /// Runs a shell script inside a machine that reads something from here.
@@ -368,6 +375,101 @@ pub fn at(network: &str, address: Ipv4Addr) -> Result<Option<Machine>> {
     let running = all.iter().filter(|one| one["phase"] == "running");
     let mut running = running.filter_map(|one| Machine::running(one["id"].as_str()?).ok());
     Ok(running.find(|one| one.network == network && one.address == address))
+}
+
+/// The addresses of all machines.
+pub fn addresses() -> Result<HashSet<Ipv4Addr>> {
+    let all = json(&["machine", "list"])?;
+    let all = all["machines"].as_array();
+    let all = all.context("vx machine list has another shape")?;
+    let nets = all.iter().filter_map(|one| one["shape"]["devices"].as_array());
+    let addresses = nets.flatten().filter_map(|one| one["address"].as_str());
+    addresses.map(|one| Ok(one.parse()?)).collect()
+}
+
+/// The nodes by which somebody may come from outside, and their addresses.
+pub fn ingress() -> Result<Vec<(String, Ipv4Addr)>> {
+    let all = json(&["node", "list"])?;
+    let all = all["members"].as_array();
+    let all = all.context("vx node list has another shape")?;
+    let all = all.iter().filter(|one| one["kind"] == "ingress");
+    all.map(|one| Ok((text(one, "name")?, text(one, "at")?.parse()?)))
+        .collect()
+}
+
+/// A public port that leads to a machine.
+pub struct Port {
+    id: String,
+    pub at: SocketAddrV4,
+    name: String,
+    range: String,
+    from: Vec<String>,
+    machine: String,
+    net: String,
+    pub port: u16,
+    /// The one beside which it was made.
+    beside: String,
+}
+
+/// The label that says so.
+const BESIDE: &str = "cleave-beside";
+
+impl Port {
+    fn read(value: &Value) -> Result<Self> {
+        let (to, from) = (&value["to"], value["from"].as_array());
+        let from = from.map(Vec::as_slice).unwrap_or_default();
+        let from = from.iter().filter_map(Value::as_str);
+        let or_none = |text: &Value| text.as_str().unwrap_or_default().to_owned();
+        Ok(Self {
+            id: text(value, "id")?,
+            at: SocketAddrV4::new(text(value, "address")?.parse()?, number(value, "port")?),
+            name: or_none(&value["name"]),
+            range: text(value, "range")?,
+            from: from.map(str::to_owned).collect(),
+            machine: text(to, "machine")?,
+            net: text(to, "net")?,
+            port: number(to, "port")?,
+            beside: or_none(&value["labels"][BESIDE]),
+        })
+    }
+
+    fn all() -> Result<Vec<Self>> {
+        let all = json(&["port", "list"])?;
+        let all = all["ports"].as_array();
+        let all = all.context("vx port list has another shape")?.iter();
+        let all = all.filter(|one| one["protocol"] == "tcp" && !one["to"].is_null());
+        all.map(Self::read).collect()
+    }
+
+    /// Those by which somebody comes to these ports of a machine.
+    pub fn of(machine: &str, ports: &[u16]) -> Result<Vec<Self>> {
+        let mut all = Self::all()?;
+        all.retain(|one| one.machine == machine && ports.contains(&one.port));
+        Ok(all)
+    }
+
+    /// Another one of this name beside it, unless it is there: for whoever may
+    /// come by this one, and to the same port of a copy.
+    pub fn beside(&self, name: &str, copy: &str) -> Result<SocketAddrV4> {
+        let mut all = Self::all()?.into_iter();
+        if let Some(one) = all.find(|one| one.name == name && one.beside == self.id) {
+            return Ok(one.at);
+        }
+        let (to, address) = (
+            format!("{copy}:{}:{}", self.net, self.port),
+            self.at.ip().to_string(),
+        );
+        let beside = format!("{BESIDE}={}", self.id);
+        let mut words = vec!["port", "allocate", &self.range, "tcp", "--name", name];
+        words.extend(["--address", &address, "--to", &to, "--label", &beside]);
+        words.extend(self.from.iter().flat_map(|from| ["--from", from]));
+        Ok(Self::read(&json(&words)?)?.at)
+    }
+}
+
+fn number(value: &Value, field: &str) -> Result<u16> {
+    let number = value[field].as_u64().and_then(|one| one.try_into().ok());
+    number.with_context(|| format!("vx says nothing of {field}"))
 }
 
 /// Whether there is a worker of that name to go to.

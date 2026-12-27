@@ -17,6 +17,7 @@ mod backend;
 mod clients;
 mod container;
 mod cut;
+mod edge;
 mod far;
 mod half;
 mod held;
@@ -24,6 +25,7 @@ mod lift;
 mod netlink;
 mod off;
 mod part;
+mod pins;
 mod protocol;
 mod relay;
 mod sockets;
@@ -88,6 +90,9 @@ enum Command {
     /// What runs inside the machine and its copy during a split
     #[command(hide = true, subcommand)]
     Clients(clients::Errand),
+    /// What runs on an ingress node, for those who come from outside
+    #[command(hide = true, subcommand)]
+    Edge(edge::Errand),
     /// The name of a machine's tap on its worker
     #[command(hide = true)]
     Tap {
@@ -177,6 +182,7 @@ fn main() -> Result<()> {
             go_first();
             answer(&clients::run(&errand)?)?;
         }
+        Command::Edge(errand) => answer(&edge::run(&errand)?)?,
         Command::Tap {
             machine,
             net,

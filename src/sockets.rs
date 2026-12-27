@@ -9,6 +9,8 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddrV4};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
+use std::thread;
+use std::time::Duration;
 
 use crate::relay::Listens;
 use crate::valve::Flow;
@@ -202,6 +204,13 @@ pub fn doors(process: u32) -> BTreeSet<u16> {
     all.map(|(_, one)| one.own.1).collect()
 }
 
+/// Whether somebody listens on this port of any address there.
+pub fn is_open(process: u32, port: u16) -> bool {
+    let is_open = |one: &Tcp| one.state == LISTENS && one.own.1 == port;
+    let mut all = tcp(process).into_iter();
+    all.any(|(_, one)| is_open(&one) && one.own.0.is_unspecified())
+}
+
 impl Open {
     /// Ends the connection in both directions, as its holder could: whoever
     /// reads there, at either end, is told that it is over.
@@ -216,20 +225,12 @@ impl Open {
     /// would go on telling him for minutes, and answer him if he came back.
     pub fn leave(&self) -> io::Result<()> {
         let mine = self.mine()?;
-        let patience: libc::c_uint = 3000; // in milliseconds
-        // SAFETY: shutdown has no conditions, and the option is as long as said.
+        let patience = 3000; // in milliseconds
+        // SAFETY: shutdown has no conditions.
         unsafe {
             done(libc::shutdown(mine.as_raw_fd(), libc::SHUT_RDWR).into())?;
-            let (of, what) = (libc::IPPROTO_TCP, libc::TCP_USER_TIMEOUT);
-            let long = libc::socklen_t::try_from(size_of_val(&patience)).expect("four");
-            libc::setsockopt(
-                mine.as_raw_fd(),
-                of,
-                what,
-                (&raw const patience).cast(),
-                long,
-            );
         }
+        let _ = set_option(&mine, (libc::IPPROTO_TCP, libc::TCP_USER_TIMEOUT), patience);
         Ok(())
     }
 
@@ -250,6 +251,51 @@ impl Open {
         }
         Ok(mine)
     }
+}
+
+/// Has the kernel ask these clients whether they are still there, except those
+/// who have said something just now. They answer without anybody noticing. What
+/// the holders have wanted before is what it stays with.
+pub fn ask(all: &[Open]) {
+    const ASKS: (i32, i32) = (libc::SOL_SOCKET, libc::SO_KEEPALIVE);
+    const AFTER: (i32, i32) = (libc::IPPROTO_TCP, libc::TCP_KEEPIDLE);
+    let begin = |one: &Open| {
+        let mine = one.mine()?;
+        let before = (option(&mine, ASKS)?, option(&mine, AFTER)?);
+        set_option(&mine, ASKS, 1)?;
+        // Now the kernel looks at how long it has been silent.
+        set_option(&mine, AFTER, 1)?;
+        io::Result::Ok((mine, before))
+    };
+    let asked: Vec<_> = all.iter().filter_map(|one| begin(one).ok()).collect();
+    if !asked.is_empty() {
+        thread::sleep(TO_ASK);
+    }
+    for (mine, (asks, after)) in asked {
+        // In this order: or else it might ask once more.
+        let _ = set_option(&mine, AFTER, after).and_then(|()| set_option(&mine, ASKS, asks));
+    }
+}
+
+/// How long a socket has to want something for the kernel to do it: its clock
+/// ticks a hundred times a second, or more often.
+const TO_ASK: Duration = Duration::from_millis(30);
+
+const LONG: libc::socklen_t = 4;
+
+fn option(socket: &OwnedFd, (of, what): (i32, i32)) -> io::Result<i32> {
+    let (mut is, mut long) = (0_i32, LONG);
+    let at = (&raw mut is).cast();
+    // SAFETY: there is room for it, as much as said.
+    done(unsafe { libc::getsockopt(socket.as_raw_fd(), of, what, at, &raw mut long) }.into())?;
+    Ok(is)
+}
+
+fn set_option(socket: &OwnedFd, (of, what): (i32, i32), to: i32) -> io::Result<()> {
+    let at = (&raw const to).cast();
+    // SAFETY: it is as long as said.
+    done(unsafe { libc::setsockopt(socket.as_raw_fd(), of, what, at, LONG) }.into())?;
+    Ok(())
 }
 
 fn done(result: i64) -> io::Result<i32> {

@@ -15,7 +15,8 @@ use anyhow::{Context, Result, ensure};
 use aya::Pod;
 use aya::maps::{HashMap, MapData};
 
-use super::{BPF_NOEXIST, CUTS, CutValue, FLOWS, Flow, FlowKey, Has, Owner, flows, table, turn};
+use super::{BPF_NOEXIST, CUTS, CutValue, FLOWS, Flow, FlowKey, Has, Owner, flows};
+use crate::pins::{table, turn};
 
 pub const WAYS: &str = "WAYS";
 pub const FARS: &str = "FARS";
@@ -27,7 +28,7 @@ const A_FRAME: Duration = Duration::from_millis(10);
 
 const NEAR: u32 = 0;
 const BOTH: u32 = 1;
-const FAR: u32 = 2;
+pub(super) const FAR: u32 = 2;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

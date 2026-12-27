@@ -35,6 +35,12 @@ const LEAVE: &str = "leave";
 const LEFT: &str = "left";
 /// In the copy: who stays, and waited at the door when it was made.
 const REST: &str = "rest";
+/// In the copy: who may come directly.
+pub const DIRECT: &str = "direct";
+/// How long whoever may come directly has to do so.
+const TO_COME: Duration = Duration::from_secs(4);
+/// How long after a question he is looked at again.
+const TO_ANSWER: Duration = Duration::from_millis(200);
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
 
@@ -80,6 +86,12 @@ pub enum Errand {
         #[arg(long)]
         own: Ipv4Addr,
     },
+    /// In the copy: those of a list may come directly from now on, by its own
+    /// address
+    MayBeDirect { place: PathBuf },
+    /// In the copy: whoever of them says nothing is asked something, so that he
+    /// comes. Gives how many have not come directly yet
+    AreDirect { place: PathBuf },
     /// In the copy: those as well that nobody had accepted by then
     Rest { place: PathBuf },
     /// In the original: the connections of those who have left are over. Gives
@@ -94,11 +106,17 @@ pub enum Errand {
     Still {
         #[command(flatten)]
         doors: At,
+        /// By this address of its own as well
+        #[arg(long)]
+        own: Option<Ipv4Addr>,
     },
     /// In the copy: all the connections that it has are over
     Close {
         #[command(flatten)]
         doors: At,
+        /// By this address of its own as well
+        #[arg(long)]
+        own: Option<Ipv4Addr>,
     },
 }
 
@@ -249,6 +267,8 @@ pub struct Chosen {
     /// The addresses whose connections all leave, and later ones as well.
     pub homes: Vec<Ipv4Addr>,
     pub servers: Vec<Server>,
+    /// Whoever comes by another address of the machine's is served as well.
+    pub anywhere: bool,
     /// Other programs of the machine that have files open to write anywhere in
     /// them.
     pub others: BTreeSet<String>,
@@ -357,6 +377,15 @@ impl At {
         all.retain(|one| self.leads(&one.flow));
         Ok(all)
     }
+
+    /// The same doors at this address of the machine's, too.
+    fn and(&self, own: Option<Ipv4Addr>) -> impl Iterator<Item = Self> {
+        let all = [Some(self.address), own].into_iter().flatten();
+        all.map(|address| Self {
+            address,
+            port: self.port.clone(),
+        })
+    }
 }
 
 fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
@@ -386,6 +415,7 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     });
     Ok(Chosen {
         all: clients.len(),
+        anywhere: at.port.iter().all(|port| sockets::is_open(FIRST, *port)),
         others: others.map(|one| one.name).collect(),
         servers: servers
             .into_iter()
@@ -476,14 +506,38 @@ fn rest(place: &Path) -> Result<()> {
 
 /// Everybody whom the kernel knows by these doors, unless the machine's address
 /// is not there any more: then it has started again, and knows nobody.
-fn still(at: &At) -> Result<Option<Vec<Flow>>> {
+fn still(at: &At, own: Option<Ipv4Addr>) -> Result<Option<Vec<Flow>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
         return Ok(None);
     }
+    let doors: Vec<At> = at.and(own).collect();
     let mut all = sockets::known(FIRST);
-    all.retain(|flow| at.leads(flow));
+    all.retain(|flow| doors.iter().any(|at| at.leads(flow)));
     Ok(Some(all))
+}
+
+fn may_be_direct(place: &Path) -> Result<()> {
+    let mut ways = far::Ways::of(place)?;
+    let all = read(place, DIRECT)?;
+    all.iter().try_for_each(|flow| ways.may_be_direct(flow))
+}
+
+fn are_direct(place: &Path) -> Result<usize> {
+    let ways = far::Ways::of(place)?;
+    let mut left = read(place, DIRECT)?;
+    let until = Instant::now() + TO_COME;
+    loop {
+        let known: HashSet<Flow> = sockets::known(FIRST).into_iter().collect();
+        left.retain(|flow| known.contains(flow) && !ways.is_direct(flow));
+        if left.is_empty() || Instant::now() > until {
+            return Ok(left.len());
+        }
+        let mut silent = sockets::open(|_, _| true);
+        silent.retain(|one| left.contains(&one.flow));
+        sockets::ask(&silent);
+        thread::sleep(TO_ANSWER);
+    }
 }
 
 pub fn run(errand: &Errand) -> Result<String> {
@@ -507,12 +561,16 @@ pub fn run(errand: &Errand) -> Result<String> {
             address,
             own,
         } => far::open(place, *address, *own).map(|()| String::new()),
+        Errand::MayBeDirect { place } => may_be_direct(place).map(|()| String::new()),
+        Errand::AreDirect { place } => Ok(are_direct(place)?.to_string()),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
-        Errand::Still { doors } => Ok(serde_json::to_string(&still(doors)?)?),
-        Errand::Close { doors } => {
-            for one in doors.clients()? {
-                let _ = one.end(); // it is told again, until nobody is left
+        Errand::Still { doors, own } => Ok(serde_json::to_string(&still(doors, *own)?)?),
+        Errand::Close { doors, own } => {
+            for at in doors.and(*own) {
+                for one in at.clients()? {
+                    let _ = one.end(); // it is told again, until nobody is left
+                }
             }
             Ok(String::new())
         }

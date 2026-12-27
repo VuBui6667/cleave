@@ -7,7 +7,7 @@ fn main() {
     let arch = env::var("CARGO_CFG_TARGET_ARCH").expect("cargo sets the architecture");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     println!("cargo:rerun-if-changed=bpf");
-    for name in ["valve", "far"] {
+    for name in ["valve", "far", "edge"] {
         let source = format!("bpf/{name}.bpf.c");
         let status = Command::new(&clang)
             .args([

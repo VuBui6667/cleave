@@ -71,14 +71,6 @@ struct has {
 	__u64 last;    // when somebody spoke, once one has said so
 };
 
-#define CLIENT_ENDS 1
-#define MACHINE_ENDS 2
-#define BOTH_END (CLIENT_ENDS | MACHINE_ENDS)
-#define CLIENT_BREAKS 4 // it looks so: whether it counts, only the copy's kernel knows
-
-// So near to the number that he has begun with is what a client says first.
-#define FIRST_WORDS (1 << 16)
-
 // Where new connections of the original go to it and to its copies in turn.
 #define COPIES 7
 
@@ -206,18 +198,9 @@ static __always_inline void saw(struct __sk_buff *skb, __u32 where, __u32 what)
 	seen->last = now;
 }
 
-// Whoever has said all, or breaks off, has nothing more to say. Not before both
-// have, and some time after, is a connection over: something may have been lost.
-// That the client breaks off may be a stray segment that the copy takes no
-// notice of. Then he speaks on, or the copy still has him when it is asked.
 static __always_inline void marks(struct has *has, struct headers *headers, __u32 who)
 {
-	if (headers->tcp.rst)
-		has->over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
-	else if (headers->tcp.fin)
-		has->over |= who;
-	if (who == CLIENT_ENDS && !headers->tcp.rst && has->over & CLIENT_BREAKS)
-		has->over &= ~CLIENT_BREAKS;
+	has->over = still_over(has->over, headers, who);
 	if (has->over)
 		has->last = bpf_ktime_get_ns();
 }
@@ -310,20 +293,20 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	__u32 *known = bpf_map_lookup_elem(&HOMES, &home);
 	struct share *share;
 	struct cut *cut;
-	__u32 mixed, whose;
+	__u32 what, whose;
 
+	if (flags_of(headers) & DECIDED)
+		return NULL;
 	if (known) {
 		*id = *known;
 	} else {
 		share = bpf_map_lookup_elem(&SHARES, &door);
 		if (!share)
 			return NULL;
-		mixed = flow->peer;
+		what = flow->peer;
 		if (!share->together)
-			mixed ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
-		mixed = (mixed ^ mixed >> 16) * 0x45d9f3bu;
-		mixed = (mixed ^ mixed >> 16) * 0x45d9f3bu;
-		whose = (mixed ^ mixed >> 16) % (share->copies + 1);
+			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
+		whose = mixed(what) % (share->copies + 1);
 		*id = whose && whose <= COPIES ? share->cuts[whose - 1] : 0;
 		if (share->together)
 			bpf_map_update_elem(&HOMES, &home, id, BPF_NOEXIST);
@@ -352,17 +335,6 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	return cut;
 }
 
-static __always_inline int begins(struct headers *headers)
-{
-	return headers->tcp.syn && !headers->tcp.ack;
-}
-
-// Whether somebody else may have the port by now, as far as it can be seen here.
-static __always_inline int has_left(struct has *has)
-{
-	return (has->over & BOTH_END) == BOTH_END || has->over & CLIENT_BREAKS;
-}
-
 static __always_inline struct cut *heard_on(struct headers *headers, struct flow *flow, __u32 *id)
 {
 	struct has *has;
@@ -378,19 +350,15 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 	__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
 	*id = has->cut;
 	cut = bpf_map_lookup_elem(&CUTS, id);
-	// Somebody begins a connection by the port of one that the copy had, and that
-	// is over: he is new. If it is not over the copy hears it, and answers as TCP
-	// does: it is a stray one, or the client knows nothing of the old one any more
-	// and breaks it off, and then begins again.
-	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && has_left(has)) {
+	// If it was said at the edge that he is new, his end was there as well.
+	if (cut && cut->owner == COPY &&
+	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
 		bpf_map_delete_elem(&FLOWS, flow);
 		leave_way(flow);
 		return begun(headers, flow, id);
 	}
-	// Somebody seemed to begin, and goes on somewhere else in what he says: he is
-	// connected to the original, and what was sent to the copy was a stray one.
 	if (cut && cut->owner == COPY && has->young && !begins(headers)) {
-		if (bpf_ntohl(headers->tcp.seq) - bpf_ntohl(has->begun) - 1 >= FIRST_WORDS) {
+		if (is_elsewhere(headers, has->begun)) {
 			bpf_map_delete_elem(&FLOWS, flow);
 			leave_way(flow);
 			return NULL;
@@ -657,8 +625,14 @@ int original_in(struct __sk_buff *skb)
 	if (has)
 		return from_far(skb, headers, &flow, has);
 	cut = heard_on(headers, &flow, &id);
-	if (!cut)
+	if (!cut) {
+		__be16 flags = flags_of(headers);
+
+		// That it was decided at the edge is nothing for the machine to see.
+		if (begins(headers) && flags & DECIDED && other_port(skb, FLAGS, flags, flags & ~DECIDED))
+			return TCX_DROP;
 		return TCX_NEXT;
+	}
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_HEARD);

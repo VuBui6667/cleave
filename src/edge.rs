@@ -1,0 +1,538 @@
+//! The edge: Virtax's ingress node, by which those come who are on none of its
+//! networks. There a program (`bpf/edge.bpf.c`) leads them to a copy by a public
+//! port of the copy's own, without the original and its worker.
+//!
+//! This program does both ends of it: on the worker it says what is to be, and
+//! on the ingress node, where it is started by a command such as `ssh NODE`, it
+//! does so. All of what is to be is said every time, so it can be said again.
+
+use std::ffi::CString;
+use std::fs::{self, File};
+use std::io::{self, Read};
+use std::net::{Ipv4Addr, SocketAddrV4};
+use std::process::{Command, Stdio};
+
+use anyhow::{Context, Result, ensure};
+use aya::Pod;
+use aya::maps::{HashMap, Map, MapData};
+use aya::programs::SchedClassifier;
+use aya::programs::tc::TcAttachType;
+use clap::Subcommand;
+use serde::{Deserialize, Serialize};
+
+use crate::netlink::Netlink;
+use crate::pins::{self, attach, table};
+use crate::valve::LAST_WORDS;
+use crate::vx;
+
+static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/edge.bpf.o"));
+
+const WITH: &str = "EDGE_WITH";
+const SHARES: &str = "EDGE_SHARES";
+const BACK: &str = "EDGE_BACK";
+const FIRST: &str = "EDGE_FIRST";
+const MAPS: [&str; 4] = [WITH, SHARES, BACK, FIRST];
+const PROGRAMS: [(&str, TcAttachType); 2] = [
+    // What goes out is understood before anybody is led to where it comes from.
+    ("edge_out", TcAttachType::Egress),
+    ("edge_in", TcAttachType::Ingress),
+];
+/// Virtax's own program, on every card by which somebody may come.
+const VIRTAX: &str = "at_the_edge";
+/// Where this program is, on the ingress node.
+const PLACE: &str = "/var/lib/cleave/edge";
+const COPIES: usize = 7;
+const BPF_NOEXIST: u64 = 1;
+
+/// A public port, and that of a copy which stands behind it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Door {
+    pub known: SocketAddrV4,
+    pub copy: SocketAddrV4,
+    /// The port of the machine that both lead to.
+    pub port: u16,
+}
+
+/// Somebody from outside, and the public port that he knows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct Caller {
+    pub address: SocketAddrV4,
+    pub door: SocketAddrV4,
+}
+
+/// An ingress node.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Node {
+    /// What runs something there, if more words come after it.
+    command: String,
+    addresses: Vec<Ipv4Addr>,
+}
+
+/// What is to be.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct Order {
+    /// When this was found out, by the clock there: who has begun another
+    /// connection since is not meant.
+    pub since: u64,
+    pub doors: Vec<Door>,
+    /// These are with the copy.
+    pub with: Vec<Caller>,
+    /// These are not any more: the copy does not know them.
+    pub gone: Vec<Caller>,
+    /// New ones go to the copy as well.
+    pub shared: bool,
+    /// The original is not there: they go to nobody else.
+    pub alone: bool,
+}
+
+#[derive(Subcommand)]
+pub enum Errand {
+    /// Says which addresses the node has, if it is one of Virtax's by which
+    /// somebody may come from outside, and the answers go out by it
+    Is,
+    /// Says what its clock says
+    Now,
+    /// Does what is ordered on standard input, and gives those who are with the copy
+    Set,
+    /// The copy's doors, in an order on standard input, are nobody's any more
+    Forget,
+    /// Who is with which copy
+    Show,
+}
+
+// --- on the ingress node
+
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct End {
+    address: [u8; 4],
+    port: [u8; 2],
+    pad: [u8; 2],
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for End {}
+
+impl From<SocketAddrV4> for End {
+    fn from(at: SocketAddrV4) -> Self {
+        Self {
+            address: at.ip().octets(),
+            port: at.port().to_be_bytes(),
+            pad: [0; 2],
+        }
+    }
+}
+
+impl From<End> for SocketAddrV4 {
+    fn from(end: End) -> Self {
+        Self::new(end.address.into(), u16::from_be_bytes(end.port))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct First {
+    begun: u32,
+    answered: u32,
+    at: u64,
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for First {}
+
+/// Who, and by which door.
+type CallerKey = [End; 2];
+
+fn key(caller: &Caller) -> CallerKey {
+    [caller.address.into(), caller.door.into()]
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct With {
+    copy: End,
+    begun: u32,
+    over: u32,
+    young: u8,
+    here: u8,
+    came: u8,
+    pad: [u8; 5],
+    last: u64,
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for With {}
+
+impl With {
+    fn is_over(&self) -> bool {
+        self.over & 3 == 3
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Share {
+    alone: u32,
+    copies: u32,
+    doors: [End; COPIES],
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for Share {}
+
+impl Share {
+    fn of(alone: bool, all: &[End]) -> Self {
+        let mut doors = [End::from(SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 0)); COPIES];
+        doors[..all.len()].copy_from_slice(all);
+        Self {
+            alone: alone.into(),
+            copies: u32::try_from(all.len()).expect("a handful"),
+            doors,
+        }
+    }
+
+    fn doors(&self) -> &[End] {
+        &self.doors[..COPIES.min(self.copies as usize)]
+    }
+}
+
+/// The cards on which one of these programs sits.
+fn cards(program: &str, at: TcAttachType) -> Result<Vec<String>> {
+    let all = fs::read_dir("/sys/class/net")?.flatten();
+    let all = all.filter_map(|one| one.file_name().into_string().ok());
+    let has = |card: &String| {
+        let card = CString::new(&**card).expect("the kernel ends it so");
+        let there = SchedClassifier::query_tcx(card.as_c_str(), at);
+        there.is_ok_and(|(_, all)| all.iter().any(|one| one.name_as_str() == Some(program)))
+    };
+    Ok(all.filter(has).collect())
+}
+
+/// Those by which somebody may come from outside.
+fn outside() -> Result<Vec<String>> {
+    if let Ok(card) = std::env::var("CLEAVE_CARD") {
+        return Ok(vec![card]); // a test, without Virtax
+    }
+    let cards = cards(VIRTAX, TcAttachType::Ingress)?;
+    ensure!(
+        !cards.is_empty(),
+        "this is no ingress node of Virtax's: its program {VIRTAX} is on none of the cards"
+    );
+    Ok(cards)
+}
+
+/// The public ports, in a list of Virtax's on the ingress node, whose answers go
+/// out by the workers, and never come by here.
+const BY_THE_WORKERS: &str = "VIRTAX_FROM_WOR"; // as much of its name as the kernel keeps
+
+/// A public port, as that list has it.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Answered {
+    address: [u8; 4],
+    port: [u8; 2],
+    protocol: u8,
+    pad: u8,
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Answered {}
+
+/// Whoever is led to a copy is not to hear it by its own port.
+fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
+    let card = CString::new(card)?;
+    let (_, all) = SchedClassifier::query_tcx(card.as_c_str(), TcAttachType::Ingress)?;
+    let ours = all.iter().filter(|one| one.name_as_str() == Some(VIRTAX));
+    let lists = ours.filter_map(|one| one.map_ids().ok().flatten()).flatten();
+    for list in lists {
+        let list = MapData::from_id(list)?;
+        if list.info()?.name_as_str() != Some(BY_THE_WORKERS) {
+            continue;
+        }
+        let list: HashMap<_, Answered, u8> = Map::HashMap(list).try_into()?;
+        for door in doors {
+            let known = Answered {
+                address: door.known.ip().octets(),
+                port: door.known.port().to_be_bytes(),
+                protocol: 6, // TCP
+                pad: 0,
+            };
+            ensure!(
+                list.get(&known, 0).is_err(),
+                "the answers from {} leave by the workers, and not by the ingress node: --edge is \
+                 not for it",
+                door.known
+            );
+        }
+    }
+    Ok(())
+}
+
+fn is(order: &Order) -> Result<Vec<Ipv4Addr>> {
+    for card in outside()? {
+        hears_answers(&card, &order.doors)?;
+    }
+    let all = Netlink::open()?.addresses()?;
+    Ok(all.into_iter().filter_map(|one| one.own).collect())
+}
+
+fn set(order: &Order) -> Result<Vec<Caller>> {
+    let turn = pins::turn()?;
+    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
+    let mut back = table::<End, End>(BACK)?;
+    for door in &order.doors {
+        back.insert(&door.copy.into(), &door.known.into(), 0)?;
+    }
+    for (program, at) in PROGRAMS {
+        let there = cards(program, at)?;
+        for card in outside()?.iter().filter(|card| !there.contains(card)) {
+            attach(&mut ebpf, program, card, at)?;
+        }
+    }
+
+    let mut with = table::<CallerKey, With>(WITH)?;
+    let copy = |caller: &Caller| order.doors.iter().find(|door| door.known == caller.door);
+    let is_ours = |with: &With| order.doors.iter().any(|door| with.copy == door.copy.into());
+    let first = table::<CallerKey, First>(FIRST)?;
+    let begun_since = |caller| {
+        let first = first.get(&key(caller), 0);
+        first.is_ok_and(|first| first.at > order.since)
+    };
+    for caller in order.with.iter().filter(|one| !begun_since(one)) {
+        let copy = copy(caller).context("somebody has come by another door")?.copy;
+        let is = With {
+            copy: copy.into(),
+            begun: 0,
+            over: 0,
+            young: 0,
+            here: 0,
+            came: 0,
+            pad: [0; 5],
+            last: 0,
+        };
+        // Or else he is known already, and by now perhaps somewhere else.
+        if let Err(error) = with.insert(&key(caller), &is, BPF_NOEXIST)
+            && with.get(&key(caller), 0).is_err()
+        {
+            return Err(error.into());
+        }
+    }
+    let now = pins::now();
+    let all: Vec<(CallerKey, With)> = with.iter().filter_map(Result::ok).collect();
+    let mut left = vec![];
+    for (who, is) in all.into_iter().filter(|(_, is)| is_ours(is)) {
+        let caller = Caller {
+            address: who[0].into(),
+            door: who[1].into(),
+        };
+        let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
+        let is_gone = is.last <= order.since && order.gone.contains(&caller);
+        if is.is_over() && is_old || is_gone {
+            let _ = with.remove(&who);
+        } else if !is.is_over() {
+            left.push(caller);
+        }
+    }
+
+    let mut shares = table::<End, Share>(SHARES)?;
+    for door in &order.doors {
+        share(&mut shares, &back, door, order.shared, order.alone)?;
+    }
+    Ok(left)
+}
+
+/// Whether new ones go to this copy as well. What was said of others stays.
+fn share(
+    shares: &mut HashMap<MapData, End, Share>,
+    back: &HashMap<MapData, End, End>,
+    door: &Door,
+    shared: bool,
+    alone: bool,
+) -> Result<()> {
+    let known = End::from(door.known);
+    let before = shares.get(&known, 0).ok();
+    let mut all = before.map(|one| one.doors().to_vec()).unwrap_or_default();
+    all.retain(|one| *one != door.copy.into());
+    if shared {
+        ensure!(
+            all.len() < COPIES,
+            "{} is shared with {COPIES} copies already",
+            door.known
+        );
+        all.push(door.copy.into());
+    }
+    if back.iter().filter_map(Result::ok).any(|(_, one)| one == known) {
+        shares.insert(&known, &Share::of(alone, &all), 0)?;
+    } else if before.is_some() {
+        shares.remove(&known)?;
+    }
+    Ok(())
+}
+
+fn forget(order: &Order) -> Result<()> {
+    let _turn = pins::turn()?;
+    let Ok(mut back) = table::<End, End>(BACK) else {
+        return Ok(()); // it has been done
+    };
+    let mut shares = table::<End, Share>(SHARES)?;
+    let mut with = table::<CallerKey, With>(WITH)?;
+    for door in &order.doors {
+        let _ = back.remove(&door.copy.into());
+        let alone = shares.get(&door.known.into(), 0);
+        let alone = alone.is_ok_and(|share| share.alone != 0);
+        share(&mut shares, &back, door, false, alone)?;
+        let all: Vec<(CallerKey, With)> = with.iter().filter_map(Result::ok).collect();
+        for (who, _) in all.iter().filter(|(_, is)| is.copy == door.copy.into()) {
+            let _ = with.remove(who);
+        }
+    }
+    if back.keys().next().is_none() {
+        for entry in fs::read_dir(pins::PINS)?.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let is_ours = PROGRAMS.iter().any(|(one, _)| name.ends_with(&format!("-{one}")));
+            if is_ours || MAPS.contains(&&*name) {
+                fs::remove_file(entry.path())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn show() -> Result<()> {
+    let Ok(back) = table::<End, End>(BACK) else {
+        say!("nobody is led anywhere from here");
+        return Ok(());
+    };
+    let shares = table::<End, Share>(SHARES)?;
+    let with = table::<CallerKey, With>(WITH)?;
+    let with: Vec<(CallerKey, With)> = with.iter().filter_map(Result::ok).collect();
+    for (copy, known) in back.iter().filter_map(Result::ok) {
+        let all = with.iter().filter(|(_, is)| is.copy == copy && !is.is_over());
+        let new = match shares.get(&known, 0) {
+            Ok(share) if share.doors().contains(&copy) && share.alone != 0 => "all new ones",
+            Ok(share) if share.doors().contains(&copy) => "a part of the new ones",
+            _ => "nobody new",
+        };
+        say!(
+            "{}: {} are led to {}, and {new}",
+            SocketAddrV4::from(known),
+            all.count(),
+            SocketAddrV4::from(copy)
+        );
+    }
+    Ok(())
+}
+
+fn ordered() -> Result<Order> {
+    let mut text = String::new();
+    io::stdin().read_to_string(&mut text)?;
+    serde_json::from_str(&text).context("that is no order")
+}
+
+pub fn run(errand: &Errand) -> Result<String> {
+    match errand {
+        Errand::Is => Ok(serde_json::to_string(&is(&ordered()?)?)?),
+        Errand::Now => Ok(pins::now().to_string()),
+        Errand::Set => Ok(serde_json::to_string(&set(&ordered()?)?)?),
+        Errand::Forget => forget(&ordered()?).map(|()| "null".to_owned()),
+        Errand::Show => show().map(|()| String::new()),
+    }
+}
+
+// --- on the worker
+
+/// Has a command run on an ingress node, and gives what it says. One that does
+/// not answer keeps nobody waiting for ever.
+fn on(node: &str, words: &str, input: File) -> Result<Vec<u8>> {
+    let mut command = Command::new("sh");
+    command.args(["-c", &format!("exec timeout 30 {node} {words}")]);
+    let done = vx::output(command.stdin(Stdio::from(input)))?;
+    ensure!(
+        done.status.success(),
+        "{node}: {}",
+        String::from_utf8_lossy(&done.stderr).trim()
+    );
+    Ok(done.stdout)
+}
+
+fn tell<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &Order) -> Result<T> {
+    said(node, what, &serde_json::to_string(order)?)
+}
+
+fn said<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &str) -> Result<T> {
+    let said = on(node, &format!("{PLACE} edge {what}"), vx::file(order)?)?;
+    serde_json::from_slice(&said).with_context(|| format!("{node} answers something else"))
+}
+
+/// Brings this program to the ingress nodes, and looks whether they are all that
+/// the cluster has, and whether it can do its work there for these public ports.
+pub fn bring(commands: &[String], known: &[SocketAddrV4]) -> Result<Vec<Node>> {
+    let doors = known.iter().map(|known| Door {
+        known: *known,
+        copy: *known,
+        port: 0,
+    });
+    let order = Order {
+        doors: doors.collect(),
+        ..Order::default()
+    };
+    let mut nodes = vec![];
+    for command in commands {
+        let program = File::open("/proc/self/exe")?;
+        on(command, &format!("install -D -m 755 /dev/stdin {PLACE}"), program)
+            .context("bringing cleave to the ingress node")?;
+        nodes.push(Node {
+            command: command.clone(),
+            addresses: tell(command, "is", &order)?,
+        });
+    }
+    for (name, address) in vx::ingress()? {
+        ensure!(
+            nodes.iter().any(|node| node.addresses.contains(&address)),
+            "those from outside may come by {name} as well: --edge has to be given for it, too"
+        );
+    }
+    Ok(nodes)
+}
+
+/// Tells all of them, and gives what they say. One that the cluster does not have
+/// any more is not needed for anything.
+fn all<T>(nodes: &[Node], tell: impl Fn(usize, &str) -> Result<T>) -> Result<Vec<Option<T>>> {
+    let said = nodes.iter().enumerate();
+    let said: Vec<_> = said.map(|(at, node)| tell(at, &node.command)).collect();
+    let mut all = vec![];
+    for (node, said) in nodes.iter().zip(said) {
+        all.push(match said {
+            Ok(said) => Some(said),
+            Err(error) => {
+                let is_there = |(_, address)| node.addresses.contains(&address);
+                if vx::ingress()?.into_iter().any(is_there) {
+                    return Err(error);
+                }
+                None
+            }
+        });
+    }
+    Ok(all)
+}
+
+/// What their clocks say, for an order that is made after this.
+pub fn now(nodes: &[Node]) -> Result<Vec<Option<u64>>> {
+    all(nodes, |_, node| tell(node, "now", &Order::default()))
+}
+
+/// Says what is to be, everywhere. Gives those who are with the copy.
+pub fn order(nodes: &[Node], since: &[Option<u64>], mut order: Order) -> Result<Vec<Caller>> {
+    let orders = nodes.iter().zip(since).map(|(_, since)| {
+        order.since = since.unwrap_or_default();
+        serde_json::to_string(&order)
+    });
+    let orders: Vec<String> = orders.collect::<Result<_, _>>()?;
+    let said = all(nodes, |at, node| said(node, "set", &orders[at]))?;
+    Ok(said.into_iter().flatten().flat_map(|one: Vec<Caller>| one).collect())
+}
+
+pub fn leave(nodes: &[Node], order: &Order) -> Result<()> {
+    all(nodes, |_, node| tell::<()>(node, "forget", order))?;
+    Ok(())
+}

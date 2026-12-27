@@ -1,13 +1,13 @@
 //! The far end of the ways by which a copy is reached wherever it is: two small
 //! programs on its own network card, inside the machine (`bpf/far.bpf.c`). They
-//! move with it.
+//! move with it. Whoever comes from outside may be led there directly as well.
 
 use std::net::Ipv4Addr;
-use std::path::Path;
+use std::path;
 use std::{fs, io, mem};
 
-use anyhow::{Context, Result, ensure};
-use aya::maps::{Array, HashMap};
+use anyhow::{Context, Result, bail, ensure};
+use aya::maps::{Array, HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::tc::{self, NlOptions, TcAttach, TcAttachType, TcError};
 use aya::{Ebpf, EbpfLoader, Pod};
@@ -22,6 +22,8 @@ const CLIENTS: &str = "CLIENTS";
 const WAYS: &str = "WAYS";
 /// The ways that there are when it begins: a connection and its way in a line.
 pub const FILE: &str = "ways";
+/// The number that the kernel has for the list of ways, once it is there.
+const LIST: &str = "ways-are";
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,6 +47,32 @@ struct Client {
 
 // SAFETY: plain bytes without padding.
 unsafe impl Pod for Client {}
+
+impl From<&Flow> for Client {
+    fn from(flow: &Flow) -> Self {
+        Self {
+            address: flow.peer.ip().octets(),
+            port: flow.peer.port().to_be_bytes(),
+            door: flow.machine.port().to_be_bytes(),
+        }
+    }
+}
+
+/// How a client is reached.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Path {
+    way: [u8; 2],
+    directly: u8,
+    pad: u8,
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Path {}
+
+const NEVER: u8 = 0;
+const MAY: u8 = 1;
+const DOES: u8 = 2;
 
 const PROGRAMS: [(&str, TcAttachType); 2] = [
     // What comes is understood before anything is said that asks for it.
@@ -97,7 +125,7 @@ pub fn can() -> Result<()> {
 
 /// From now on this machine, a copy, answers by the ways that it is told of, and
 /// learns more by itself. May be done twice, before anybody new comes by one.
-pub fn open(place: &Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
+pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
     let mut ebpf = EbpfLoader::new()
         .load(OBJECT)
         .context("loading the far end")?;
@@ -114,26 +142,65 @@ pub fn open(place: &Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
     for line in fs::read_to_string(place.join(FILE))?.lines() {
         let (flow, way) = line.split_once(' ').context("a way is a flow and a port")?;
         let (flow, way): (Flow, u16) = (flow.parse()?, way.parse()?);
-        let client = Client {
-            address: flow.peer.ip().octets(),
-            port: flow.peer.port().to_be_bytes(),
-            door: flow.machine.port().to_be_bytes(),
-        };
-        all.push((client, way.to_be_bytes()));
+        all.push((Client::from(&flow), way.to_be_bytes()));
     }
     let mut clients: HashMap<_, [u8; 2], Client> =
         ebpf.map_mut(CLIENTS).context("no map")?.try_into()?;
     for (client, way) in &all {
         clients.insert(way, client, 0)?;
     }
-    let mut ways: HashMap<_, Client, [u8; 2]> = ebpf.map_mut(WAYS).context("no map")?.try_into()?;
+    let list = ebpf.map_mut(WAYS).context("no map")?;
+    let aya::maps::Map::HashMap(data) = &*list else {
+        bail!("the ways are something else");
+    };
+    let number = data.info()?.id();
+    let mut ways: HashMap<_, Client, Path> = list.try_into()?;
     for (client, way) in &all {
-        ways.insert(client, way, 0)?;
+        let path = Path {
+            way: *way,
+            directly: NEVER,
+            pad: 0,
+        };
+        ways.insert(client, &path, 0)?;
     }
 
     let mut here = Netlink::open()?;
     let addresses = here.addresses()?;
     let card = addresses.iter().find(|one| one.own == Some(own));
     let card = card.context("the copy has lost its address")?.link;
-    attach(ebpf, card)
+    attach(ebpf, card)?;
+    fs::write(place.join(LIST), number.to_string())?;
+    Ok(())
+}
+
+/// The ways of a copy, for as long as it runs.
+pub struct Ways(HashMap<MapData, Client, Path>);
+
+impl Ways {
+    pub fn of(place: &path::Path) -> Result<Self> {
+        let number = fs::read_to_string(place.join(LIST)).context("no way leads here")?;
+        let data = MapData::from_id(number.parse()?).context("the ways are gone")?;
+        Ok(Self(HashMap::try_from(aya::maps::Map::HashMap(data))?))
+    }
+
+    /// From now on he may come directly as well, if there is a way for him.
+    pub fn may_be_direct(&mut self, flow: &Flow) -> Result<()> {
+        let client = Client::from(flow);
+        if let Ok(path) = self.0.get(&client, 0)
+            && path.directly == NEVER
+        {
+            let path = Path {
+                directly: MAY,
+                ..path
+            };
+            self.0.insert(&client, &path, 0)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the last that he has said came directly.
+    pub fn is_direct(&self, flow: &Flow) -> bool {
+        let path = self.0.get(&Client::from(flow), 0);
+        path.is_ok_and(|path| path.directly == DOES)
+    }
 }

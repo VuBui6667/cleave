@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::backend::{self, Session, Which};
 use crate::cut::{Clock, Cut, Work, step};
 use crate::held::Held;
+use crate::pins;
 use crate::valve::{self, Flow, Owner};
 use crate::vx::{self, Machine};
 
@@ -203,7 +204,7 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, away: &Away
             pids.join(", ")
         ),
     });
-    valve::sweep();
+    pins::sweep();
     valve::guard_original(tap)?;
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connections with it.
@@ -376,7 +377,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
     if valve::owner(cut.number).is_some() {
         valve::forget(cut.number)?;
     }
-    valve::sweep();
+    pins::sweep();
     cut.leave(&away.place, away.address)?;
     cut.end()
 }

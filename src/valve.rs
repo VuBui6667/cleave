@@ -4,10 +4,8 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
-use std::fs::{self, File};
-use std::io;
+use std::fs;
 use std::net::{Ipv4Addr, SocketAddrV4};
-use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -17,20 +15,34 @@ use aya::maps::{HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
-use aya::{Ebpf, EbpfLoader, Pod};
+use aya::Pod;
 use serde::{Deserialize, Serialize};
+
+use crate::pins::{self, attach, device, index, number, table, turn};
 
 pub mod ways;
 
 static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/valve.bpf.o"));
 
-const PINS: &str = "/sys/fs/bpf/cleave";
 const FLOWS: &str = "FLOWS";
 const CUTS: &str = "CUTS";
 const SEEN: &str = "SEEN";
 const SHARES: &str = "SHARES";
 const OWN: &str = "OWN";
 const HOMES: &str = "HOMES";
+const MAPS: [&str; 8] = [
+    FLOWS,
+    CUTS,
+    SEEN,
+    SHARES,
+    HOMES,
+    OWN,
+    ways::WAYS,
+    ways::FARS,
+];
+
+/// How long after its end something may still be said on a connection.
+pub const LAST_WORDS: Duration = Duration::from_secs(60);
 
 /// A connection, from the machine's side.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -287,99 +299,18 @@ pub fn tap_name(prefix: &str, machine: &str, net: &str) -> String {
     name
 }
 
-fn device(tap: &str) -> PathBuf {
-    Path::new("/sys/class/net").join(tap)
-}
-
 /// Whether this is the worker that has the tap.
 pub fn is_here(tap: &str) -> bool {
     device(tap).exists()
-}
-
-fn number(tap: &str, file: &str) -> Result<u64> {
-    let path = device(tap).join(file);
-    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    Ok(text.trim().parse()?)
-}
-
-fn index(tap: &str) -> Result<u32> {
-    Ok(u32::try_from(number(tap, "ifindex")?)?)
-}
-
-/// Whoever has this is the only one to pin something, or to say to whom a
-/// connection belongs: there may be more commands at a time.
-fn turn() -> Result<File> {
-    fs::create_dir_all(PINS).with_context(|| format!("making {PINS}"))?;
-    let turn = File::open(PINS)?;
-    turn.lock()?;
-    Ok(turn)
-}
-
-/// Loads the programs with the maps that are already pinned, or pins new ones.
-fn load(_turn: &File) -> Result<Ebpf> {
-    let pins = Path::new(PINS);
-    let mut loader = EbpfLoader::new();
-    for map in [
-        FLOWS,
-        CUTS,
-        SEEN,
-        SHARES,
-        HOMES,
-        OWN,
-        ways::WAYS,
-        ways::FARS,
-    ] {
-        loader.map_pin_path(map, pins.join(map));
-    }
-    loader.load(OBJECT).with_context(|| {
-        format!("loading the valve (where another version was before: remove {PINS} once nothing is open)")
-    })
-}
-
-/// Puts a program on a device, ahead of all others, for as long as its pin is
-/// there.
-fn attach(
-    ebpf: &mut Ebpf,
-    pins: &Path,
-    program: &str,
-    tap: &str,
-    kind: TcAttachType,
-) -> Result<()> {
-    let classifier: &mut SchedClassifier = ebpf
-        .program_mut(program)
-        .with_context(|| format!("no program {program}"))?
-        .try_into()?;
-    classifier
-        .load()
-        .with_context(|| format!("the kernel refuses {program}"))?;
-    let id = classifier
-        .attach(
-            index(tap)?,
-            TcAttach::Tcx {
-                attach_type: kind,
-                order: LinkOrder::first(),
-            },
-        )
-        .with_context(|| format!("attaching {program} to {tap}"))?;
-    let link = FdLink::try_from(classifier.take_link(id)?)?;
-    let pin = pins.join(format!("{tap}-{program}"));
-    match fs::remove_file(&pin) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
-        _ => {}
-    }
-    link.pin(&pin)
-        .with_context(|| format!("pinning {}", pin.display()))?;
-    Ok(())
 }
 
 /// Puts the valve on the tap of a machine whose connections may leave. Open
 /// until a connection is held.
 pub fn guard_original(tap: &str) -> Result<()> {
     let turn = turn()?;
-    let mut ebpf = load(&turn)?;
-    let pins = Path::new(PINS);
-    attach(&mut ebpf, pins, "original_out", tap, TcAttachType::Ingress)?;
-    attach(&mut ebpf, pins, "original_in", tap, TcAttachType::Egress)
+    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
+    attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
+    attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
 }
 
 /// What the fence found when it went up.
@@ -395,7 +326,7 @@ pub struct Fence {
 
 /// Puts a copy behind the fence as soon as its tap is there.
 pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
-    let mut ebpf = load(&turn()?)?;
+    let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
     let program: &mut SchedClassifier = ebpf
         .program_mut("copy_out")
         .context("no program copy_out")?
@@ -423,7 +354,7 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
         .with_context(|| format!("attaching copy_out to {tap}"))?;
     let before = number(tap, "statistics/rx_packets")?;
     let link = FdLink::try_from(program.take_link(id)?)?;
-    let pin = Path::new(PINS).join(format!("{tap}-copy_out"));
+    let pin = pins::pin(&format!("{tap}-copy_out"));
     let _ = fs::remove_file(&pin);
     link.pin(&pin)
         .with_context(|| format!("pinning {}", pin.display()))?;
@@ -434,12 +365,6 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
     })
 }
 
-fn table<K: Pod, V: Pod>(name: &str) -> Result<HashMap<MapData, K, V>> {
-    let pin = Path::new(PINS).join(name);
-    let data = MapData::from_pin(&pin).with_context(|| format!("opening {}", pin.display()))?;
-    Ok(HashMap::try_from(aya::maps::Map::HashMap(data))?)
-}
-
 /// Who owns the connections of a cut, if the cut is there.
 pub fn owner(cut: u32) -> Option<Owner> {
     let value = table::<u32, CutValue>(CUTS).ok()?.get(&cut, 0).ok()?;
@@ -448,18 +373,6 @@ pub fn owner(cut: u32) -> Option<Owner> {
         1 => Owner::Nobody,
         _ => Owner::Copy,
     })
-}
-
-/// Unpins the programs of taps that are gone.
-pub fn sweep() {
-    for entry in fs::read_dir(PINS).into_iter().flatten().flatten() {
-        let name = entry.file_name();
-        if let Some((tap, _)) = name.to_string_lossy().rsplit_once('-')
-            && !device(tap).exists()
-        {
-            let _ = fs::remove_file(entry.path());
-        }
-    }
 }
 
 /// Holds connections: from now on nobody speaks on them.
@@ -533,6 +446,24 @@ pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<
     Ok(())
 }
 
+/// The decision has been made, and then this node has forgotten everything: it
+/// has started again. A copy that is reached without it is known here again,
+/// but nothing leads to it from here any more.
+pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
+    let _ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+    let value = CutValue {
+        owner: Owner::Copy as u32,
+        original_tap: 0,
+        copy_tap: 0,
+        original_mac: hardware(address),
+        copy_mac: hardware(copy),
+        copy_address: copy.octets(),
+        how: ways::FAR,
+    };
+    table::<u32, CutValue>(CUTS)?.insert(&cut, &value, BPF_NOEXIST)?;
+    Ok(())
+}
+
 /// The other decision: nothing has happened.
 pub fn home(cut: u32) -> Result<()> {
     let mut cuts = table::<u32, CutValue>(CUTS)?;
@@ -597,7 +528,7 @@ pub fn all_are_served(cut: u32) -> Result<bool> {
 /// are left. Nothing is said on one of them for the second time after a minute.
 pub fn weed(cut: u32, over: Duration) -> Result<usize> {
     let mut flows = table::<FlowKey, Has>(FLOWS)?;
-    let now = now();
+    let now = pins::now();
     let all: Vec<(FlowKey, Has)> = flows.iter().filter_map(Result::ok).collect();
     let (mut left, mut gone) = (0, vec![]);
     for (flow, has) in all.into_iter().filter(|(_, has)| has.cut == cut) {
@@ -631,7 +562,7 @@ pub fn stay(doors: &Doors, peers: &[Ipv4Addr]) -> Result<()> {
 }
 
 fn house(doors: &Doors, peers: &[Ipv4Addr], cut: u32, how: u64) -> Result<()> {
-    let data = Path::new(PINS).join(HOMES);
+    let data = pins::pin(HOMES);
     let data = MapData::from_pin(&data).with_context(|| format!("opening {}", data.display()))?;
     let mut homes: HashMap<MapData, Home, u32> =
         HashMap::try_from(aya::maps::Map::LruHashMap(data))?;
@@ -713,7 +644,7 @@ pub fn unshare(cut: u32) -> Result<()> {
             shares.insert(&door, &share.with(&cuts), 0)?;
         }
     }
-    let pin = Path::new(PINS).join(HOMES);
+    let pin = pins::pin(HOMES);
     let Ok(data) = MapData::from_pin(&pin) else {
         return Ok(());
     };
@@ -755,15 +686,18 @@ impl Given {
     }
 }
 
-/// Whether the taps of a cut are there that its connections need: both, or only
-/// the original's if the copy may be on another worker.
-pub fn stands(cut: u32) -> Result<bool> {
+/// Whether the original of a cut has its tap here, and whether its copy can be
+/// reached: by its own, or it may be on another worker.
+pub fn are_there(cut: u32) -> Result<(bool, bool)> {
     let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
     let is_far = ways::are_far(cut)?;
     let all = fs::read_dir("/sys/class/net")?.flatten();
     let all = all.filter_map(|one| index(one.file_name().to_str()?).ok());
     let there: Vec<u32> = all.collect();
-    Ok(there.contains(&value.original_tap) && (is_far || there.contains(&value.copy_tap)))
+    Ok((
+        there.contains(&value.original_tap),
+        is_far || there.contains(&value.copy_tap),
+    ))
 }
 
 /// Forgets a cut whose connections are over.
@@ -786,21 +720,10 @@ pub fn forget(cut: u32) -> Result<()> {
     Ok(())
 }
 
-/// The clock of the valve's programs, in nanoseconds.
-fn now() -> u64 {
-    let mut now = libc::timespec {
-        tv_sec: 0,
-        tv_nsec: 0,
-    };
-    // SAFETY: there is room for the time.
-    unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut now) };
-    u64::try_from(now.tv_sec * 1_000_000_000 + now.tv_nsec).unwrap_or_default()
-}
-
 /// Every connection, its owner, and what the valve saw, times in milliseconds
 /// before now.
 pub fn show() -> Result<()> {
-    let now = now();
+    let now = pins::now();
     let flows = table::<FlowKey, Has>(FLOWS)?;
     for (cut, value) in table::<u32, CutValue>(CUTS)?.iter().filter_map(Result::ok) {
         let owner = match value.owner {

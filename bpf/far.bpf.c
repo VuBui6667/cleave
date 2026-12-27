@@ -9,6 +9,11 @@
 // of the original's ports, which stands for the client: the way. Here it gets
 // back what it came with. The copy's answers go back the same way. No frame gets
 // longer by it, and there is no other limit to its length than before.
+//
+// Whoever comes from outside by a public port may also be led here directly, by
+// the copy's own address (`edge.bpf.c`). He is told from those who mean the copy
+// itself by a list. The copy answers everybody by the way he has come last: so
+// he can be led from one to the other, and back, while he speaks.
 
 #include "segment.h"
 
@@ -36,6 +41,19 @@ struct client {
 	__be16 door;
 };
 
+enum directly {
+	NEVER = 0,
+	MAY = 1,
+	DOES = 2, // the last that he said has come so
+};
+
+// How a client is reached.
+struct path {
+	__be16 way;
+	__u8 directly;
+	__u8 pad;
+};
+
 struct {
 	__uint(type, BPF_MAP_TYPE_ARRAY);
 	__uint(max_entries, 1);
@@ -56,7 +74,7 @@ struct {
 	__uint(map_flags, BPF_F_NO_PREALLOC);
 	__uint(max_entries, 65536);
 	__type(key, struct client);
-	__type(value, __be16);
+	__type(value, struct path);
 } WAYS SEC(".maps");
 
 static __always_inline struct ends *ends(void)
@@ -70,16 +88,30 @@ static __always_inline struct ends *ends(void)
 static __always_inline void learn(__be16 way, struct client *client)
 {
 	struct client *before = bpf_map_lookup_elem(&CLIENTS, &way);
+	struct path path = {.way = way}, *his;
 
 	if (before) {
 		struct client old = *before;
-		__be16 *his = bpf_map_lookup_elem(&WAYS, &old);
 
-		if (his && *his == way)
+		his = bpf_map_lookup_elem(&WAYS, &old);
+		if (his && his->way == way)
 			bpf_map_delete_elem(&WAYS, &old);
 	}
 	bpf_map_update_elem(&CLIENTS, &way, client, BPF_ANY);
-	bpf_map_update_elem(&WAYS, client, &way, BPF_ANY);
+	bpf_map_update_elem(&WAYS, client, &path, BPF_ANY);
+}
+
+// He comes directly, and gets the address that the server knows him by.
+static __always_inline int come_directly(struct __sk_buff *skb, struct headers *headers, struct ends *between)
+{
+	struct client is = {.address = headers->ip.saddr, .port = headers->tcp.source, .door = headers->tcp.dest};
+	struct path *path = bpf_map_lookup_elem(&WAYS, &is);
+
+	if (!path || path->directly == NEVER)
+		return TCX_NEXT;
+	path->directly = DOES;
+	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
+													 TCX_NEXT;
 }
 
 // What comes for the copy.
@@ -90,11 +122,14 @@ int far_in(struct __sk_buff *skb)
 	struct headers *headers = start_of(skb, sizeof(*headers));
 	struct client *client;
 	struct client is;
+	struct path *path;
 	__be16 way;
 
 	if (!between || !headers || headers->ethernet.h_proto != bpf_htons(ETH_P_IP) ||
-	    headers->ip.saddr != between->original || headers->ip.daddr != between->own)
+	    headers->ip.daddr != between->own)
 		return TCX_NEXT;
+	if (headers->ip.saddr != between->original)
+		return is_plain(&headers->ip, IPPROTO_TCP) ? come_directly(skb, headers, between) : TCX_NEXT;
 	if (is_plain(&headers->ip, IPPROTO_IPIP)) {
 		struct within within;
 
@@ -120,6 +155,9 @@ int far_in(struct __sk_buff *skb)
 	if (!client || client->door != headers->tcp.dest)
 		return TCX_NEXT;
 	is = *client;
+	path = bpf_map_lookup_elem(&WAYS, &is);
+	if (path && path->directly == DOES)
+		path->directly = MAY;
 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ||
 	    other_port(skb, offsetof(struct headers, tcp.source), way, is.port))
@@ -133,18 +171,23 @@ int far_out(struct __sk_buff *skb)
 {
 	struct ends *between = ends();
 	struct headers *headers = segment(skb);
+	struct path *path;
 	struct client is;
-	__be16 *known, way;
+	__be16 way;
 
 	if (!between || !headers || headers->ip.saddr != between->original)
 		return TCX_NEXT;
 	is.address = headers->ip.daddr;
 	is.port = headers->tcp.dest;
 	is.door = headers->tcp.source;
-	known = bpf_map_lookup_elem(&WAYS, &is);
-	if (!known)
+	path = bpf_map_lookup_elem(&WAYS, &is);
+	if (!path)
 		return TCX_NEXT;
-	way = *known;
+	if (path->directly == DOES)
+		return other_address(skb, offsetof(struct headers, ip.saddr), between->original, between->own) ?
+			       TCX_DROP :
+			       TCX_NEXT;
+	way = path->way;
 	__builtin_memcpy(headers->ethernet.h_dest, between->original_mac, ETH_ALEN);
 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, between->own) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), is.address, between->original) ||

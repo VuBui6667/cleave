@@ -67,3 +67,67 @@ static __always_inline long other_port(struct __sk_buff *skb, __u32 at, __be16 f
 	return bpf_l4_csum_replace(skb, offsetof(struct headers, tcp.check), from, to, sizeof(to)) ||
 	       bpf_skb_store_bytes(skb, at, &to, sizeof(to), 0);
 }
+
+static __always_inline int begins(struct headers *headers)
+{
+	return headers->tcp.syn && !headers->tcp.ack;
+}
+
+// Who has said that nothing more comes.
+#define CLIENT_ENDS 1
+#define MACHINE_ENDS 2
+#define BOTH_END (CLIENT_ENDS | MACHINE_ENDS)
+#define CLIENT_BREAKS 4 // it looks so: whether it counts, only the copy's kernel knows
+
+// Whoever has said all, or breaks off, has nothing more to say. Not before both
+// have, and some time after, is a connection over: something may have been lost.
+// That the client breaks off may be a stray segment that the copy takes no
+// notice of. Then he speaks on, or the copy still has him when it is asked.
+static __always_inline __u32 still_over(__u32 over, struct headers *headers, __u32 who)
+{
+	if (headers->tcp.rst)
+		over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
+	else if (headers->tcp.fin)
+		over |= who;
+	if (who == CLIENT_ENDS && !headers->tcp.rst)
+		over &= ~CLIENT_BREAKS;
+	return over;
+}
+
+// Somebody begins a connection by the port of one that a copy had, and that is
+// over, as far as it can be seen here: he is new. If it is not over the copy
+// hears it, and answers as TCP does: it is a stray one, or the client knows
+// nothing of the old one any more and breaks it off, and then begins again.
+static __always_inline int is_another(struct headers *headers, __be32 begun, __u32 over)
+{
+	return begins(headers) && headers->tcp.seq != begun && ((over & BOTH_END) == BOTH_END || over & CLIENT_BREAKS);
+}
+
+// So near to the number that he has begun with is what a client says first.
+#define FIRST_WORDS (1 << 16)
+
+// Somebody seemed to begin, and goes on somewhere else in what he says: he is
+// connected to the original, and what was sent to the copy was a stray one.
+static __always_inline int is_elsewhere(struct headers *headers, __be32 begun)
+{
+	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS;
+}
+
+// Something that looks like chance, and is the same when it is said again.
+static __always_inline __u32 mixed(__u32 what)
+{
+	what = (what ^ what >> 16) * 0x45d9f3bu;
+	what = (what ^ what >> 16) * 0x45d9f3bu;
+	return what ^ what >> 16;
+}
+
+// Of the word of a TCP header that has the flags: a bit that nobody uses. On a
+// segment that begins a connection it says that whose this one is has been
+// decided at the edge, and is not decided again: it is the original's.
+#define DECIDED bpf_htons(0x0800)
+#define FLAGS (offsetof(struct headers, tcp.ack_seq) + sizeof(__be32))
+
+static __always_inline __be16 flags_of(struct headers *headers)
+{
+	return *(__be16 *)((void *)headers + FLAGS);
+}

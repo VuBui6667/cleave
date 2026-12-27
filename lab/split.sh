@@ -37,6 +37,10 @@
 # seconds. THEN=stop: it is stopped, and those whom it had have to hear of it.
 # THEN=home, with TO=1: there is less to do again, and the copy comes back to the
 # first worker while its clients are at it, goes away once more, and comes back.
+# EDGE=1, with OUTSIDE=1 and TO=1: they come to the copy without the original's
+# worker. THEN=off, with it: the original is stopped, and everything that Cleave
+# has on its worker is taken away, as if that had started again. Whoever is with
+# the copy goes on, and LATER more come.
 # THEN=stray: for each connection come segments that its client has not sent: six
 # that begin one, and one that breaks it off.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
@@ -167,7 +171,7 @@ films)
     case ${INSTEAD:-} in second | again) SECOND=$(WORKER=$OTHER studio "second-$NAME") ;; esac
     ready() { for one in $SERVER $SECOND; do run "$one" sh -c 'pidof httpd && which ffmpeg' || return; done; } ;;
 sums)
-    MANY=${MANY:-200} LATER=${LATER:-60} EACH=30 PORT=7000
+    MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; [ "${THEN:-}" != off ] && EACH=${EACH:-30} || EACH=${EACH:-75}
     SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
     give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; run "$SERVER" touch /ready
     ready() { run "$SERVER" test -e /tmp/play; } ;;
@@ -188,7 +192,8 @@ away() {
     for _ in $(seq 60); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 0.5; done
     LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
-    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"
+    [ "${THEN:-}" = off ] || { LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"; }
+    [ -z "${EDGE:-}" ] || { LEFT="$(docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null')$(vx port list --json | grep '"name": "cleave-')"; [ -z "$LEFT" ] || fail "left behind at the edge: $LEFT"; }
     for one in $SERVER ${SECOND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
     [ -n "$BAD" ] || echo "$NAME: OK"
 }
@@ -221,7 +226,7 @@ for number in "${!CLIENTS[@]}"; do
     case $KIND in
     sums)
         BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec crowd python3 /split.py)
-        "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" >"$R/crowd" 2>&1 & ;;
+        "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" $([ "${THEN:-}" != off ] || echo $((MANY / 2))) >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
     CROWD+=($!)
@@ -242,6 +247,7 @@ fi
 BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
+    [ -z "${EDGE:-}" ] || WORDS+=(--edge "docker exec -i ingress-0")
     echo "\$ cleave split box-$NAME --port $PORT ${WORDS[*]}"
     CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
@@ -275,6 +281,10 @@ home)
         sleep 3; BEGAN=$(date +%s.%N); vx machine move "$COPY" --to "$there" --wait >/dev/null 2>&1 || fail "it does not move to $there"
         echo "    the copy is on $(vx machine get "$COPY" --json | jq -r .on), after $(bc <<<"$(date +%s.%N) - $BEGAN" | cut -c1-4) s"
     done ;;
+off)
+    vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settle'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
+    echo "    the original is stopped, and nothing of Cleave is left on its worker: $(sudo ls /sys/fs/bpf/cleave | wc -l) pins"
+    docker exec ingress-0 /var/lib/cleave/edge edge show | sed 's/^/    /' ;;
 stray) run "$CLIENT" python3 /crowd/split.py stray "$ADDRESS" $PORT | sed 's/^/    /' ;;
 stop)
     vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()

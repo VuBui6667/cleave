@@ -203,6 +203,9 @@ impl Cut {
             if round > 0 {
                 thread::sleep(Duration::from_secs(1));
             }
+            for port in vx::called("port", &self.name)? {
+                vx::until(long, pause, || vx::run(&["port", "release", &port]))?;
+            }
             for machine in vx::called("machine", &self.name)? {
                 vx::until(long, pause, || {
                     let _ = vx::run(&["machine", "stop", &machine]);
