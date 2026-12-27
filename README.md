@@ -331,15 +331,15 @@ on a runner of GitHub Actions, with one worker or two, in four to eight minutes:
 
 ## What has been tried
 
-736 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
+743 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. [docs/trials](docs/trials) has the log of every one, and
-says which version of Cleave it was: 45 are with the one that is released now. `lab/count.py` counts.
+says which version of Cleave it was: 52 are with the one that is released now. `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
-| `split` | 0.1.21 to 0.1.23 | 337 | 313 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In five our own server let too few new clients wait at its door. In 14 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together` |
+| `split` | 0.1.21 to 0.1.23 | 344 | 319 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In five our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together` |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
@@ -350,11 +350,20 @@ In 194 of those that were right the command was killed, at every step there is, 
 well. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
 nothing was left. 59 trials were with [our change](patches/README.md) to Virtax, and all others with Virtax as it is.
 
-**And one server for an hour**, between the two servers at AWS, with Virtax 0.1.22. It is our own, which adds up
-numbers, so that every answer can be checked. 200 clients at a time came and went, 22,399 in all. In 50 rounds its
-machine divided 43 times, 4,280 clients went on with a copy, and the copy went when they had left. In the other seven
-the command was killed before the decision, and everybody stayed where he was. The clients had 215 million answers, each
-of them right, nobody lost a connection, and nobody waited longer than 1.32 s ([log](docs/trials/23-virtax-0.1.22.log)).
+**And three servers for an hour each**, between two servers at AWS. Clients come, stay for a while and leave. The
+machine divides, the copy goes to the other server and ends when its clients have left, and then it divides again. In
+every fifth round the command is killed, at another step each time. After each round nothing of it was left.
+
+| Server | At a time | In all | What they got | Rounds | Went on with a copy | Held for | Longest wait |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| nginx | 60 | 6,105 | 47,125 files, each with the right checksum | 60 | 1,590 | 0.4 s | 0.9 s |
+| llama.cpp server | 24 | 4,700 | 4,700 answers, no word missing | 147 | 1,536 | 0.4 to 0.7 s | 2.6 s |
+| ours, which adds up numbers | 200 | 22,399 | 215 million sums, each of them right | 50 | 4,280 | 0.5 to 0.8 s | 1.3 s |
+
+Nobody lost a connection in any of them. The language model gave 78 answers a minute, against 61 when nothing divides,
+and then nobody waits longer than 0.6 s. The first two are with release 0.1.3 on Virtax 0.1.23
+([log](docs/trials/26-virtax-0.1.23.log)), the third is with an earlier one on 0.1.22
+([log](docs/trials/23-virtax-0.1.22.log)).
 
 **Segments that nobody has sent.** A review of the program found that a stray TCP segment with a client's address and
 port could cost him his connection. On Virtax 0.1.23 we sent seven of these for each of 200 clients, once their machine

@@ -51,13 +51,28 @@ held for 606 ms, that was 0.2 s, and the others were as long. Until the last log
 door, and whoever came to 2,000 busy ones had to wait for some seconds, also without Cleave
 ([more](trials/README.md#what-is-not-well-in-them)).
 
-**For an hour.** `lab/long.sh` has one server, and clients who come, stay for a while and leave, two hundred at a time.
-Its machine divides, the copy goes to the other worker and ends when its clients have left, and then it divides again:
-50 rounds in an hour on Virtax 0.1.22 ([log](trials/23-virtax-0.1.22.log)). In every fifth round the command is killed,
-at another step each time. In seven of these ten that was before the decision, so nobody went on with a copy: the
-machine has divided 43 times. 22,399 clients had 215,205,969 answers. Each was right, nobody lost a connection, and the
-longest wait was 1.32 s. 4,280 of them went on with a copy, held for 541 to 847 ms. After each round nothing of it was
-left, on the workers or in the machine.
+**For an hour.** `lab/long.sh` has one server, and clients who come, stay for a while and leave. Its machine divides,
+the copy goes to the other worker and ends when its clients have left, and then it divides again. In every fifth round
+the command is killed, at the next of twelve steps each time, seven of which are before the decision: then nobody goes
+on with a copy. After each round nothing of it was left, on the workers or in the machine.
+
+| | nginx | llama.cpp server | a small one of ours |
+| --- | --- | --- | --- |
+| Virtax | 0.1.23 ([log](trials/26-virtax-0.1.23.log)) | 0.1.23 (the same) | 0.1.22 ([log](trials/23-virtax-0.1.22.log)) |
+| Clients at a time, and in all | 60, 6,105 | 24, 4,700 | 200, 22,399 |
+| What they got | 47,125 files | 4,700 answers | 215,205,969 sums |
+| How it was checked | SHA-256 of each | the server's own number of each piece | each of them added up again |
+| Wrong, or lost a connection | nobody | nobody | nobody |
+| Rounds, of these killed | 60, 12 | 147, 29 | 50, 10 |
+| Went on with a copy | 1,590 | 1,536 | 4,280 |
+| Held for | 378 to 434 ms | 441 to 702 ms | 541 to 847 ms |
+| Longest wait | 0.85 s | 2.63 s | 1.32 s |
+
+The files are fetched at 1 MB a second, one after the other on one connection. The language model gave 78 answers a
+minute. The same clients had 61 a minute in ten minutes in which nothing divides, and nobody waited longer than 0.62 s
+there: the machine that divides again and again answers more, and now and then it is silent for two seconds. It has to
+be told not to keep old answers in memory (`--cache-ram 0`): without that it stood still after some minutes, also when
+nothing divides ([more](trials/README.md#what-is-not-well-in-them)).
 
 ## Beside what one can do without it
 

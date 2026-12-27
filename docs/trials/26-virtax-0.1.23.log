@@ -1691,3 +1691,353 @@ ls: cannot access '/var/lib/cleave': No such file or directory
 late-again-3: OK
     (62 GiB free, 09:29:48)
 ## WITHOUT=1 OF=answers ./long.sh quiet-ai-2 10
+    minute 1: 24 are there, 77 have come, 53 answers; the longest wait of this minute 0.61 s
+    minute 2: 24 are there, 134 have come, 110 answers; the longest wait of this minute 0.45 s
+    minute 3: 24 are there, 193 have come, 169 answers; the longest wait of this minute 0.55 s
+    minute 4: 24 are there, 252 have come, 228 answers; the longest wait of this minute 0.42 s
+    minute 5: 24 are there, 311 have come, 287 answers; the longest wait of this minute 0.61 s
+    minute 6: 24 are there, 372 have come, 348 answers; the longest wait of this minute 0.61 s
+    minute 7: 24 are there, 425 have come, 401 answers; the longest wait of this minute 0.45 s
+    minute 8: 24 are there, 484 have come, 460 answers; the longest wait of this minute 0.61 s
+    minute 9: 24 are there, 550 have come, 526 answers; the longest wait of this minute 0.62 s
+    minute 10: 24 are there, 608 have come, 585 answers; the longest wait of this minute 0.44 s
+    608 clients in 10 minutes, 24 at a time: 608 answers, each of them whole, and nobody lost a connection; the longest wait was 0.62 s
+quiet-ai-2: OK
+    (62 GiB free, 09:40:26)
+## TO=1 OF=files ./long.sh hour-nginx 60
+    minute 1: 60 are there, 138 have come, 755 files; the longest wait of this minute 0.45 s
+    round 1: 30 went on with the copy, held for 390 ms
+    minute 2: 60 are there, 251 have come, 1,546 files; the longest wait of this minute 0.83 s
+    round 2: 30 went on with the copy, held for 396 ms
+    minute 3: 60 are there, 355 have come, 2,322 files; the longest wait of this minute 0.45 s
+    round 3: 30 went on with the copy, held for 378 ms
+    minute 4: 60 are there, 458 have come, 3,126 files; the longest wait of this minute 0.44 s
+    round 4: 30 went on with the copy, held for 387 ms
+    minute 5: 60 are there, 555 have come, 3,919 files; the longest wait of this minute 0.01 s
+    round 5: nobody went on with the copy; the command was killed at "journal"
+    minute 6: 60 are there, 660 have come, 4,683 files; the longest wait of this minute 0.45 s
+    round 6: 30 went on with the copy, held for 398 ms
+    minute 7: 60 are there, 753 have come, 5,487 files; the longest wait of this minute 0.46 s
+    round 7: 30 went on with the copy, held for 387 ms
+    minute 8: 60 are there, 855 have come, 6,257 files; the longest wait of this minute 0.45 s
+    round 8: 30 went on with the copy, held for 385 ms
+    minute 9: 60 are there, 948 have come, 7,015 files; the longest wait of this minute 0.84 s
+    round 9: 30 went on with the copy, held for 426 ms
+    round 10: nobody went on with the copy; the command was killed at "ready"
+    minute 10: 60 are there, 1,052 have come, 7,787 files; the longest wait of this minute 0.81 s
+    round 11: 30 went on with the copy, held for 404 ms
+    minute 11: 60 are there, 1,162 have come, 8,588 files; the longest wait of this minute 0.45 s
+    round 12: 30 went on with the copy, held for 398 ms
+    minute 12: 60 are there, 1,268 have come, 9,377 files; the longest wait of this minute 0.46 s
+    round 13: 30 went on with the copy, held for 398 ms
+    minute 13: 60 are there, 1,365 have come, 10,169 files; the longest wait of this minute 0.43 s
+    round 14: 30 went on with the copy, held for 381 ms
+    minute 14: 60 are there, 1,478 have come, 10,966 files; the longest wait of this minute 0.10 s
+    round 15: nobody went on with the copy; the command was killed at "held"
+    minute 15: 60 are there, 1,579 have come, 11,774 files; the longest wait of this minute 0.46 s
+    round 16: 30 went on with the copy, held for 392 ms
+    minute 16: 60 are there, 1,673 have come, 12,584 files; the longest wait of this minute 0.44 s
+    round 17: 30 went on with the copy, held for 388 ms
+    minute 17: 60 are there, 1,782 have come, 13,360 files; the longest wait of this minute 0.43 s
+    round 18: 30 went on with the copy, held for 381 ms
+    minute 18: 60 are there, 1,875 have come, 14,137 files; the longest wait of this minute 0.46 s
+    round 19: 30 went on with the copy, held for 394 ms
+    minute 19: 60 are there, 1,966 have come, 14,958 files; the longest wait of this minute 0.21 s
+    round 20: nobody went on with the copy; the command was killed at "captured"
+    minute 20: 60 are there, 2,067 have come, 15,736 files; the longest wait of this minute 0.81 s
+    round 21: 30 went on with the copy, held for 399 ms
+    minute 21: 60 are there, 2,174 have come, 16,536 files; the longest wait of this minute 0.45 s
+    round 22: 30 went on with the copy, held for 388 ms
+    round 23: 30 went on with the copy, held for 398 ms
+    minute 22: 60 are there, 2,270 have come, 17,335 files; the longest wait of this minute 0.46 s
+    minute 23: 60 are there, 2,362 have come, 18,134 files; the longest wait of this minute 0.00 s
+    round 24: 30 went on with the copy, held for 401 ms
+    round 25: nobody went on with the copy; the command was killed at "created"
+    minute 24: 60 are there, 2,462 have come, 18,895 files; the longest wait of this minute 0.45 s
+    round 26: 30 went on with the copy, held for 389 ms
+    minute 25: 60 are there, 2,564 have come, 19,669 files; the longest wait of this minute 0.46 s
+    round 27: 30 went on with the copy, held for 395 ms
+    minute 26: 60 are there, 2,665 have come, 20,426 files; the longest wait of this minute 0.83 s
+    round 28: 30 went on with the copy, held for 403 ms
+    minute 27: 60 are there, 2,766 have come, 21,204 files; the longest wait of this minute 0.48 s
+    round 29: 30 went on with the copy, held for 408 ms
+    round 30: nobody went on with the copy; the command was killed at "fenced"
+    minute 28: 60 are there, 2,863 have come, 22,005 files; the longest wait of this minute 0.46 s
+    round 31: 30 went on with the copy, held for 409 ms
+    minute 29: 60 are there, 2,970 have come, 22,801 files; the longest wait of this minute 0.43 s
+    round 32: 30 went on with the copy, held for 395 ms
+    minute 30: 60 are there, 3,078 have come, 23,594 files; the longest wait of this minute 0.46 s
+    minute 31: 60 are there, 3,183 have come, 24,388 files; the longest wait of this minute 0.00 s
+    round 33: 30 went on with the copy, held for 398 ms
+    minute 32: 60 are there, 3,286 have come, 25,170 files; the longest wait of this minute 0.43 s
+    round 34: 30 went on with the copy, held for 407 ms
+    round 35: nobody went on with the copy; the command was killed at "checked"
+    minute 33: 60 are there, 3,379 have come, 25,951 files; the longest wait of this minute 0.83 s
+    round 36: 30 went on with the copy, held for 408 ms
+    minute 34: 60 are there, 3,483 have come, 26,740 files; the longest wait of this minute 0.48 s
+    round 37: 30 went on with the copy, held for 407 ms
+    minute 35: 60 are there, 3,581 have come, 27,544 files; the longest wait of this minute 0.47 s
+    round 38: 30 went on with the copy, held for 434 ms
+    minute 36: 60 are there, 3,688 have come, 28,301 files; the longest wait of this minute 0.82 s
+    round 39: 30 went on with the copy, held for 404 ms
+    minute 37: 60 are there, 3,790 have come, 29,073 files; the longest wait of this minute 0.46 s
+    round 40: 30 went on with the copy, held for 408 ms; the command was killed at "given"
+    minute 38: 60 are there, 3,892 have come, 29,855 files; the longest wait of this minute 0.46 s
+    round 41: 30 went on with the copy, held for 406 ms
+    minute 39: 60 are there, 3,989 have come, 30,613 files; the longest wait of this minute 0.82 s
+    minute 40: 60 are there, 4,091 have come, 31,392 files; the longest wait of this minute 0.00 s
+    round 42: 30 went on with the copy, held for 406 ms
+    minute 41: 60 are there, 4,200 have come, 32,154 files; the longest wait of this minute 0.83 s
+    round 43: 30 went on with the copy, held for 404 ms
+    minute 42: 60 are there, 4,300 have come, 32,931 files; the longest wait of this minute 0.48 s
+    round 44: 30 went on with the copy, held for 421 ms
+    minute 43: 60 are there, 4,404 have come, 33,723 files; the longest wait of this minute 0.83 s
+    round 45: 30 went on with the copy, held for 422 ms; the command was killed at "understood"
+    minute 44: 60 are there, 4,508 have come, 34,544 files; the longest wait of this minute 0.46 s
+    round 46: 30 went on with the copy, held for 400 ms
+    minute 45: 60 are there, 4,607 have come, 35,308 files; the longest wait of this minute 0.45 s
+    round 47: 30 went on with the copy, held for 404 ms
+    minute 46: 60 are there, 4,715 have come, 36,082 files; the longest wait of this minute 0.46 s
+    round 48: 30 went on with the copy, held for 420 ms
+    minute 47: 60 are there, 4,813 have come, 36,856 files; the longest wait of this minute 0.45 s
+    round 49: 30 went on with the copy, held for 411 ms
+    minute 48: 60 are there, 4,917 have come, 37,634 files; the longest wait of this minute 0.45 s
+    round 50: 30 went on with the copy, held for 415 ms; the command was killed at "far"
+    minute 49: 60 are there, 5,016 have come, 38,415 files; the longest wait of this minute 0.45 s
+    round 51: 30 went on with the copy, held for 403 ms
+    minute 50: 60 are there, 5,122 have come, 39,186 files; the longest wait of this minute 0.84 s
+    round 52: 30 went on with the copy, held for 424 ms
+    minute 51: 60 are there, 5,216 have come, 39,982 files; the longest wait of this minute 0.47 s
+    round 53: 30 went on with the copy, held for 424 ms
+    minute 52: 60 are there, 5,320 have come, 40,762 files; the longest wait of this minute 0.84 s
+    round 54: 30 went on with the copy, held for 426 ms
+    minute 53: 60 are there, 5,422 have come, 41,525 files; the longest wait of this minute 0.84 s
+    minute 54: 60 are there, 5,528 have come, 42,335 files; the longest wait of this minute 0.16 s
+    round 55: 30 went on with the copy, held for 419 ms; the command was killed at "moved"
+    minute 55: 60 are there, 5,627 have come, 43,162 files; the longest wait of this minute 0.45 s
+    round 56: 30 went on with the copy, held for 408 ms
+    minute 56: 60 are there, 5,715 have come, 43,970 files; the longest wait of this minute 0.83 s
+    round 57: 30 went on with the copy, held for 417 ms
+    minute 57: 60 are there, 5,817 have come, 44,766 files; the longest wait of this minute 0.83 s
+    round 58: 30 went on with the copy, held for 408 ms
+    minute 58: 60 are there, 5,917 have come, 45,572 files; the longest wait of this minute 0.85 s
+    round 59: 30 went on with the copy, held for 434 ms
+    minute 59: 60 are there, 6,013 have come, 46,337 files; the longest wait of this minute 0.12 s
+    minute 60: 17 are there, 6,105 have come, 47,108 files; the longest wait of this minute 0.85 s
+    round 60: 30 went on with the copy, held for 417 ms; the command was killed at "ended"
+    6,105 clients in 60 minutes, 60 at a time: 47,125 files, each with the right checksum, and nobody lost a connection; the longest wait was 0.85 s
+    60 rounds, in 12 of them the command was killed; 1590 clients went on with a copy, held for 378 to 434 ms, 404 in the middle
+hour-nginx: OK
+    (62 GiB free, 10:40:47)
+## TO=1 OF=answers ./long.sh hour-ai 60
+    round 1: 12 went on with the copy, held for 447 ms
+    minute 1: 24 are there, 89 have come, 65 answers; the longest wait of this minute 2.23 s
+    round 2: 12 went on with the copy, held for 477 ms
+    round 3: 12 went on with the copy, held for 561 ms
+    round 4: 12 went on with the copy, held for 458 ms
+    minute 2: 24 are there, 169 have come, 145 answers; the longest wait of this minute 1.53 s
+    round 5: nobody went on with the copy; the command was killed at "journal"
+    round 6: 12 went on with the copy, held for 528 ms
+    round 7: 12 went on with the copy, held for 520 ms
+    minute 3: 24 are there, 243 have come, 219 answers; the longest wait of this minute 1.44 s
+    round 8: 12 went on with the copy, held for 513 ms
+    round 9: 12 went on with the copy, held for 475 ms
+    round 10: nobody went on with the copy; the command was killed at "ready"
+    minute 4: 24 are there, 324 have come, 300 answers; the longest wait of this minute 2.02 s
+    round 11: 12 went on with the copy, held for 497 ms
+    round 12: 12 went on with the copy, held for 441 ms
+    minute 5: 24 are there, 407 have come, 383 answers; the longest wait of this minute 2.25 s
+    round 13: 12 went on with the copy, held for 599 ms
+    round 14: 12 went on with the copy, held for 472 ms
+    round 15: nobody went on with the copy; the command was killed at "held"
+    minute 6: 24 are there, 481 have come, 457 answers; the longest wait of this minute 1.55 s
+    round 16: 12 went on with the copy, held for 501 ms
+    round 17: 12 went on with the copy, held for 478 ms
+    minute 7: 24 are there, 564 have come, 540 answers; the longest wait of this minute 2.13 s
+    round 18: 12 went on with the copy, held for 506 ms
+    round 19: 12 went on with the copy, held for 466 ms
+    round 20: nobody went on with the copy; the command was killed at "captured"
+    minute 8: 24 are there, 639 have come, 615 answers; the longest wait of this minute 1.94 s
+    round 21: 12 went on with the copy, held for 480 ms
+    round 22: 12 went on with the copy, held for 518 ms
+    minute 9: 24 are there, 726 have come, 702 answers; the longest wait of this minute 2.58 s
+    round 23: 12 went on with the copy, held for 508 ms
+    round 24: 12 went on with the copy, held for 487 ms
+    round 25: nobody went on with the copy; the command was killed at "created"
+    minute 10: 24 are there, 794 have come, 770 answers; the longest wait of this minute 1.86 s
+    round 26: 12 went on with the copy, held for 469 ms
+    round 27: 12 went on with the copy, held for 462 ms
+    minute 11: 24 are there, 879 have come, 855 answers; the longest wait of this minute 1.74 s
+    round 28: 12 went on with the copy, held for 499 ms
+    round 29: 12 went on with the copy, held for 489 ms
+    round 30: nobody went on with the copy; the command was killed at "fenced"
+    minute 12: 24 are there, 953 have come, 929 answers; the longest wait of this minute 1.50 s
+    round 31: 12 went on with the copy, held for 535 ms
+    round 32: 12 went on with the copy, held for 561 ms
+    minute 13: 24 are there, 1,035 have come, 1,011 answers; the longest wait of this minute 2.12 s
+    round 33: 12 went on with the copy, held for 484 ms
+    round 34: 12 went on with the copy, held for 471 ms
+    round 35: nobody went on with the copy; the command was killed at "checked"
+    minute 14: 24 are there, 1,107 have come, 1,083 answers; the longest wait of this minute 2.18 s
+    round 36: 12 went on with the copy, held for 541 ms
+    round 37: 12 went on with the copy, held for 529 ms
+    round 38: 12 went on with the copy, held for 477 ms
+    minute 15: 24 are there, 1,186 have come, 1,162 answers; the longest wait of this minute 2.12 s
+    round 39: 12 went on with the copy, held for 501 ms
+    round 40: 12 went on with the copy, held for 633 ms; the command was killed at "given"
+    minute 16: 24 are there, 1,274 have come, 1,250 answers; the longest wait of this minute 2.23 s
+    round 41: 12 went on with the copy, held for 517 ms
+    round 42: 12 went on with the copy, held for 523 ms
+    round 43: 12 went on with the copy, held for 601 ms
+    minute 17: 24 are there, 1,361 have come, 1,337 answers; the longest wait of this minute 2.34 s
+    round 44: 12 went on with the copy, held for 520 ms
+    round 45: 12 went on with the copy, held for 495 ms; the command was killed at "understood"
+    minute 18: 24 are there, 1,437 have come, 1,413 answers; the longest wait of this minute 1.92 s
+    round 46: 12 went on with the copy, held for 471 ms
+    round 47: 12 went on with the copy, held for 570 ms
+    round 48: 12 went on with the copy, held for 548 ms
+    minute 19: 24 are there, 1,519 have come, 1,495 answers; the longest wait of this minute 2.20 s
+    round 49: 12 went on with the copy, held for 510 ms
+    round 50: 12 went on with the copy, held for 564 ms; the command was killed at "far"
+    minute 20: 24 are there, 1,594 have come, 1,570 answers; the longest wait of this minute 2.34 s
+    round 51: 12 went on with the copy, held for 527 ms
+    round 52: 12 went on with the copy, held for 484 ms
+    minute 21: 24 are there, 1,678 have come, 1,654 answers; the longest wait of this minute 1.71 s
+    round 53: 12 went on with the copy, held for 521 ms
+    round 54: 12 went on with the copy, held for 491 ms
+    round 55: 12 went on with the copy, held for 512 ms; the command was killed at "moved"
+    minute 22: 24 are there, 1,759 have come, 1,735 answers; the longest wait of this minute 1.96 s
+    round 56: 12 went on with the copy, held for 517 ms
+    round 57: 12 went on with the copy, held for 524 ms
+    minute 23: 24 are there, 1,846 have come, 1,822 answers; the longest wait of this minute 2.13 s
+    round 58: 12 went on with the copy, held for 485 ms
+    round 59: 12 went on with the copy, held for 494 ms
+    minute 24: 24 are there, 1,929 have come, 1,905 answers; the longest wait of this minute 1.61 s
+    round 60: 12 went on with the copy, held for 506 ms; the command was killed at "ended"
+    round 61: 12 went on with the copy, held for 488 ms
+    round 62: 12 went on with the copy, held for 532 ms
+    minute 25: 24 are there, 2,000 have come, 1,976 answers; the longest wait of this minute 2.08 s
+    round 63: 12 went on with the copy, held for 474 ms
+    round 64: 12 went on with the copy, held for 577 ms
+    round 65: nobody went on with the copy; the command was killed at "journal"
+    minute 26: 24 are there, 2,073 have come, 2,049 answers; the longest wait of this minute 2.06 s
+    round 66: 12 went on with the copy, held for 503 ms
+    round 67: 12 went on with the copy, held for 492 ms
+    minute 27: 24 are there, 2,155 have come, 2,131 answers; the longest wait of this minute 1.57 s
+    round 68: 12 went on with the copy, held for 569 ms
+    round 69: 12 went on with the copy, held for 602 ms
+    round 70: nobody went on with the copy; the command was killed at "ready"
+    minute 28: 24 are there, 2,230 have come, 2,206 answers; the longest wait of this minute 2.11 s
+    round 71: 12 went on with the copy, held for 477 ms
+    round 72: 12 went on with the copy, held for 548 ms
+    minute 29: 24 are there, 2,319 have come, 2,295 answers; the longest wait of this minute 2.54 s
+    round 73: 12 went on with the copy, held for 580 ms
+    round 74: 12 went on with the copy, held for 493 ms
+    round 75: nobody went on with the copy; the command was killed at "held"
+    minute 30: 24 are there, 2,398 have come, 2,374 answers; the longest wait of this minute 1.90 s
+    round 76: 12 went on with the copy, held for 541 ms
+    round 77: 12 went on with the copy, held for 542 ms
+    minute 31: 24 are there, 2,481 have come, 2,457 answers; the longest wait of this minute 2.23 s
+    round 78: 12 went on with the copy, held for 560 ms
+    round 79: 12 went on with the copy, held for 526 ms
+    round 80: nobody went on with the copy; the command was killed at "captured"
+    minute 32: 24 are there, 2,558 have come, 2,534 answers; the longest wait of this minute 1.74 s
+    round 81: 12 went on with the copy, held for 515 ms
+    round 82: 12 went on with the copy, held for 596 ms
+    minute 33: 24 are there, 2,644 have come, 2,620 answers; the longest wait of this minute 1.71 s
+    round 83: 12 went on with the copy, held for 491 ms
+    round 84: 12 went on with the copy, held for 523 ms
+    round 85: nobody went on with the copy; the command was killed at "created"
+    minute 34: 24 are there, 2,717 have come, 2,693 answers; the longest wait of this minute 2.09 s
+    round 86: 12 went on with the copy, held for 532 ms
+    round 87: 12 went on with the copy, held for 512 ms
+    minute 35: 24 are there, 2,794 have come, 2,770 answers; the longest wait of this minute 1.76 s
+    round 88: 12 went on with the copy, held for 546 ms
+    round 89: 12 went on with the copy, held for 525 ms
+    round 90: nobody went on with the copy; the command was killed at "fenced"
+    minute 36: 24 are there, 2,867 have come, 2,843 answers; the longest wait of this minute 1.85 s
+    round 91: 12 went on with the copy, held for 516 ms
+    round 92: 12 went on with the copy, held for 533 ms
+    minute 37: 24 are there, 2,948 have come, 2,924 answers; the longest wait of this minute 2.50 s
+    round 93: 12 went on with the copy, held for 542 ms
+    round 94: 12 went on with the copy, held for 616 ms
+    round 95: nobody went on with the copy; the command was killed at "checked"
+    minute 38: 24 are there, 3,021 have come, 2,997 answers; the longest wait of this minute 2.22 s
+    round 96: 12 went on with the copy, held for 583 ms
+    round 97: 12 went on with the copy, held for 595 ms
+    minute 39: 24 are there, 3,111 have come, 3,087 answers; the longest wait of this minute 2.38 s
+    round 98: 12 went on with the copy, held for 582 ms
+    round 99: 12 went on with the copy, held for 544 ms
+    round 100: 12 went on with the copy, held for 588 ms; the command was killed at "given"
+    minute 40: 24 are there, 3,186 have come, 3,162 answers; the longest wait of this minute 2.02 s
+    round 101: 12 went on with the copy, held for 702 ms
+    round 102: 12 went on with the copy, held for 534 ms
+    minute 41: 24 are there, 3,267 have come, 3,243 answers; the longest wait of this minute 2.18 s
+    round 103: 12 went on with the copy, held for 564 ms
+    round 104: 12 went on with the copy, held for 536 ms
+    round 105: 12 went on with the copy, held for 581 ms; the command was killed at "understood"
+    minute 42: 24 are there, 3,351 have come, 3,327 answers; the longest wait of this minute 2.36 s
+    round 106: 12 went on with the copy, held for 609 ms
+    round 107: 12 went on with the copy, held for 586 ms
+    minute 43: 24 are there, 3,431 have come, 3,407 answers; the longest wait of this minute 1.53 s
+    round 108: 12 went on with the copy, held for 538 ms
+    round 109: 12 went on with the copy, held for 613 ms
+    minute 44: 24 are there, 3,516 have come, 3,492 answers; the longest wait of this minute 1.80 s
+    round 110: 12 went on with the copy, held for 557 ms; the command was killed at "far"
+    round 111: 12 went on with the copy, held for 564 ms
+    minute 45: 24 are there, 3,594 have come, 3,570 answers; the longest wait of this minute 2.16 s
+    round 112: 12 went on with the copy, held for 545 ms
+    round 113: 12 went on with the copy, held for 561 ms
+    round 114: 12 went on with the copy, held for 551 ms
+    minute 46: 24 are there, 3,676 have come, 3,652 answers; the longest wait of this minute 1.77 s
+    round 115: 12 went on with the copy, held for 590 ms; the command was killed at "moved"
+    round 116: 12 went on with the copy, held for 525 ms
+    minute 47: 24 are there, 3,751 have come, 3,727 answers; the longest wait of this minute 2.18 s
+    round 117: 12 went on with the copy, held for 625 ms
+    round 118: 12 went on with the copy, held for 608 ms
+    minute 48: 24 are there, 3,832 have come, 3,808 answers; the longest wait of this minute 2.20 s
+    round 119: 12 went on with the copy, held for 548 ms
+    round 120: 12 went on with the copy, held for 556 ms; the command was killed at "ended"
+    minute 49: 24 are there, 3,909 have come, 3,885 answers; the longest wait of this minute 2.20 s
+    round 121: 12 went on with the copy, held for 660 ms
+    round 122: 12 went on with the copy, held for 566 ms
+    minute 50: 24 are there, 3,984 have come, 3,960 answers; the longest wait of this minute 2.63 s
+    round 123: 12 went on with the copy, held for 539 ms
+    round 124: 12 went on with the copy, held for 571 ms
+    round 125: nobody went on with the copy; the command was killed at "journal"
+    round 126: 12 went on with the copy, held for 573 ms
+    minute 51: 24 are there, 4,048 have come, 4,024 answers; the longest wait of this minute 2.30 s
+    round 127: 12 went on with the copy, held for 566 ms
+    round 128: 12 went on with the copy, held for 593 ms
+    minute 52: 24 are there, 4,125 have come, 4,101 answers; the longest wait of this minute 2.13 s
+    round 129: 12 went on with the copy, held for 619 ms
+    round 130: nobody went on with the copy; the command was killed at "ready"
+    round 131: 12 went on with the copy, held for 575 ms
+    minute 53: 24 are there, 4,190 have come, 4,166 answers; the longest wait of this minute 1.80 s
+    round 132: 12 went on with the copy, held for 550 ms
+    round 133: 12 went on with the copy, held for 632 ms
+    minute 54: 24 are there, 4,267 have come, 4,243 answers; the longest wait of this minute 2.28 s
+    round 134: 12 went on with the copy, held for 602 ms
+    round 135: nobody went on with the copy; the command was killed at "held"
+    round 136: 12 went on with the copy, held for 549 ms
+    minute 55: 24 are there, 4,338 have come, 4,314 answers; the longest wait of this minute 2.00 s
+    round 137: 12 went on with the copy, held for 590 ms
+    round 138: 12 went on with the copy, held for 573 ms
+    minute 56: 24 are there, 4,425 have come, 4,401 answers; the longest wait of this minute 2.24 s
+    round 139: 12 went on with the copy, held for 617 ms
+    round 140: nobody went on with the copy; the command was killed at "captured"
+    round 141: 12 went on with the copy, held for 631 ms
+    minute 57: 24 are there, 4,492 have come, 4,468 answers; the longest wait of this minute 2.51 s
+    round 142: 12 went on with the copy, held for 621 ms
+    round 143: 12 went on with the copy, held for 602 ms
+    minute 58: 24 are there, 4,570 have come, 4,546 answers; the longest wait of this minute 1.89 s
+    round 144: 12 went on with the copy, held for 567 ms
+    round 145: nobody went on with the copy; the command was killed at "created"
+    round 146: 12 went on with the copy, held for 617 ms
+    minute 59: 24 are there, 4,641 have come, 4,617 answers; the longest wait of this minute 2.26 s
+    round 147: 12 went on with the copy, held for 611 ms
+    minute 60: 19 are there, 4,700 have come, 4,681 answers; the longest wait of this minute 0.42 s
+    4,700 clients in 60 minutes, 24 at a time: 4,700 answers, each of them whole, and nobody lost a connection; the longest wait was 2.63 s
+    147 rounds, in 29 of them the command was killed; 1536 clients went on with a copy, held for 441 to 702 ms, 539 in the middle
+hour-ai: OK
+    (62 GiB free, 11:41:26)
