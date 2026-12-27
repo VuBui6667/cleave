@@ -42,6 +42,7 @@ for path in sys.argv[1:]:
                 split = found.groupdict() | {"without": "WITHOUT=1" in line or "INSTEAD=" in line, "far": " TO=1 " in line, "stopped": "THEN=stop" in line, "public": "OUTSIDE=1" in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
                 way = re.search(r"INSTEAD=(\w+)", line)
                 split["way"] = (way[1] if way else "nothing" if split["without"] else "split") + (", more threads" if "THREADS=" in line else "")
+                split["when"] = int(first[1]) if (first := re.search(r"FIRST=(\d+)", line)) else 12
                 splits.append(split)
         if split:
             if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):
@@ -133,10 +134,10 @@ print(f"  held {spread([ms for one in right for ms in one['holds']], 'ms')}")
 ways = {}
 for one in splits:
     if one["said"] == "OK" and "done" in one and "later" in one:
-        ways.setdefault(one["way"], []).append([*one["done"], float(one["longest"]), *one["later"]])
-for way, found in ways.items():
+        ways.setdefault((one["when"], one["way"]), []).append([*one["done"], float(one["longest"]), *one["later"]])
+for (when, way), found in sorted(ways.items()):
     all_done, last, lost, longest, first, speed = (median(some) for some in zip(*found))
-    print(f"  {way}, trials: {len(found)}: all was there after {all_done:.1f} s on average, and {last:.1f} s for the last; {lost:.0f} pieces made again; nobody waited longer than {longest:.1f} s; who came later had the first piece after {first:.1f} s, then {speed:.1f} a second")
+    print(f"  after {when} s, {way}, trials: {len(found)}: all was there after {all_done:.1f} s on average, and {last:.1f} s for the last; {lost:.0f} pieces made again; nobody waited longer than {longest:.1f} s; who came later had the first piece after {first:.1f} s, then {speed:.1f} a second")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)
 print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")

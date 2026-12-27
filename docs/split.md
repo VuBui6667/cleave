@@ -59,6 +59,45 @@ machine has divided 43 times. 22,399 clients had 215,205,969 answers. Each was r
 longest wait was 1.32 s. 4,280 of them went on with a copy, held for 541 to 847 ms. After each round nothing of it was
 left, on the workers or in the machine.
 
+## Beside what one can do without it
+
+The same 32 people ask the same model, on a machine with one processor. After 12 seconds, when each has about a third of
+an answer of 250 pieces, something is done about it. A second later eight more come. Seconds are counted from the moment
+at which it is done, *made again* is how many pieces somebody had already and had to wait for once more, and each number
+is the middle one of three trials ([log](trials/26-virtax-0.1.23.log)). No two of three were further apart than 1.2 s.
+
+| What is done | The 32 have their answers, on average | The last of them | Made again | Longest wait | The eight get |
+| --- | --- | --- | --- | --- | --- |
+| nothing | after 37.5 s | after 37.5 s | | 0.2 s | 6.2 pieces a second |
+| `vx machine resize`, to two processors | 36.4 s | 36.4 s | | 0.2 s | 6.5 |
+| the same, with a server that was started for two | 33.2 s | 33.3 s | | 0.2 s | 7.2 |
+| `vx machine move`, to the other worker | 39.3 s | 39.4 s | | 1.3 s | 6.1 |
+| a second server, for whoever comes next | 31.3 s | 31.3 s | | 0.2 s | 20.5 |
+| the same, and 16 of the 32 hang up and ask it again | **24.9 s** | 32.2 s | 1,165 | 1.0 s | 8.1 |
+| `cleave split --to` | 26.7 s | **28.2 s** | none | 1.9 s | 9.8 |
+
+And the same after 30 seconds, with answers of 350 pieces, of which each has more than half by then:
+
+| What is done | The 32 have their answers, on average | The last of them | Made again | Longest wait | The eight get |
+| --- | --- | --- | --- | --- | --- |
+| nothing | after 41.4 s | after 41.5 s | | 0.2 s | 6.9 pieces a second |
+| a second server, and 16 of the 32 ask it again | 33.7 s | 48.1 s | 2,897 | 1.0 s | 7.5 |
+| `cleave split --to` | **30.5 s** | **32.4 s** | none | 2.7 s | 10.4 |
+
+- **To ask again costs what one had already.** Early on, and with a model as small as this one, that is little: on
+  average they were done sooner than with `split`, because the other 16 have the server for themselves at once, while
+  `split` needs four seconds until both halves compute. Later it is much, and the last of them waited longer than if
+  nobody had done anything.
+- **`split` has the longest silence of all**, about two seconds. Who cannot bear that should not use it.
+- **A second server is the best there is for those who come next.** `split` sends them to one of two machines that both
+  have 16 to serve.
+- **Both ways with a second server need one that has loaded its model and stands ready.** Ours did, before the clock
+  began. `split` needs none, only room for the copy.
+- **`resize` could not show here what it can do.** The worker has one core with two threads, and the clients need some
+  of it too. Where cores are free it is the first thing to try. The machine has to be made for it, with `--most-cpus`:
+  one that is not cannot be grown, as our first trial found out.
+- **`move` goes to a worker that is no bigger**, so nothing is gained. It is here for its pause.
+
 ## The same on one computer
 
 Before that, and for most of the trials, both workers were on one of GitHub's runners: two threads of one core for

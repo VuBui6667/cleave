@@ -211,13 +211,30 @@ Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work)
 
 | Instead | It is better when | It does not help when |
 | --- | --- | --- |
-| `vx machine resize` | the worker has room, and the server can use more processors than it was started with | the worker is full, or the server has a fixed number of threads |
+| `vx machine resize` | the worker has room, the machine was made with `--most-cpus`, and the server can use more processors than it was started with | the worker is full, or the server has a fixed number of threads |
 | `vx machine move` | another worker has room for all of it | none has, or two workers' processors are what it takes |
 | Another server for those who come next | connections are short | they last: an answer, a download, a terminal, a call |
 | Let the clients connect again | they do it by themselves, and lose nothing | what they wait for has to be computed again, by a server that has too much to do already |
 | End the backup, or give up the `ALTER` | little is lost by that | hours are, and the fix cannot wait |
 | Replicate, and switch over | it is a database, and its clients connect again well | the state is only in memory |
 | Move the container with CRIU | all of it may go, its kernel has CRIU, and somebody prepares the network and the files | a part of the clients has to go, and the others stay; or the machine is made from an image: Virtax's kernel for those has no CRIU on x86-64 |
+
+We have tried the first four of these next to `split`: 32 people ask a language model at once, on a machine with one
+processor, something is done about it after 12 seconds or after 30, and eight more come. Each number is the middle one
+of three trials between two servers at AWS.
+
+| What is done | After 12 s: the last of the 32 has the whole answer | After 30 s: the same | Computed twice |
+| --- | --- | --- | --- |
+| nothing | 37.5 s later | 41.5 s later | |
+| `resize`, with a server that was started for two processors | 33.3 s | | |
+| `move`, to a worker that is no bigger | 39.4 s | | |
+| another server, for those who come next | 31.3 s | | |
+| the same, and half of the 32 ask it again | 32.2 s | 48.1 s | 1,165 pieces, or 2,897 |
+| `cleave split --to` | **28.2 s** | **32.4 s** | nothing |
+
+It is not better in everything. With `split` somebody waited for two to three seconds, longer than with any other. After
+12 seconds, when little is lost by it, those who could ask again were done a little sooner on average. And this worker
+has one core, so `resize` had little to give: [docs/split.md](docs/split.md#beside-what-one-can-do-without-it).
 
 CRIU comes closest to `off`, so we had it move the same broadcast and the same database on the same Virtax. It is as
 fast for the broadcast, and it was slower for the database, whose files it does not move by itself:
