@@ -41,8 +41,8 @@ are the images that everybody gets, and `lab/split.sh` has the line that starts 
 ![Every word that each of the 32 clients got, before and after: 16 stay with the original, and 16 go on with the copy, which moves to the other server. After that the words come faster to all of them](split.png)
 
 This is one of the four with llama.cpp. Each mark is a word that has come to somebody, and the red ones were said by the
-copy, on the connection that the client had opened to the original. [watch.html](watch.html) and
-[index.html](index.html) play the same run, with every answer as it came: download one of them and open it.
+copy, on the connection that the client had opened to the original. [A page](https://vubui6667.github.io/cleave/) plays
+the same run, and so does [an earlier one](https://vubui6667.github.io/cleave/watch.html), with every answer as it came.
 
 **Is anything faster then?** Yes: the copy has a processor of its own over there. We had the same 32 answers given
 without `split`. From the command on, all that was still to come took 29 to 30 s without and 17 s with it: 1.74 to 1.76

@@ -13,10 +13,10 @@ to the original [keeps talking to the original](https://docs.virtax.dev/build/fo
 its part of the clients, and nobody has to connect again. Clients, servers and Virtax are the usual builds, and nothing
 has to be prepared in them.
 
-![32 people read what one AI server writes for them. The machine divides, the copy goes to a second server with 16 of them, and their answers go on at the next word, in orange](docs/split.gif)
+[![32 people read what one AI server writes for them. The machine divides, the copy goes to a second server with 16 of them, and their answers go on at the next word, in orange](docs/split.gif)](https://vubui6667.github.io/cleave/)
 
-[docs/index.html](docs/index.html) is a page on which you press the button yourself, and read what each of the 32 reads.
-Download it and open it.
+**[Press the button yourself](https://vubui6667.github.io/cleave/)**, in your browser, and read what each of the 32
+reads. It is a recording of a run on a real Virtax, word by word.
 
 **It is safe where what a client has is his own, or nobody changes it**: a language model, downloads, terminals. **It is
 not where clients change something together**, as in a chat room, a queue or a database, because nothing merges the two
