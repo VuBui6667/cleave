@@ -4,7 +4,9 @@
 broken.patch has small ones: in each a rule of the program is wrong or left out.
 Below its title stands which test noticed it when we last ran them all, or why
 none did. This makes one after the other in a copy of the tree, builds it, and
-runs the tests that have to do with that file until one fails.
+runs the tests that have to do with that file until one fails. In the end the
+same tests run without any mistake: if one fails then too, what it has noticed
+says nothing.
 
     sudo tests/broken.py [--part 1/4] [--new] [WORDS...]
 
@@ -92,7 +94,7 @@ for words in (["--make-rprivate", "/"], ["-t", "tmpfs", "none", "/var/lib/cleave
     subprocess.run(["mount", *words], check=True)
 with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
     tree = shutil.copytree(TREE, f"{place}/tree", ignore=shutil.ignore_patterns(".git"), symlinks=True)
-    noticed, wrong = 0, 0
+    noticed, wrong, used = 0, 0, {}
     for title, patch in mistakes[part - 1 :: parts]:
         begun = time.monotonic()
         changed = re.findall(r"^\+\+\+ b/(\S+)", patch, re.M)
@@ -106,6 +108,7 @@ with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
             tests = dict.fromkeys(test for path in changed for test in WHICH[path])
             said = None
             for test in tests:
+                used[test] = True
                 if said := fails(test, tree):
                     break
             noticed += said is not None
@@ -114,5 +117,10 @@ with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
         for path, text in whole.items():
             with open(f"{tree}/{path}", "w") as file:
                 file.write(text)
+    assert run("cargo", "build", "--release", cwd=tree).returncode == 0
+    for test in used:
+        said = fails(test, tree)
+        wrong += said is not None
+        print(f"without a mistake {test} " + (f"fails too: {said}" if said else "is well"), flush=True)
     print(f"{noticed} of {len(mistakes[part - 1 :: parts])} noticed")
 sys.exit(wrong > 0)
