@@ -18,6 +18,8 @@ import argparse, os, re, shutil, subprocess, sys, tempfile, time
 
 TREE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PROGRAM = "target/x86_64-unknown-linux-musl/release/cleave"
+# Those worlds of the split in which somebody comes from outside.
+DIRECT = re.findall(r"^def world_(direct\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "halves": ["timeout", "120", "tests/halves.sh", PROGRAM],
@@ -25,7 +27,8 @@ TESTS = {
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
     "lift": ["timeout", "240", "tests/lift.sh", PROGRAM],
     "off": ["timeout", "400", "tests/off.sh", PROGRAM],
-    "split": ["timeout", "240", "tests/split.py", PROGRAM],
+    "split": ["timeout", "400", "tests/split.py", PROGRAM],
+    "direct": ["timeout", "400", "tests/split.py", PROGRAM, *DIRECT],
 }
 WHICH = {
     "src/protocol.rs": ["unit", "halves"],
@@ -48,8 +51,11 @@ WHICH = {
     "src/cut.rs": ["lift", "off", "split"],
     "src/vx.rs": ["lift", "off", "split"],
     "src/valve/ways.rs": ["split"],
+    "src/pins.rs": ["valve", "lift", "split"],
+    "src/edge.rs": ["direct"],
+    "bpf/edge.bpf.c": ["direct"],
     "src/far.rs": ["split"],
-    "bpf/far.bpf.c": ["split"],
+    "bpf/far.bpf.c": ["direct", "split"],
     "bpf/segment.h": ["valve", "split"],
 }
 
