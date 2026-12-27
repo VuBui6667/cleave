@@ -489,6 +489,17 @@ pub fn flows(cut: u32) -> Result<Vec<Flow>> {
         .collect())
 }
 
+/// The same, less those whose client has only begun, or seems to have: until he
+/// goes on it may be a stray segment, and he is connected to the original.
+pub fn standing(cut: u32) -> Result<Vec<Flow>> {
+    let flows = table::<FlowKey, Has>(FLOWS)?;
+    let all = flows.iter().filter_map(Result::ok);
+    Ok(all
+        .filter(|(_, has)| has.cut == cut && has.young == 0)
+        .map(|(flow, _)| Flow::from(flow))
+        .collect())
+}
+
 /// Those of a cut that are not over, each with the number that it has begun with:
 /// by it one is told from the next of the same client by the same port.
 pub fn open(cut: u32) -> Result<BTreeSet<(Flow, u32)>> {

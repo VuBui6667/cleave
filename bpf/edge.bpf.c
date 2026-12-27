@@ -131,7 +131,9 @@ static __always_inline struct with *begun(struct headers *headers, struct caller
 	if (whose >= COPIES)
 		return NULL;
 	with.copy = share->doors[whose];
-	// If there is no room to remember it, it is the original's.
+	// If there is no room to remember it, it is the original's. So it is if he
+	// whose address it bears goes on elsewhere just now, and it is forgotten.
+	*decided = 1;
 	if (bpf_map_update_elem(&EDGE_WITH, caller, &with, BPF_NOEXIST))
 		return NULL;
 	return bpf_map_lookup_elem(&EDGE_WITH, caller);

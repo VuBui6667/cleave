@@ -521,15 +521,12 @@ fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option
         return Ok(None);
     }
     let doors: Vec<At> = at.and(own).collect();
-    let mut all = sockets::known(FIRST);
-    all.retain(|flow| doors.iter().any(|at| at.leads(flow)));
-    if let Some(own) = own {
-        // Whoever is said to be here is led here. A stray segment begins a
-        // connection as well, and he whose address it bears may be connected to
-        // the original.
-        let begin = sockets::beginning(FIRST);
-        all.retain(|flow| *flow.machine.ip() != own || !begin.contains(flow));
-    }
+    let all = sockets::known(FIRST).filter(|(flow, _)| doors.iter().any(|at| at.leads(flow)));
+    // Whoever is said to be here by its own address is led here. A stray segment
+    // begins a connection as well, and he whose address it bears may be connected
+    // to the original.
+    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
+    let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
         // here. Or they are the copy's, but not from outside: they came by the
@@ -552,7 +549,7 @@ fn are_direct(place: &Path, once: bool) -> Result<usize> {
     let mut left = read(place, DIRECT)?;
     let until = Instant::now() + TO_COME;
     loop {
-        let known: HashSet<Flow> = sockets::known(FIRST).into_iter().collect();
+        let known: HashSet<Flow> = sockets::known(FIRST).map(|(flow, _)| flow).collect();
         left.retain(|flow| known.contains(flow) && !ways.is_direct(flow));
         if left.is_empty() || Instant::now() > until {
             return Ok(left.len());

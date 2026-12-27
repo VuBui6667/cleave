@@ -188,7 +188,8 @@ Five things were found by the tests before that, which play an ingress node in n
   the last word, and could put back what the other one had just taken away. Now only one of them speaks.
 - **A stray segment took somebody from the original.** It seems to begin a connection, by the address and port of one
   who is connected, and half of these come to the copy. That then named him among those whom it has, and he was led
-  there with all that he said. Now whoever only begins is not named.
+  there with all that he said. Now whoever only begins is not named. Nor does the original's worker name him, by whom
+  such a segment comes as long as the ingress node knows nothing: that was the same once more, and has been found later.
 - **When the ingress node forgot everything, connections broke off.** The copy goes on speaking, and its clients hear it
   by the port that nobody was told of. A client's kernel answers that it knows no such connection, and the copy took
   that for the end of the one that it has. Now such an answer counts only if it has come by our program there.

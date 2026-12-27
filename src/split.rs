@@ -552,7 +552,7 @@ fn lead(
     away = what(cut);
     let direct = away.direct.as_ref().context("it has no edge")?;
     let since = edge::now(&direct.edges)?;
-    let mut flows = valve::flows(cut.number)?;
+    let mut flows = valve::standing(cut.number)?;
     flows.retain(|flow| !ours.contains(flow.peer.ip()));
     let others = known_to_the_copy(away, has);
     let others = others.filter(|flow| !ours.contains(flow.peer.ip()));

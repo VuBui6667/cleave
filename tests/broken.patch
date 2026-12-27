@@ -3730,11 +3730,30 @@
 # noticed by split: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:46053': 'mch_5', '10.7.0.2:38051': 'mch_5', '10.7.0.2:54495': 'mch_5', '10.7.0.2:59825': 'mch_5', '10.7.0.2:41867'
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -530,3 +530,3 @@
-         let begin = sockets::beginning(FIRST);
--        all.retain(|flow| *flow.machine.ip() != own || !begin.contains(flow));
-+        let _ = (own, begin);
-     }
+@@ -527,3 +527,3 @@
+     // to the original.
+-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
++    let _ = own;
+     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
+
+# So is whoever only seems to begin by the original's worker
+# not run yet
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -497,3 +497,3 @@
+     Ok(all
+-        .filter(|(_, has)| has.cut == cut && has.young == 0)
++        .filter(|(_, has)| has.cut == cut)
+         .map(|(flow, _)| Flow::from(flow))
+
+# What the edge cannot remember is decided again by the original's worker
+# noticed by nobody: the edge would have to be full, or two segments to come by it at the same moment
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -135,3 +135,2 @@
+ 	// whose address it bears goes on elsewhere just now, and it is forgotten.
+-	*decided = 1;
+ 	if (bpf_map_update_elem(&EDGE_WITH, caller, &with, BPF_NOEXIST))
 
 # A copy takes it for the end that somebody does not know its own port
 # noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:43079'], not []

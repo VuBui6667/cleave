@@ -1557,6 +1557,30 @@ def world_direct_stray():
     settled()
 
 
+def world_direct_seems():
+    print("== somebody seems to begin by the original's worker, and has nothing to say just now")
+    world(0)
+    come = edge()
+    clients = divided(come)
+    those = [one for one in clients.all if one.by == b"original"]
+    speak = hush(come, those)
+    for other in range(6):  # half of these fall to the copy
+        for one in those:
+            says(one.sock.getsockname()[1], SYN, other, "10.7.0.2")
+    seem = [one.name for one in those if any(line.endswith(one.name) for line in shown())]
+    result("the original's worker takes some of them for the copy's", len(seem) > 0, seem)
+    # Whoever looks after it from now on says first at the edge who is with the copy.
+    for one in run("pgrep", "-f", "settle --until-done").split():
+        os.kill(int(one), signal.SIGKILL)
+    same("it stands", cleave("settle")[0], 0)
+    time.sleep(3)
+    speak()
+    wait(lambda: not go_on(clients.all), 15)
+    same("they are the original's all the same", [go_on(clients.all), {one.by for one in those}], [[], {b"original"}])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
 def world_direct_too_late():
     print("== the original answers somebody, and he is the copy's by then")
     world(0)

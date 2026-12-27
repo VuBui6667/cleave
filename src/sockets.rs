@@ -192,18 +192,13 @@ pub fn not_taken(process: u32) -> Vec<Flow> {
 }
 
 /// The connections of which the kernel knows in the network of a process: those
-/// that only begin as well, and those that nobody holds any more.
-pub fn known(process: u32) -> Vec<Flow> {
+/// that nobody holds any more as well, and those that only begin. Of these it is
+/// said: it may be that nobody wants them.
+pub fn known(process: u32) -> impl Iterator<Item = (Flow, bool)> {
     let is_known = |one: &Tcp| one.state != LISTENS && !PAST.contains(&one.state.as_str());
     let all = tcp(process).into_iter().map(|(_, one)| one);
-    all.filter(is_known).filter_map(|one| one.flow()).collect()
-}
-
-/// Of these the ones that only begin: it may be that nobody wants them.
-pub fn beginning(process: u32) -> Vec<Flow> {
-    let all = tcp(process).into_iter();
-    let all = all.filter(|(_, one)| one.state == BEGINS);
-    all.filter_map(|(_, one)| one.flow()).collect()
+    all.filter(is_known)
+        .filter_map(|one| Some((one.flow()?, one.state == BEGINS)))
 }
 
 /// The ports on which anybody in the network of a process listens.
