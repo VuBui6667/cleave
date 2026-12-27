@@ -10,6 +10,7 @@
 #
 # With TO=1 the copy goes to another worker. OF is the server: sums (one of ours,
 # with MANY=200), files (nginx, 60) or answers (llama-server of llama.cpp, 24).
+# WITHOUT=1: the same clients, and nothing divides.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -54,7 +55,7 @@ ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | t
 run "$CLIENTS" python3 -u /comers.py "$OF" "$(address "$SERVER")" "$MINUTES" "$MANY" $([ $OF != files ] || echo /sums) & CROWD=$!
 sleep 15
 
-ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60))
+ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
 left() { for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-'; sudo sh -c 'ls /var/lib/cleave/*.json 2>/dev/null'; run "$SERVER" ls /var/lib/cleave; }
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}

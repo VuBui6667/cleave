@@ -23,7 +23,7 @@
 # WITHOUT=1 does the same without dividing. LIKE=NAME compares with that one.
 # For answers also: NEXT: so many more ask when it is done. THREADS: with how many
 # the server computes: 1. INSTEAD: what one can do without Cleave:
-#   resize: its machine gets a second processor
+#   resize: its machine gets a second processor, and was made with room for it
 #   move: its machine goes to the other worker
 #   second: whoever comes next asks another server, which has stood ready there
 #   again: the same, and half of those who are there hang up and ask it as well
@@ -53,12 +53,13 @@ OTHER=$(vx node list --json | jq -r --arg here "$WORKER" '[.members[] | select(.
 FREE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
 [ ! -f "$HOME/virtax/env" ] || [ "$FREE" -ge 22 ] || { echo "$NAME: NO TRIAL: $FREE GiB free"; exit 1; } # see common.sh
 
+MOST=(); [ "${INSTEAD:-}" != resize ] || MOST=(--most-cpus 2)
 machine() { # name, image, memory, and what runs in it
     local disk name=$1 image=$2 memory=$3 first=$4; shift 4
     disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $image" '[.disks[] | select(.name == $name)][0].id // empty')
     [ -n "$disk" ] || { disk=$(vx disk from-image "$image" --name "of $image" --label $LABEL --json | id); }
     vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "$name" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
-    vx machine create "$disk" --name "$name" --label $LABEL --on "$WORKER" --cpus 1 --memory "$memory" --net "eth0=$NET" --wait --json --command "$first" -- "$@" | id
+    vx machine create "$disk" --name "$name" --label $LABEL --on "$WORKER" --cpus 1 "${MOST[@]}" --memory "$memory" --net "eth0=$NET" --wait --json --command "$first" -- "$@" | id
 }
 cached() { [ -s "$LAB/$1" ] || curl -fsSL "$2" -o "$LAB/$1"; }
 
@@ -242,7 +243,7 @@ if [ -n "${INSTEAD:-}" ]; then
 fi
 sleep 1; ENDS=$(at)
 if [ -n "${NEXT:-}" ]; then
-    run "$CLIENT" python3 /crowd/crowd.py answers "$(address "${SECOND:-$SERVER}")" "$W" "$NEXT" "$EACH" "$MANY" >>"$R/crowd" 2>&1 & CROWD+=($!)
+    run "$CLIENT" python3 /crowd/crowd.py answers "$(address "${SECOND:-$SERVER}")" "$W" "$NEXT" "$EACH" "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
 fi
 if [ -n "${SHARE:-}" ]; then
     used >"$R/used"; sleep 10; USED=$(used | join "$R/used" - | awk '{printf "%s%d%%", (NR > 1 ? " and " : ""), ($3 - $2) / 10}')
