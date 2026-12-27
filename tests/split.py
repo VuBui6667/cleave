@@ -977,15 +977,33 @@ def world_keeper():
 SYN, RST = 2, 4
 
 
-def says(port, flags, other=0, by=OUTSIDE, to=ORIGINAL, door=PORT):
+def says(port, flags, other=0, by=OUTSIDE, to=ORIGINAL, door=PORT, number=None):
     """A segment comes from a client's port that the client has not sent, with a number out of the blue, or another one."""
+    number = port * 7919 + other * 104729 if number is None else number % (1 << 32)
     ends = socket.inet_aton(by), socket.inet_aton(to)
-    segment = struct.pack("!HHIIBBHHH", port, door, port * 7919 + other * 104729, 0, 5 << 4, flags, 64240, 0, 0)
+    segment = struct.pack("!HHIIBBHHH", port, door, number, 0, 5 << 4, flags, 64240, 0, 0)
     total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
     total = (total & 0xFFFF) + (total >> 16)
     segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
     with socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW) as out:
         out.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, 0, 64, 6, 0, *ends) + segment, (to, 0))
+
+
+def says_nearly(clients, card, to=ORIGINAL, door=PORT):
+    """The same with numbers that are just before what the client says now."""
+    ahead = {one.sock.getsockname(): None for one in clients}
+    with socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(3)) as tap:  # it hears what goes out as well
+        tap.bind((card, 0))
+        tap.settimeout(5)
+        while None in ahead.values():
+            frame = tap.recv(1 << 16)
+            port, other, number = struct.unpack("!HHI", frame[34:42].ljust(8, b"\0"))
+            who = socket.inet_ntoa(frame[26:30].ljust(4, b"\0")), port
+            if frame[12:14] == b"\x08\x00" and frame[23] == 6 and other == door and ahead.get(who, 0) is None:
+                ahead[who] = number
+    for before in range(1, 9):  # half of these fall to the copy
+        for (own, port), number in ahead.items():
+            says(port, SYN, 0, own, to, door, number - 1000 * before)
 
 
 def raw(ports):
@@ -1034,6 +1052,7 @@ def strays(*to):
         for one in clients.all:
             says(port(one.sock), SYN, other)
         time.sleep(0.2)
+    says_nearly(clients.all, "wire")
     time.sleep(1)
     same("one that begins a connection changes nothing for those who are connected", [clients.by(), clients.wrong()], [by, []])
     # One goes without a word, and knows nothing of it when he comes again. Another one really breaks off.
@@ -1526,6 +1545,8 @@ def world_direct_stray():
     for other in range(6):  # half of these fall to the copy, whoever has the connection
         begin([port(one) for one in clients.all], other)
         time.sleep(0.2)
+    come.out_there(lambda: says_nearly(clients.all, "eth0", *DOOR))
+    time.sleep(0.5)
 
     def lost():
         """Who is lost, and what the two machines and the ingress node know of him."""

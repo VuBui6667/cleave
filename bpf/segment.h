@@ -106,11 +106,20 @@ static __always_inline int is_another(struct headers *headers, __be32 begun, __u
 // So near to the number that he has begun with is what a client says first.
 #define FIRST_WORDS (1 << 16)
 
-// Somebody seemed to begin, and goes on somewhere else in what he says: he is
-// connected to the original, and what was sent to the copy was a stray one.
-static __always_inline int is_elsewhere(struct headers *headers, __be32 begun)
+// The first number of what a machine says to somebody whom it answers that he
+// may begin: he goes on by saying that he has heard as much.
+static __always_inline __u32 begins_with(struct headers *headers)
 {
-	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS;
+	return bpf_ntohl(headers->tcp.seq) + 1;
+}
+
+// Somebody seemed to begin, and goes on somewhere else in what he says, or has
+// heard something else than the copy's answer: he is connected to the original,
+// and what was sent to the copy was a stray one.
+static __always_inline int is_elsewhere(struct headers *headers, __be32 begun, __u32 answer)
+{
+	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS ||
+	       (headers->tcp.ack && bpf_ntohl(headers->tcp.ack_seq) != answer);
 }
 
 // Something that looks like chance, and is the same when it is said again.

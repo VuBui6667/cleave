@@ -5,8 +5,9 @@ Machines, disks, points and networks are names in a file. What happens to a mach
 called with `play`, what is asked, and of whom.
 
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
-and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `late-KIND-WHAT` it is done after
-as many seconds, whatever becomes of the one who asked for it, who is not told.
+and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `late-KIND-WHAT` it is done
+whatever becomes of the one who asked for it, who is not told: so many seconds after somebody has tidied up once, who
+asks for the networks last.
 
 With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
 `old-node` beside it the cluster has a node that can not.
@@ -78,6 +79,8 @@ if os.path.exists(here(f"late-{kind}-{what}")):
         time.sleep(60)
         sys.exit("error: the cluster does not answer")
     os.setsid()
+    while " network list" not in open(here("calls")).read():
+        time.sleep(0.02)
     time.sleep(seconds)
 
 

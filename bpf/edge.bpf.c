@@ -36,7 +36,8 @@ struct with {
 	__u8 young;   // he has begun, and not gone on yet
 	__u8 here;    // he has begun here: the original never had him
 	__u8 came;    // he has said something since he is known here
-	__u8 pad[5];
+	__u8 pad;
+	__u32 answer; // while he is young: what the copy begins with, if it has answered
 	__u64 last; // when he began, and then when somebody spoke after one has said so
 };
 
@@ -178,7 +179,7 @@ int edge_in(struct __sk_buff *skb)
 	caller.door.port = headers->tcp.dest;
 	with = bpf_map_lookup_elem(&EDGE_WITH, &caller);
 	if (with && (is_another(headers, with->begun, with->over) ||
-		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun)))) {
+		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun, with->answer)))) {
 		bpf_map_delete_elem(&EDGE_WITH, &caller);
 		with = NULL;
 	}
@@ -228,6 +229,8 @@ int edge_out(struct __sk_buff *skb)
 		// He would not know who this is, and break it off. It is said again.
 		if (!with || with->copy.address != from.address || with->copy.port != from.port)
 			return TCX_DROP;
+		if (headers->tcp.syn)
+			with->answer = begins_with(headers);
 		marks(with, headers, MACHINE_ENDS);
 		return other_door(skb, offsetof(struct headers, ip.saddr), offsetof(struct headers, tcp.source), &from,
 				  &caller.door) ?

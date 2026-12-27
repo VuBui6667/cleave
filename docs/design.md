@@ -216,7 +216,8 @@ the old one is not over, and the copy answers as TCP does: if the client has rea
 breaks it off then, begins again, and gets through. That he breaks off counts only until he says something else, and the
 connection is forgotten only once the copy, when it is asked, does not have it any more. With `split` new connections
 are shared out by the first segment, before anybody knows whose it is. If the client then goes on far from the number
-with which he seemed to begin, he has been connected to the original all the while, and stays there.
+with which he seemed to begin, or has not heard the number with which the copy has answered, he has been connected to
+the original all the while, and stays there.
 
 **What may leave.** The copy's database lives on a copy of the disk, and nothing that it writes would ever come back. So
 the session has to be in a `READ ONLY` transaction

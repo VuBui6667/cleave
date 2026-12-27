@@ -692,6 +692,7 @@ world_template() { # a Docker that knows the shop, and has not started it
     no_dockerd a; cp -a "$T/a/docker" "$BASE/template"
 }
 if [ -n "${3:-}" ]; then "world_$2"; exit $BAD; fi
+modprobe -q br_netfilter || : # so that a firewall sees what stays within a bridge: not every Docker asks for it any more
 BASE=$(mktemp -d "${TMPDIR:-/var/tmp}/cleave-off.XXXXXX"); trap 'rm -rf "${BASE:?}"' EXIT
 world() { unshare --net --mount --propagation private "$ME" "$CLEAVE" "$1" "$BASE"; }
 world template >"$BASE/said" 2>&1 || { cat "$BASE/said"; exit 1; }

@@ -156,7 +156,8 @@ struct With {
     young: u8,
     here: u8,
     came: u8,
-    pad: [u8; 5],
+    pad: u8,
+    answer: u32,
     last: u64,
 }
 
@@ -311,7 +312,8 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
             young: 0,
             here: 0,
             came: 0,
-            pad: [0; 5],
+            pad: 0,
+            answer: 0,
             last: 0,
         };
         // Or else he is known already, and by now perhaps somewhere else.

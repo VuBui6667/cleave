@@ -3198,8 +3198,8 @@
 # noticed by valve: wrong: what the kernel of the copy says again counts as an answer, or what comes
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -238,3 +238,3 @@
- 	marks(has, headers, MACHINE_ENDS);
+@@ -233,3 +233,3 @@
+ 		has->said = begins_with(headers);
 -	if (end && (!has->said || (__s32)(end - has->said) > 0))
 +	if (end)
  		has->served = 1;
@@ -3507,7 +3507,7 @@
  	}
 -	if (cut && cut->owner == COPY && has->young && !begins(headers)) {
 +	if (cut && cut->owner == COPY && has->young && 0) {
- 		if (is_elsewhere(headers, has->begun)) {
+ 		if (is_elsewhere(headers, has->begun, has->said)) {
 
 # Only one of those who hold a connection is asked what it writes
 # noticed by split: a child that writes a file: no 'writes
@@ -3597,7 +3597,38 @@
  		if (!with || with->copy.address != from.address || with->copy.port != from.port)
 -			return TCX_DROP;
 +			return TCX_NEXT;
- 		marks(with, headers, MACHINE_ENDS);
+ 		if (headers->tcp.syn)
+
+# A stray segment takes somebody from the original if its number is nearly his
+# not run yet
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -120,4 +120,3 @@
+ {
+-	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS ||
+-	       (headers->tcp.ack && bpf_ntohl(headers->tcp.ack_seq) != answer);
++	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS;
+ }
+
+# At the edge nobody has heard the copy's answer
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -231,3 +231,3 @@
+ 			return TCX_DROP;
+-		if (headers->tcp.syn)
++		if (0)
+ 			with->answer = begins_with(headers);
+
+# By the original's worker nobody has heard the copy's answer
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -231,3 +231,3 @@
+ 	marks(has, headers, MACHINE_ENDS);
+-	if (headers->tcp.syn)
++	if (0)
+ 		has->said = begins_with(headers);
 
 # At the edge a stray segment takes somebody from the original
 # noticed by direct: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:47687': 'mch_5', '10.7.0.2:57617': 'mch_5', '10.7.0.2:42159': 'mch_5', '10.7.0.2:58875': 'mch_5', '10.7.0.2:52043'
@@ -3605,8 +3636,8 @@
 +++ b/bpf/edge.bpf.c
 @@ -178,3 +178,3 @@
  	if (with && (is_another(headers, with->begun, with->over) ||
--		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun)))) {
-+		     (with->young && 0 && is_elsewhere(headers, with->begun)))) {
+-		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun, with->answer)))) {
++		     (with->young && 0 && is_elsewhere(headers, with->begun, with->answer)))) {
  		bpf_map_delete_elem(&EDGE_WITH, &caller);
 
 # What was decided at the edge is decided again
@@ -3737,7 +3768,7 @@
      let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
 
 # So is whoever only seems to begin by the original's worker
-# not run yet
+# noticed by split: they are the original's all the same: [['10.7.0.2:32903', '10.7.0.2:54289', '10.7.0.2:53633', '10.7.0.2:43621', '10.7.0.2:41097', '10.7.0.2:46623'], {b'original'}], not [[], {b'original'}]
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -497,3 +497,3 @@

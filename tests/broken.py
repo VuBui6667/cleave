@@ -44,7 +44,7 @@ WHICH = {
     "src/netlink.rs": ["halves", "off"],
     "src/main.rs": ["halves"],
     "src/container.rs": ["halves", "off"],
-    "src/off.rs": ["off"],
+    "src/off.rs": ["unit", "off"],
     "src/backend.rs": ["unit", "backend", "lift"],
     "src/lift.rs": ["lift"],
     "src/valve.rs": ["valve", "lift", "split"],

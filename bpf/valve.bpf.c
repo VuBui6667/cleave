@@ -64,7 +64,7 @@ struct has {
 	__u32 cut;
 	__be32 begun;  // the number that a client who came by a share began with
 	__u32 over;    // who has said that nothing more comes
-	__u32 said;    // where the machine was in what it says, while nobody owned it
+	__u32 said;    // where the machine was in what it says, while nobody owned it, or as it began
 	__u8 served;   // the copy has said something new
 	__u8 young;    // the client has begun by a share, and not gone on yet
 	__u8 hop[ETH_ALEN]; // through whom the client is reached
@@ -229,6 +229,8 @@ static __always_inline void serves(struct has *has, struct __sk_buff *skb, struc
 	__u32 end = end_of(headers);
 
 	marks(has, headers, MACHINE_ENDS);
+	if (headers->tcp.syn)
+		has->said = begins_with(headers);
 	if (end && (!has->said || (__s32)(end - has->said) > 0))
 		has->served = 1;
 	saw(skb, has->cut, COPY_SAID);
@@ -358,7 +360,7 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 		return begun(headers, flow, id);
 	}
 	if (cut && cut->owner == COPY && has->young && !begins(headers)) {
-		if (is_elsewhere(headers, has->begun)) {
+		if (is_elsewhere(headers, has->begun, has->said)) {
 			bpf_map_delete_elem(&FLOWS, flow);
 			leave_way(flow);
 			return NULL;
