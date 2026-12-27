@@ -298,7 +298,7 @@ fn end_all(mut all: Vec<Open>, find: impl Fn() -> Result<Vec<Open>>) -> Result<(
 impl Server {
     fn of(process: u32, all: &[Open], doors: &BTreeSet<u16>) -> Self {
         let name = fs::read_to_string(format!("/proc/{process}/comm")).unwrap_or_default();
-        let asks = all.iter().filter(|one| one.process == process);
+        let asks = all.iter().filter(|one| one.holders.contains(&process));
         let asks = asks.filter(|one| !doors.contains(&one.flow.machine.port()));
         let mut server = Self {
             process,
@@ -366,13 +366,17 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     }
     let all = connections(at.address)?;
     let clients = all.iter().filter(|one| at.leads(&one.flow));
-    let holders: BTreeMap<Flow, u32> = clients.map(|one| (one.flow, one.process)).collect();
+    let holders: BTreeMap<Flow, _> = clients.map(|one| (one.flow, &one.holders)).collect();
     let clients: BTreeSet<Flow> = holders.keys().copied().collect();
     let (leave, homes) = who.choose(&clients);
     write(place, LEAVE, &leave)?;
     let text: Vec<String> = homes.iter().map(Ipv4Addr::to_string).collect();
     fs::write(place.join(HOMES), text.join("\n"))?;
-    let servers: BTreeSet<u32> = leave.iter().map(|flow| holders[flow]).collect();
+    let servers: BTreeSet<u32> = leave
+        .iter()
+        .flat_map(|flow| holders[flow])
+        .copied()
+        .collect();
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
     let others = others.map(|one| Server::of(one, &[], &doors));

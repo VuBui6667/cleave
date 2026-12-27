@@ -17,7 +17,7 @@ or from one that has lost or heard twice even one number, the answers do not fit
 Every world is one thing that may happen, and they run at the same time.
 """
 
-import ctypes, glob, json, os, pickle, random, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import ctypes, fcntl, glob, json, os, pickle, random, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
 import threading, time
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -44,7 +44,7 @@ class Server:
         for state, number, total, heard, unsaid in come:
             sock, unsent = set_up(state)
             self.keep(sock, [number, total, heard, unsent + unsaid])
-        self.door = socket.create_server(("0.0.0.0", PORT), backlog=64)
+        self.door = socket.create_server(("0.0.0.0", PORT), backlog=4096)  # or else 2,000 busy clients keep new ones out
         self.select.register(self.door, 1, "door")
         self.other = socket.create_server(("0.0.0.0", PORT + 1), backlog=64)  # who comes by this one is not divided
         self.select.register(self.other, 1, "door")
@@ -78,6 +78,11 @@ class Server:
                 self.file = open(f"{PLAY}/file", "w")
             elif what == "add":
                 self.file = open(f"{PLAY}/file", "a")
+            elif what == "child" and not os.fork():  # it has all clients as well, and a file that only it writes
+                with open(f"{PLAY}/of-the-child", "w"):
+                    while os.path.exists(order) or os.path.exists(f"{PLAY}/of-the-child"):
+                        time.sleep(0.01)
+                os._exit(0)
             os.unlink(order)
 
     def go(self):
@@ -665,9 +670,45 @@ def world_refused():
     ended, said = split("--patience", 1)
     has("a copy that comes too late", said if ended else "it is done", "the copy was not ready within 1 s")
     settled()
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("6")
+    late = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT), "--patience", "1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, process_group=0)
+    wait(lambda: "owned by nobody" in cleave("show")[1])
+    late.send_signal(signal.SIGTSTP)  # Ctrl-Z
+    same("and nobody waits longer when somebody presses Ctrl-Z meanwhile", wait(lambda: "nobody" not in clients.by().values(), 5), True)
+    late.send_signal(signal.SIGCONT)
+    has("which says so too", late.communicate(timeout=30)[0], "the copy was not ready within 1 s")
+    settled()
     same("all are the original's", count(clients.by()), {"original": 4})
     same("nobody has noticed", clients.wrong(), [])
     result("nor waited for long", max(one.longest for one in clients.all) < 4, [one.longest for one in clients.all])
+
+
+def world_careful():
+    print("== a child of the server has the clients too, and somebody else writes in the journal")
+    clients = world(4)
+    order("mch_0", "child")
+    ended, said = split()
+    has("a child that writes a file", said if ended else "it is done", f"writes {PLAY}/of-the-child: from then on each of the two")
+    settled()
+    os.unlink(f"{PLAY}/of-the-child")
+    time.sleep(0.1)
+    journal = os.open(JOURNALS, os.O_RDONLY)
+    begun = [CLEAVE, "split", "web", "--port", str(PORT), "--then", f"echo >{PLAY}/then"]
+    begun = subprocess.Popen(begun, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait(lambda: os.path.exists(f"{JOURNALS}/1.json"))
+    fcntl.flock(journal, fcntl.LOCK_EX)
+    wait(lambda: os.path.exists(f"{PLAY}/then"))
+    ends = subprocess.Popen([CLEAVE, "drain", "1", "--detach"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)
+    same("neither writes while somebody else is at it", [begun.poll(), ends.poll()], [None, None])
+    fcntl.flock(journal, fcntl.LOCK_UN)
+    same("and then both do", [begun.wait(20), ends.wait(20)], [0, 0])
+    away = json.load(open(f"{JOURNALS}/1.json"))["work"]["split"]
+    same("nothing that is written is lost", [away["then"], away["drains"]], [None, True])
+    same("nobody has noticed", clients.wrong(), [])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
 
 
 def from_addresses(many, since=101):
@@ -851,18 +892,26 @@ def world_keeper():
     settled()
 
 
+SYN, RST = 2, 4
+
+
+def says(port, flags, other=0, by=OUTSIDE, to=ORIGINAL, door=PORT):
+    """A segment comes from a client's port that the client has not sent, with a number out of the blue, or another one."""
+    ends = socket.inet_aton(by), socket.inet_aton(to)
+    segment = struct.pack("!HHIIBBHHH", port, door, port * 7919 + other * 104729, 0, 5 << 4, flags, 64240, 0, 0)
+    total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
+    total = (total & 0xFFFF) + (total >> 16)
+    segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
+    with socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW) as out:
+        out.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, 0, 64, 6, 0, *ends) + segment, (to, 0))
+
+
 def raw(ports):
     """Begins connections by these ports as often as it is called, and never goes on with one."""
-    says = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
-    ends = socket.inet_aton(OUTSIDE), socket.inet_aton(ORIGINAL)
 
     def begin():
         for port in ports:
-            segment = struct.pack("!HHIIBBHHH", port, PORT, port * 7919, 0, 5 << 4, 2, 64240, 0, 0)
-            total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
-            total = (total & 0xFFFF) + (total >> 16)
-            segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
-            says.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 40, 1, 0, 64, 6, 0, *ends) + segment, (ORIGINAL, 0))
+            says(port, SYN)
 
     run("nft", "add table ip quiet; add chain ip quiet out { type filter hook output priority 0; }; add rule ip quiet out tcp flags rst drop")
     return begin
@@ -889,6 +938,55 @@ def world_gone():
     same("the others go on", [sorted(count(clients.by()).values()), clients.wrong()], [[2, 2], []])
     same("it can end", cleave("drain", 2, "--within", 0)[0], 0)
     settled()
+
+
+def strays(*to):
+    clients = world(12)
+    quiet = [socket.create_connection((ORIGINAL, PORT), timeout=10) for _ in range(8)]
+    port = lambda sock: sock.getsockname()[1]
+    is_here = lambda sock: any(one.endswith(f":{port(sock)}") for one in shown())
+    same("it is done", split("--take", "1/2", *to)[0], 0)
+    by, at_copy = clients.by(), [is_here(one) for one in quiet]
+    result("there are some of each kind in both", {"original", copy()} <= {*by.values()} and any(at_copy), [by, at_copy])
+    for other in range(6):  # half of these fall to the copy, whoever has the connection
+        for one in clients.all:
+            says(port(one.sock), SYN, other)
+        time.sleep(0.2)
+    time.sleep(1)
+    same("one that begins a connection changes nothing for those who are connected", [clients.by(), clients.wrong()], [by, []])
+    # One goes without a word, and knows nothing of it when he comes again. Another one really breaks off.
+    lost, broken = [one for one in clients.all if one.by == copy().encode()][:2]
+    lost.over = "it is lost"
+    name = lost.sock.getsockname()
+    lost.sock.setsockopt(socket.IPPROTO_TCP, 19, 1)  # TCP_REPAIR: its end is not said
+    lost.sock.close()
+    again = Client(clients.all, own=name[1])
+    result("who knows nothing of his connection any more begins another one", clients.by()[again.name] in ("original", copy()), again.over)
+    broken.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+    its = broken.sock.getsockname()[1]
+    broken.leaves = True
+    same("one who has broken off is forgotten", wait(lambda: not any(one.endswith(f":{its}") for one in shown()), 15), True)
+    for one in quiet:
+        says(port(one), RST)
+    same("the copy shall go", cleave("drain", 1, "--detach")[0], 0)
+    time.sleep(8)
+    for one in quiet:
+        one.settimeout(5)
+        one.sendall(b"1\n")
+    said = [one.recv(1 << 16).split()[1].decode() == copy() for one in quiet]
+    same("one that breaks off changes nothing for those who only say nothing just now", said, at_copy)
+    same("then it goes", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_stray():
+    print("== segments come that no client has sent")
+    strays()
+
+
+def world_stray_elsewhere():
+    print("== the same, and the copy is on another worker")
+    strays("--to", "worker-1")
 
 
 def world_told_twice():
@@ -1316,6 +1414,23 @@ def crowd(address, many, seconds, later=0):
         result("everybody has got everything", not clients.wrong() and len(is_there) == len(clients.all), "no")
 
 
+def stray(address, door):
+    """In lab/, on the clients' machine: for each of their connections come segments that they have not sent."""
+    there = f"{int.from_bytes(socket.inet_aton(address), sys.byteorder):08X}:{door:04X}"
+    rows = [line.split() for line in open("/proc/net/tcp")]
+    ports = [int(row[1].split(":")[1], 16) for row in rows if row[2] == there and row[3] == "01"]
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as one:
+        one.connect((address, door))
+        own = one.getsockname()[0]
+    for other in range(6):
+        for port in ports:
+            says(port, SYN, other, own, address, door)
+        time.sleep(0.5)
+    for port in ports:
+        says(port, RST, 0, own, address, door)
+    print(f"{7 * len(ports)} segments that nobody has sent, for {len(ports)} connections")
+
+
 # --- all worlds, each with its own network, mounts and processes, of which nothing stays
 
 
@@ -1337,6 +1452,8 @@ def main():
         case ["crowd", address, *numbers]:
             crowd(address, *map(int, numbers))
             sys.exit(BAD)
+        case ["stray", address, door]:
+            return stray(address, int(door))
         case ["in", name]:
             run("ip", "link", "set", "lo", "up")
             for kind, where in (("sysfs", "/sys"), ("bpf", "/sys/fs/bpf"), ("tmpfs", JOURNALS)):

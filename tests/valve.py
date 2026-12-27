@@ -203,7 +203,7 @@ SIDES = {}
 WRONG, RIGHT = 77, 78  # how far a frame may still go: tells the ones that may not come by from the ones that have to
 
 
-ACK, SYN = 16, 2
+ACK, RST, SYN = 16, 4, 2
 
 
 def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK, at=1, what=b""):
@@ -233,7 +233,7 @@ def answered(address, port, to, to_port):
     if ask(1, "=IxxxxQQ", flows, ctypes.addressof(key), ctypes.addressof(has)):  # BPF_MAP_LOOKUP_ELEM
         raise Wrong("the valve does not know the connection")
     os.close(flows)
-    return struct.unpack_from("H", has, 16)[0] != 0
+    return struct.unpack_from("B", has, 16)[0] != 0
 
 
 def asks():
@@ -283,6 +283,7 @@ def manners(number, taps, places):
         sock = socket.create_connection((ORIGINAL, 5431))
     served, _ = door.accept()
     port = sock.getsockname()[1]
+    made = None
     at_client, at_original = Ear(taps["client"], WRONG), Ear(taps["original"], WRONG)
     client_whole, whole, copy_whole = (Ear(taps[name], RIGHT) for name in ("client", "original", "copy"))
     try:
@@ -298,7 +299,10 @@ def manners(number, taps, places):
         time.sleep(0.5)
         if len(whole.heard()) != 2:
             raise Wrong("a part of something else, or what a router says, does not come by while a connection is held")
-        begin, said = take(served)[SENT]
+        state = take(served)
+        with places["copy"]:  # whose kernel has the connection, or else it would say that there is none
+            made = set_up(state)[0]
+        begin, said = state[SENT]
         cleave("give", number, taps["copy"], COPY)
         with places["copy"]:
             for more in (b"", b"!"):  # its kernel says again what nobody has heard, and then the server says more
@@ -332,8 +336,14 @@ def manners(number, taps, places):
         time.sleep(0.1)
         if [len(copy_whole.heard()), len(whole.heard())] != [1, 2]:
             raise Wrong("that something was too long does not come to the copy if it was the copy's, and else to the original")
+        with places["client"]:  # whether these come from the client the copy can tell, and nobody else
+            for flags in (SYN, RST, ACK, SYN):
+                spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags)
+        time.sleep(0.1)
+        if [len(copy_whole.heard()), len(whole.heard())] != [4, 0]:
+            raise Wrong("a stray segment that begins a connection, or breaks one off, takes it from the copy")
         with places["client"]:  # by the port of a connection that is over somebody begins another one
-            for flags in (SYN, ACK):
+            for flags in (RST, SYN, ACK):
                 spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags)
         with places["copy"]:
             spoken(ORIGINAL, 5431, CLIENT, port, WRONG)
@@ -349,7 +359,8 @@ def manners(number, taps, places):
         if f"{number + 2} said while held, dropped" not in cleave("show"):
             raise Wrong("the valve does not come first at a tap")
     finally:
-        sock.close(), served.close(), door.close()
+        for one in filter(None, (sock, served, door, made)):
+            one.close()
         for one in (number, number + 2):
             subprocess.run([PROGRAM, "forget", str(one)], capture_output=True)
 

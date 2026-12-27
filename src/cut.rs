@@ -91,6 +91,15 @@ pub fn free(number: u32) -> Result<Option<Hold>> {
     Ok(is_free.then_some(door))
 }
 
+/// Whoever has this is the only one to change a journal: what somebody else has
+/// written since he read it would be lost. For no longer than that.
+fn turn() -> Result<File> {
+    fs::create_dir_all(journals())?;
+    let turn = File::open(journals())?;
+    turn.lock()?;
+    Ok(turn)
+}
+
 fn hold(number: u32) -> Result<Hold> {
     let door = door(number)?;
     door.lock()?;
@@ -129,6 +138,17 @@ impl Cut {
         file.sync_all()?;
         fs::rename(&new, &path)?;
         Ok(())
+    }
+
+    /// Changes what the journal says, if there is one.
+    pub fn change(number: u32, how: impl FnOnce(&mut Self) -> Result<()>) -> Result<Option<()>> {
+        let _turn = turn()?;
+        let Some(mut cut) = Self::read(number)? else {
+            return Ok(None);
+        };
+        how(&mut cut)?;
+        cut.write()?;
+        Ok(Some(()))
     }
 
     /// What the journal says, if there is one.
@@ -208,6 +228,7 @@ impl Cut {
 
     /// Nothing is left to do.
     pub fn end(&self) -> Result<()> {
+        let _turn = turn()?;
         let path = path(self.number);
         let _ = fs::remove_file(path.with_extension("log"));
         fs::remove_file(path)?;

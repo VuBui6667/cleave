@@ -131,6 +131,8 @@ pub fn listens(processes: &[u32]) -> Listens {
 pub struct Open {
     number: u64,
     pub process: u32,
+    /// All who hold it: a server may have given it to a child, and kept it.
+    pub holders: BTreeSet<u32>,
     own: i32,
     pub flow: Flow,
 }
@@ -163,12 +165,14 @@ pub fn open(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
             if let Some(flow) = tcp.get(&number).and_then(Tcp::open)
                 && which(network, *flow.peer.ip())
             {
-                all.entry(number).or_insert(Open {
+                let one = all.entry(number).or_insert_with(|| Open {
                     number,
                     process,
+                    holders: BTreeSet::new(),
                     own,
                     flow,
                 });
+                one.holders.insert(process);
             }
         }
     }

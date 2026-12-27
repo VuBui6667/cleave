@@ -411,11 +411,13 @@ fn hand_over(
 
 /// Writes into the journal that something is done which must not be done again.
 fn is_done(cut: &Cut, change: impl FnOnce(&mut Away)) -> Result<()> {
-    let mut cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
-    if let Work::Split(away) = &mut cut.work {
-        change(away);
-    }
-    cut.write()
+    let done = Cut::change(cut.number, |cut| {
+        if let Work::Split(away) = &mut cut.work {
+            change(away);
+        }
+        Ok(())
+    });
+    done?.context("somebody else has ended it")
 }
 
 /// From now on the copy is reached as one machine reaches another. Everybody
@@ -689,22 +691,23 @@ fn forget_unknown(
 pub fn drain(order: &Drain) -> Result<()> {
     let clock = Clock::start();
     let number = order.cut;
-    let mut cut = Cut::read(number)?.with_context(|| format!("there is no cut {number}"))?;
-    let stands = stands(&cut);
-    let Work::Split(away) = &mut cut.work else {
-        bail!("cut {number} is not a split");
-    };
-    ensure!(
-        stands,
-        "cut {number} is not divided: `cleave settle {number}`"
-    );
-    away.drains = true;
-    // Whoever has been told how long they have, is not told that they have for ever.
-    if let Some(within) = order.within {
-        away.until = Some(now() + within);
-    }
-    valve::unshare(number)?;
-    cut.write()?;
+    let ends = Cut::change(number, |cut| {
+        let stands = stands(cut);
+        let Work::Split(away) = &mut cut.work else {
+            bail!("cut {number} is not a split");
+        };
+        ensure!(
+            stands,
+            "cut {number} is not divided: `cleave settle {number}`"
+        );
+        away.drains = true;
+        // Whoever has been told how long they have, is not told that they have for ever.
+        if let Some(within) = order.within {
+            away.until = Some(now() + within);
+        }
+        valve::unshare(number)
+    });
+    ends?.with_context(|| format!("there is no cut {number}"))?;
     clock.say("whoever comes from now on goes to the original");
     if order.detach {
         return Ok(());

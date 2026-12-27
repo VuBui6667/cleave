@@ -301,12 +301,17 @@ world_parallel() {
     has "it ends when all have hung up" "$(tail -n 2 "$T/said" | head -1)" "all clients have hung up"; settled
 }
 world_same_port() {
-    echo "== the client begins another connection by the port of the one that has left"; server; running dump; leaves dump
+    echo "== a segment comes that begins a connection by the port of the one that has left"; server; running dump; leaves dump
     said "its locks are free"; is "the connection is the copy's" "$("$CLEAVE" show | grep -c " 10.9.0.2:5432=")" 1
-    python3 -c "import socket, struct, sys
+    PORT=$("$CLEAVE" show | sed -n 's/.*=10.9.0.1://p')
+    comes() { # which: 2 begins one, 4 breaks one off
+        python3 -c "import socket, struct, sys
 socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_TCP).sendto(
-    struct.pack('!HHIIBBHHH', int(sys.argv[1]), 5432, 1, 0, 5 << 4, 2, 9999, 0, 0), ('10.9.0.2', 0))" \
-        "$("$CLEAVE" show | sed -n 's/.*=10.9.0.1://p')"
+    struct.pack('!HHIIBBHHH', int(sys.argv[1]), 5432, 1, 0, 5 << 4, int(sys.argv[2]), 9999, 0, 0), ('10.9.0.2', 0))" "$PORT" "$1"
+    }
+    comes 2; sleep 3; is "it still is" "$("$CLEAVE" show | grep -c " 10.9.0.2:5432=")" 1
+    is "and the command waits for it" "$(kill -0 $LIFT && echo yes)" yes
+    echo "== the client has broken it off, and begins another one"; comes 4; comes 2
     wait $LIFT || is "it ends well" "it does not" "it does"
     has "for the client the old one is over, whatever the copy says" "$(cat "$T/said")" "the client has hung up"; settled
 }

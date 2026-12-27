@@ -65,13 +65,19 @@ struct has {
 	__be32 begun;  // the number that a client who came by a share began with
 	__u32 over;    // who has said that nothing more comes
 	__u32 said;    // where the machine was in what it says, while nobody owned it
-	__u16 served;  // the copy has said something new
+	__u8 served;   // the copy has said something new
+	__u8 young;    // the client has begun by a share, and not gone on yet
 	__u8 hop[ETH_ALEN]; // through whom the client is reached
 	__u64 last;    // when somebody spoke, once one has said so
 };
 
 #define CLIENT_ENDS 1
 #define MACHINE_ENDS 2
+#define BOTH_END (CLIENT_ENDS | MACHINE_ENDS)
+#define CLIENT_BREAKS 4 // it looks so: whether it counts, only the copy's kernel knows
+
+// So near to the number that he has begun with is what a client says first.
+#define FIRST_WORDS (1 << 16)
 
 // Where new connections of the original go to it and to its copies in turn.
 #define COPIES 7
@@ -202,12 +208,16 @@ static __always_inline void saw(struct __sk_buff *skb, __u32 where, __u32 what)
 
 // Whoever has said all, or breaks off, has nothing more to say. Not before both
 // have, and some time after, is a connection over: something may have been lost.
+// That the client breaks off may be a stray segment that the copy takes no
+// notice of. Then he speaks on, or the copy still has him when it is asked.
 static __always_inline void marks(struct has *has, struct headers *headers, __u32 who)
 {
 	if (headers->tcp.rst)
-		has->over = CLIENT_ENDS | MACHINE_ENDS;
+		has->over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
 	else if (headers->tcp.fin)
 		has->over |= who;
+	if (who == CLIENT_ENDS && !headers->tcp.rst && has->over & CLIENT_BREAKS)
+		has->over &= ~CLIENT_BREAKS;
 	if (has->over)
 		has->last = bpf_ktime_get_ns();
 }
@@ -296,7 +306,7 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 {
 	struct home home = {.machine = flow->machine, .peer = flow->peer, .port = flow->machine_port};
 	struct door door = {.machine = flow->machine, .port = flow->machine_port};
-	struct has has = {.begun = headers->tcp.seq};
+	struct has has = {.begun = headers->tcp.seq, .young = 1};
 	__u32 *known = bpf_map_lookup_elem(&HOMES, &home);
 	struct share *share;
 	struct cut *cut;
@@ -347,6 +357,12 @@ static __always_inline int begins(struct headers *headers)
 	return headers->tcp.syn && !headers->tcp.ack;
 }
 
+// Whether somebody else may have the port by now, as far as it can be seen here.
+static __always_inline int has_left(struct has *has)
+{
+	return (has->over & BOTH_END) == BOTH_END || has->over & CLIENT_BREAKS;
+}
+
 static __always_inline struct cut *heard_on(struct headers *headers, struct flow *flow, __u32 *id)
 {
 	struct has *has;
@@ -362,12 +378,24 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 	__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
 	*id = has->cut;
 	cut = bpf_map_lookup_elem(&CUTS, id);
-	// Somebody begins a connection by the port of one that the copy had: that
-	// one is over, and whoever is new comes to the original.
-	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
+	// Somebody begins a connection by the port of one that the copy had, and that
+	// is over: he is new. If it is not over the copy hears it, and answers as TCP
+	// does: it is a stray one, or the client knows nothing of the old one any more
+	// and breaks it off, and then begins again.
+	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && has_left(has)) {
 		bpf_map_delete_elem(&FLOWS, flow);
 		leave_way(flow);
 		return begun(headers, flow, id);
+	}
+	// Somebody seemed to begin, and goes on somewhere else in what he says: he is
+	// connected to the original, and what was sent to the copy was a stray one.
+	if (cut && cut->owner == COPY && has->young && !begins(headers)) {
+		if (bpf_ntohl(headers->tcp.seq) - bpf_ntohl(has->begun) - 1 >= FIRST_WORDS) {
+			bpf_map_delete_elem(&FLOWS, flow);
+			leave_way(flow);
+			return NULL;
+		}
+		has->young = 0;
 	}
 	if (cut && cut->owner == COPY)
 		marks(has, headers, CLIENT_ENDS);

@@ -1218,8 +1218,8 @@
 # noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 4 frames 498 bytes, from 301.0 to 64.7 ms ago 10.9.0.2:5432=…
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -34,3 +34,3 @@
-         let silent = vx::knows_silent();
+@@ -50,3 +50,3 @@
+         can_be_stopped(false);
 -        valve::hold(cut, tap, flows)?;
 +        valve::hold(cut, tap, &flows[..1])?;
          let since = Instant::now();
@@ -1849,10 +1849,10 @@
 # noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -333,3 +333,3 @@
- 	// one is over, and whoever is new comes to the original.
--	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
-+	if (cut && 0 && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
+@@ -384,3 +384,3 @@
+ 	// and breaks it off, and then begins again.
+-	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && has_left(has)) {
++	if (cut && 0 && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && has_left(has)) {
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # A dead end of the tunnel stays in a copy
@@ -2642,11 +2642,11 @@
 # noticed by split: who is connected to another port is not meant: {'original': 2, 'mch_5'
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -323,3 +323,3 @@
+@@ -367,3 +367,3 @@
      let all = connections(at.address)?;
 -    let clients = all.iter().filter(|one| at.leads(&one.flow));
 +    let clients = all.iter();
-     let holders: BTreeMap<Flow, u32> = clients.map(|one| (one.flow, one.process)).collect();
+     let holders: BTreeMap<Flow, _> = clients.map(|one| (one.flow, &one.holders)).collect();
 
 # A server that writes a file is divided
 # noticed by split: a server that writes a file: no 'writes /tmp/cleave-split.cu08k8xm/ref
@@ -2743,13 +2743,14 @@
 # noticed by split: while it ends new ones go to the original: {'mch_5': 6, 'original': 6}
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -705,3 +705,2 @@
-     }
--    valve::unshare(number)?;
-     cut.write()?;
+@@ -707,3 +707,3 @@
+         }
+-        valve::unshare(number)
++        Ok(())
+     });
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -614,3 +614,2 @@
+@@ -616,3 +616,2 @@
          if away.drains {
 -            valve::unshare(cut.number)?;
              is_shared = false;
@@ -2845,26 +2846,26 @@
 # noticed by split: each time by the same one: [1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2,
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -281,3 +281,3 @@
+@@ -322,3 +322,3 @@
  		if (!share->together)
 -			mixed ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
 +			mixed ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ (__u32)bpf_ktime_get_ns();
  		mixed = (mixed ^ mixed >> 16) * 0x45d9f3bu;
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -333,3 +333,3 @@
- 	// one is over, and whoever is new comes to the original.
--	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
-+	if (cut && cut->owner == COPY && begins(headers)) {
+@@ -384,3 +384,3 @@
+ 	// and breaks it off, and then begins again.
+-	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && has_left(has)) {
++	if (cut && cut->owner == COPY && begins(headers) && (has_left(has) || 1)) {
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # A connection is over when one of the two has said all
 # noticed by split: he hears it to the end: [False, ConnectionResetError(104, 'Connection
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -131,3 +131,3 @@
+@@ -154,3 +154,3 @@
      fn is_over(&self) -> bool {
--        self.over == 3
+-        self.over & 3 == 3
 +        self.over != 0
      }
 
@@ -3284,13 +3285,13 @@
 # noticed by split: told_twice ended with 1: subprocess.TimeoutExpired: Command '['cleave'
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -702,5 +702,3 @@
-     // Whoever has been told how long they have, is not told that they have for ever.
--    if let Some(within) = order.within {
--        away.until = Some(now() + within);
--    }
-+    away.until = order.within.map(|within| now() + within);
-     valve::unshare(number)?;
+@@ -704,5 +704,3 @@
+         // Whoever has been told how long they have, is not told that they have for ever.
+-        if let Some(within) = order.within {
+-            away.until = Some(now() + within);
+-        }
++        away.until = order.within.map(|within| now() + within);
+         valve::unshare(number)
 
 # Whoever goes without a word is kept for ever
 # noticed by split: nothing is kept of those who never come: False, not True
@@ -3457,3 +3458,83 @@
 -		} else if (!is_plain(&within.ip, IPPROTO_ICMP)) {
 +		} else {
  			return TCX_NEXT;
+
+# A stray segment that begins a connection takes it from the copy
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -384,3 +384,3 @@
+ 	// and breaks it off, and then begins again.
+-	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && has_left(has)) {
++	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun && (has_left(has) || 1)) {
+ 		bpf_map_delete_elem(&FLOWS, flow);
+
+# Whoever seems to break off has gone
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -215,3 +215,3 @@
+ 	if (headers->tcp.rst)
+-		has->over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
++		has->over |= BOTH_END;
+ 	else if (headers->tcp.fin)
+
+# Whoever has seemed to break off has gone, though he speaks on
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -218,4 +218,2 @@
+ 		has->over |= who;
+-	if (who == CLIENT_ENDS && !headers->tcp.rst && has->over & CLIENT_BREAKS)
+-		has->over &= ~CLIENT_BREAKS;
+ 	if (has->over)
+
+# Whoever breaks off and comes again by the same port is with the copy for ever
+# noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -362,3 +362,3 @@
+ {
+-	return (has->over & BOTH_END) == BOTH_END || has->over & CLIENT_BREAKS;
++	return (has->over & BOTH_END) == BOTH_END;
+ }
+
+# A stray segment that begins a connection takes it from the original
+# noticed by split: one that begins a connection changes nothing for those who are connected:
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -391,3 +391,3 @@
+ 	// connected to the original, and what was sent to the copy was a stray one.
+-	if (cut && cut->owner == COPY && has->young && !begins(headers)) {
++	if (cut && cut->owner == COPY && has->young && 0) {
+ 		if (bpf_ntohl(headers->tcp.seq) - bpf_ntohl(has->begun) - 1 >= FIRST_WORDS) {
+
+# Only one of those who hold a connection is asked what it writes
+# noticed by split: a child that writes a file: no 'writes
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -174,3 +174,5 @@
+                 });
+-                one.holders.insert(process);
++                if one.holders.is_empty() {
++                    one.holders.insert(process);
++                }
+             }
+
+# Two may change a journal at the same time
+# noticed by split: neither writes while somebody else is at it: [0, 0], not [None, None]
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -144,3 +144,2 @@
+     pub fn change(number: u32, how: impl FnOnce(&mut Self) -> Result<()>) -> Result<Option<()>> {
+-        let _turn = turn()?;
+         let Some(mut cut) = Self::read(number)? else {
+
+# Ctrl-Z stops the clock by which they go home
+# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -49,3 +49,2 @@
+         let silent = vx::knows_silent();
+-        can_be_stopped(false);
+         valve::hold(cut, tap, flows)?;

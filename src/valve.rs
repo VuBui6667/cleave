@@ -126,7 +126,8 @@ struct Has {
     begun: u32,
     over: u32,
     said: u32,
-    served: u16,
+    served: u8,
+    young: u8,
     hop: [u8; 6],
     last: u64,
 }
@@ -142,14 +143,16 @@ impl Has {
             over: 0,
             said: 0,
             served: 0,
+            young: 0,
             hop: [0; 6],
             last: 0,
         }
     }
 
-    /// Both ends have said that nothing more comes, or one has broken off.
+    /// Both ends have said that nothing more comes, or the copy has broken off. If
+    /// it only looks as if the client had, the copy has to be asked.
     fn is_over(&self) -> bool {
-        self.over == 3
+        self.over & 3 == 3
     }
 }
 
