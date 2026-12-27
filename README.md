@@ -1,4 +1,9 @@
-# Cleave
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-on-dark.svg">
+    <img src="docs/logo-on-light.svg" alt="Cleave" height="52">
+  </picture>
+</h1>
 
 [Virtax](https://virtax.dev) copies a running machine in a fraction of a second, with its memory and all its processes.
 The copy remembers the open connections too, but cannot use them: it has an address of its own, and whoever was talking
@@ -7,6 +12,8 @@ to the original [keeps talking to the original](https://docs.virtax.dev/build/fo
 **Cleave hands open TCP connections, and the work behind them, to the copy.** One machine becomes two, each goes on with
 its part of the clients, and nobody has to connect again. Clients, servers and Virtax are the usual builds, and nothing
 has to be prepared in them.
+
+![32 people read what one AI server writes for them. The machine divides, the copy goes to a second server with 16 of them, and their answers go on at the next word, in orange](docs/split.gif)
 
 - **`cleave split`** divides a machine that has too much to do. Half of those who are connected go on with the copy, at
   the byte where they were, and new ones go to both. With `--to` the copy moves to another worker, and they come along.
