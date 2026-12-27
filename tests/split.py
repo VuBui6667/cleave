@@ -1253,12 +1253,19 @@ def divided(come, *words, many=12):
 
 
 def hush(come, clients):
-    """By the port that they know they can say nothing from now on, and hear nothing. Gives what ends that."""
+    """By the port that they know they can say nothing from now on, and hear nothing. Gives what ends that, and says how
+    much they have heard by others."""
     ports = "{ " + ", ".join(one.name.split(":")[1] for one in clients) + " }"
-    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; }}"
+    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; tcp dport {ports} counter; }}"
     goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
     come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; {goes}; }}"))
-    return lambda: come.out_there(lambda: run("nft", "delete table ip hush"))
+
+    def speak():
+        heard = come.out_there(lambda: run("nft", "list", "chain", "ip", "hush", "comes"))
+        come.out_there(lambda: run("nft", "delete table ip hush"))
+        return int(heard.split("counter packets ")[1].split()[0])
+
+    return speak
 
 
 def begin_again():
@@ -1376,13 +1383,20 @@ def world_direct_forgotten():
     began = [one for one in news.all if one.by == copy().encode()]
     # Those who say something before it is told again are lost to it: they have begun there.
     news.pause.set()
-    time.sleep(0.5)
+    # Whoever stays with the split says there who is with the copy as soon as he has begun, and that is not to be now.
+    time.sleep(3)
+    keeper = run("pgrep", "-f", "settle --until-done").split()
+    for one in keeper:
+        os.kill(int(one), signal.SIGSTOP)
     # The copy goes on speaking to the others, by a port that they do not know, before they have said anything.
     speak = hush(come, [one for one in clients.all if one.by == copy().encode()])
     run(*come.there, "sh", "-c", "rm /sys/fs/bpf/cleave/*")
     time.sleep(1.5)
-    speak()
-    same("whoever was there before goes on by way of the original's worker", go_on(clients.all, 4), [])
+    heard = speak()
+    result("they have heard the copy by a port that they do not know", heard > 0, heard)
+    same("whoever was there before goes on by way of the original's worker", go_on(clients.all, 6), [])
+    for one in keeper:
+        os.kill(int(one), signal.SIGCONT)
     result("it is told again", wait(lambda: " are led to" in at_the_edge(come, "show"), 40), at_the_edge(come, "show"))
     time.sleep(1)
     news.pause.clear()
@@ -1407,6 +1421,10 @@ def world_direct_alone():
     same("whoever is with the copy goes on", [len(those), go_on(those)], [here, []])
     late = come(6)
     same("and others get in", count(late.by()), {copy(): 6})
+    # By the original's address the copy knows somebody who does not come from outside.
+    inner = f"import socket, time; one = socket.create_connection(('{ORIGINAL}', {PORT})); time.sleep(100)"
+    subprocess.Popen(inside(copy(), "python3", "-c", inner), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    result("somebody is there from within", wait(lambda: any(name.startswith(f"{ORIGINAL}:") for name in known(copy()))), known(copy()))
     said, many, knows = cleave("settle")[1], f"stands, {here + 6} connections at the copy", known(copy())
     has("it is found again", said, "this worker has started again")
     theirs = ", ".join(how for name, how in knows.items() if name in {one.name for one in clients.all if one.by == b"original"})
@@ -1441,6 +1459,28 @@ def world_direct_together():
     result("the original is gone, and that is known", wait(lambda: "all new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
     same("now they all go to the copy", count(come(12, source="10.7.0.4").by()), {copy(): 12})
     same("nobody has noticed", go_on([one for some in clients for one in some.all if one.by == copy().encode()]), [])
+
+
+def world_direct_beside():
+    print("== there is another copy, of which nobody has said anything at the edge")
+    world(0)
+    come = edge()
+    clients = come(12)
+    same("it is divided", split()[0], 0)
+    ended, said = split("--to", "worker-1", "--edge", come.words)
+    same("and once more", [ended, said[-900:] if ended else ""], [0, ""])
+    near, far = copy(1), copy(2)
+    same("everybody goes on", count(clients.by()), {"original": 3, near: 6, far: 3})
+    was, news = shown(), come(40)
+    same("whoever comes from outside goes where it is decided there", set(news.by().values()), {"original", far})
+    same("and nowhere else on the way", [one for one in shown() if one not in was], [])
+    inner = Clients(40)
+    same("the others go to all of them", set(inner.by().values()), {"original", near, far})
+    same("nobody has noticed", clients.wrong() + news.wrong() + inner.wrong(), [])
+    for cut in (1, 2):
+        same("it can end", cleave("drain", cut, "--within", 0)[0], 0)
+    settled()
+    same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 
 
 def world_direct_refuses():
