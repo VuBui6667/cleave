@@ -1,12 +1,15 @@
 # What we learned about Virtax on the way
 
-With Virtax 0.1.19, unless it says otherwise; we have not looked at each of these again in the releases since then. None
-of it stands in the way; all of it took us some time, and may save somebody else's.
+With Virtax 0.1.19, unless it says otherwise. What has "0.1.23" beside it we have looked at again with that release
+([log](trials/27-found-0.1.23.log)), and it is still so. None of it stands in the way; all of it took us some time, and
+may save somebody else's.
 
 **For copies**
 
-- **The answer to `vx machine capture` comes before the machine is captured.** Only `vx point wait` says that the point
-  is behind you. A container that we let go on right after the answer was running in the copy as well, in 1 of 5 trials.
+- **The answer to `vx machine capture` comes before the machine is captured** (0.1.23). Only `vx point wait` says that
+  the point is behind you. A container that we let go on right after the answer was running in the copy as well, in 1 of
+  5 trials. With 0.1.23 we made a file right after the answer, four times: twice it was in the copy, and twice it could
+  not be made, because the machine was already paused.
 - **A copy can know that it is one before its first instruction.** Virtax writes a page into its memory that counts how
   often the machine was carried on, at physical address `0xd0000` on x86-64. `/sys/kernel/virtax/restored` says the
   same, but a program that reads it early in the copy can still see the old count. Without this page two halves of a
@@ -28,23 +31,25 @@ of it stands in the way; all of it took us some time, and may save somebody else
   loopback stays, and connections live on through it.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
   tap is needed to carry an old connection.
-- `--egress eth0=none` leaves the machines of the same network reachable. That is what a copy needs that must do nothing
-  twice in the outside world, and still has to talk to its original. A copy that must not say a word to them either,
-  until somebody has decided what is true in it, has no such option yet: we [tried one](../patches/README.md).
+- `--egress eth0=none` leaves the machines of the same network reachable, as the documentation says (0.1.23). That is
+  what a copy needs that must do nothing twice in the outside world, and still has to talk to its original. A copy that
+  must not say a word to them either, until somebody has decided what is true in it, has no such option yet: we [tried
+  one](../patches/README.md).
 
 **For machines**
 
 - Each `vx machine exec` has mounts of its own: what a command mounts is gone when it ends, and whatever hangs on it as
   well, such as an eBPF program that is pinned in a file system for BPF. Files on the disk stay.
-- With less than 20 GiB free on the worker every write of every machine waits. On a small host it looks like a machine
-  that hangs at boot, "init did not answer". Make room first.
-- `vx machine create --wait` came back at once for machines that never began their command.
+- With less than 20 GiB free on the worker every write of every machine waits (0.1.23). On a small host it looks like a
+  machine that hangs at boot, "init did not answer". Make room first. `vx machine get` says by now what it waits for.
+- `vx machine create --wait` comes back with success for a machine whose command does not exist (0.1.23): it waits until
+  the machine runs, not the command. `vx machine get` says a moment later that it "ended with code 127".
 - Virtax's init mounts no cgroups, and Docker does not start without. The machine's own command can mount them: `mkdir
   -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup`.
 - A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit. Nothing promises
   that it stays so.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
-- `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine".
+- `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine" (0.1.23).
 - While a machine moves, its memory is there twice. On a small host that is easily more than there is.
 - A pool in a file on the worker's disk only grows. What is removed is used again, but the file does not shrink.
 

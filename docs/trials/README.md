@@ -41,6 +41,7 @@ lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, a
 | `24-silent-copies-0.1.22.log` | 26 December 2026, 21:03 to 21:26 | the same two, but **with our [change to Virtax](../../patches/README.md)**, made anew for 0.1.22. In `quiet-not-yet-2` the cluster has not yet agreed on its new rules. At the end `try.sh`, with one worker and with two | `f820a1e` |
 | `25-virtax-0.1.23.log` | 27 December 2026, 05:26 to 06:26 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | `680c53f`, whose program is that of release 0.1.3, after a [review](../split.md#after-the-trials). Only the two trials with `0.1.2` in their names are with the release before. `stray` is new: each connection gets seven segments that its client has not sent |
 | `26-virtax-0.1.23.log` | 27 December 2026, 08:35 to 11:41 | **two servers at AWS** again, new ones, with **Virtax 0.1.23** | release 0.1.3. [What one can do without Cleave](../split.md#beside-what-one-can-do-without-it), beside `split`, and one server for an hour, nginx and then llama.cpp |
+| `27-found-0.1.23.log` | 27 December 2026, 14:16 to 14:24 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | no Cleave: [what we learned about Virtax](../found.md), looked at again with `vx` alone. Put together from what the lab had printed |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
