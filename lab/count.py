@@ -40,6 +40,8 @@ for path in sys.argv[1:]:
             split = None
             if (found := SPLIT.match(line)) and "WATCH=" not in line:
                 split = found.groupdict() | {"without": "WITHOUT=1" in line or "INSTEAD=" in line, "far": " TO=1 " in line, "stopped": "THEN=stop" in line, "public": "OUTSIDE=1" in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
+                way = re.search(r"INSTEAD=(\w+)", line)
+                split["way"] = (way[1] if way else "nothing" if split["without"] else "split") + (", more threads" if "THREADS=" in line else "")
                 splits.append(split)
         if split:
             if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):
@@ -56,6 +58,10 @@ for path in sys.argv[1:]:
                     split["longest"] = max(split["longest"], found[1], key=lambda said: float(said or 0))
             if found := re.match(r"    (\d+) of them: .*, (\S+) times as many; nobody waited longer than ([\d.]+) s", line):
                 split["clients"], split["faster"], split["longest"] = int(found[1]), found[2], found[3]
+            if found := re.match(r"    \d+ were there when it began, and had everything ([\d.]+) s after that, the last one ([\d.]+) s(?:; (\d+) pieces)?", line):
+                split["done"] = [float(number or 0) for number in found.groups()]
+            if found := re.match(r"    \d+ came later: the first piece after ([\d.]+) s, then ([\d.]+) a second", line):
+                split["later"] = [float(number) for number in found.groups()]
             if found := re.match(rf"{re.escape(split['name'])}: (OK|FAILED|NO TRIAL)", line):
                 split["said"] = split["said"] or found[1]
         if line.startswith("## "):
@@ -124,6 +130,13 @@ print(f"  {sum(one['public'] for one in right)} with clients who came by a publi
 kept = [one for one in right if not one["stopped"]]
 print(f"  {sum(one['clients'] for one in kept):,} clients in the others, and {sum(one['moved'] for one in kept):,} went on with a copy")
 print(f"  held {spread([ms for one in right for ms in one['holds']], 'ms')}")
+ways = {}
+for one in splits:
+    if one["said"] == "OK" and "done" in one and "later" in one:
+        ways.setdefault(one["way"], []).append([*one["done"], float(one["longest"]), *one["later"]])
+for way, found in ways.items():
+    all_done, last, lost, longest, first, speed = (median(some) for some in zip(*found))
+    print(f"  {way}, trials: {len(found)}: all was there after {all_done:.1f} s on average, and {last:.1f} s for the last; {lost:.0f} pieces made again; nobody waited longer than {longest:.1f} s; who came later had the first piece after {first:.1f} s, then {speed:.1f} a second")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)
 print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")
