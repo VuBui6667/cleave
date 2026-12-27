@@ -44,7 +44,9 @@ files)
 answers)
     MANY=${MANY:-24} PORT=8080 FILE=SmolLM2-135M-Instruct-Q8_0.gguf
     [ -s "$LAB/$FILE" ] || curl -fsSL "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/$FILE" -o "$LAB/$FILE"
-    SERVER=$(machine "box-$NAME" ghcr.io/ggml-org/llama.cpp:server 1G "/app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $MANY --kv-unified -c $((MANY * 400)) -t 1")
+    # It keeps old answers in memory, up to 8 GiB of them unless it is told not to, and this machine has one: without
+    # --cache-ram 0 it stands still after some minutes, whether it divides or not.
+    SERVER=$(machine "box-$NAME" ghcr.io/ggml-org/llama.cpp:server 1G "/app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $MANY --kv-unified -c $((MANY * 400)) -t 1 --cache-ram 0")
     give "$SERVER" /model.gguf <"$LAB/$FILE"
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
@@ -74,6 +76,6 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
 done
 wait $CROWD || fail "somebody has lost something"
 HELD=($(printf '%s\n' "${HELD[@]}" | sort -n))
-echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[-1]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"
+[ $ROUNDS = 0 ] || echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[${#HELD[@]} ? ${#HELD[@]} - 1 : 0]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"
 for one in "$SERVER" "$CLIENTS"; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
 [ -n "$BAD" ] || echo "$NAME: OK"
