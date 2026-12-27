@@ -183,14 +183,14 @@ with:
 
 | What happens after the division | Trials | Clients | Went on with the copy | Longest wait of theirs | Whoever came later |
 | --- | --- | --- | --- | --- | --- |
-| nothing | 3 | 40 | 20 | 0.9 s | is served by either |
+| nothing | 4 | 40 | 20 | 0.9 s | is served by either |
 | the same | 1 | 200 | 100 | 1.0 s | the same |
-| **the original is stopped, and all of Cleave on its worker taken away** | 6 | 40 | 20 | 0.9 s | is connected within 1.1 s |
-| the same | 3 | 200 | 100 | 1.0 s | the same, 60 at once |
-| the ingress node starts again | 3 | 40 | 20 | 13.5 s | |
+| **the original is stopped, and all of Cleave on its worker taken away** | 8 | 40 | 20 | 0.9 s | is connected within 1.1 s |
+| the same | 4 | 200 | 100 | 1.1 s | the same, 60 at once |
+| the ingress node starts again | 4 | 40 | 20 | 13.5 s | |
 | the copy moves to the original's worker and back | 1 | 40 | 20 | 0.9 s | is served by either |
-| for each connection come seven segments that nobody has sent | 8 | 40 | 20 | 0.9 s | the same |
-| the command was killed, at `given`, `moved`, `doors` and `direct` | 8 | 24 | 12 | 0.9 s | the same |
+| for each connection come seven segments that nobody has sent | 12 | 40 | 20 | 0.9 s | the same |
+| the command was killed, at `given`, `moved`, `doors` and `direct` | 12 | 24 | 12 | 0.9 s | the same |
 | the copy is stopped | 1 | 40 | 20 | | its 20 hear that it is over, and nobody else |
 
 They were held for 0.4 to 0.6 s. That second for whoever comes later is TCP's own: half of them ask the original first,
@@ -198,7 +198,7 @@ which is not there, and ask again. In the first two trials with the original sto
 him was connected, and so the last of twenty for ten seconds; from the third on they come at once.
 
 **When the ingress node starts again** nobody gets anything until it is there. Without Cleave that was 6.6 and 13.4 s in
-this lab, and with it 13.3 to 13.5 s. It does not know then who is the copy's, and is told 29 s after its start. Until
+this lab, and with it 13.0 to 13.5 s. It does not know then who is the copy's, and is told 29 s after its start. Until
 then they go by the original's worker. Our first two trials of this lost everybody, and so did one without Cleave: this
 lab's ingress node is a container, which has its network before Virtax has seen to it that nothing is answered for
 machines, as it does on a host when that starts. Since then nobody hears what it says before
