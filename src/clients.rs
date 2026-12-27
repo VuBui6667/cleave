@@ -115,8 +115,7 @@ pub enum Errand {
         #[arg(long)]
         own: Option<Ipv4Addr>,
         /// By the machine's address only those who may come directly, as the ways
-        /// say that were opened from here. The others are the original's, and the
-        /// copy only waits for their end; or no way leads them here any more
+        /// say that were opened from here
         #[arg(long, value_name = "PLACE")]
         direct: Option<PathBuf>,
     },
@@ -525,7 +524,9 @@ fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option
     let mut all = sockets::known(FIRST);
     all.retain(|flow| doors.iter().any(|at| at.leads(flow)));
     if let Some(place) = direct {
-        // Without ways nobody who was given to it gets here.
+        // The others by that address are the original's, and are only waited for
+        // here. Or they are the copy's, but not from outside: they came by the
+        // original's worker, which has forgotten them, and get here no more.
         let ways = far::Ways::of(place).ok();
         let may_come = |flow: &Flow| ways.as_ref().is_some_and(|ways| ways.may_come(flow));
         all.retain(|flow| *flow.machine.ip() != at.address || may_come(flow));

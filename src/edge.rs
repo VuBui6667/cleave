@@ -395,13 +395,19 @@ fn forget(order: &Order) -> Result<()> {
         }
     }
     if back.keys().next().is_none() {
-        for entry in fs::read_dir(pins::PINS)?.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let is_ours = PROGRAMS
-                .iter()
-                .any(|(one, _)| name.ends_with(&format!("-{one}")));
-            if is_ours || MAPS.contains(&&*name) {
-                fs::remove_file(entry.path())?;
+        // The programs first: one that was left alone would go on by lists that
+        // nobody finds any more.
+        let all: Vec<_> = fs::read_dir(pins::PINS)?.flatten().collect();
+        let is_program = |name: &str| {
+            let mut all = PROGRAMS.iter();
+            all.any(|(one, _)| name.ends_with(&format!("-{one}")))
+        };
+        let is_list = |name: &str| MAPS.contains(&name);
+        for is_meant in [&is_program as &dyn Fn(&str) -> bool, &is_list] {
+            for entry in &all {
+                if is_meant(&entry.file_name().to_string_lossy()) {
+                    fs::remove_file(entry.path())?;
+                }
             }
         }
     }

@@ -505,11 +505,11 @@ pub fn runs(machine: &str) -> Result<bool> {
     Ok(phase(machine)?.is_some_and(|phase| phase == "running"))
 }
 
-/// Whether `bring` has put this program there, and it is there still: a machine
-/// may have started again since, from another disk.
-pub fn has(machine: &str, place: &str) -> Result<bool> {
-    let said = inside(machine, &format!("[ ! -x '{place}/cleave' ] || echo yes"))?;
-    Ok(said == "yes")
+/// Whether a machine says that what `bring` has put there is not there: it may
+/// have started again since, from another disk.
+pub fn lacks(machine: &str, place: &str) -> Result<bool> {
+    let script = format!("if [ -e '{place}/cleave' ]; then echo there; else echo gone; fi");
+    Ok(inside(machine, &script)? == "gone")
 }
 
 /// Tries until it works or the time is up.

@@ -535,10 +535,11 @@ def shown():
 
 
 def known(id):
-    """Of whom the kernel of a machine still knows something, and how the connection is, as the kernel writes it."""
+    """Of whom the kernel of a machine still knows something, and, as it writes them: the state of the connection, what
+    waits in each direction, its clock, how often something was said again, and who holds it."""
     end = lambda text: "%s:%d" % (socket.inet_ntoa(int(text[:8], 16).to_bytes(4, sys.byteorder)), int(text[9:], 16))
     rows = [line.split() for line in open(f"/proc/{pid(id)}/net/tcp").readlines()[1:]]
-    return {end(row[2]): row[3] for row in rows if row[3] != "0A"}
+    return {end(row[2]): " ".join((*row[3:7], row[9])) for row in rows if row[3] != "0A"}
 
 
 def journals():
