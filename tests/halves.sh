@@ -118,7 +118,8 @@ begin() { # what it is about
 n=\${CLEAVE_MEMORY%.mem} n=\${n##*/} # who asks
 case "\$1" in
     inspect) [ "\$2" != -f ] || cat $T/\$n.door; exit;;
-    ps | info) exit;;
+    ps) exit;;
+    info) echo ID; exit;;
 esac
 echo "\$@" >>$T/docker
 [ "\$1" != pause ] || echo "\$2: \$(for one in \$(cat $GROUPS_/\$n/\$2/cgroup.procs); do cut -d' ' -f3 /proc/\$one/stat; done | sort -u)" >$T/paused
@@ -202,8 +203,9 @@ world_large_packets() {
 }
 world_parts_without_docker() {
     begin "Docker does not answer when the two part"
-    both 10; decide; awake; over; sed -i 's/ps | info) exit/ps | info) [ ! -e ${0%\/bin*}\/broken ]; exit/' "$T/bin/docker"; touch "$T/broken"
-    has "it is said" "$(half b part 2>&1)" "Error: docker info"
+    both 10; decide; awake; over; sed -i 's/info) echo ID/info) [ -e ${0%\/bin*}\/broken ] || echo ID/' "$T/bin/docker"; touch "$T/broken"
+    # Up to version 28 `docker info` does not fail then.
+    has "it is said" "$(half b part 2>&1)" "Docker does not answer"
     is "the tunnel has gone, and the half has not" "$(tunnels) $(half b who)" "cleave-1267 copy 10.9.0.2"
     rm "$T/broken"; for _ in $(seq 30); do [ -n "$(ls "$T/b")" ] || break; sleep 0.1; done
     is "it does the rest by itself" "$(ls "$T/b") $(door b)" " forwarding"

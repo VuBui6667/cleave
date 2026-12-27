@@ -2043,7 +2043,7 @@
  
 
 # Nobody asks whether Docker answers before the stand-ins are started
-# noticed by halves: it is said: no 'Error: docker info' in 'parted
+# noticed by halves: it is said: no 'Docker does not answer' in 'parted
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -415,5 +415,4 @@
@@ -2173,6 +2173,18 @@
 -        if is != self.number {
 +        if is != self.number && false {
              return Err(io::ErrorKind::NotFound.into());
+
+# A Docker that says nothing is taken for one that answers
+# noticed by halves: it is said: no 'Docker does not answer' in 'parted
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -88,5 +88,5 @@
+ fn answers() -> Result<()> {
+     let id = ask_docker(&["info", "-f", "{{.ID}}"])?;
+-    ensure!(!id.is_empty(), "Docker does not answer");
++    let _ = id;
+     Ok(())
+ }
 
 # Docker starts the program itself where no stand-in is
 # noticed by off: and nobody tries to start it here: 'in shop: docker restart -t 0: Error response from daemon: Cannot restart container 94cae9013bdb05d961d8ff5fc2046738abbf6…

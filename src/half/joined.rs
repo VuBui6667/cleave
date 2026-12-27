@@ -83,9 +83,12 @@ fn ask_docker(words: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-/// Fails unless Docker is there, and no longer on its way.
+/// Fails unless Docker is there, and no longer on its way. Up to version 28 it
+/// is no failure for `docker info` if nobody answers.
 fn answers() -> Result<()> {
-    ask_docker(&["info", "-f", "{{.ID}}"]).map(drop)
+    let id = ask_docker(&["info", "-f", "{{.ID}}"])?;
+    ensure!(!id.is_empty(), "Docker does not answer");
+    Ok(())
 }
 
 impl Half {
