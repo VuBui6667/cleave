@@ -44,15 +44,57 @@ lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, a
 | `27-found-0.1.23.log` | 27 December 2026, 14:16 to 14:24 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | no Cleave: [what we learned about Virtax](../found.md), looked at again with `vx` alone. Put together from what the lab had printed |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
-saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
-`fifth` in the ninth file: when each picture came to the viewers of the broadcast, in seconds after the command, by its
-number in the video, and what mpv's clock said; `moved` is the broadcast in which the server leaves, `restarted` the one
-in which it is started anew.
+saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
+when each picture came to the viewers of the broadcast, in seconds after the command, by its number in the video, and
+what mpv's clock said; `moved` is the broadcast in which the server leaves, `restarted` the one in which it is started
+anew.
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
 that has changed is what the program says. All of it ran on runners of GitHub Actions, which
 [lab/README.md](../../lab/README.md) describes. In files 1, 2 and 4 lines are cut at 300 characters.
+
+## All of them, in one table
+
+743 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
+GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
+one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
+had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
+version of Cleave it was: 52 are with the one that is released now. `lab/count.py` counts.
+
+| | Virtax | Trials | Right | Held, or away | The others |
+| --- | --- | --- | --- | --- | --- |
+| `split` | 0.1.21 to 0.1.23 | 344 | 319 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In five our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together` |
+| `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
+| `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
+| `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
+| `lift`, a whole `pg_dump -j` | 0.1.19 | 26 | 24 | 1.4 s as a rule, 1.8 s at most | Twice the dump was faster than Cleave, and ended with an error, as it does without |
+| `off` and `lift` | 0.1.21 to 0.1.23 | 94 | 94 | 0.4 to 0.7 s between the two servers | |
+
+In 194 of those that were right the command was killed, at every step there is, and in 25 of these the second process as
+well. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
+nothing was left. 59 trials were with [our change](../../patches/README.md) to Virtax, and all others with Virtax as it
+is.
+
+**And three servers for an hour each**, between two servers at AWS. Clients come, stay for a while and leave. The
+machine divides, the copy goes to the other server and ends when its clients have left, and then it divides again. In
+every fifth round the command is killed, at another step each time. After each round nothing of it was left.
+
+| Server | At a time | In all | What they got | Rounds | Went on with a copy | Held for | Longest wait |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| nginx | 60 | 6,105 | 47,125 files, each with the right checksum | 60 | 1,590 | 0.4 s | 0.9 s |
+| llama.cpp server | 24 | 4,700 | 4,700 answers, no word missing | 147 | 1,536 | 0.4 to 0.7 s | 2.6 s |
+| ours, which adds up numbers | 200 | 22,399 | 215 million sums, each of them right | 50 | 4,280 | 0.5 to 0.8 s | 1.3 s |
+
+Nobody lost a connection in any of them. The language model gave 78 answers a minute, against 61 when nothing divides,
+and then nobody waits longer than 0.6 s. The first two are with release 0.1.3 on Virtax 0.1.23
+([log](26-virtax-0.1.23.log)), the third is with an earlier one on 0.1.22 ([log](23-virtax-0.1.22.log)).
+
+**Segments that nobody has sent.** A review of the program found that a stray TCP segment with a client's address and
+port could cost him his connection. On Virtax 0.1.23 we sent seven of these for each of 200 clients, once their machine
+had divided. With release 0.1.2 155 and 181 of them lost their connection, and since 0.1.3 nobody does, in four trials.
+Four smaller faults that the review showed are mended too, and only the tests below show these
+([docs/split.md](../split.md#after-the-trials)).
 
 ## What is not well in them
 
@@ -233,7 +275,7 @@ names begin again at 1, the script slowed it down more. All others are in the fi
   `6d5da0d`; from then on all twelve sessions of `refuse.sh` stay.
 - **`again: BAD`.** After `docker compose down` and `up` in the old machine there was a second database, an empty one:
   the volume had no name, and for such a one Compose makes a new one each time. The shop's volume has a name since then,
-  and the README says what happens to those that have none.
+  and [design.md](../design.md#limits) says what happens to those that have none.
 - **`Terminated`.** The trial `later` waited for a shop that the trial before it had left in pieces. We ended it, made
   the script put the shop up anew, and tried again.
 - **In the first two runs of `refuse.sh`** five sessions stay, but not for the reason that was to be shown: the script

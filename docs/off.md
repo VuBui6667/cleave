@@ -195,6 +195,28 @@ still for 1.2 s and jumped by 24 s.
 
 ## A live stream
 
+A shop sells on a live stream. The server that the video goes through runs in the shop's machine, beside its database,
+and now so many watch that it needs a machine of its own. But all that it knows is in its memory: who is on air, who
+watches, the last seconds of the video.
+
+```
+$ cleave off shop live --to worker-0
+   0.127 s  live may leave; 3 containers stay
+   4.222 s  ready, after 2 copies beforehand
+   4.782 s  everything stands still
+   5.590 s  the rest goes on, and the copy mch_1e91516ef43610a4d79b is made
+   5.944 s  what left runs in the copy; it was away for 1189 ms
+  17.097 s  each half keeps paused placeholders for the other's containers
+  18.421 s  shop-live is a machine of its own: mch_1e91516ef43610a4d79b
+  36.447 s  it runs on worker-0
+```
+
+Whoever was on air is still on air, by the same connection, and nobody who watched had to connect again. The shop took
+2,801 orders in that minute, and all are there. A viewer got all 1,400 pictures. When we started the server anew
+instead, he missed 83 of 550.
+
+![How late each half second of the video came to a viewer: when the server moved all of it came, and when it was started anew 83 pictures never did](live.png)
+
 `lab/live.sh`. Beside the shop, in the same machine, runs a server for live video, nginx with its RTMP module out of
 Alpine's packages. It is started by a compose file of its own, and keeps everything in memory. It leaves in the middle
 of a broadcast, while the shop takes 50 orders a second.
@@ -225,8 +247,8 @@ seconds, as OBS does, and the viewers after one.
 | mpv stands still for | 0.05 to 0.19 s | 1.2 to 1.3 s |
 
 Of the 22 times that the server was started anew, the viewer by RTMP missed 36 pictures in the middle one. The example
-in the README shows 83. How much is lost then depends on how soon everybody tries again. In twelve of the 22 broadcasts
-the new machine then moved on to the other worker, and in ten of these nobody missed anything.
+above shows 83. How much is lost then depends on how soon everybody tries again. In twelve of the 22 broadcasts the new
+machine then moved on to the other worker, and in ten of these nobody missed anything.
 
 The server was away for 1.1 to 2.3 s, and in the four of the last lab, whose computer was faster, for 0.5 to 0.6 s. In
 six of the 20 the command was killed, and its second process did the rest: the server moved three times, and three times
@@ -249,10 +271,9 @@ beside the shop's, on the same Virtax network. By hand, and without Virtax, we a
 let the server stand still for 1.2 s, as during a move: OBS dropped no picture, and noticed nothing.
 
 **What a viewer notices.** Who watches by RTMP has nothing in store, and sees the pause. In the broadcast of
-[demo-live.tsv](trials/demo-live.tsv), which the picture in the README shows, the video came 2.0 s late at most when the
-server was handed over, and 2.5 s late when the new machine moved to the other worker, twenty seconds later. Each time
-it had caught up some seconds afterwards. A player that watches by HLS has several seconds in store, and shows nothing
-of it.
+[demo-live.tsv](trials/demo-live.tsv), which the picture above shows, the video came 2.0 s late at most when the server
+was handed over, and 2.5 s late when the new machine moved to the other worker, twenty seconds later. Each time it had
+caught up some seconds afterwards. A player that watches by HLS has several seconds in store, and shows nothing of it.
 
 **When it is not worth it.** Programs that send connect again by themselves, and for a small broadcast some seconds may
 not matter. Large platforms have two of everything, or can ask the client to go elsewhere: Facebook [wrote][goaway] that

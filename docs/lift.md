@@ -5,6 +5,25 @@ On Virtax 0.1.19, and [eight times on 0.1.21](trials/15-virtax-0.1.21.log) with 
 `lab/world.sh` makes two machines out of the usual image of PostgreSQL 17, a database with 1 processor and 1 GiB, and
 its clients, which are on the other worker if there is one.
 
+## A backup leaves
+
+A shop's backup is hours from its end, and holds a lock. Tonight's fix, one `ALTER TABLE`, waits for that lock, and
+every query on the table waits behind the fix. The shop is down, and the choice is between the backup and the fix.
+
+```
+$ cleave lift db --app pg_dump
+   0.219 s  backend 98, 10.64.0.2:5432=10.64.0.3:44558: read only, and may leave
+   1.135 s  ready to hold
+   1.137 s  held: nobody speaks on the connection
+   1.927 s  given to the copy mch_20600dbe852cd2131806, held for 790 ms
+   2.415 s  ended at the original: its locks are free
+  44.663 s  the client has hung up
+  46.950 s  the copy is removed
+```
+
+The backup went on in the copy, on the connection that it had, and is the same byte for byte as one that nobody had
+disturbed. A `pg_dump -j` leaves with all of its connections, by one decision ([below](#a-whole-pg_dump--j)).
+
 ## What a trial is
 
 The night that `lift` is made for. A shop places 40 orders a second. A `pg_dump` of 415 MB, read slowly, holds its lock.
