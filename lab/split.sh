@@ -41,6 +41,9 @@
 # worker. THEN=off, with it: the original is stopped, and everything that Cleave
 # has on its worker is taken away, as if that had started again. Whoever is with
 # the copy goes on, and LATER more come.
+# THEN=ingress, with it: the ingress node is started again in the midst of it, and
+# knows nobody any more. Everybody goes on, and is led to the copy again. Does it
+# take that as well when nothing is divided? INSTEAD=nothing.
 # THEN=stray: for each connection come segments that its client has not sent: six
 # that begin one, and one that breaks it off.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
@@ -171,7 +174,9 @@ films)
     case ${INSTEAD:-} in second | again) SECOND=$(WORKER=$OTHER studio "second-$NAME") ;; esac
     ready() { for one in $SERVER $SECOND; do run "$one" sh -c 'pidof httpd && which ffmpeg' || return; done; } ;;
 sums)
-    MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; [ "${THEN:-}" != off ] && EACH=${EACH:-30} || EACH=${EACH:-75}
+    # Whoever begins at an ingress node that starts again soon after is lost to the copy.
+    [ "${THEN:-}" != ingress ] || LATER=0
+    MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; case ${THEN:-} in off | ingress) EACH=${EACH:-75} ;; *) EACH=${EACH:-30} ;; esac
     SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
     give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; run "$SERVER" touch /ready
     ready() { run "$SERVER" test -e /tmp/play; } ;;
@@ -179,7 +184,8 @@ sums)
 esac
 for _ in $(seq 240); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
-[ -z "${INSTEAD:-}" ] || { [[ $KIND = @(answers|films) ]] && [ -n "$OTHER" ] && WITHOUT=1; } || { fail "INSTEAD is for answers and films, and with two workers"; exit 1; }
+[ "${INSTEAD:-}" != nothing ] || WITHOUT=1
+[ -n "${WITHOUT:-}" ] || [ -z "${INSTEAD:-}" ] || { [[ $KIND = @(answers|films) ]] && [ -n "$OTHER" ] && WITHOUT=1; } || { fail "INSTEAD is for answers and films, and with two workers"; exit 1; }
 [ $KIND != films ] || EACH=$(run "$SERVER" sh -c '/usr/local/apache2/cgi-bin/film | sed "1,2d" | sha256sum' | cut -d' ' -f1)
 
 # --- how it comes together again, and is taken away
@@ -258,7 +264,7 @@ if [ -n "${INSTEAD:-}" ]; then
     case $INSTEAD in
     resize) vx machine resize "$SERVER" --cpus 2 && for _ in $(seq 100); do [ "$(run "$SERVER" nproc)" != 2 ] || break; sleep 0.1; done; [ "$(run "$SERVER" nproc)" = 2 ] ;;
     move) vx machine move "$SERVER" --to "$OTHER" --wait ;;
-    second) ;;
+    second | nothing) ;;
     again) address "$SECOND" | give "$CLIENT" "$W/again" ;;
     esac >"$R/instead" 2>&1 || fail "$INSTEAD: $(tail -n 2 "$R/instead" | paste -sd' ')"
     echo "    $INSTEAD, and no Cleave: done after $(bc <<<"$(at) - $BEGINS") s"
@@ -285,6 +291,17 @@ off)
     vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settle'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
     echo "    the original is stopped, and nothing of Cleave is left on its worker: $(sudo ls /sys/fs/bpf/cleave | wc -l) pins"
     docker exec ingress-0 /var/lib/cleave/edge edge show | sed 's/^/    /' ;;
+ingress)
+    # A host has its network once Virtax has seen to it that it answers nothing for machines as it boots
+    # (virtax-unanswered). A container has it before, and its kernel would break off whatever comes: nobody hears that.
+    OUT_THERE=(sudo nsenter -t "$(docker inspect -f '{{.State.Pid}}' crowd)" -n iptables)
+    hear() { "${OUT_THERE[@]}" "$1" INPUT -s 192.168.77.4 -p tcp -j DROP; }
+    BEGAN=$(date +%s.%N); hear -I; docker restart -t 10 ingress-0 >/dev/null
+    for _ in $(seq 60); do docker exec ingress-0 systemctl is-active -q virtax-ingress 2>/dev/null && break; sleep 0.5; done; sleep 2; hear -D
+    since() { bc <<<"$(date +%s.%N) - $BEGAN" | cut -d. -f1; }
+    echo "    the ingress node has started again, with $(docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null' | wc -l) pins of Cleave's"
+    [ -n "${WITHOUT:-}" ] || for _ in $(seq 90); do LED=$(docker exec ingress-0 /var/lib/cleave/edge edge show 2>/dev/null); [[ $LED != *" are led to"* ]] || break; sleep 0.5; done
+    [ -n "${WITHOUT:-}" ] || { [[ $LED = *" are led to"* ]] && echo "    $LED, $(since) s after it was told to start again" || fail "nobody is led to the copy again"; } ;;
 stray) run "$CLIENT" python3 /crowd/split.py stray "$ADDRESS" $PORT | sed 's/^/    /' ;;
 stop)
     vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()
