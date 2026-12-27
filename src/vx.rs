@@ -512,6 +512,33 @@ pub fn lacks(machine: &str, place: &str) -> Result<bool> {
     Ok(inside(machine, &script)? == "gone")
 }
 
+/// Whether somebody in a machine waits at all of these ports for those who come.
+/// That it runs does not say so: it may have started just now.
+pub fn serves(machine: &str, ports: &[u16]) -> Result<bool> {
+    // The kernel shows those that wait before all others.
+    let script = "for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $all ] || { read -r _; while \
+                  read -r _ at _ is _ && [ $is = 0A ]; do echo $at; done; } <$all; done";
+    let mut words = vec!["machine", "exec", "--no-terminal", "--timeout", "5s"];
+    words.extend([machine, "--", "sh", "-c", script]);
+    Ok(are_open(&run(&words)?, ports))
+}
+
+/// Whether all of these ports are among those that the kernel shows as open, by
+/// more than the loopback.
+fn are_open(shown: &str, ports: &[u16]) -> bool {
+    let open = shown.lines().filter_map(|at| {
+        let (address, port) = at.split_once(':')?;
+        let is_inner = match address.len() {
+            8 => address.ends_with("7F"),
+            _ => address == "00000000000000000000000001000000",
+        };
+        let port = u16::from_str_radix(port, 16).ok();
+        port.filter(|_| !is_inner)
+    });
+    let open: HashSet<u16> = open.collect();
+    ports.iter().all(|port| open.contains(port))
+}
+
 /// Tries until it works or the time is up.
 pub fn until<T>(
     patience: Duration,
@@ -532,6 +559,17 @@ pub fn until<T>(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_port_is_open_if_it_can_be_reached() {
+        let shown = "00000000:1F90\n0100007F:0050\n00000000000000000000000000000000:01BB\n\
+                     00000000000000000000000001000000:0016";
+        assert!(are_open(shown, &[8080]));
+        assert!(are_open(shown, &[443, 8080]));
+        assert!(!are_open(shown, &[8080, 80]), "80 is open within only");
+        assert!(!are_open(shown, &[22]), "and so is 22");
+        assert!(!are_open("", &[8080]));
+    }
 
     #[test]
     fn what_a_machine_may_send_is_told_as_it_was_said() {

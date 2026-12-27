@@ -8,7 +8,8 @@
 // worker has anything to do with it any more.
 //
 // And here it is decided whose a new connection is. If the original does not
-// answer whoever begins one, he asks again, as TCP does, and is the copy's.
+// answer whoever begins one, or refuses him, he asks again, as TCP does, and is
+// the copy's.
 
 #include "segment.h"
 
@@ -143,6 +144,19 @@ static __always_inline long other_door(struct __sk_buff *skb, __u32 address, __u
 	       (from->port != to->port && other_port(skb, port, from->port, to->port));
 }
 
+// The original refuses whoever begins: it runs, but nobody serves there yet, or
+// any more. As long as a copy has new ones as well he is not told: he asks again
+// and is the copy's, as if there had been no answer.
+static __always_inline int refuses(struct headers *headers, struct first *first, struct door *door)
+{
+	struct share *share;
+
+	if (!headers->tcp.rst || first->answered || bpf_ntohl(headers->tcp.ack_seq) != bpf_ntohl(first->begun) + 1)
+		return 0;
+	share = bpf_map_lookup_elem(&EDGE_SHARES, door);
+	return share && share->copies;
+}
+
 // What comes from outside.
 SEC("classifier")
 int edge_in(struct __sk_buff *skb)
@@ -218,8 +232,11 @@ int edge_out(struct __sk_buff *skb)
 	if (with && with->here)
 		return TCX_DROP;
 	first = bpf_map_lookup_elem(&EDGE_FIRST, &caller);
-	if (first)
-		first->answered = 1;
+	if (!first)
+		return TCX_NEXT;
+	if (refuses(headers, first, &caller.door))
+		return TCX_DROP;
+	first->answered = 1;
 	return TCX_NEXT;
 }
 

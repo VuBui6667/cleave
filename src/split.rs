@@ -840,6 +840,17 @@ pub fn describe(cut: &Cut, away: &Away) -> Result<()> {
     Ok(())
 }
 
+/// Whether the original is there for whoever is sent to it from outside: it runs,
+/// and somebody serves there. Once it has been started again its tap is another
+/// one, and nobody is divided by that any more, but he gets in. Nothing: it does
+/// not say so.
+fn serves(cut: &Cut, away: &Away) -> Option<bool> {
+    match vx::runs(&cut.machine) {
+        Ok(true) => vx::serves(&cut.machine, &away.doors.ports).ok(),
+        runs => runs.ok(),
+    }
+}
+
 /// Finishes or undoes what a killed split left, and stays with one that stands
 /// for as long as it does, if asked to.
 pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
@@ -863,8 +874,7 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
         return tend(cut);
     }
     if let (Some(_), Some(copy), false) = (&away.direct, &away.copy, away.drains) {
-        let has_original =
-            valve::are_there(cut.number)?.0 || vx::runs(&cut.machine).unwrap_or(true);
+        let has_original = valve::are_there(cut.number)?.0 || serves(cut, away).unwrap_or(true);
         let is = Edge::of(away, has_original, true);
         // Whoever stays with it tries it again.
         if let Err(error) = lead(cut, copy, is, &HashSet::new(), vec![]) {
@@ -874,7 +884,7 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
     cut.come_after()
 }
 
-/// How often it is looked whether the original runs, once it is not where it was.
+/// How often it is looked whether the original serves, once it is not where it was.
 const TO_START: Duration = Duration::from_secs(2);
 /// How often it is looked who else could come to the copy directly.
 const AT_THE_EDGE: Duration = Duration::from_secs(30);
@@ -996,7 +1006,7 @@ fn tend(cut: &Cut) -> Result<()> {
     let (mut is_shared, mut is_lost) = (true, false);
     let mut asked: Option<Instant> = None;
     let mut unknown = BTreeSet::new();
-    let (mut told, mut runs) = (Told::default(), true);
+    let (mut told, mut is_served) = (Told::default(), true);
     let mut looked: Option<Instant> = None;
     loop {
         // Whoever wants it to end writes that there.
@@ -1053,15 +1063,13 @@ fn tend(cut: &Cut) -> Result<()> {
             _ => {}
         }
         if let Some(direct) = &away.direct {
-            // Once it has been started again its tap is another one, and nobody is
-            // divided there any more. But whoever is sent to it gets in.
             if has_original {
-                (runs, looked) = (true, None);
+                (is_served, looked) = (true, None);
             } else if looked.is_none_or(|at| at.elapsed() >= TO_START) {
                 looked = Some(Instant::now());
-                runs = vx::runs(&cut.machine).unwrap_or(runs);
+                is_served = serves(cut, away).unwrap_or(is_served);
             }
-            told.again(cut, away, runs, &state);
+            told.again(cut, away, is_served, &state);
             if !away.drains {
                 told.ask(away);
             } else if !direct.closed && told.is_closed() {

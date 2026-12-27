@@ -157,6 +157,8 @@ def machine(id, address, point=None):
     run("ip", "link", "set", "eth0", "address", hardware(address), "up")
     run("ip", "addr", "add", f"{ORIGINAL}/24", "dev", "eth0")
     run("ip", "route", "add", "default", "via", OUTSIDE)
+    while not point and os.path.exists(f"{PLAY}/serves-late"):
+        time.sleep(0.01)
     server = Server(b"original" if id == "mch_0" else id.encode(), come)
     if point:  # it wakes as the original, and then its init gives it its own address, as Virtax's does
 
@@ -486,14 +488,18 @@ def edge():
     with open(f"{PLAY}/state", "w") as state:
         json.dump(known, state)
 
-    def clients(many, **more):
+    def out_there(what):
         with open(of("self")) as home, open(of(away.pid)) as other:
             os.setns(other)  # a socket stays in the network in which it was made
             try:
-                return Clients(many, *DOOR, **more)
+                return what()
             finally:
                 os.setns(home)
 
+    def clients(many, **more):
+        return out_there(lambda: Clients(many, *DOOR, **more))
+
+    clients.out_there = out_there
     clients.there = there
     clients.words = " ".join(map(str, ["env", "CLEAVE_CARD=outside", *there]))
     return clients
@@ -1221,8 +1227,8 @@ def world_comes_back():
     same("the others go on", {one.over for one in clients.all if one.by == b"original"}, {None})
 
 
-def at_the_edge(come, *words):
-    return run(*come.there, f"{JOURNALS}/edge", "edge", *words)
+def at_the_edge(come, *words, **more):
+    return run(*come.there, f"{JOURNALS}/edge", "edge", *words, env=os.environ | {"CLEAVE_CARD": "outside"}, **more)
 
 
 def left_at_the_edge(come):
@@ -1258,9 +1264,11 @@ def world_direct():
     come = edge()
     clients = divided(come)
     same("half of all go on with the copy", count(clients.by() | inner.by()), {"original": 9, copy(): 9})
+    was = shown()
     news = come(40)
     counted = count(news.by())
     result("new ones go to both", min(counted.get("original", 0), counted.get(copy(), 0)) >= 8 and len(counted) == 2, counted)
+    same("and to the copy without the original's worker", [one for one in shown() if one not in was], [])
     same("nobody has noticed", clients.wrong() + news.wrong() + inner.wrong(), [])
     those = [one for one in clients.all + news.all if one.by == copy().encode()]
     # Nothing of the original's is here any more, and nobody looks after it.
@@ -1276,7 +1284,7 @@ def world_direct():
     result("when he asks for the second time", took < 12 * 1.5, took)
     for one in keeper:
         os.kill(int(one), signal.SIGCONT)
-    result("then it is known", wait(lambda: "all new ones" in at_the_edge(come, "show")), at_the_edge(come, "show"))
+    result("then it is known", wait(lambda: "all new ones" in at_the_edge(come, "show"), 20), at_the_edge(come, "show"))
     begun = time.monotonic()
     late = come(20)
     took = time.monotonic() - begun
@@ -1420,6 +1428,139 @@ def world_direct_together():
     result("the original is gone, and that is known", wait(lambda: "all new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
     same("now they all go to the copy", count(come(12, source="10.7.0.4").by()), {copy(): 12})
     same("nobody has noticed", go_on([one for some in clients for one in some.all if one.by == copy().encode()]), [])
+
+
+def world_direct_refuses():
+    print("== the original runs, and nobody serves there")
+    world(0)
+    come = edge()
+    clients = divided(come)
+    those = [one for one in clients.all if one.by == copy().encode()]
+    begins = f"tcp dport {PORT} tcp flags & (syn | ack) == syn"
+    run(*inside("mch_0", "nft", f"add table ip shut; add chain ip shut comes {{ type filter hook input priority 0; }}; add rule ip shut comes {begins} reject with tcp reset"))
+    same("nobody hears that", count(come(8).by()), {copy(): 8})
+    run(*inside("mch_0", "nft", "delete table ip shut"))
+    same("new ones go to both once somebody serves there", len(count(come(20).by())), 2)
+    open(f"{PLAY}/serves-late", "w").close()
+    vx("machine", "stop", "mch_0")
+    vx("machine", "start", "mch_0")
+    result("it is started again, and that is not enough", wait(lambda: is_here("mch_0") and "all new ones" in at_the_edge(come, "show"), 20), at_the_edge(come, "show"))
+    time.sleep(5)
+    begun = time.monotonic()
+    late = come(12)
+    took = time.monotonic() - begun
+    same("nor is it later", count(late.by()), {copy(): 12})
+    result("and nobody waits for it", took < 0.5, took)
+    os.unlink(f"{PLAY}/serves-late")
+    result("then somebody serves there", wait(lambda: "a part of the new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
+    same("and new ones go to both", len(count(come(20).by())), 2)
+    same("nobody has noticed", go_on(those + late.all), [])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+    same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
+
+
+def world_direct_stray():
+    print("== segments come from outside that no client has sent, and others come twice")
+    world(0)
+    come = edge()
+    clients = divided(come)
+    by, port = clients.by(), lambda one: one.sock.getsockname()[1]
+    begin = lambda ports, other=0: come.out_there(lambda: [says(one, SYN, other, "10.7.0.2", *DOOR) for one in ports])
+    for other in range(6):  # half of these fall to the copy, whoever has the connection
+        begin([port(one) for one in clients.all], other)
+        time.sleep(0.2)
+    time.sleep(1)
+    same("one that begins a connection changes nothing for those who are connected", [clients.by(), clients.wrong()], [by, []])
+    led = lambda: int(at_the_edge(come, "show").split(" are led to")[0].rsplit(" ", 1)[1])
+    come.out_there(lambda: raw([]))
+    was = led()
+    begin(range(20000, 20024))
+    time.sleep(0.5)
+    now = led()
+    result("some of those who begin are the copy's", 3 < now - was < 21, [was, now])
+    begin(range(20000, 20024))
+    time.sleep(0.5)
+    same("whoever says it twice, and has been answered, is no other's then", led(), now)
+    same("nobody has noticed", go_on(clients.all), [])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_direct_too_late():
+    print("== the original answers somebody, and he is the copy's by then")
+    world(0)
+    come = edge()
+    divided(come)
+    answers = "tcp flags & (syn | ack) == (syn | ack)"
+    for id in ("mch_0", copy()):
+        run(*inside(id, "nft", f"add table ip mute; add chain ip mute goes {{ type filter hook output priority 0; }}; add rule ip mute goes {answers} drop"))
+    speaks = lambda id: run(*inside(id, "nft", "delete table ip mute"))
+
+    def begin():
+        one = socket.socket()
+        one.setblocking(False)
+        one.connect_ex(DOOR)
+        return one
+
+    all = come.out_there(lambda: [begin() for _ in range(12)])
+    time.sleep(1.5)  # by now they have asked twice
+    speaks("mch_0")
+    time.sleep(2.5)  # and now the original has answered twice
+    speaks(copy())
+    by = set()
+    for one in all:
+        one.settimeout(10)
+        one.sendall(b"1\n")
+        by.add(one.recv(1 << 16).split()[1].decode())
+    same("they are served by the copy", by, {copy()})
+    for one in all:
+        one.close()
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_direct_orders():
+    print("== the edge is told what was right a moment ago")
+    world(0)
+    come = edge()
+    divided(come)
+    doors = json.load(open(f"{JOURNALS}/1.json"))["work"]["split"]["direct"]["doors"]
+    keeper = run("pgrep", "-f", "settle --until-done").split()
+    for one in keeper:
+        os.kill(int(one), signal.SIGSTOP)  # nobody else tells it anything meanwhile
+
+    def tell(since, **what):
+        order = {"since": since, "doors": doors, "with": [], "gone": [], "shared": True, "alone": False}
+        order |= {how: [{"address": one.name, "door": "%s:%d" % DOOR} for one in who] for how, who in what.items()}
+        at_the_edge(come, "set", input=json.dumps(order))
+
+    clock = lambda: int(at_the_edge(come, "now"))
+    before = clock()
+    news = come(30)
+    by = news.by()
+    those = [one for one in news.all if one.by == copy().encode()]
+    same("there are some of each kind", set(by.values()), {"original", copy()})
+    tell(before, **{"with": news.all})
+    same("whoever has begun since then is not led to the copy by it", [news.by(), news.wrong()], [by, []])
+    tell(before, gone=those)
+    same("nor away from it", [news.by(), news.wrong()], [by, []])
+    # Of some it is not known here any more that they are the copy's, and it goes on speaking to them. They hear nothing by
+    # the port that they know, and can say nothing there.
+    ports = "{ " + ", ".join(one.name.split(":")[1] for one in those) + " }"
+    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; }}"
+    goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
+    come.out_there(lambda: run("nft", f"table ip hush {{ {comes} {goes} }}"))
+    tell(clock(), gone=those)
+    time.sleep(1.5)
+    tell(clock(), **{"with": those})
+    come.out_there(lambda: run("nft", "delete table ip hush"))
+    same("nobody hears it from somebody whom he does not know", go_on(news.all, 4), [])
+    for one in keeper:
+        os.kill(int(one), signal.SIGCONT)
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+    same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 
 
 def world_direct_refused():
