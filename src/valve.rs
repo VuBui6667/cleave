@@ -11,11 +11,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
+use aya::Pod;
 use aya::maps::{HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
-use aya::Pod;
 use serde::{Deserialize, Serialize};
 
 use crate::pins::{self, attach, device, index, number, table, turn};

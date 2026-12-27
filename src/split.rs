@@ -740,7 +740,8 @@ fn words(own: &Option<String>) -> Vec<&str> {
 /// are the original's, and it only waits for their end. That is not for long.
 fn known_to_the_copy<'a>(away: &Away, has: &'a HashSet<Flow>) -> impl Iterator<Item = &'a Flow> {
     let (address, all) = (away.doors.address, away.is_alone());
-    has.iter().filter(move |flow| all || *flow.machine.ip() != address)
+    has.iter()
+        .filter(move |flow| all || *flow.machine.ip() != address)
 }
 
 /// How many are connected to the copy, as far as that is known, once those are
@@ -868,7 +869,9 @@ impl Told {
                     doors.iter().any(|door| {
                         let is_his = |flow: &Flow| flow.machine.port() == door.port;
                         door.known == one.door
-                            && all.iter().any(|flow| flow.peer == one.address && is_his(flow))
+                            && all
+                                .iter()
+                                .any(|flow| flow.peer == one.address && is_his(flow))
                     })
                 };
                 self.with.iter().filter(|one| !has(one)).copied().collect()
@@ -1033,8 +1036,14 @@ pub fn drain(order: &Drain) -> Result<()> {
         && let (away, Some(copy)) = (what(&cut), &what(&cut).copy)
         && away.direct.is_some()
     {
-        lead(&cut, copy, Edge::of(away, true, true), &HashSet::new(), vec![])
-            .context("the edge does not know it yet, and is told again")?;
+        lead(
+            &cut,
+            copy,
+            Edge::of(away, true, true),
+            &HashSet::new(),
+            vec![],
+        )
+        .context("the edge does not know it yet, and is told again")?;
     }
     clock.say("whoever comes from now on goes to the original");
     if order.detach {

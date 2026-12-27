@@ -243,7 +243,9 @@ fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
     let card = CString::new(card)?;
     let (_, all) = SchedClassifier::query_tcx(card.as_c_str(), TcAttachType::Ingress)?;
     let ours = all.iter().filter(|one| one.name_as_str() == Some(VIRTAX));
-    let lists = ours.filter_map(|one| one.map_ids().ok().flatten()).flatten();
+    let lists = ours
+        .filter_map(|one| one.map_ids().ok().flatten())
+        .flatten();
     for list in lists {
         let list = MapData::from_id(list)?;
         if list.info()?.name_as_str() != Some(BY_THE_WORKERS) {
@@ -299,7 +301,9 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         first.is_ok_and(|first| first.at > order.since)
     };
     for caller in order.with.iter().filter(|one| !begun_since(one)) {
-        let copy = copy(caller).context("somebody has come by another door")?.copy;
+        let copy = copy(caller)
+            .context("somebody has come by another door")?
+            .copy;
         let is = With {
             copy: copy.into(),
             begun: 0,
@@ -361,7 +365,11 @@ fn share(
         );
         all.push(door.copy.into());
     }
-    if back.iter().filter_map(Result::ok).any(|(_, one)| one == known) {
+    if back
+        .iter()
+        .filter_map(Result::ok)
+        .any(|(_, one)| one == known)
+    {
         shares.insert(&known, &Share::of(alone, &all), 0)?;
     } else if before.is_some() {
         shares.remove(&known)?;
@@ -389,7 +397,9 @@ fn forget(order: &Order) -> Result<()> {
     if back.keys().next().is_none() {
         for entry in fs::read_dir(pins::PINS)?.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let is_ours = PROGRAMS.iter().any(|(one, _)| name.ends_with(&format!("-{one}")));
+            let is_ours = PROGRAMS
+                .iter()
+                .any(|(one, _)| name.ends_with(&format!("-{one}")));
             if is_ours || MAPS.contains(&&*name) {
                 fs::remove_file(entry.path())?;
             }
@@ -407,7 +417,9 @@ fn show() -> Result<()> {
     let with = table::<CallerKey, With>(WITH)?;
     let with: Vec<(CallerKey, With)> = with.iter().filter_map(Result::ok).collect();
     for (copy, known) in back.iter().filter_map(Result::ok) {
-        let all = with.iter().filter(|(_, is)| is.copy == copy && !is.is_over());
+        let all = with
+            .iter()
+            .filter(|(_, is)| is.copy == copy && !is.is_over());
         let new = match shares.get(&known, 0) {
             Ok(share) if share.doors().contains(&copy) && share.alone != 0 => "all new ones",
             Ok(share) if share.doors().contains(&copy) => "a part of the new ones",
@@ -479,8 +491,12 @@ pub fn bring(commands: &[String], known: &[SocketAddrV4]) -> Result<Vec<Node>> {
     let mut nodes = vec![];
     for command in commands {
         let program = File::open("/proc/self/exe")?;
-        on(command, &format!("install -D -m 755 /dev/stdin {PLACE}"), program)
-            .context("bringing cleave to the ingress node")?;
+        on(
+            command,
+            &format!("install -D -m 755 /dev/stdin {PLACE}"),
+            program,
+        )
+        .context("bringing cleave to the ingress node")?;
         nodes.push(Node {
             command: command.clone(),
             addresses: tell(command, "is", &order)?,
@@ -529,7 +545,11 @@ pub fn order(nodes: &[Node], since: &[Option<u64>], mut order: Order) -> Result<
     });
     let orders: Vec<String> = orders.collect::<Result<_, _>>()?;
     let said = all(nodes, |at, node| said(node, "set", &orders[at]))?;
-    Ok(said.into_iter().flatten().flat_map(|one: Vec<Caller>| one).collect())
+    Ok(said
+        .into_iter()
+        .flatten()
+        .flat_map(|one: Vec<Caller>| one)
+        .collect())
 }
 
 pub fn leave(nodes: &[Node], order: &Order) -> Result<()> {

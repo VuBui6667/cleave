@@ -382,7 +382,9 @@ pub fn addresses() -> Result<HashSet<Ipv4Addr>> {
     let all = json(&["machine", "list"])?;
     let all = all["machines"].as_array();
     let all = all.context("vx machine list has another shape")?;
-    let nets = all.iter().filter_map(|one| one["shape"]["devices"].as_array());
+    let nets = all
+        .iter()
+        .filter_map(|one| one["shape"]["devices"].as_array());
     let addresses = nets.flatten().filter_map(|one| one["address"].as_str());
     addresses.map(|one| Ok(one.parse()?)).collect()
 }

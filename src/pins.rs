@@ -55,12 +55,7 @@ pub fn pin(name: &str) -> PathBuf {
 
 /// Puts a program on a device, ahead of all others, for as long as its pin is
 /// there.
-pub fn attach(
-    ebpf: &mut Ebpf,
-    program: &str,
-    tap: &str,
-    kind: TcAttachType,
-) -> Result<()> {
+pub fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Result<()> {
     let classifier: &mut SchedClassifier = ebpf
         .program_mut(program)
         .with_context(|| format!("no program {program}"))?
