@@ -16,7 +16,7 @@ set -euo pipefail
     exit 1
 }
 
-VERSION="${VIRTAX_VERSION:-0.1.22}"
+VERSION="${VIRTAX_VERSION:-0.1.23}"
 RELEASES=https://storage.googleapis.com/virtax-releases
 CLUSTER="${VIRTAX_CLUSTER:-$HOME/virtax}"
 WORKERS="${LAB_WORKERS:-1}"
@@ -105,10 +105,14 @@ IMAGE
     docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 lab >/dev/null
     sudo ip addr add 192.168.77.2/24 dev lab0 # the control node; the first worker and the pool are at .1
     wait $IMAGE
+    # From 0.1.23 on Virtax looks whether a host has the modules that its kernel needs.
+    KERNEL=/lib/modules/$(uname -r) MODULES=()
+    for one in kernel modules.order modules.builtin modules.builtin.modinfo; do MODULES+=(-v "$KERNEL/$one:$KERNEL/$one:ro"); done
     host() { # name, address, and what comes before its init
         docker run -d --name "$1" --hostname "$1" --privileged --cgroupns private --network lab --ip "$2" \
-            --tmpfs /run --tmpfs /run/lock --stop-signal SIGRTMIN+3 -v "$1:/var/lib/virtax" lab-worker sh -c "
+            --tmpfs /run --tmpfs /run/lock --stop-signal SIGRTMIN+3 -v "$1:/var/lib/virtax" "${MODULES[@]}" lab-worker sh -c "
                 rm -f /dev/virtax*; $3
+                depmod
                 tr -d - </proc/sys/kernel/random/uuid >/etc/machine-id # the image's is the same for all
                 mount -t bpf bpf /sys/fs/bpf
                 exec /sbin/init" >/dev/null

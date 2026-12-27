@@ -29,6 +29,8 @@
 # seconds. THEN=stop: it is stopped, and those whom it had have to hear of it.
 # THEN=home, with TO=1: there is less to do again, and the copy comes back to the
 # first worker while its clients are at it, goes away once more, and comes back.
+# THEN=stray: for each connection come segments that its client has not sent: six
+# that begin one, and one that breaks it off.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -232,6 +234,7 @@ home)
         sleep 3; BEGAN=$(date +%s.%N); vx machine move "$COPY" --to "$there" --wait >/dev/null 2>&1 || fail "it does not move to $there"
         echo "    the copy is on $(vx machine get "$COPY" --json | jq -r .on), after $(bc <<<"$(date +%s.%N) - $BEGAN" | cut -c1-4) s"
     done ;;
+stray) run "$CLIENT" python3 /crowd/split.py stray "$ADDRESS" $PORT | sed 's/^/    /' ;;
 stop)
     vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()
     CAME=$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*/\1/p' "$R/split-1")

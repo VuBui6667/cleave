@@ -9,7 +9,8 @@ lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
 lab/count.py docs/trials/1[5-9]-*.log docs/trials/20-*.log    # Virtax 0.1.21
 lab/count.py docs/trials/19-*.log docs/trials/20-*.log        # the program of release 0.1.0
 lab/count.py docs/trials/2[12]-*.log                          # the program that asks for a silent copy
-lab/count.py docs/trials/2[3-9]-*.log                         # Virtax 0.1.22
+lab/count.py docs/trials/2[34]-*.log                          # Virtax 0.1.22
+lab/count.py docs/trials/25-*.log                             # Virtax 0.1.23, and the program of release 0.1.3
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -38,6 +39,7 @@ lab/count.py docs/trials/2[3-9]-*.log                         # Virtax 0.1.22
 | `22-silent-copies.log` | 26 December 2026, 17:22 to 18:25 | the same, but **with our [change to Virtax](../../patches/README.md)**. In the first trial the cluster has not yet agreed on its new rules, and so the copy is an ordinary one; in all others it is silent until it may speak | the same |
 | `23-virtax-0.1.22.log` | 26 December 2026, 18:39 to 21:02 | two servers of the same kind, new ones, with **Virtax 0.1.22** as it is released | the same as in 21, and from the line `from here on the program that leads on what routers say` on `f820a1e` |
 | `24-silent-copies-0.1.22.log` | 26 December 2026, 21:03 to 21:26 | the same two, but **with our [change to Virtax](../../patches/README.md)**, made anew for 0.1.22. In `quiet-not-yet-2` the cluster has not yet agreed on its new rules. At the end `try.sh`, with one worker and with two | `f820a1e` |
+| `25-virtax-0.1.23.log` | 27 December 2026, 05:26 to 06:26 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | `680c53f`, whose program is that of release 0.1.3, after a [review](../split.md#after-the-trials). Only the two trials with `0.1.2` in their names are with the release before. `stray` is new: each connection gets seven segments that its client has not sent |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example for `lift` in the README and two of its pictures are made of these. `demo-live.tsv` is from the trial
@@ -53,6 +55,19 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+
+In the twenty-fifth:
+
+- **`v23-stray-0.1.2-here` and `v23-stray-0.1.2`: `FAILED`** is what they were to show: with the program of release
+  0.1.2 clients lose their connections when segments come that they have not sent. The four trials of that kind with the
+  mended program are right.
+- **`v23-many-1` to `v23-many-4`: `FAILED`**: our own server. It let only 64 wait at its door, and as it has one thread,
+  2,000 busy clients kept it from opening. A new client then says again and again that he would like to come in, and
+  ours give up after ten seconds. In three of the four that was so before the machine was to divide. We have tried it
+  without Cleave: some had to wait for up to 7.7 s, and the kernel counted whom it had turned away (`ListenDrops`). Now
+  4,096 may wait there. In the four trials after that the 500 who came later waited for 0.35 s at most.
+- **`v23-stopped-1`** has no result, as we stopped the lab before it had one. `v23-stopped-2` is the same, in the next
+  lab.
 
 In the twenty-third:
 
@@ -110,8 +125,8 @@ In the seventeenth, in the order in which they come:
 - **`far-apache-1`: ended by us.** Virtax adds the image's own command to one that begins otherwise, and so `httpd` got
   itself as an argument and did not start. The script says it otherwise since then.
 - **`far-sums-2001: FAILED`**: one of the 500 later clients gave up after ten seconds without an answer. At the same
-  time we had the program compiled on the same two threads. It counts as failed. `far-sums-2002` is the same trial on a
-  machine that does nothing else.
+  time we had the program compiled on the same two threads, and thought that it was that. By the twenty-fifth file we
+  know better: with 2,000 clients our own server let too few wait at its door. It counts as failed.
 - **`far-ai-3` to `far-ai-7`, `far-ai-late` and both `far-talks-1` say `OK`, and their speed is wrong.** Each machine
   was to have 45% of one thread, and the copy had all of it: on the second worker, which is a container, the limit did
   not take hold. What they say about connections and answers is right, and what they say about speed does not count.

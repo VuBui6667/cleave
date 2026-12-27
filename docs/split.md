@@ -47,12 +47,15 @@ something that takes a processor, got twice as much done.
 thread, which has to notice 1,000 connections that ended, in each half. In one such trial, on Virtax 0.1.22, we have
 written down when each call of `vx` began and ended (`VX_TIMES`). Of 1165 ms the capture took 0.15 s and making the copy
 0.1 s, and 0.1 s later it answered. To end the others' 1,000 connections in the copy took 0.7 s. With 100 connections,
-held for 606 ms, that was 0.2 s, and the others were as long.
+held for 606 ms, that was 0.2 s, and the others were as long. Until the last log this server let only 64 wait at its
+door, and whoever came to 2,000 busy ones had to wait for some seconds, also without Cleave
+([more](trials/README.md#what-is-not-well-in-them)).
 
 **For an hour.** `lab/long.sh` has one server, and clients who come, stay for a while and leave, two hundred at a time.
 Its machine divides, the copy goes to the other worker and ends when its clients have left, and then it divides again:
-50 times in an hour on Virtax 0.1.22 ([log](trials/23-virtax-0.1.22.log)). In every fifth round the command is killed,
-at another step each time. 22,399 clients had 215,205,969 answers. Each was right, nobody lost a connection, and the
+50 rounds in an hour on Virtax 0.1.22 ([log](trials/23-virtax-0.1.22.log)). In every fifth round the command is killed,
+at another step each time. In seven of these ten that was before the decision, so nobody went on with a copy: the
+machine has divided 43 times. 22,399 clients had 215,205,969 answers. Each was right, nobody lost a connection, and the
 longest wait was 1.32 s. 4,280 of them went on with a copy, held for 541 to 847 ms. After each round nothing of it was
 left, on the workers or in the machine.
 
@@ -188,6 +191,28 @@ trial that went wrong.
   review of the program found it, together with smaller things, such as a client who has gone without a word, for whom
   `drain` waited for ever. Most of them are mended, each with a test, and the others are among the
   [limits](design.md#limits).
+
+## After the trials
+
+A review of the program has found what no trial had shown, and the tests that we wrote for it have found one thing more.
+All of it is mended in release 0.1.3, and in each case there is a test that fails with the program of 0.1.2:
+
+- **A stray segment that begins a connection** took a client away from the copy, if it had his address and port. What he
+  said next came to the original, which knew nothing of it, and he heard that his connection was over. TCP takes no
+  notice of such a segment.
+- **The same, the other way round**: it could take a client from the original as well, for new connections are shared
+  out between the two, and the valve did not know that he was connected already.
+- **A stray segment that breaks a connection off** counted, whatever its number was. The client went on, but if he then
+  said nothing for a minute, or for three seconds while the copy was to end, the valve forgot him.
+- **Ctrl-Z while connections were held** stopped the clock by which they go home as well.
+- **`cleave drain` just when a `split` ended** could undo what the other one had written in the journal, and wait for
+  ever.
+- **A child of the server** that has the clients' connections too, and writes a file, was not asked what it writes.
+
+How the valve tells a stray segment now: [design.md](design.md#lift). On Virtax we have tried that with `THEN=stray`:
+200 clients are connected, and for each of them come six segments that begin a connection and one that breaks it off.
+With 0.1.2 155 and 181 of them lost their connection. With 0.1.3 nobody noticed anything, in all four, on one worker and
+on two ([log](trials/25-virtax-0.1.23.log)).
 
 ## Not shown
 

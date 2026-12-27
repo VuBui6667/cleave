@@ -150,7 +150,8 @@ him it is as without it, and a pause can be up to twice as long as the hold.
 3. **Capture once while everything runs**, so that the next capture has little to save.
 4. **Hold**: the owner is nobody. Frames are dropped in both directions, and TCP keeps what is not answered. This lasts
    for `--patience` seconds at most (10). Then a thread that waits for nothing else sends the connection home, even if
-   Virtax does not answer or the command's own terminal is stopped.
+   Virtax does not answer or the command's own terminal is stopped. Ctrl-Z would stop that thread too, so for as long as
+   something is held it does nothing.
 5. **Capture, and start the copy**, on the same worker, on an empty network and with no way out. The fence goes up on
    its tap before it has sent a frame. If the tap's counter says otherwise the copy is thrown away and made again:
    nothing has been decided. That never was necessary in our trials, and with a Virtax that has [our
@@ -166,6 +167,15 @@ him it is as without it, and a pause can be up to twice as long as the hold.
    Should it not end at once, it is told again until it does.
 9. When the client has hung up, or the last of several, the copy is removed. Should a client begin a new connection by
    the port of one that has left, the valve lets it through to the original: the old one is over.
+
+**What only looks like the client.** A segment that begins a connection, or breaks one off, may have the client's
+address and port and still not be his. TCP looks at its number and goes on, and only the kernel that has the connection
+can do that. So the valve does not judge by such a segment. One that begins a connection goes to the copy, as long as
+the old one is not over, and the copy answers as TCP does: if the client has really forgotten the old connection, he
+breaks it off then, begins again, and gets through. That he breaks off counts only until he says something else, and the
+connection is forgotten only once the copy, when it is asked, does not have it any more. With `split` new connections
+are shared out by the first segment, before anybody knows whose it is. If the client then goes on far from the number
+with which he seemed to begin, he has been connected to the original all the while, and stays there.
 
 **What may leave.** The copy's database lives on a copy of the disk, and nothing that it writes would ever come back. So
 the session has to be in a `READ ONLY` transaction
@@ -426,11 +436,19 @@ both silent, who decides, and who leads the packets.
 - The copy needs as much memory as the machine, and on the same worker, for as long as it is there.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
-- Two things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19, 0.1.21 and 0.1.22, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
-  that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not
-  there, or of another version, the original does not go on by its own clock when nobody asks for the containers, but
-  only when it is told to. The command tells it, or its second process, or `cleave settle`.
+- Three things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
+  have used 0.1.19, 0.1.21, 0.1.22 and 0.1.23, and no other. *How a tap is named*: if `lift` or `split` finds none of
+  the name that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it
+  is not there, or of another version, the original does not go on by its own clock when nobody asks for the containers,
+  but only when it is told to. The command tells it, or its second process, or `cleave settle`. *The hardware address*
+  of a machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are
+  given to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk.
+- If the command and its second process are both killed while connections are held, or the command is stopped by `kill
+  -STOP`, they stay held until somebody runs `cleave settle`, or goes on with the command, or the clients give up: the
+  valve has no clock.
+- TCP segments that a router cuts into fragments are not recognized, and come to the original, which does not have the
+  connection any more. Linux forbids routers to do that unless it is set otherwise, and is told to say less at a time
+  instead, which the valve passes on.
 
 **`split`**:
 
@@ -438,11 +456,14 @@ both silent, who decides, and who leads the packets.
   everything that belongs to one client, or that nobody changes: a model, a file, a terminal, a talk. It is wrong for
   what all of them share and change. So whoever writes files is refused without `--apart`, but what a server shares only
   in its memory nobody can see from outside: a chat room would become two. A database is `off`'s business, or `lift`'s.
-- Whether a server writes is asked of the programs that hold the clients' connections, and it is asked what they have
+- Whether a server writes is asked of all programs that hold the clients' connections, and it is asked what they have
   open. One that opens its SQLite file for each request, a program behind the one that has the connections, such as PHP
   behind nginx, and a database in the same machine are not refused. Of what other programs have open to write at that
   moment, `split` says it; the rest is known to whoever runs the server.
 - A request that changes something on another machine while the machine divides may do so twice ([above](#split)).
+- In each half the clients of the other one have hung up, and the server does then what it always does. If that is felt
+  elsewhere, it is wrong for those who are still connected to the other half: a seat that is given back in a database, a
+  job that is called off at another machine, a line in a log that says who has left.
 - If the server is itself a client of somebody else, a database say, the copy's end of that connection is over, and a
   request that is waiting for an answer there ends with an error. The next one connects again, by the copy's own
   address: a firewall or a list of who may come has to know it. `split` names these connections before it does anything.
@@ -475,8 +496,6 @@ both silent, who decides, and who leads the packets.
   hears nothing more, but never wrong data. The copy stays on the same worker.
 - If the copy dies while the client is there, the client gets an error, as from a server that has crashed, and has to
   begin again. The original has ended its run of the session by then.
-- The map has no clock. If the command and its second process are both killed while a connection is held, it stays held
-  until somebody runs `cleave settle`, or the client gives up.
 - What the client still does within its transaction happens in the copy. A read-only transaction may say `NOTIFY` as
   well, and then only the copy hears it. In `READ COMMITTED`, where each statement sees what is there when it begins,
   that is what was there when the machine was copied. A `COPY … TO '/a/file'` that begins only then writes the file into
