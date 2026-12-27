@@ -1258,7 +1258,10 @@ def hush(come, clients):
     ports = "{ " + ", ".join(one.name.split(":")[1] for one in clients) + " }"
     comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; tcp dport {ports} counter; }}"
     goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
-    come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; {goes}; }}"))
+    # First they hear nothing, and ask: so whoever serves them has said something that he has to say again.
+    come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; }}"))
+    time.sleep(0.2)
+    come.out_there(lambda: run("nft", f"table ip hush {{ {goes}; }}"))
 
     def speak():
         heard = come.out_there(lambda: run("nft", "list", "chain", "ip", "hush", "comes"))
