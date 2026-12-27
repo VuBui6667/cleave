@@ -221,6 +221,17 @@ Five things were found by the tests before that, which play an ingress node in n
 - **An original that runs does not serve yet.** Once it had been started again it got its part of the new ones, and
   refused them until its server was there.
 
+One test still failed about once in 600 runs, and for that we had blamed the wrong thing. So we made it worse: 48
+clients of the original's, 40 stray segments for each of them, and a record of what goes by. Now 84 of 360 runs failed,
+and the record showed two causes:
+
+- **The number of a stray segment was nearly the client's own.** What he said next looked as if he went on from there.
+  It went to the copy, and the copy broke his connection off. For one stray segment that is a chance of 1 in 65,536, and
+  it happened to six clients. Now he must have heard the number with which the copy has answered as well.
+- **Whoever was waiting for the original went on waiting.** As long as somebody seemed to have begun, what the original
+  said to him was dropped, and if he had nothing to say himself nobody found out. Now it gets through, unless it might
+  be the answer to somebody who begins.
+
 ## Servers that remember
 
 Some servers know their clients from one connection to the next. `llama-server` keeps what it has read of a talk in one

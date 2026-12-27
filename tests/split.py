@@ -1006,6 +1006,16 @@ def says_nearly(clients, card, to=ORIGINAL, door=PORT):
             says(port, SYN, 0, own, to, door, number - 1000 * before)
 
 
+def says_while_they_wait(says):
+    """The same just when they wait for the original's answers, and say nothing themselves."""
+    os.kill(int(pid("mch_0")), signal.SIGSTOP)
+    time.sleep(0.2)
+    for other in range(50, 60):  # half of these fall to the copy, and it has an answer only for the first ones
+        says(other)
+    time.sleep(0.1)
+    os.kill(int(pid("mch_0")), signal.SIGCONT)
+
+
 def raw(ports):
     """Begins connections by these ports as often as it is called, and never goes on with one."""
 
@@ -1054,6 +1064,8 @@ def strays(*to):
         time.sleep(0.2)
     says_nearly(clients.all, "wire")
     time.sleep(1)
+    says_while_they_wait(lambda other: [says(port(one.sock), SYN, other) for one in clients.all])
+    same("whoever waits for an answer gets it", go_on(clients.all), [])
     same("one that begins a connection changes nothing for those who are connected", [clients.by(), clients.wrong()], [by, []])
     # One goes without a word, and knows nothing of it when he comes again. Another one really breaks off.
     lost, broken = [one for one in clients.all if one.by == copy().encode()][:2]
@@ -1547,6 +1559,8 @@ def world_direct_stray():
         time.sleep(0.2)
     come.out_there(lambda: says_nearly(clients.all, "eth0", *DOOR))
     time.sleep(0.5)
+    says_while_they_wait(lambda other: begin([port(one) for one in clients.all], other))
+    same("whoever waits for an answer gets it", go_on(clients.all), [])
 
     def lost():
         """Who is lost, and what the two machines and the ingress node know of him."""

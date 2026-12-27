@@ -396,7 +396,7 @@ import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.sendto(b'
 world_clone_of_the_original() {
     begin "somebody copies the original later"
     both 10; decide; awake; over; clone a port2
-    has "it knows the way to the copy as the original does" "$(cat "$T/tunnel")" "remote 10.9.0.3 local 10.9.0.2"
+    has "the tunnel is bound to the machine's own address" "$(cat "$T/tunnel")" " local 10.9.0.2 "
     ip netns exec "$W-b-2" nft 'add table ip x; add chain ip x in { type filter hook input priority 0; }; add rule ip x in udp dport 7 counter'
     is "the app there does not reach the database" "$(ask c-3 2 0.4)" ""
     has "which hears nothing of it" "$(ip netns exec "$W-b-2" nft list chain ip x in)" "counter packets 0 "

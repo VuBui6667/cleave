@@ -237,8 +237,9 @@ int edge_out(struct __sk_buff *skb)
 			       TCX_DROP :
 			       TCX_NEXT;
 	}
-	// The original answers after all, and it is too late.
-	if (with && with->here)
+	// The original answers after all, and it is too late. But as long as he only
+	// seems to have begun he may wait for what it says.
+	if (with && with->here && (!with->young || is_answer(headers)))
 		return TCX_DROP;
 	first = bpf_map_lookup_elem(&EDGE_FIRST, &caller);
 	if (!first)

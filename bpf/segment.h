@@ -122,6 +122,13 @@ static __always_inline int is_elsewhere(struct headers *headers, __be32 begun, _
 	       (headers->tcp.ack && bpf_ntohl(headers->tcp.ack_seq) != answer);
 }
 
+// Whether the original may say this to somebody because he begins. Anything else
+// it says to somebody who is connected to it.
+static __always_inline int is_answer(struct headers *headers)
+{
+	return headers->tcp.syn || headers->tcp.rst;
+}
+
 // Something that looks like chance, and is the same when it is said again.
 static __always_inline __u32 mixed(__u32 what)
 {

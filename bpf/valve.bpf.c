@@ -605,6 +605,9 @@ int original_out(struct __sk_buff *skb)
 		saw(skb, id, HELD_SAID);
 		return not_now_here(skb, headers);
 	default:
+		// As long as he only seems to have begun he may wait for this.
+		if (has->young && !is_answer(headers))
+			return TCX_NEXT;
 		saw(skb, id, LATE_SAID);
 		return TCX_DROP;
 	}
