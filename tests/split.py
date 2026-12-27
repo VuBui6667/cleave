@@ -1252,6 +1252,15 @@ def divided(come, *words, many=12):
     return clients
 
 
+def hush(come, clients):
+    """By the port that they know they can say nothing from now on, and hear nothing. Gives what ends that."""
+    ports = "{ " + ", ".join(one.name.split(":")[1] for one in clients) + " }"
+    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; }}"
+    goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
+    come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; {goes}; }}"))
+    return lambda: come.out_there(lambda: run("nft", "delete table ip hush"))
+
+
 def begin_again():
     """The original is started again, with another disk, and serves."""
     vx("machine", "start", "mch_0")
@@ -1368,8 +1377,12 @@ def world_direct_forgotten():
     # Those who say something before it is told again are lost to it: they have begun there.
     news.pause.set()
     time.sleep(0.5)
+    # The copy goes on speaking to the others, by a port that they do not know, before they have said anything.
+    speak = hush(come, [one for one in clients.all if one.by == copy().encode()])
     run(*come.there, "sh", "-c", "rm /sys/fs/bpf/cleave/*")
-    same("whoever was there before goes on by way of the original's worker", go_on(clients.all), [])
+    time.sleep(1.5)
+    speak()
+    same("whoever was there before goes on by way of the original's worker", go_on(clients.all, 4), [])
     result("it is told again", wait(lambda: " are led to" in at_the_edge(come, "show"), 40), at_the_edge(come, "show"))
     time.sleep(1)
     news.pause.clear()
@@ -1549,16 +1562,12 @@ def world_direct_orders():
     same("whoever has begun since then is not led to the copy by it", [news.by(), news.wrong()], [by, []])
     tell(before, gone=those)
     same("nor away from it", [news.by(), news.wrong()], [by, []])
-    # Of some it is not known here any more that they are the copy's, and it goes on speaking to them. They hear nothing by
-    # the port that they know, and can say nothing there.
-    ports = "{ " + ", ".join(one.name.split(":")[1] for one in those) + " }"
-    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; }}"
-    goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
-    come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; {goes}; }}"))
+    # Of some it is not known here any more that they are the copy's, and it goes on speaking to them.
+    speak = hush(come, those)
     tell(clock(), gone=those)
     time.sleep(1.5)
     tell(clock(), **{"with": those})
-    come.out_there(lambda: run("nft", "delete table ip hush"))
+    speak()
     same("nobody hears it from somebody whom he does not know", go_on(news.all, 4), [])
     for one in keeper:
         os.kill(int(one), signal.SIGCONT)

@@ -3573,7 +3573,7 @@
 # not run yet
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -231,4 +231,2 @@
+@@ -235,4 +235,2 @@
  	// The original answers after all, and it is too late.
 -	if (with && with->here)
 -		return TCX_DROP;
@@ -3583,7 +3583,7 @@
 # not run yet
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -236,4 +236,2 @@
+@@ -240,4 +240,2 @@
  		return TCX_NEXT;
 -	if (refuses(headers, first, &caller.door))
 -		return TCX_DROP;
@@ -3593,7 +3593,7 @@
 # not run yet
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -223,3 +223,3 @@
+@@ -227,3 +227,3 @@
  		if (!with || with->copy.address != from.address || with->copy.port != from.port)
 -			return TCX_DROP;
 +			return TCX_NEXT;
@@ -3603,7 +3603,7 @@
 # not run yet
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -177,3 +177,3 @@
+@@ -178,3 +178,3 @@
  	if (with && (is_another(headers, with->begun, with->over) ||
 -		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun)))) {
 +		     (with->young && 0 && is_elsewhere(headers, with->begun)))) {
@@ -3623,8 +3623,8 @@
 # not run yet
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -111,3 +111,2 @@
- 		return TCX_NEXT;
+@@ -115,3 +115,2 @@
+ 		return TCX_DROP;
 -	path->directly = DOES;
  	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
 
@@ -3632,7 +3632,7 @@
 # not run yet
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -158,4 +158,2 @@
+@@ -162,4 +162,2 @@
  	path = bpf_map_lookup_elem(&WAYS, &is);
 -	if (path && path->directly == DOES)
 -		path->directly = MAY;
@@ -3735,6 +3735,16 @@
 -        all.retain(|flow| *flow.machine.ip() != own || !begin.contains(flow));
 +        let _ = (own, begin);
      }
+
+# A copy takes it for the end that somebody does not know its own port
+# not run yet
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -113,4 +113,2 @@
+ 	// does not know, and breaks that off. He does not mean his connection.
+-	if (headers->tcp.rst && !(flags_of(headers) & DECIDED))
+-		return TCX_DROP;
+ 	path->directly = DOES;
 
 # An ingress node that was not named is not missed
 # not run yet

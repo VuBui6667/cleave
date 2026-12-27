@@ -534,8 +534,9 @@ both silent, who decides, and who leads the packets.
   end when that or the original does.
 - Whoever has stayed with the original ends with it, as without Cleave.
 - If an ingress node starts again, it knows nobody until it is told again, 30 seconds later at most. Those whom the copy
-  was given go by the original's worker meanwhile, if that is there. But whoever has begun at the ingress node, and was
-  the copy's from the start, loses his connection if he says something before that.
+  was given go by the original's worker meanwhile, if that is there, from the next that they say. Whoever only listens
+  hears nothing until then. But whoever has begun at the ingress node, and was the copy's from the start, loses his
+  connection if he or the copy says something before that.
 - `--edge` has to be given for each ingress node, or `split` refuses. One that the cluster gets later is not known:
   whoever comes by it comes to the original.
 - The one who stays with the split runs on the original's worker. While that is away nobody tells the ingress nodes

@@ -123,7 +123,9 @@ static __always_inline __u32 mixed(__u32 what)
 
 // Of the word of a TCP header that has the flags: a bit that nobody uses. On a
 // segment that begins a connection it says that whose this one is has been
-// decided at the edge, and is not decided again: it is the original's.
+// decided at the edge, and is not decided again: it is the original's. On one
+// that breaks a connection off, and comes to a copy directly, it says that it has
+// come by the edge.
 #define DECIDED bpf_htons(0x0800)
 #define FLAGS (offsetof(struct headers, tcp.ack_seq) + sizeof(__be32))
 

@@ -179,7 +179,7 @@ answer is checked:
 
 <!-- What came out, with its log: docs/trials. -->
 
-Four things were found by the tests before that, which play an ingress node in namespaces:
+Five things were found by the tests before that, which play an ingress node in namespaces:
 
 - **The copy counted the original's clients as its own.** After the division its kernel still waits for a few seconds
   for the end of those who stayed at home. That did no harm as long as the valve knew who is whose. Once the original's
@@ -189,6 +189,9 @@ Four things were found by the tests before that, which play an ingress node in n
 - **A stray segment took somebody from the original.** It seems to begin a connection, by the address and port of one
   who is connected, and half of these come to the copy. That then named him among those whom it has, and he was led
   there with all that he said. Now whoever only begins is not named.
+- **When the ingress node forgot everything, connections broke off.** The copy goes on speaking, and its clients hear it
+  by the port that nobody was told of. A client's kernel answers that it knows no such connection, and the copy took
+  that for the end of the one that it has. Now such an answer counts only if it has come by our program there.
 - **An original that runs does not serve yet.** Once it had been started again it got its part of the new ones, and
   refused them until its server was there.
 

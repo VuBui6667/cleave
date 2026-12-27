@@ -109,6 +109,10 @@ static __always_inline int come_directly(struct __sk_buff *skb, struct headers *
 
 	if (!path || path->directly == NEVER)
 		return TCX_NEXT;
+	// If the edge has forgotten everything he hears the copy by a port that he
+	// does not know, and breaks that off. He does not mean his connection.
+	if (headers->tcp.rst && !(flags_of(headers) & DECIDED))
+		return TCX_DROP;
 	path->directly = DOES;
 	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
 													 TCX_NEXT;

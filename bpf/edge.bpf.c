@@ -165,7 +165,8 @@ int edge_in(struct __sk_buff *skb)
 	struct caller caller = {};
 	struct door copy;
 	struct with *with;
-	int decided = 0;
+	int decided = 0, breaks;
+	__be16 flags;
 
 	if (!headers)
 		return TCX_NEXT;
@@ -193,8 +194,11 @@ int edge_in(struct __sk_buff *skb)
 	with->came = 1;
 	marks(with, headers, CLIENT_ENDS);
 	copy = with->copy;
+	breaks = headers->tcp.rst;
+	flags = flags_of(headers);
 	return other_door(skb, offsetof(struct headers, ip.daddr), offsetof(struct headers, tcp.dest), &caller.door,
-			  &copy) ?
+			  &copy) ||
+			       (breaks && !(flags & DECIDED) && other_port(skb, FLAGS, flags, flags | DECIDED)) ?
 		       TCX_DROP :
 		       TCX_NEXT;
 }
