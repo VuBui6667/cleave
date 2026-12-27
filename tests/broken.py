@@ -78,9 +78,13 @@ def fails(test, tree):
     done = run(*TESTS[test], cwd=tree)
     if done.returncode == 0:
         return None
-    said = [line for line in (done.stdout + done.stderr).splitlines() if re.match("BAD|test .*FAILED|.*panicked|(?!ok ).*wrong", line)]
-    said = re.sub(r"^BAD *", "", said[0])[:200] if said else f"ended with {done.returncode}"
-    return re.sub("ended with (124|137)$", "does not end by itself", said)
+    lines = [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
+    said = [line for line in lines if re.match("BAD|test .*FAILED|.*panicked|(?!ok ).*wrong", line)]
+    if said:
+        return re.sub(r"^BAD *", "", said[0])[:200]
+    if done.returncode in (124, 137):
+        return "does not end by itself"
+    return f"ended with {done.returncode}: {(lines or ['without a word'])[-1].strip()[:180]}"
 
 
 blocks = re.split(r"(?<=\n\n)(?=# )", open(f"{TREE}/tests/broken.patch").read())

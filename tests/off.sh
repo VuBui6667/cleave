@@ -175,7 +175,7 @@ if [ "${3:-}" != "" ]; then # it is inside
     export T PLAY=$T/play PLAY_TEST=$ME CLEAVE_VX=$HERE/vx.py; mkdir "$PLAY"
     unset XDG_RUNTIME_DIR # Docker would use it, and it is not there: each machine has a /run of its own
     trap clean EXIT
-    ip link set lo up; mount -t tmpfs none /run/netns; mkdir -p /var/lib/cleave; mount -t tmpfs none /var/lib/cleave
+    ip link set lo up; mkdir -p /run/netns /var/lib/cleave; mount -t tmpfs none /run/netns; mount -t tmpfs none /var/lib/cleave
     ip link add wire type bridge; ip link set wire up; ip addr add 10.9.0.1/24 dev wire
     python3 -c "
 import socket
