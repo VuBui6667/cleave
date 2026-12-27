@@ -21,6 +21,12 @@
 # no more from it than one, and nobody can be served faster. With it all of them
 # take turns on the last thread, and the rest is for others.
 # WITHOUT=1 does the same without dividing. LIKE=NAME compares with that one.
+# For answers also: NEXT: so many more ask when it is done. THREADS: with how many
+# the server computes: 1. INSTEAD: what one can do without Cleave:
+#   resize: its machine gets a second processor
+#   move: its machine goes to the other worker
+#   second: whoever comes next asks another server, which has stood ready there
+#   again: the same, and half of those who are there hang up and ask it as well
 # WATCH: no trial, but the page of watch.py, with these words for it.
 # TO=1: the copy goes to another worker, if the cluster has one.
 # TIMES: how often it divides. ONE=1: only one of the clients leaves.
@@ -103,11 +109,15 @@ answers | talks)
     [ "$KIND" = answers ] || { MANY=${MANY:-2} EACH=${EACH:-80} SPLIT=${SPLIT---together}; }
     MANY=${MANY:-32} EACH=${EACH:-250} PORT=8080; ALL=$((MANY * PEOPLE))
     MODEL=${MODEL:-https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf} FILE=${MODEL##*/}
-    cached "$FILE" "$MODEL"
-    SERVER=$(machine box-$NAME ghcr.io/ggml-org/llama.cpp:server 1G sh -c "until [ -e /ready ]; do sleep 0.1; done
-        exec /app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $ALL --kv-unified -c $((ALL * 400)) -t 1")
-    give "$SERVER" /model.gguf <"$LAB/$FILE"; run "$SERVER" touch /ready
-    ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
+    cached "$FILE" "$MODEL"; SLOTS=$((ALL + ${NEXT:-0}))
+    llama() {
+        local one; one=$(machine "$1" ghcr.io/ggml-org/llama.cpp:server 1G sh -c "until [ -e /ready ]; do sleep 0.1; done
+            exec /app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $SLOTS --kv-unified -c $((SLOTS * 400)) -t ${THREADS:-1}")
+        give "$one" /model.gguf <"$LAB/$FILE"; run "$one" touch /ready; echo "$one"
+    }
+    SERVER=$(llama "box-$NAME"); SECOND=
+    case ${INSTEAD:-} in second | again) SECOND=$(WORKER=$OTHER llama "second-$NAME") ;; esac
+    ready() { for one in $SERVER $SECOND; do run "$one" curl -sf http://127.0.0.1:8080/health || return; done; } ;;
 ollama)
     MANY=${MANY:-8} EACH=${EACH:-900} PORT=11434
     SERVER=$(machine box-$NAME docker.io/ollama/ollama:latest 2G env OLLAMA_NUM_PARALLEL=$MANY OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_KEEP_ALIVE=1h OLLAMA_HOST=0.0.0.0 ollama serve)
@@ -149,6 +159,8 @@ sums)
 esac
 for _ in $(seq 240); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
+[ -z "${INSTEAD:-}" ] || { [ "$KIND" = answers ] && [ -n "$OTHER" ] && WITHOUT=1; } || { fail "INSTEAD is for answers, and with two workers"; exit 1; }
+
 # --- how it comes together again, and is taken away
 
 away() {
@@ -160,7 +172,7 @@ away() {
     LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"
-    { vx machine stop "$SERVER"; vx machine wait "$SERVER" stopped; vx machine remove "$SERVER" --disks all; } >/dev/null 2>&1
+    for one in $SERVER ${SECOND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
     [ -n "$BAD" ] || echo "$NAME: OK"
 }
 
@@ -219,7 +231,19 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ -n "$DIE" ] || [ $CODE = 0 ] || fail "split ended with $CODE"
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
 done
+if [ -n "${INSTEAD:-}" ]; then
+    case $INSTEAD in
+    resize) vx machine resize "$SERVER" --cpus 2 && for _ in $(seq 100); do [ "$(run "$SERVER" nproc)" != 2 ] || break; sleep 0.1; done; [ "$(run "$SERVER" nproc)" = 2 ] ;;
+    move) vx machine move "$SERVER" --to "$OTHER" --wait ;;
+    second) ;;
+    again) address "$SECOND" | give "$CLIENT" "$W/again" ;;
+    esac >"$R/instead" 2>&1 || fail "$INSTEAD: $(tail -n 2 "$R/instead" | paste -sd' ')"
+    echo "    $INSTEAD, and no Cleave: done after $(bc <<<"$(at) - $BEGINS") s"
+fi
 sleep 1; ENDS=$(at)
+if [ -n "${NEXT:-}" ]; then
+    run "$CLIENT" python3 /crowd/crowd.py answers "$(address "${SECOND:-$SERVER}")" "$W" "$NEXT" "$EACH" "$MANY" >>"$R/crowd" 2>&1 & CROWD+=($!)
+fi
 if [ -n "${SHARE:-}" ]; then
     used >"$R/used"; sleep 10; USED=$(used | join "$R/used" - | awk '{printf "%s%d%%", (NR > 1 ? " and " : ""), ($3 - $2) / 10}')
     echo "    of a processor its machines had $USED"

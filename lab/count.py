@@ -39,7 +39,7 @@ for path in sys.argv[1:]:
         if line.startswith("## "):
             split = None
             if (found := SPLIT.match(line)) and "WATCH=" not in line:
-                split = found.groupdict() | {"without": "WITHOUT=1" in line, "far": " TO=1 " in line, "stopped": "THEN=stop" in line, "public": "OUTSIDE=1" in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
+                split = found.groupdict() | {"without": "WITHOUT=1" in line or "INSTEAD=" in line, "far": " TO=1 " in line, "stopped": "THEN=stop" in line, "public": "OUTSIDE=1" in line, "said": "", "clients": 0, "moved": 0, "holds": [], "longest": "", "to": "", "faster": ""}
                 splits.append(split)
         if split:
             if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):

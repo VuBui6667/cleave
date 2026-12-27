@@ -1,20 +1,138 @@
 #!/usr/bin/env python3
 """Those who come and go while a machine divides again and again: for long.sh, in a machine of their own.
 
-comers.py ADDRESS MINUTES MANY: so many are always there. Each comes, asks the server of tests/split.py for between five
-seconds and a minute, one question after the other, checks every answer, hangs up when the last has come, and somebody
-else takes the place. A line for every minute, and one for all of it. It ends with 1 if anybody had a wrong answer, lost
-the connection or did not get one.
+    comers.py sums ADDRESS MINUTES MANY         ask the server of tests/split.py, one question after the other
+    comers.py files ADDRESS MINUTES MANY FILE   fetch files from a web server, at 1 MB a second, one after the other on
+                                                one connection. FILE has their checksums, as sha256sum writes them
+    comers.py answers ADDRESS MINUTES MANY      ask a language model (llama-server), and read its answer
+
+So many are always there. Each stays for between five seconds and a minute, or for one answer of the model, which is as
+long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
+files, and that no word of an answer is missing. A line for every minute, and one for all of it. It ends with 1 if
+anybody had a wrong answer, lost the connection or did not get one.
 """
-import random, selectors, socket, sys, time
+import hashlib, http.client, random, selectors, socket, sys, threading, time
+
+KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
+PATIENCE = 30  # who waits longer than that for a connection or an answer has lost it
+came = left = answers = 0
+longest, waited, wrong = 0.0, 0.0, []
+begun = said = time.monotonic()
+END = begun + MINUTES * 60
+
+
+def minute(now, there):
+    global said, longest, waited
+    waited = max(waited, longest)
+    print(f"    minute {(now - begun) / 60:.0f}: {there} are there, {came:,} have come, {answers:,} {WHAT}; the longest wait of this minute {longest:.2f} s", flush=True)
+    said, longest = now, 0.0
+
+
+def total():
+    print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, and nobody lost a connection; the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
+    sys.exit(bool(wrong))
+
+
+# --- those of a usual server: each has a thread
+
+
+class Visit:
+    """What one of them gets, and how long nothing comes."""
+
+    def __init__(self):
+        self.last, self.by = time.monotonic(), "?"
+
+    def tell(self, piece=None, by=None, **_):
+        global longest
+        now = time.monotonic()
+        if by:
+            self.by = by
+        else:
+            longest = max(longest, now - self.last)
+        self.last = now
+
+
+def fetch(visit, until):
+    global answers
+    line = http.client.HTTPConnection(ADDRESS, timeout=PATIENCE)
+    line.sock = socket.socket()
+    line.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 15)  # little waits here: a silence shall be heard
+    line.sock.settimeout(PATIENCE)
+    line.sock.connect((ADDRESS, 80))
+    visit.tell(by=line.sock.getsockname()[1])
+    due = time.monotonic()
+    while True:
+        name, sum = random.choice(FILES)
+        line.request("GET", f"/{name}")
+        got, size = hashlib.sha256(), 0
+        with line.getresponse() as answer:
+            if answer.status != 200:
+                return f"for {name} the server says {answer.status}"
+            while data := answer.read1(1 << 14):
+                visit.tell(data)
+                got.update(data)
+                size += len(data)
+                due = max(due, time.monotonic()) + len(data) / 1e6
+                time.sleep(max(0, due - time.monotonic()))
+                visit.last = time.monotonic()  # that was no wait for the server
+        if got.hexdigest() != sum:
+            return f"{name} is another file, of {size} bytes"
+        with turn:
+            answers += 1
+        if time.monotonic() > until:
+            return line.close()
+        if line.sock is None:
+            return "the server has hung up after a file"
+
+
+def ask(visit, until):
+    global answers
+    end = crowd.answers(ADDRESS, random.randrange(len(crowd.QUESTIONS)), random.randrange(40, 300), visit.tell)
+    if end != "whole":
+        return end
+    with turn:
+        answers += 1
+
+
+def place(go):
+    global came
+    while time.monotonic() < END:
+        visit = Visit()
+        with turn:
+            came += 1
+        try:
+            why = go(visit, min(time.monotonic() + random.uniform(5, 60), END))
+        except Exception as error:
+            why = f"broken off: {error!r}, {time.monotonic() - visit.last:.0f} s after it had got something"
+        if why:
+            with turn:
+                wrong.append(f"{time.strftime('%T', time.gmtime())} port {visit.by}: {why}")
+            time.sleep(1)
+
+
+if KIND != "sums":
+    turn = threading.Lock()
+    WHAT, RIGHT = {"files": ("files", "each with the right checksum"), "answers": ("answers", "each of them whole")}[KIND]
+    if KIND == "files":
+        FILES = [(line.split()[1].rpartition("/")[2], line.split()[0]) for line in open(sys.argv[5])]
+    else:
+        import crowd
+    places = [threading.Thread(target=place, args=({"files": fetch, "answers": ask}[KIND],)) for _ in range(MANY)]
+    for one in places:
+        one.start()
+        time.sleep(2 / MANY)  # not all at the same moment
+    while there := sum(one.is_alive() for one in places):
+        time.sleep(0.2)
+        if time.monotonic() > said + 60:
+            minute(time.monotonic(), there)
+    total()
+
+# --- those of our own server, all in one thread
 
 from split import PORT, answer
 
-ADDRESS, MINUTES, MANY = sys.argv[1], float(sys.argv[2]), int(sys.argv[3])
-PATIENCE = 30  # who waits longer than that for a connection or an answer has lost it
+WHAT, RIGHT = "answers", "each with the right sum"
 select = selectors.DefaultSelector()
-came = left = answers = 0
-longest, wrong = 0.0, []
 
 
 class Comer:
@@ -73,8 +191,7 @@ class Comer:
         select.modify(self.sock, 3 if self.unsaid else 1, self)
 
 
-all, begun = [], time.monotonic()
-END, said, waited = begun + MINUTES * 60, begun, 0.0
+all = []
 while time.monotonic() < END or all:
     now = time.monotonic()
     while len(all) < MANY and now < END:
@@ -84,8 +201,5 @@ while time.monotonic() < END or all:
     if now > said + 60:
         for one in [one for one in all if now - one.last > PATIENCE]:
             one.over(f"nothing for {PATIENCE} s")
-        waited = max(waited, longest)
-        print(f"    minute {(now - begun) / 60:.0f}: {len(all)} are there, {came:,} have come, {answers:,} answers; the longest wait of this minute {longest:.2f} s", flush=True)
-        said, longest = now, 0.0
-print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} answers, " + (f"each with the right sum, and nobody lost a connection; the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
-sys.exit(bool(wrong))
+        minute(now, len(all))
+total()

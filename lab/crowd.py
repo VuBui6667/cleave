@@ -19,6 +19,9 @@
 Every piece is written down with the time it came, in seconds since the machine where this runs has started. Where the
 clients are in more than one machine, two more words are the number of the first client here, and the seconds that this
 machine has started later than the first one.
+
+If a file `again` comes into the directory of `answers`, with an address in it, every second one of them hangs up and asks
+once more, there: that is what is done without Cleave.
 """
 
 import hashlib, http.client, json, os, signal, socket, subprocess, sys, threading, time
@@ -39,7 +42,7 @@ QUESTIONS = [
 ]
 
 
-LATER = 0.0
+LATER, AGAIN = 0.0, None
 
 
 def now():
@@ -54,13 +57,30 @@ def answers(address, number, pieces, tell):
     line = http.client.HTTPConnection(address, 8080, timeout=60)
     line.request("POST", "/completion", json.dumps(order), {"Content-Type": "application/json"})
     tell(by=line.sock.getsockname()[1], asks=question)
+    done, pieces_got = 0, 0
     for event in line.getresponse():
         if event.startswith(b"data: "):
             event = json.loads(event[6:])
+            # The server counts them. Only for a letter that takes several it says nothing meanwhile.
+            count = event.get("tokens_predicted", done + 1)
+            if not event["stop"] and count != done + 1 and (count <= done or event["content"].isascii()):
+                return f"after {done} came {count}"
+            done, pieces_got = count, pieces_got + 1
             tell(event["content"])
             if event["stop"]:
-                return "whole"
+                return "whole" if done == int(pieces) else f"it ends after {done} of {pieces}"
+            if AGAIN and number % 2 and address != (there := again()) and there:
+                line.close()
+                tell(lost=pieces_got)
+                return answers(there, number, pieces, tell)
     return "it stopped in the middle"
+
+
+def again():
+    try:
+        return open(AGAIN).read().strip()
+    except FileNotFoundError:
+        return None
 
 
 def talks(address, number, pieces, tell):
@@ -262,6 +282,7 @@ def one(kind, address, place, number, what):
         def tell(piece=None, **facts):
             print(json.dumps(facts or [now(), piece]), file=out)
 
+        tell(asked=now())
         try:
             end = globals()[kind](address, number, what, tell)
         except Exception as error:
@@ -306,6 +327,7 @@ def read(place):
 def total(place, begins, ends, other=None):
     all, others = read(place), read(other) if other else {}
     good, before, after, waits, rests = bool(all), [], [], [], []
+    there, later, lost = [], [], 0
     for name, one in all.items():
         times = [when for when, _ in one["pieces"]]
         is_file = one.get("asks") == "the file"
@@ -322,10 +344,15 @@ def total(place, begins, ends, other=None):
         # An answer comes the slower the longer it is: so the rest is compared with the same rest.
         rest = sum(when > ends for when in times)
         if others and rest > 1:
-            there = [when for when, _ in others[name]["pieces"]][-rest:]
-            rests.append((times[-1] - times[-rest], there[-1] - there[0]))
+            same = [when for when, _ in others[name]["pieces"]][-rest:]
+            rests.append((times[-1] - times[-rest], same[-1] - same[0]))
         end = one.get("end", "still going on")
         good &= end == "whole"
+        lost += one.get("lost", 0)
+        if times and times[0] < begins < times[-1]:
+            there.append(times[-1] - begins)
+        elif times and times[0] > begins:
+            later.append((times[0] - one.get("asked", times[0]), is_now or 0))
         usual = gap(lambda when, later: times[0] + 2 < when and later < begins)
         before += [was] * (was is not None)
         after += [is_now] * (is_now is not None)
@@ -335,26 +362,33 @@ def total(place, begins, ends, other=None):
         was, is_now = sum(before) / len(before), sum(after) / len(after)
         print(f"{len(all)} of them: {was:.2f} {unit} a second for each before, {is_now:.2f} after, {is_now / was:.2f} times as many; nobody waited longer than {max(waits):.2f} s")
     if rests:
-        here, there = (sum(some) / len(rests) for some in zip(*rests))
-        print(f"what was still to come took {here:.1f} s, and {there:.1f} s where nothing divides: {there / here:.2f} times as fast")
+        here, same = (sum(some) / len(rests) for some in zip(*rests))
+        print(f"what was still to come took {here:.1f} s, and {same:.1f} s where nothing divides: {same / here:.2f} times as fast")
+    if there:
+        print(f"{len(there)} were there when it began, and had everything {sum(there) / len(there):.1f} s after that, the last one {max(there):.1f} s" + f"; {lost} pieces were lost, and had to be made again" * bool(lost))
+    if later:
+        first, speeds = zip(*later)
+        print(f"{len(later)} came later: the first piece after {sum(first) / len(first):.1f} s, then {sum(speeds) / len(speeds):.2f} a second for each")
     sys.exit(not good)
 
 
-match sys.argv[1:]:
-    case ["sum", place, begins, ends, *other]:
-        total(place, float(begins), float(ends), *other)
-    case ["wall", address, many, pieces]:
-        signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
-        wall(address, int(many), int(pieces))
-    case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" as kind, address, place, many, what, *first]:
-        os.makedirs(place, exist_ok=True)
-        begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
-        numbers = range(begin, begin + int(many))
-        all = [threading.Thread(target=one, args=(kind, address, place, number, what)) for number in numbers]
-        for thread in all:
-            thread.start()
-        for thread in all:
-            thread.join()
-        open(f"{place}/over", "w").close()
-    case _:
-        sys.exit(__doc__)
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case ["sum", place, begins, ends, *other]:
+            total(place, float(begins), float(ends), *other)
+        case ["wall", address, many, pieces]:
+            signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
+            wall(address, int(many), int(pieces))
+        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" as kind, address, place, many, what, *first]:
+            os.makedirs(place, exist_ok=True)
+            begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
+            AGAIN = f"{place}/again"
+            numbers = range(begin, begin + int(many))
+            all = [threading.Thread(target=one, args=(kind, address, place, number, what)) for number in numbers]
+            for thread in all:
+                thread.start()
+            for thread in all:
+                thread.join()
+            open(f"{place}/over", "w").close()
+        case _:
+            sys.exit(__doc__)
