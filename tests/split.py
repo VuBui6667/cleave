@@ -942,7 +942,7 @@ def world_keeper():
     for one in keeper():
         os.kill(int(one), signal.SIGKILL)
     same("it stands", count(clients.by()), {"original": 3, copy(): 3})
-    has("who asks hears of it", cleave("settle")[1], "")
+    has("who asks hears of it, whoever that is", cleave("settle")[1], "stands, 3 connections at the copy " + copy())
     wait(keeper)
     same("and it is looked after again", len(keeper()), 1)
     for one in keeper():
@@ -1384,10 +1384,11 @@ def world_direct_alone():
     same("whoever is with the copy goes on", [len(those), go_on(those)], [here, []])
     late = come(6)
     same("and others get in", count(late.by()), {copy(): 6})
-    has("it is found again", cleave("settle")[1], "this worker has started again")
     said, many, knows = cleave("settle")[1], f"stands, {here + 6} connections at the copy", known(copy())
+    has("it is found again", said, "this worker has started again")
     theirs = ", ".join(how for name, how in knows.items() if name in {one.name for one in clients.all if one.by == b"original"})
     has(f"who asks hears how many are there, less the original's that it waits for ({theirs or 'none'})", said if many in said else f"{said}{knows}", many)
+    has("and so does whoever asks once more", cleave("settle")[1], many)
     result("that the original is gone is known", wait(lambda: "all new ones" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
     has("and only the copy's are led to it", at_the_edge(come, "show"), f": {here + 6} are led to")
     begin_again()

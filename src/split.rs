@@ -1111,8 +1111,7 @@ pub fn drain(order: &Drain) -> Result<()> {
     while Cut::read(number)?.is_some() {
         // Its keeper may have ended with the worker, or been killed.
         if let Some(own) = cut::free(number)? {
-            drop(own);
-            cut::settle(Some(number))?;
+            cut::settle_one(number, &own, false)?;
         }
         let left = Cut::read(number)?.map(|cut| {
             let away = what(&cut);

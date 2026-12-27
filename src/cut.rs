@@ -265,7 +265,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
             Some(cut) if split::stands(&cut) && free(number)?.is_none() => {
                 return describe(&cut);
             }
-            _ => return settle_one(number, &hold(number)?, false),
+            _ => return settle_and_say(number, &hold(number)?),
         }
     }
     let numbers = numbers();
@@ -281,7 +281,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
         // One whose machine does not answer is not in the way of the others,
         // nor is one that is still going on.
         let done = match (free(number)?, Cut::read(number)?) {
-            (Some(own), _) => settle_one(number, &own, false),
+            (Some(own), _) => settle_and_say(number, &own),
             (None, Some(cut)) if split::stands(&cut) => describe(&cut),
             (None, _) => Err(anyhow!("somebody is at it")),
         };
@@ -316,8 +316,17 @@ fn describe(cut: &Cut) -> Result<()> {
     }
 }
 
+/// Settles one for somebody who asks, and says how it is if it stands from now on.
+fn settle_and_say(number: u32, own: &Hold) -> Result<()> {
+    settle_one(number, own, false)?;
+    match Cut::read(number)? {
+        Some(cut) if split::stands(&cut) => describe(&cut),
+        _ => Ok(()),
+    }
+}
+
 /// Settles one, and stays with it for as long as something may be left to do.
-fn settle_one(number: u32, _own: &Hold, stay: bool) -> Result<()> {
+pub fn settle_one(number: u32, _own: &Hold, stay: bool) -> Result<()> {
     let Some(cut) = Cut::read(number)? else {
         return Ok(()); // it came to its end by itself
     };
