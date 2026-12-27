@@ -1113,9 +1113,10 @@ def world_served_first():
     clients = world(6)
     open(f"{PLAY}/wakes-slowly", "w").close()
     same("it is done", split("--to", "worker-1")[0], 0)
-    awake = next(float(line.split()[1]) for line in log(copy()).splitlines() if line.startswith("awake"))
-    later = float(open(f"{PLAY}/moved").read()) - awake
-    result("it has moved soon after its first answers", 0 < later < 1.5, later)
+    moved = float(open(f"{PLAY}/moved").read())
+    awake = [float(line.split()[1]) for line in log(copy()).splitlines() if line.startswith("awake")]
+    later = moved - awake[0] if awake else "before them"
+    result("it has moved soon after its first answers", bool(awake) and 0 < later < 1.5, later)
     same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
     same("nobody has noticed", clients.wrong(), [])
 
@@ -1137,6 +1138,14 @@ def far_killed(step):
     print(f"== the copy goes to another worker, and it is killed at: {step}")
     clients = world(6)
     has("it is killed", split("--to", "worker-1", die_at=step)[1], f"killed at: {step}")
+    late, over = Clients(0), threading.Event()
+
+    def come():
+        while not over.wait(0.01):
+            Client(late.all, ORIGINAL, PORT, None)
+
+    coming = threading.Thread(target=come, daemon=True)
+    coming.start()  # so that somebody comes at whatever is done once more
     there = lambda: [json.loads(vx("machine", "get", copy()))["on"], is_here(copy())]
     wait(lambda: there() == ["worker-1", False] and "new ones go" in cleave("show")[1])
     same(f"{step}: it is there all the same", there(), ["worker-1", False])
@@ -1145,6 +1154,8 @@ def far_killed(step):
     same("nobody has noticed", clients.wrong(), [])
     wait(lambda: json.load(open(f"{JOURNALS}/1.json"))["work"]["split"]["to"] is None)
     same("it does not go there again", json.load(open(f"{JOURNALS}/1.json"))["work"]["split"]["to"], None)
+    over.set(), coming.join()
+    same("so does everybody who has come meanwhile", [set(late.by().values()) - {"original", copy()}, late.wrong()], [set(), []])
     same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
     settled()
 

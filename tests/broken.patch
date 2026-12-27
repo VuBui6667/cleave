@@ -3057,7 +3057,7 @@
      Ok(())
 
 # The ways are told anew when somebody has come by one already
-# noticed by split: far_moved ended with 1
+# noticed by split: so does everybody who has come meanwhile: [{'nobody'}, []], not [set(), []]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -413,3 +413,2 @@
@@ -3116,7 +3116,7 @@
  	       !bpf_skb_store_bytes(skb, 0, &ethernet, sizeof(ethernet), BPF_F_RECOMPUTE_CSUM) &&
 
 # The copy moves before it has answered those whom it was given
-# noticed by split: served_first ended with 1
+# noticed by split: it has moved soon after its first answers: before them
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -439,3 +439,3 @@
