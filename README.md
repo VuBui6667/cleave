@@ -117,7 +117,7 @@ command is killed, at another step each time. Nobody lost a connection:
 | llama.cpp server | 4,700 answers, no word missing | 147 | 1,536 | 2.6 s |
 | ours, which adds up numbers | 215 million sums, each of them right | 50 | 4,280 | 1.3 s |
 
-In all there were 836 trials on a real Virtax, of `split` and of the two commands below. 430 are of `split`, and 400 of
+In all there were 843 trials on a real Virtax, of `split` and of the two commands below. 437 are of `split`, and 407 of
 these were right. In five connections were lost, by two faults that are mended. In the other 25 nothing was divided, our
 own server, a script or the lab was at fault, or it was to be shown what goes wrong without `--together`. In 217 of all
 that were right the command was killed, at every step there is, and each connection and each service ended up in one

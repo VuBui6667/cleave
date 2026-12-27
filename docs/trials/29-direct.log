@@ -1386,3 +1386,193 @@ $ cleave drain 1
       12.869 s  the copy is removed
 direct-direct-8: OK
     (125 GiB free, 20:41:40)
+=== the program of 7a47e63 again, and stray segments that are sent
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=40 LATER=20 ./split.sh direct-strays-1 sums
+$ cleave split box-direct-strays-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.201 s  20 of 40 connections may leave
+       1.283 s  ready to hold
+       1.391 s  held: nobody speaks on 20 connections, the other 20 go on
+       1.878 s  given to the copy mch_618a7253d6597beaba83: 20 connections, held for 486 ms
+       2.704 s  the copy runs on worker-1
+       2.949 s  20 connections from outside need the original no more
+       2.949 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    280 segments that nobody has sent, for 40 connections
+    the copy speaks to the outside
+    20 more came at once, and each was connected within 0.02 s
+    40 clients: 40 still connected, 296702 answers, each with the right sum; the longest wait was 0.86 s
+    ok   everybody has got everything
+    20 clients: 20 still connected, 56228 answers, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_2add77833682fd88ee7e stands, nobody at the copy mch_618a7253d6597beaba83; `cleave drain 1` ends it
+$ cleave drain 1
+       0.482 s  whoever comes from now on goes to the original
+       0.491 s  nobody at the copy
+      12.960 s  the copy is removed
+direct-strays-1: OK
+    (125 GiB free, 22:33:49)
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=40 LATER=20 ./split.sh direct-strays-2 sums
+$ cleave split box-direct-strays-2 --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.212 s  20 of 40 connections may leave
+       1.168 s  ready to hold
+       1.288 s  held: nobody speaks on 20 connections, the other 20 go on
+       1.716 s  given to the copy mch_1e75141e82bd619ec8d8: 20 connections, held for 427 ms
+       2.451 s  the copy runs on worker-1
+       2.698 s  20 connections from outside need the original no more
+       2.698 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    280 segments that nobody has sent, for 40 connections
+    the copy speaks to the outside
+    20 more came at once, and each was connected within 0.01 s
+    40 clients: 40 still connected, 295495 answers, each with the right sum; the longest wait was 0.51 s
+    ok   everybody has got everything
+    20 clients: 20 still connected, 55280 answers, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_aaf5707c00fa0601433c stands, nobody at the copy mch_1e75141e82bd619ec8d8; `cleave drain 1` ends it
+$ cleave drain 1
+       0.572 s  whoever comes from now on goes to the original
+       0.581 s  nobody at the copy
+      13.099 s  the copy is removed
+direct-strays-2: OK
+    (125 GiB free, 22:34:45)
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=40 LATER=20 ./split.sh direct-strays-3 sums
+$ cleave split box-direct-strays-3 --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.230 s  20 of 40 connections may leave
+       1.132 s  ready to hold
+       1.255 s  held: nobody speaks on 20 connections, the other 20 go on
+       1.676 s  given to the copy mch_591155e047ef40cf06f3: 20 connections, held for 420 ms
+       2.285 s  the copy runs on worker-1
+       2.538 s  20 connections from outside need the original no more
+       2.538 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    280 segments that nobody has sent, for 40 connections
+    the copy speaks to the outside
+    20 more came at once, and each was connected within 0.01 s
+    40 clients: 40 still connected, 296948 answers, each with the right sum; the longest wait was 0.49 s
+    ok   everybody has got everything
+    20 clients: 20 still connected, 55492 answers, each with the right sum; the longest wait was 0.01 s
+    ok   everybody has got everything
+    cut 1: the split of mch_11552c0c42fe7fe2e568 stands, nobody at the copy mch_591155e047ef40cf06f3; `cleave drain 1` ends it
+$ cleave drain 1
+       0.433 s  whoever comes from now on goes to the original
+       0.443 s  nobody at the copy
+      12.904 s  the copy is removed
+direct-strays-3: OK
+    (125 GiB free, 22:35:41)
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=40 LATER=20 ./split.sh direct-strays-4 sums
+$ cleave split box-direct-strays-4 --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.207 s  20 of 40 connections may leave
+       1.143 s  ready to hold
+       1.260 s  held: nobody speaks on 20 connections, the other 20 go on
+       1.723 s  given to the copy mch_debda71355a13b6e69f2: 20 connections, held for 463 ms
+       2.547 s  the copy runs on worker-1
+       2.811 s  20 connections from outside need the original no more
+       2.811 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    280 segments that nobody has sent, for 40 connections
+    the copy speaks to the outside
+    20 more came at once, and each was connected within 0.01 s
+    40 clients: 40 still connected, 295763 answers, each with the right sum; the longest wait was 0.87 s
+    ok   everybody has got everything
+    20 clients: 20 still connected, 55182 answers, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_d8d6cc2831f09e5353d2 stands, nobody at the copy mch_debda71355a13b6e69f2; `cleave drain 1` ends it
+$ cleave drain 1
+       0.647 s  whoever comes from now on goes to the original
+       0.655 s  nobody at the copy
+      13.177 s  the copy is removed
+direct-strays-4: OK
+    (125 GiB free, 22:36:38)
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=40 LATER=20 ./split.sh direct-strays-5 sums
+$ cleave split box-direct-strays-5 --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.212 s  20 of 40 connections may leave
+       1.110 s  ready to hold
+       1.224 s  held: nobody speaks on 20 connections, the other 20 go on
+       1.688 s  given to the copy mch_4edd33d58fa9bd3b8b7f: 20 connections, held for 464 ms
+       2.471 s  the copy runs on worker-1
+       2.735 s  20 connections from outside need the original no more
+       2.735 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    280 segments that nobody has sent, for 40 connections
+    the copy speaks to the outside
+    20 more came at once, and each was connected within 0.01 s
+    40 clients: 40 still connected, 295093 answers, each with the right sum; the longest wait was 0.86 s
+    ok   everybody has got everything
+    20 clients: 20 still connected, 55704 answers, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_17c84c5f1bd3a628a87e stands, nobody at the copy mch_4edd33d58fa9bd3b8b7f; `cleave drain 1` ends it
+$ cleave drain 1
+       0.650 s  whoever comes from now on goes to the original
+       0.659 s  nobody at the copy
+      13.162 s  the copy is removed
+direct-strays-5: OK
+    (125 GiB free, 22:37:34)
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=40 LATER=20 ./split.sh direct-strays-6 sums
+$ cleave split box-direct-strays-6 --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.184 s  20 of 40 connections may leave
+       1.051 s  ready to hold
+       1.168 s  held: nobody speaks on 20 connections, the other 20 go on
+       1.620 s  given to the copy mch_9f261dc56fff35869f03: 20 connections, held for 452 ms
+       2.342 s  the copy runs on worker-1
+       2.594 s  20 connections from outside need the original no more
+       2.594 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    280 segments that nobody has sent, for 40 connections
+    the copy speaks to the outside
+    20 more came at once, and each was connected within 0.01 s
+    40 clients: 40 still connected, 299669 answers, each with the right sum; the longest wait was 0.71 s
+    ok   everybody has got everything
+    20 clients: 20 still connected, 55979 answers, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_296548d027447b13f5a6 stands, nobody at the copy mch_9f261dc56fff35869f03; `cleave drain 1` ends it
+$ cleave drain 1
+       0.502 s  whoever comes from now on goes to the original
+       0.512 s  nobody at the copy
+      12.964 s  the copy is removed
+direct-strays-6: OK
+    (125 GiB free, 22:38:30)
+## OUTSIDE=1 TO=1 EDGE=1 THEN=stray MANY=200 LATER=60 ./split.sh direct-strays-many sums
+$ cleave split box-direct-strays-many --port 7000 --to worker-1 --edge docker exec -i ingress-0
+       0.243 s  100 of 200 connections may leave
+       1.216 s  ready to hold
+       1.367 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.996 s  given to the copy mch_3504a9c61cceff549a0b: 100 connections, held for 629 ms
+       2.718 s  the copy runs on worker-1
+       3.032 s  100 connections from outside need the original no more
+       3.032 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+    the copy speaks to the outside
+    60 more came at once, and each was connected within 0.03 s
+    200 clients: 200 still connected, 554922 answers, each with the right sum; the longest wait was 0.97 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 83017 answers, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_9d603b8093adfa1a7c34 stands, nobody at the copy mch_3504a9c61cceff549a0b; `cleave drain 1` ends it
+$ cleave drain 1
+       0.768 s  whoever comes from now on goes to the original
+       0.777 s  nobody at the copy
+      13.223 s  the copy is removed
+direct-strays-many: OK
+    (125 GiB free, 22:39:27)

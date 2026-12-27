@@ -45,7 +45,7 @@ lab/count.py docs/trials/30-*.log                             # everything else,
 | `26-virtax-0.1.23.log` | 27 December 2026, 08:35 to 11:41 | **two servers at AWS** again, new ones, with **Virtax 0.1.23** | release 0.1.3. [What one can do without Cleave](../split.md#beside-what-one-can-do-without-it), beside `split`, and one server for an hour, nginx and then llama.cpp |
 | `27-found-0.1.23.log` | 27 December 2026, 14:16 to 14:24 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | no Cleave: [what we learned about Virtax](../found.md), looked at again with `vx` alone. Put together from what the lab had printed |
 | `28-direct.log` | 27 December 2026, 17:10 to 17:57 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.23** | `split --edge` while it was made: `3d962cc`, and from the lines that say so on `00e34cf` and `bff63c4`. Put together from what the lab had printed. That two of them lost everybody was [the lab's doing](../split.md#from-outside-without-the-original) |
-| `29-direct.log` | 27 December 2026, 18:03 to 18:52 and 20:27 to 20:41 | the same | `17d6592`, whose program is that of `bff63c4`, and from the lines that say so on `f94a3a3` and `7a47e63` |
+| `29-direct.log` | 27 December 2026, 18:03 to 18:52, 20:27 to 20:41 and 22:33 to 22:39 | the same | `17d6592`, whose program is that of `bff63c4`, and from the lines that say so on `f94a3a3` and `7a47e63` |
 | `30-everything.log` | 27 December 2026, 20:49 to 21:28 | the same | `7a47e63`: every kind of trial of `split` without `--edge`, then `off`, `lift` and `try.sh`, as the program in the kernel had changed |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
@@ -61,16 +61,16 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-836 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
+843 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with release 0.1.3, and 46 with the program that came after it, once it was mended.
+version of Cleave it was: 52 are with release 0.1.3, and 53 with the program that came after it, once it was mended.
 `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
-| `split` | 0.1.21 to 0.1.23 | 430 | 400 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
+| `split` | 0.1.21 to 0.1.23 | 437 | 407 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
@@ -121,7 +121,8 @@ In the twenty-ninth:
 - **The twelve `direct-stray-…` say `OK`, and no stray segment was sent in any of them**: the script. It gave the
   address in a form that the program does not take, and asked a machine that had no client in it, and that this had
   failed made no difference to what it said. They are trials of a division after which nothing more happens, and count
-  as such.
+  as such. In the seven `direct-strays-…` at the end 3,080 such segments were sent, and by our count all of them came to
+  the ingress node.
 
 In the twenty-sixth:
 

@@ -189,6 +189,8 @@ with:
 | the same | 4 | 200 | 100 | 1.1 s | the same, 60 at once |
 | the ingress node starts again | 4 | 40 | 20 | 13.5 s | |
 | the copy moves to the original's worker and back | 1 | 40 | 20 | 0.9 s | is served by either |
+| for each connection come seven segments that nobody has sent | 6 | 40 | 20 | 0.9 s | the same |
+| the same | 1 | 200 | 100 | 1.0 s | the same |
 | the command was killed, at `given`, `moved`, `doors` and `direct` | 12 | 24 | 12 | 0.9 s | the same |
 | the copy is stopped | 1 | 40 | 20 | | its 20 hear that it is over, and nobody else |
 
