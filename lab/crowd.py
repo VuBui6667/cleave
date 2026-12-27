@@ -12,6 +12,7 @@
     crowd.py shells ADDRESS DIRECTORY MANY LINES     work in a terminal over SSH, and leave when that many lines are done
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
+    crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
     crowd.py sum DIRECTORY FROM TO [OTHER]           how fast it came before FROM and after TO, and if it was all there;
                                                      and how long the same pieces took in another directory, where
                                                      nothing has divided
@@ -20,8 +21,8 @@ Every piece is written down with the time it came, in seconds since the machine 
 clients are in more than one machine, two more words are the number of the first client here, and the seconds that this
 machine has started later than the first one.
 
-If a file `again` comes into the directory of `answers`, with an address in it, every second one of them hangs up and asks
-once more, there: that is what is done without Cleave.
+If a file `again` comes into the directory of `answers` or `films`, with an address in it, every second one of them hangs up
+and asks once more, there: that is what is done without Cleave.
 """
 
 import hashlib, http.client, json, os, signal, socket, subprocess, sys, threading, time
@@ -173,6 +174,31 @@ def files(address, number, sha256, tell):
                 tell(some)
                 since, some = time.monotonic(), 0
     return "whole" if got.hexdigest() == sha256 else "it is another file"
+
+
+def films(address, number, sha256, tell):
+    """The server has a process for each, which reads the film, makes a smaller one of it, and says it as it comes."""
+    line = http.client.HTTPConnection(address, 80, timeout=60)
+    line.request("GET", "/cgi-bin/film")
+    tell(by=line.sock.getsockname()[1], asks="a film")
+    got, rest, first, last = hashlib.sha256(), b"", None, 0
+    with line.getresponse() as answer:
+        while data := answer.read1(1 << 16):
+            got.update(data)
+            rest, some = rest + data, 0
+            # An MPEG transport stream: packets of 188 bytes, and in some of them which moment of the film it is.
+            while len(rest) >= 188:
+                packet, rest = rest[:188], rest[188:]
+                if packet[3] & 0x20 and packet[4] >= 7 and packet[5] & 0x10:
+                    moment = (int.from_bytes(packet[6:10], "big") * 2 + (packet[10] >> 7)) / 90000
+                    first = moment if first is None else first
+                    some, last = some + moment - first - last, moment - first
+            tell(round(some, 3))
+            if AGAIN and number % 2 and address != (there := again()) and there:
+                line.close()
+                tell(lost=round(last))
+                return films(there, number, sha256, tell)
+    return "whole" if got.hexdigest() == sha256 else f"it is another film, or not all of it: {last:.1f} s"
 
 
 def secure(address, number, sha256, tell):
@@ -330,11 +356,11 @@ def total(place, begins, ends, other=None):
     there, later, lost = [], [], 0
     for name, one in all.items():
         times = [when for when, _ in one["pieces"]]
-        is_file = one.get("asks") == "the file"
-        unit = "MB" if is_file else "pieces"
+        is_file, is_film = one.get("asks") == "the file", one.get("asks") == "a film"
+        unit = "MB" if is_file else "s of film" if is_film else "pieces"
 
         def speed(which):
-            some = [(when, piece / 1e6 if is_file else 1) for when, piece in one["pieces"] if which(when)]
+            some = [(when, piece / 1e6 if is_file else piece if is_film else 1) for when, piece in one["pieces"] if which(when)]
             return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 else None
 
         # The first seconds are not like the others: all have only just come.
@@ -365,7 +391,7 @@ def total(place, begins, ends, other=None):
         here, same = (sum(some) / len(rests) for some in zip(*rests))
         print(f"what was still to come took {here:.1f} s, and {same:.1f} s where nothing divides: {same / here:.2f} times as fast")
     if there:
-        print(f"{len(there)} were there when it began, and had everything {sum(there) / len(there):.1f} s after that, the last one {max(there):.1f} s" + f"; {lost} pieces were lost, and had to be made again" * bool(lost))
+        print(f"{len(there)} were there when it began, and had everything {sum(there) / len(there):.1f} s after that, the last one {max(there):.1f} s" + f"; {lost} {'s of film' if is_film else 'pieces'} were lost, and had to be made again" * bool(lost))
     if later:
         first, speeds = zip(*later)
         print(f"{len(later)} came later: the first piece after {sum(first) / len(first):.1f} s, then {sum(speeds) / len(speeds):.2f} a second for each")
@@ -379,7 +405,7 @@ if __name__ == "__main__":
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))
-        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" as kind, address, place, many, what, *first]:
+        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
             os.makedirs(place, exist_ok=True)
             begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
             AGAIN = f"{place}/again"

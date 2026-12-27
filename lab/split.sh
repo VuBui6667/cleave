@@ -14,6 +14,8 @@
 #   shells    sshd: MANY work in a terminal, each with something that takes time
 #   files     nginx: MANY fetch a big file. OF=httpd: Apache, OF=tomcat: Tomcat
 #   secure    Caddy: the same over HTTPS, with HTTP/2
+#   films     Apache and ffmpeg: MANY have a film converted, each for himself, by
+#             a process of his own
 #   sums      one of ours, that keeps a sum for each client: every answer is
 #             checked. MANY and then LATER more
 # SHARE: which part of a processor, in percent, each of these machines has. A
@@ -21,8 +23,8 @@
 # no more from it than one, and nobody can be served faster. With it all of them
 # take turns on the last thread, and the rest is for others.
 # WITHOUT=1 does the same without dividing. LIKE=NAME compares with that one.
-# For answers also: NEXT: so many more ask when it is done. THREADS: with how many
-# the server computes: 1. INSTEAD: what one can do without Cleave:
+# For answers and films also: NEXT: so many more ask when it is done. THREADS: with
+# how many llama-server computes: 1. INSTEAD: what one can do without Cleave:
 #   resize: its machine gets a second processor, and was made with room for it
 #   move: its machine goes to the other worker
 #   second: whoever comes next asks another server, which has stood ready there
@@ -151,6 +153,19 @@ secure)
     run "$SERVER" sh -c 'head -c 200000000 /dev/urandom >/srv/file; touch /ready'; EACH=$(run "$SERVER" sha256sum /srv/file | cut -d' ' -f1)
     run "$CLIENT" sh -c 'command -v curl || apk add -q curl' >/dev/null
     ready() { run "$SERVER" nc -z 127.0.0.1 443; } ;;
+films)
+    # The trailer of Sintel, (c) Blender Foundation, durian.blender.org, CC BY 3.0. What comes of it is the same each time, byte for byte.
+    MANY=${MANY:-16} PORT=80 FILE=sintel_trailer-480p.mp4
+    cached $FILE https://download.blender.org/durian/trailer/$FILE
+    studio() {
+        local one; one=$(machine "$1" docker.io/library/httpd:alpine 1536M sh -c 'apk add -q ffmpeg && sed -i "s/#LoadModule cgid_module/LoadModule cgid_module/" /usr/local/apache2/conf/httpd.conf || exit
+            until [ -e /ready ]; do sleep 0.1; done; exec httpd-foreground')
+        give "$one" /film.mp4 <"$LAB/$FILE"; give "$one" /usr/local/apache2/cgi-bin/film <"$HERE/film.cgi"
+        run "$one" sh -c 'chmod 755 /usr/local/apache2/cgi-bin/film && touch /ready'; echo "$one"
+    }
+    SERVER=$(studio "box-$NAME"); SECOND=
+    case ${INSTEAD:-} in second | again) SECOND=$(WORKER=$OTHER studio "second-$NAME") ;; esac
+    ready() { for one in $SERVER $SECOND; do run "$one" sh -c 'pidof httpd && which ffmpeg' || return; done; } ;;
 sums)
     MANY=${MANY:-200} LATER=${LATER:-60} EACH=30 PORT=7000
     SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
@@ -160,7 +175,8 @@ sums)
 esac
 for _ in $(seq 240); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
-[ -z "${INSTEAD:-}" ] || { [ "$KIND" = answers ] && [ -n "$OTHER" ] && WITHOUT=1; } || { fail "INSTEAD is for answers, and with two workers"; exit 1; }
+[ -z "${INSTEAD:-}" ] || { [[ $KIND = @(answers|films) ]] && [ -n "$OTHER" ] && WITHOUT=1; } || { fail "INSTEAD is for answers and films, and with two workers"; exit 1; }
+[ $KIND != films ] || EACH=$(run "$SERVER" sh -c '/usr/local/apache2/cgi-bin/film | sed "1,2d" | sha256sum' | cut -d' ' -f1)
 
 # --- how it comes together again, and is taken away
 
@@ -243,7 +259,7 @@ if [ -n "${INSTEAD:-}" ]; then
 fi
 sleep 1; ENDS=$(at)
 if [ -n "${NEXT:-}" ]; then
-    run "$CLIENT" python3 /crowd/crowd.py answers "$(address "${SECOND:-$SERVER}")" "$W" "$NEXT" "$EACH" "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
+    run "$CLIENT" python3 /crowd/crowd.py "$KIND" "$(address "${SECOND:-$SERVER}")" "$W" "$NEXT" "$EACH" "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
 fi
 if [ -n "${SHARE:-}" ]; then
     used >"$R/used"; sleep 10; USED=$(used | join "$R/used" - | awk '{printf "%s%d%%", (NR > 1 ? " and " : ""), ($3 - $2) / 10}')
