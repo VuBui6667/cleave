@@ -83,6 +83,11 @@ fn ask_docker(words: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
+/// Fails unless Docker is there, and no longer on its way.
+fn answers() -> Result<()> {
+    ask_docker(&["info", "-f", "{{.ID}}"]).map(drop)
+}
+
 impl Half {
     /// Whether this is the copy, and where the other half is.
     fn role(&self) -> (bool, Ipv4Addr) {
@@ -409,25 +414,17 @@ impl Half {
         let (copy, _) = self.role();
         self.cut()?;
         self.remove_tunnel()?;
+        answers()?;
         if copy {
             self.have_own_network().context("the copy's own network")?;
         }
         let (behind, _) = self.behind();
-        let here = if copy {
-            &self.facts.leave
-        } else {
-            &self.facts.stay
-        };
-        for one in here.iter().filter(|one| one.is_there()) {
-            // Whom they knew beyond the tunnel has another hardware address now.
-            let network = netlink::inside(one.process, Netlink::open)?;
-            Known::new(network, None).forget()?;
-        }
+        // Whom they knew beyond the tunnel has another hardware address now.
+        self.know_anew()?;
         // The stand-ins take their places. Whom nobody can need only ends, and
         // so does whoever has none: Docker would start what lives elsewhere.
         let there = behind.into_iter().filter(Container::is_there);
         let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
-        ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
         let mut notes = vec!["parted".to_owned()];
         for done in [
             self.plug_door(true).context("the door"),
@@ -507,14 +504,22 @@ impl Half {
 
     /// In the copy: a Docker that starts again while its containers run on has
     /// given the bridge its address back. As long as the two are joined that is
-    /// the original's.
+    /// the original's. Not before it answers, though: while it starts it looks
+    /// whether the address is there, and gives the network up if it is not.
+    /// Until then nobody is told that it is here.
     fn keep_way(&mut self) -> Result<()> {
         let gateway = self.places.network.map(|(gateway, _)| gateway);
         let mut all = self.here.addresses()?.into_iter();
-        if !self.role().0 || !all.any(|one| one.own.is_some() && one.own == gateway) {
+        let back = self.role().0 && all.any(|one| one.own.is_some() && one.own == gateway);
+        if !back {
             return Ok(());
         }
+        if answers().is_err() {
+            return self.says_where_it_is(false);
+        }
         self.here.remove_addresses(|one| one.own == gateway)?;
+        self.says_where_it_is(true)?;
+        self.know_anew()?; // all have heard of it when this machine asked for one of them
         for (filter, _) in &self.places.filtered {
             fs::write(filter, "0")?;
         }
@@ -532,6 +537,7 @@ impl Half {
         self.here
             .remove_addresses(|one| one.link == bridge && one.own.is_some())?;
         self.here.add_address(bridge, gateway, bits)?;
+        self.says_where_it_is(true)?;
         if !self.came_here().is_empty() {
             self.here.add_address(bridge, own, 32)?; // it is not the network's
         }
@@ -544,6 +550,31 @@ impl Half {
         )?;
         for (filter, was) in &self.places.filtered {
             fs::write(filter, was)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the bridge answers who asks for one of its addresses.
+    fn says_where_it_is(&self, yes: bool) -> Result<()> {
+        let of = |one: &str| format!("/proc/sys/net/ipv4/conf/{one}/arp_ignore");
+        let how = if yes {
+            fs::read_to_string(of("default"))?
+        } else {
+            "8".to_owned()
+        };
+        Ok(fs::write(of(&self.places.bridge), how.trim())?)
+    }
+
+    /// Those that live here ask anew where the others are.
+    fn know_anew(&self) -> Result<()> {
+        let here = if self.role().0 {
+            &self.facts.leave
+        } else {
+            &self.facts.stay
+        };
+        for one in here.iter().filter(|one| one.is_there()) {
+            let network = netlink::inside(one.process, Netlink::open)?;
+            Known::new(network, None).forget()?;
         }
         Ok(())
     }

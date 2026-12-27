@@ -180,8 +180,8 @@ changed in Cleave that would make it faster.
 
 ## Between two servers
 
-Two servers at AWS, `m8i.large`, on different hardware, as `lab/servers.sh` makes them, with Virtax 0.1.21. The copy went
-to the other server each time ([log](trials/20-two-servers.log)). All six were right:
+Two servers at AWS, `m8i.large`, on different hardware, as `lab/servers.sh` makes them, with Virtax 0.1.21. The copy
+went to the other server each time ([log](trials/20-two-servers.log)). All six were right:
 
 | | Trials | Away | What the clients heard |
 | --- | --- | --- | --- |
@@ -189,9 +189,9 @@ to the other server each time ([log](trials/20-two-servers.log)). All six were r
 | The database leaves, and the two part | 1 | 397 ms | a `select` takes 0.2 ms by the tunnel, and 0.4 ms after they have parted |
 | The video server leaves, in the middle of a broadcast of 60 s | 3 | 434, 441 and 468 ms | every picture and every piece of sound, in order; the player stood still for 0.2 s at most |
 
-For comparison the video server was then started anew, as one would without Cleave. The one on air was thrown out, 37
-or 38 pictures were missing for whoever took the stream directly, 100 for those who watched by HLS, and the player
-stood still for 1.2 s and jumped by 24 s.
+For comparison the video server was then started anew, as one would without Cleave. The one on air was thrown out, 37 or
+38 pictures were missing for whoever took the stream directly, 100 for those who watched by HLS, and the player stood
+still for 1.2 s and jumped by 24 s.
 
 ## A live stream
 
@@ -352,6 +352,14 @@ in which Cleave made it forget the same, Cleave took the answer, that there is n
 seen it in one of 225 tries without Virtax. Now it is none, and `tests/halves.sh` has a kernel that forgets all the
 time. While we wrote that test Cleave refused a container that has a pair of cables of its own inside, as Docker in
 Docker does. That is mended too.
+
+The last one we found on 27 December, when a test that had always passed failed once. **When Docker alone started again
+in the new machine, its containers could stay down.** A Docker that starts gives its bridge the network's address, which
+is the old machine's as long as the two are joined, and then looks whether it is there. Cleave took it away as soon as
+it saw it. If that was between the two, Docker gave the network up, and no container came up on it. On a busy machine
+that happened in 7 of 90 tries, and it is mended in 0.1.2: Cleave waits until Docker answers, and until then nobody in
+the network is told that the address is here. In 90 tries after that it never happened. These were with a real Docker,
+and without Virtax.
 
 ## Learned on the way
 

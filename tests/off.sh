@@ -409,6 +409,7 @@ world_restart_copy() {
     parted 2
 }
 
+its_own() { ip -n b -o -4 addr show | grep -c 172.30.0.1/ || :; } # how often the copy has the network's own address
 world_live_restore() {
     echo "== Docker starts again, and its containers run on meanwhile"; shop
     for n in a b; do no_dockerd $n; dockerd $n --live-restore; done; sleep 1
@@ -418,8 +419,17 @@ world_live_restore() {
     is "the two are still joined" "$(places a) $(places b)" "joined joined"
     is "it still is not started" "$(of a)" "app running always db paused always report running unless-stopped"
     echo "== the same in the copy, where it takes an address that is the original's"
-    no_dockerd b; dockerd b --live-restore; sleep 1.5
-    is "the network's own address is the original's alone" "$(ip -n b -o -4 addr show | grep -c 172.30.0.1/)" 0
+    no_dockerd b
+    # As Docker does when it starts, and then it looks for it.
+    local bridge; bridge=$(ip -n b -br link | grep -o '^br-[^ ]*')
+    ip -n b addr add 172.30.0.1/24 dev "$bridge"; sleep 1.5
+    is "it keeps it as long as it does not answer yet" "$(its_own)" 1
+    for one in $(cat "$GROUPS_"/b/docker/*/cgroup.procs); do nsenter --target "$one" --net ip neigh flush all; done
+    is "and whoever asks for it meanwhile finds the original" "$(visit 10.9.0.2)" "b 2"
+    dockerd b --live-restore
+    for _ in $(seq 50); do [ "$(its_own)" != 0 ] || break; sleep 0.1; done
+    is "the network's own address is the original's alone" "$(its_own)" 0
+    is "and the copy says again where its own is" "$(ip netns exec b cat "/proc/sys/net/ipv4/conf/$bridge/arp_ignore")" 0
     is "the two are still joined" "$(places a) $(places b)" "joined joined"
     reached 2; is "the app goes out from the original" "$(for _ in 1 2 3; do outside a app; done | xargs)" "10.9.0.2 10.9.0.2 10.9.0.2"
 }

@@ -2046,12 +2046,12 @@
 # noticed by halves: it is said: no 'Error: docker info' in 'parted
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -424,5 +424,4 @@
-         let there = behind.into_iter().filter(Container::is_there);
-         let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
--        ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
-         let mut notes = vec!["parted".to_owned()];
-         for done in [
+@@ -415,5 +415,4 @@
+         self.cut()?;
+         self.remove_tunnel()?;
+-        answers()?;
+         if copy {
+             self.have_own_network().context("the copy's own network")?;
 
 # The half stays when the two have parted
 # noticed by halves: nothing is left of its half: 'half', not ''
@@ -2178,13 +2178,13 @@
 # noticed by off: and nobody tries to start it here: 'in shop: docker restart -t 0: Error response from daemon: Cannot restart container 94cae9013bdb05d961d8ff5fc2046738abbf6…
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -423,5 +423,5 @@
+@@ -425,5 +425,5 @@
          // so does whoever has none: Docker would start what lives elsewhere.
          let there = behind.into_iter().filter(Container::is_there);
 -        let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
 +        let (serve, end): (Vec<_>, Vec<_>) = there.partition(|one| one.policy != "no" || !one.ports.is_empty());
-         ask_docker(&["info", "-f", "{{.ID}}"])?; // that it answers at all
          let mut notes = vec!["parted".to_owned()];
+         for done in [
 
 # One that Docker would not start by itself has no stand-in
 # noticed by off: so it is when they have parted: 'nc: timed out', not 'hello'
@@ -2311,9 +2311,9 @@
 # noticed by off: the network has its address, and for a while the old one: '172.30.0.1/24', not '172.30.0.1/24 172.30.0.1/24'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
-@@ -529,7 +529,4 @@
-             .remove_addresses(|one| one.link == bridge && one.own.is_some())?;
+@@ -539,7 +539,4 @@
          self.here.add_address(bridge, gateway, bits)?;
+         self.says_where_it_is(true)?;
 -        if !self.came_here().is_empty() {
 -            self.here.add_address(bridge, own, 32)?; // it is not the network's
 -        }
@@ -2379,6 +2379,63 @@
 +            let _ = Self::keep_way;
          }
          let parts = parting || self.started_anew() || {
+
+# The original's address is taken from the copy while Docker looks for it there
+# noticed by off: it keeps it as long as it does not answer yet: '0', not '1'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -515,5 +515,5 @@
+             return Ok(());
+         }
+-        if answers().is_err() {
++        if false && answers().is_err() {
+             return self.says_where_it_is(false);
+         }
+
+# The copy says that it has the original's address as long as Docker is on its way
+# noticed by off: and whoever asks for it meanwhile finds the original: 'nc: timed out', not 'b 2'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -516,5 +516,5 @@
+         }
+         if answers().is_err() {
+-            return self.says_where_it_is(false);
++            return Ok(());
+         }
+         self.here.remove_addresses(|one| one.own == gateway)?;
+
+# The copy never says again where it is
+# noticed by off: and the copy says again where its own is: '8', not '0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -519,5 +519,4 @@
+         }
+         self.here.remove_addresses(|one| one.own == gateway)?;
+-        self.says_where_it_is(true)?;
+         self.know_anew()?; // all have heard of it when this machine asked for one of them
+         for (filter, _) in &self.places.filtered {
+
+# Nor does it when the two part just then
+# noticed by nobody: somebody has to say `cleave part` in the second after Docker is there again
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -538,5 +538,4 @@
+             .remove_addresses(|one| one.link == bridge && one.own.is_some())?;
+         self.here.add_address(bridge, gateway, bits)?;
+-        self.says_where_it_is(true)?;
+         if !self.came_here().is_empty() {
+             self.here.add_address(bridge, own, 32)?; // it is not the network's
+
+# Those in the copy go on to where the address was meanwhile
+# noticed by off: so does who comes to the original: 'nc: timed out', not 'b 2'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -520,5 +520,4 @@
+         self.here.remove_addresses(|one| one.own == gateway)?;
+         self.says_where_it_is(true)?;
+-        self.know_anew()?; // all have heard of it when this machine asked for one of them
+         for (filter, _) in &self.places.filtered {
+             fs::write(filter, "0")?;
 
 # A machine parts while the next one is on its way
 # noticed by halves: the two stay joined: 'home', not 'original 10.9.0.3'
