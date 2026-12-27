@@ -6,8 +6,8 @@ called with `play`, what is asked, and of whom.
 
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
 and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `late-KIND-WHAT` it is done
-whatever becomes of the one who asked for it, who is not told: so many seconds after somebody has tidied up once, who
-asks for the networks last.
+whatever becomes of the one who asked for it, who is not told, and not before somebody asks for what the file says, such
+as `disk list`.
 
 With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
 `old-node` beside it the cluster has a node that can not.
@@ -73,15 +73,16 @@ if os.path.exists(here(f"slow-{kind}-{what}")):
     time.sleep(seconds)
 
 if os.path.exists(here(f"late-{kind}-{what}")):
-    seconds = float(open(here(f"late-{kind}-{what}")).read())
+    call = f" {open(here(f'late-{kind}-{what}')).read().strip()}"
     os.unlink(here(f"late-{kind}-{what}"))
+    asked = lambda: open(here("calls")).read().count(call)
+    before = asked()
     if os.fork():
         time.sleep(60)
         sys.exit("error: the cluster does not answer")
     os.setsid()
-    while " network list" not in open(here("calls")).read():
-        time.sleep(0.02)
-    time.sleep(seconds)
+    while asked() == before:
+        time.sleep(0.002)
 
 
 def full(id, one):

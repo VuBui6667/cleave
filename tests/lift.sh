@@ -414,7 +414,7 @@ world_terminal() {
 
 world_on_its_way() {
     echo "== the command is killed, and its last order is on its way"; server; running dump
-    echo 0.4 >"$PLAY/late-machine-create"
+    echo "disk list" >"$PLAY/late-machine-create" # whoever tidies up has looked for machines then, and what it needs is there
     "$CLEAVE" lift db --app dump --patience 60 >"$T/said" 2>&1 & LIFT=$! # and no shell between
     until grep -qs "machine create" "$PLAY/calls"; do sleep 0.02; done; kill -9 $LIFT; wait $LIFT 2>/dev/null || :
     settled; sleep 1; is "nor does anything come later" "$(made machine)" db
