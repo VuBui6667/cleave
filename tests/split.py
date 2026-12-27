@@ -2047,6 +2047,8 @@ def stray(address, door):
     there = f"{int.from_bytes(socket.inet_aton(address), sys.byteorder):08X}:{door:04X}"
     rows = [line.split() for line in open("/proc/net/tcp")]
     ports = [int(row[1].split(":")[1], 16) for row in rows if row[2] == there and row[3] == "01"]
+    if not ports:
+        sys.exit(f"nobody here is connected to {address}:{door}")
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as one:
         one.connect((address, door))
         own = one.getsockname()[0]

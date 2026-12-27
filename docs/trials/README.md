@@ -104,7 +104,8 @@ Four smaller faults that the review showed are mended too, and only the tests be
 
 ## What is not well in them
 
-`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`.
+`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
+`Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
 
 In the thirtieth:
 
@@ -114,6 +115,13 @@ In the thirtieth:
   anything was divided or not. `again-…` are the same trials with a new client's machine, and `nothing-1` and
   `nothing-2` without Cleave: all were let in. `after-narrow` is to show that it was that. In `with-room-…` the machine
   has room for 65,536, and everybody is let in after a narrow path as well.
+
+In the twenty-ninth:
+
+- **The twelve `direct-stray-…` say `OK`, and no stray segment was sent in any of them**: the script. It gave the
+  address in a form that the program does not take, and asked a machine that had no client in it, and that this had
+  failed made no difference to what it said. They are trials of a division after which nothing more happens, and count
+  as such.
 
 In the twenty-sixth:
 

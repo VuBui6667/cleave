@@ -24,7 +24,7 @@ MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|stor
 CRIU = re.compile(r"(?P<name>[\w.-]+) \((?P<kind>\w+), with CRIU\): (?P<said>OK|BAD(?: BAD)?|BAD 1)(?:, away for (?P<away>\d+) ms)?; ")
 # A divided machine: its order, and what the command and the clients said until the next one.
 SPLIT = re.compile(r"## .*\./split\.sh (?P<name>[\w.-]+) (?P<kind>\w+)(?: (?P<step>\w+))?$")
-WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated")
+WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated|Traceback")
 
 # What a viewer of a broadcast saw, when the server moved and when it was started anew.
 ONE = re.compile(r"    (?P<anew>started anew: )?(?P<who>copy|hls|play): .*?(?:(?P<missing>\d+) missing.*?)?(?:(?:none|still) for (?P<none>[\d.]+) s|$)")

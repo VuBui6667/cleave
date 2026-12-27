@@ -303,7 +303,11 @@ ingress)
     echo "    the ingress node has started again, with $(docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null' | wc -l) pins of Cleave's"
     [ -n "${WITHOUT:-}" ] || for _ in $(seq 90); do LED=$(docker exec ingress-0 /var/lib/cleave/edge edge show 2>/dev/null); [[ $LED != *" are led to"* ]] || break; sleep 0.5; done
     [ -n "${WITHOUT:-}" ] || { [[ $LED = *" are led to"* ]] && echo "    $LED, $(since) s after it was told to start again" || fail "nobody is led to the copy again"; } ;;
-stray) run "$CLIENT" python3 /crowd/split.py stray "$ADDRESS" $PORT | sed 's/^/    /' ;;
+stray)
+    # Whoever comes from outside is in a container of his own, and comes by a public port.
+    THERE=(run "$CLIENT" python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || THERE=(docker exec crowd python3 /split.py)
+    WHERE=$ADDRESS; [[ $WHERE = *:* ]] || WHERE=$WHERE:$PORT
+    "${THERE[@]}" stray "${WHERE%:*}" "${WHERE#*:}" 2>&1 | sed 's/^/    /' || fail "nothing was sent that its client has not sent" ;;
 stop)
     vx machine stop "$COPY" >/dev/null; echo "    the copy is stopped"; wait "${CROWD[@]}"; CROWD=()
     CAME=$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*/\1/p' "$R/split-1")

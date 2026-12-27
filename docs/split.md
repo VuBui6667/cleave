@@ -183,13 +183,12 @@ with:
 
 | What happens after the division | Trials | Clients | Went on with the copy | Longest wait of theirs | Whoever came later |
 | --- | --- | --- | --- | --- | --- |
-| nothing | 4 | 40 | 20 | 0.9 s | is served by either |
+| nothing | 16 | 40 | 20 | 0.9 s | is served by either |
 | the same | 1 | 200 | 100 | 1.0 s | the same |
 | **the original is stopped, and all of Cleave on its worker taken away** | 8 | 40 | 20 | 0.9 s | is connected within 1.1 s |
 | the same | 4 | 200 | 100 | 1.1 s | the same, 60 at once |
 | the ingress node starts again | 4 | 40 | 20 | 13.5 s | |
 | the copy moves to the original's worker and back | 1 | 40 | 20 | 0.9 s | is served by either |
-| for each connection come seven segments that nobody has sent | 12 | 40 | 20 | 0.9 s | the same |
 | the command was killed, at `given`, `moved`, `doors` and `direct` | 12 | 24 | 12 | 0.9 s | the same |
 | the copy is stopped | 1 | 40 | 20 | | its 20 hear that it is over, and nobody else |
 
