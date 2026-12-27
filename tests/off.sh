@@ -135,6 +135,10 @@ crash() { # a or b: everything in it ends at once, and its kernel forgets all bu
     ip netns exec "$1" sh -c 'iptables-save | sed -n "s/^\*//p"' | while read -r one; do
         ip netns exec "$1" sh -c "iptables -t $one -F; iptables -t $one -X"; done
     ip netns exec "$1" sh -c 'for one in /proc/sys/net/bridge/bridge-nf-call-*tables; do [ ! -e "$one" ] || echo 1 >"$one"; done'
+    # Whoever had waited for the first process is in a group as well, and ends a moment after it.
+    for _ in $(seq 100); do
+        find "$GROUPS_/$1" -mindepth 1 -depth -type d -exec rmdir {} + 2>/dev/null && return; sleep 0.05
+    done
     find "$GROUPS_/$1" -mindepth 1 -depth -type d -exec rmdir {} +
 }
 dockerd() { # a or b, and more words for it
