@@ -3,7 +3,7 @@
 From the top of the repository:
 
 ```
-cargo test --release         # the rules of the two halves, through all 1,533 states that they can reach
+cargo test --release         # among others the rules of off, through all 1,533 states that its two halves can reach
 sudo tests/split.py          # all of split, also to another worker, killed at every step
 sudo tests/valve.py 500      # 500 real TCP connections, each handed over at a random moment
 sudo tests/halves.sh         # two halves in network namespaces: moving, giving up, dying

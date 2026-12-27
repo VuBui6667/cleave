@@ -214,10 +214,11 @@ comes closest to `off`: [docs/design.md](docs/design.md#earlier-work).
 
 ## Tests
 
-`cargo test --release` takes the rules of the two halves through all 1,533 states that they can reach, and `sudo
-tests/split.py` is all of `split`, killed at every step. They need no Virtax, and neither do the others:
-[tests/README.md](tests/README.md). To see whether they would notice a mistake, `tests/broken.py` makes 338 small ones
-in the program, one at a time: 327 were noticed, and of the other eleven [it says why not](tests/broken.patch).
+`sudo tests/split.py` is all of `split`, also to another worker, with the command killed at every step. `cargo test
+--release` takes the rules by which the two halves of an `off` agree through all 1,533 states that they can reach. They
+need no Virtax, and neither do the others: [tests/README.md](tests/README.md). To see whether they would notice a
+mistake, `tests/broken.py` makes 338 small ones in the program, one at a time: 327 were noticed, and of the other eleven
+[it says why not](tests/broken.patch).
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 
