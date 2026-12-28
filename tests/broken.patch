@@ -4119,11 +4119,11 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -743,3 +743,3 @@
-     if let Err(error) = away
--        .ask_of(&cut.machine, LONG, &["rest", &away.place])
-+        .ask_of(&cut.machine, LONG, &["can-go-far"])
-         .flatten()
+@@ -744,3 +744,3 @@
+     let rest = ["rest", &away.place];
+-    if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
++    if let Err(error) = away.ask(&cut.machine, LONG, &["can-go-far"]).flatten()
+         && vx::runs(&cut.machine)?
 
 # Whoever has left counts as still at the original while its kernel knows him
 # not run yet

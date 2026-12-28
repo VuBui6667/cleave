@@ -16,7 +16,7 @@ set -euo pipefail
     exit 1
 }
 
-VERSION="${VIRTAX_VERSION:-0.1.23}"
+VERSION="${VIRTAX_VERSION:-0.1.24}"
 RELEASES=https://storage.googleapis.com/virtax-releases
 CLUSTER="${VIRTAX_CLUSTER:-$HOME/virtax}"
 WORKERS="${LAB_WORKERS:-1}"
