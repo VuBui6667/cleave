@@ -1,6 +1,4 @@
-cleave --version; cd lab
-t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│" | grep -vE "^ *port [0-9]"; }
-for one in "sums 1" "sums 2" "files 1" "answers 1" "answers 2"; do set -- $one; F=$HOME/times-$1-$2
-    t "VX_TIMES=$F TO=1 ./split.sh times-$1-$2 $1"; echo "-- each call of vx: when it began, for how long, what"
-    sudo cat $F | sort -n | awk 'NR==1{b=$1} $1-b<12{o=$1-b; d=$2-$1; $1=$2=""; printf "%7.3f %6.3f %s\n", o, d, $0}' | cut -c1-130 | head -45
-done
+cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
+for one in 1 2 3; do t "WITHOUT=1 MANY=30 ./replace.sh room-without-$one rooms"; done
+t "WITHOUT=1 ./replace.sh rows-without-1 rows"
+t "WITHOUT=1 ./replace.sh rows-without-2 rows"
