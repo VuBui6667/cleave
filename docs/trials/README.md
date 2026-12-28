@@ -14,7 +14,8 @@ lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, a
 lab/count.py docs/trials/2[89]-*.log                          # split --edge
 lab/count.py docs/trials/30-*.log                             # everything else, with the same program
 lab/count.py docs/trials/31-*.log                             # cleave replace, while it was made
-lab/count.py docs/trials/3[23]-*.log                          # Virtax 0.1.24
+lab/count.py docs/trials/3[2-4]-*.log                         # Virtax 0.1.24
+lab/count.py docs/trials/35-*.log                             # Virtax 0.1.25
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -52,6 +53,8 @@ lab/count.py docs/trials/3[23]-*.log                          # Virtax 0.1.24
 | `31-replace.log` | 28 December 2026, 04:33 to 06:07 | the same | `cleave replace` while it was made: `a4c90b4`, and from the lines that say so on `e1a9628`, `fc58a7a` and `d232c22`. Between them some trials that were to explain something, without Cleave or with `split`. Put together from what the lab had printed |
 | `32-virtax-0.1.24.log` | 28 December 2026, 06:38 to 08:43 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.24** | `814049f`: `replace`, every kind of trial of `split`, `off`, `lift` and `try.sh`, and then the search for what was wrong in `model-2` |
 | `33-virtax-0.1.24.log` | 28 December 2026, 08:49 to 09:26 | the same, in a new lab | `187ad41`, whose program is that of release 0.1.5: every kind of trial of `replace` |
+| `34-release-0.1.5.log` | 28 December 2026, 16:40 to 16:56 | the same, in a new lab | **release 0.1.5**, as anybody gets it: `try.sh`, one trial of `replace` with each of two servers, and then the search for what was wrong, with somebody who comes every 0.04 s |
+| `35-virtax-0.1.25.log` | 28 December 2026, from 17:07 on | the same, in a new lab, with **Virtax 0.1.25** | `258245f`: `replace`, with that mended |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -66,7 +69,7 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-944 trials on Virtax 0.1.19 and 0.1.21 to 0.1.24, with clients who were busy all the while. Most were in labs on
+953 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
@@ -75,8 +78,8 @@ which were built from the same sources but for their numbers. `lab/count.py` cou
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
-| `split` | 0.1.21 to 0.1.24 | 452 | 422 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
-| `replace` | 0.1.23 and 0.1.24 | 81 | 66 | 0.5 s as a rule, 1.2 s at most | Eight by the script and one of the servers, six by faults that are mended, and what became of one we do not know. Nobody lost a connection in them |
+| `split` | 0.1.21 to 0.1.25 | 453 | 423 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
+| `replace` | 0.1.23 to 0.1.25 | 89 | 72 | 0.5 s as a rule, 1.2 s at most | Eight by the script and one of the servers, and nine by faults that are mended. Nobody lost a connection in them |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
@@ -113,14 +116,19 @@ Four smaller faults that the review showed are mended too, and only the tests be
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
 
+In the thirty-fourth:
+
+- **`released-model` and `hunt-2`: `FAILED`**: a fault of ours, in release 0.1.5, and the same as in `model-2` of the
+  thirty-second. Somebody new was led to the copy, as he came by the port of another one who had gone
+  ([more](../replace.md#what-was-found-before-that)). Of those who came after the new version was there six got the old
+  one in the first, and one in the second. All were served, and nobody lost a connection.
+
 In the thirty-second:
 
 - **`model-2: OK`** is wrong, and `lab/count.py` counts it as failed. Whoever came after the new version was there got
   that, then for a moment the old one again, and then the new one. All were served, and nobody lost a connection. The
   script had only asked whether both versions were heard. It minds the order now, and `order-1` to `order-6` and
-  `whole-1` to `whole-8` are the same trial with that: all right. So we do not know what it was. Two things in the
-  program could have led to it, and both are mended, each with a test
-  ([more](../replace.md#what-was-found-before-that)).
+  `whole-1` to `whole-8` are the same trial with that: all right. What it was the thirty-fourth shows.
 
 In the thirty-first:
 

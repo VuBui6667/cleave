@@ -107,10 +107,12 @@ and most of it here:
 - **And waiting for that took the processor from the server.** To look at each connection fifty times in a second, in a
   machine whose server is behind already, made it worse: 72 of 75 runs of a test failed. Now it takes a tenth of the
   time at most, and the next 150 were right.
-- **Somebody got the old version once more.** That was in one of 17 trials with the language model, before the last
-  program. Whoever came got the new version, then the old one for a moment, and then the new one. Fourteen times more we
-  did the same, and it did not happen again, so we cannot say for certain what it was. But two things in the program
-  could lead to it. Cleave asks every two seconds whether the original still serves, and an answer with nothing in it
-  was taken for a no. We have not seen Virtax give such a one, in 8,000 times ([log](trials/33-virtax-0.1.24.log)). And
-  whoever took over from a second process that had been killed told the ingress nodes that there is no copy, until he
-  had heard from it. Now an answer has to be whole, and what the ingress nodes know holds until there is one.
+- **Somebody got the old version once more.** That was in one of 17 trials with the language model: whoever came got the
+  new version, then the old one for a moment, and then the new one. Fourteen times more we did the same, and all was
+  well. We mended two things that could have led to it, and released 0.1.5. It was neither of them. With that release it
+  came back in two of three such trials ([log](trials/34-release-0.1.5.log)), and in the second we had written down by
+  which port each one came. The ingress nodes are told who is with the copy, each by his address and his port. Among
+  them was one who had gone a moment before. No ingress node had seen him leave, so it went on knowing him. Half a
+  minute later another one came from the same computer by the same port, was taken for him, and was led to the copy,
+  which is the old version. Whoever has gone is not told of now. And one who goes just while they are told is forgotten
+  there within ten seconds, and as a rule the new version takes longer than that to come up.

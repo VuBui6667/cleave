@@ -48,6 +48,15 @@ pub fn load(_turn: &File, object: &[u8], maps: &[&str]) -> Result<Ebpf> {
     })
 }
 
+/// Takes away what another version has left, with everything that is still by its
+/// lists. Nobody may need them.
+pub fn clear(_turn: &File) -> Result<()> {
+    for entry in fs::read_dir(PINS)? {
+        fs::remove_file(entry?.path())?;
+    }
+    Ok(())
+}
+
 /// Where something is pinned.
 pub fn pin(name: &str) -> PathBuf {
     Path::new(PINS).join(name)

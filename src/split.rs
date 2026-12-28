@@ -16,7 +16,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
 use serde::{Deserialize, Serialize};
 
-use crate::clients::{self, Chosen, Who};
+use crate::clients::{self, Chosen, Talk, Who};
 use crate::cut::{self, Clock, Cut, Work, step};
 use crate::edge::{self, Caller};
 use crate::far;
@@ -24,6 +24,7 @@ use crate::held::Held;
 use crate::lift::errand;
 use crate::pins;
 use crate::replace::{self, Goes, Next, Seen};
+use crate::sockets::Last;
 use crate::valve::{self, Doors, Flow, Given, LAST_WORDS, Owner, ways};
 use crate::vx::{self, Machine};
 
@@ -38,6 +39,11 @@ const TO_SERVE: Duration = Duration::from_secs(5);
 const LAST_WORDS_NOW: Duration = Duration::from_secs(3);
 /// How often a copy is asked whom it has.
 const NOW_AND_THEN: Duration = Duration::from_secs(5);
+/// How much longer than it may take a machine may be with its answer, or the
+/// kernel with letting everybody ask again.
+const A_WHILE: Duration = Duration::from_secs(1);
+/// How long a machine is listened to at most, before it is copied.
+const LISTEN: Duration = Duration::from_secs(600);
 /// How long it may take to say so.
 const TO_SAY: Duration = Duration::from_secs(10);
 /// How long after the time that they had, in seconds, those may still take whose
@@ -74,6 +80,11 @@ pub struct Order {
     /// without the original, and without its worker. Once for each ingress node
     #[arg(long, value_name = "COMMAND", requires = "to")]
     edge: Vec<String>,
+    /// The servers first answer whoever has asked them something, and nobody may ask
+    /// anything new meanwhile: so nothing is done twice. If that takes more than this
+    /// many seconds everything stays as it was
+    #[arg(long, value_name = "SECONDS")]
+    finish: Option<u64>,
     /// Give up, and leave everything as it was, when the connections have been
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
@@ -96,6 +107,7 @@ impl Order {
             then: None,
             to: Some(order.to.clone()),
             edge: order.edge.clone(),
+            finish: order.finish,
             patience: order.patience,
         })
     }
@@ -390,7 +402,11 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
             .context("no way leads to the copy on another worker")?;
     }
     pins::sweep();
-    valve::guard_original(tap)?;
+    valve::guard_original(tap, Some(cut.number))?;
+    let since = Instant::now();
+    if order.finish.is_some() {
+        valve::listen(away.doors.address, LISTEN)?;
+    }
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connections with it.
     let keep = ["keep", &machine.address.to_string(), &away.place];
@@ -403,6 +419,10 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     clock.say("ready to hold");
     step("ready");
 
+    let patience = Duration::from_secs(order.patience);
+    if let Some(limit) = order.finish {
+        finish(clock, cut, since, Duration::from_secs(limit), patience)?;
+    }
     // Others may have come meanwhile, and some have gone.
     let chosen = away.choose(id, &order.who)?;
     let flows: &[Flow] = &chosen.leave;
@@ -411,7 +431,6 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         "nobody of them is connected any more"
     );
     may_have_its_own(order, &chosen)?;
-    let patience = Duration::from_secs(order.patience);
     if !chosen.homes.is_empty() {
         valve::expect(cut.number, &away.doors, &chosen.homes)?;
     }
@@ -453,6 +472,71 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     Ok(())
 }
 
+/// Has the servers answer whoever has asked them something, while nobody may ask
+/// anything new. So nothing is in the middle of its work when the machine is
+/// copied, and nothing is done by both of the two. The machine has been listened
+/// to since then.
+fn finish(clock: &Clock, cut: &Cut, since: Instant, limit: Duration, end: Duration) -> Result<()> {
+    let away = what(cut);
+    // Whatever is done within the limit has begun by now while somebody listened,
+    // or has ended.
+    thread::sleep(limit.saturating_sub(since.elapsed()));
+    let begun = Instant::now();
+    valve::ask_later(&away.doors, limit + A_WHILE + end)?;
+    step("asked");
+    let is_client = |flow: &Flow| away.doors.ports.contains(&flow.machine.port());
+    loop {
+        let heard = valve::heard(away.doors.address)?;
+        let is_late = begun.elapsed() >= limit;
+        // Inside is looked once nobody waits as far as one can hear from here.
+        // Of who goes one hears no more whether anybody owes him an answer.
+        let mut clients = heard.iter().filter(|(flow, _)| is_client(flow));
+        if is_late || clients.all(|(_, one)| one.is_ours || one.is_over) {
+            let talks = away.ask_of(&cut.machine, A_WHILE * 5, &["talks"])??;
+            let mut waits: Vec<Talk> = serde_json::from_str(&talks)?;
+            let heard = valve::heard(away.doors.address)?;
+            waits.retain(|one| match (one.last, heard.get(&one.flow)) {
+                (Last::Unread, _) => true,
+                (_, Some(heard)) => heard.is_ours != one.is_client,
+                (Last::Own, None) => !one.is_client,
+                (Last::Other, None) => one.is_client,
+                // It has been silent for longer than anybody is waited for.
+                (Last::Nobody | Last::Both, None) => false,
+            });
+            if waits.is_empty() {
+                break;
+            }
+            if is_late {
+                return Err(have_no_answer(&waits, limit));
+            }
+        }
+        thread::sleep(SHORT);
+    }
+    let took = begun.elapsed();
+    ensure!(took < limit + A_WHILE, "the machine was too slow to say so");
+    clock.say(format_args!(
+        "everybody has his answer, and may ask again in a moment: that took {} ms",
+        took.as_millis()
+    ));
+    step("finished");
+    Ok(())
+}
+
+fn have_no_answer(waits: &[Talk], limit: Duration) -> anyhow::Error {
+    let of = |is_client| {
+        let all = waits.iter().filter(move |one| one.is_client == is_client);
+        replace::names(all.map(|one| &one.flow))
+    };
+    let after = limit.as_secs();
+    match waits.iter().any(|one| one.is_client) {
+        true => anyhow!("after {after} s these have no answer yet: {}", of(true)),
+        false => anyhow!(
+            "after {after} s the server itself has none from {}",
+            of(false)
+        ),
+    }
+}
+
 /// Says what follows from it that there are two of the servers, or refuses.
 fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen, is_whole: bool) -> Result<()> {
     if chosen.leave.is_empty() && !is_whole {
@@ -484,6 +568,12 @@ fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen, is_whole: bool) -> 
         if !server.asks.is_empty() {
             let asks = server.asks.join(", ");
             note!("{who} is itself connected to {asks}: the copy has to connect again");
+            if order.finish.is_none() {
+                note!(
+                    "a request that is under way may be done twice there: --finish 3 lets those that \
+                     there are come to their end first, for 3 s at most"
+                );
+            }
         }
     }
     if !chosen.others.is_empty() {
@@ -525,6 +615,12 @@ fn hand_over(
     let point = vx::make(&["machine", "capture", &cut.machine, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
     step("captured");
+    if order.finish.is_some() {
+        ensure!(
+            valve::ask_now(&away.doors)?,
+            "somebody may have asked before the machine was copied: that took too long"
+        );
+    }
     let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
     let copy = &fenced.copy;
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
@@ -832,6 +928,7 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
     if valve::owner(cut.number) == Some(Owner::Nobody) {
         valve::home(cut.number)?;
     }
+    valve::ask_now(&away.doors)?;
     valve::stay_after_all(cut.number)?;
     clean(cut, away)
 }
@@ -1062,20 +1159,6 @@ impl Told {
             None => return,
         };
         let is_new = self.last.is_none_or(|(before, _)| before != is);
-        // One who went just as the edge was told of him is forgotten there before new
-        // ones are the original's again.
-        let often = match away.next.as_deref() {
-            Some(next) if next.is_about_to_stop() || !self.unknown.is_empty() => SOON,
-            _ => AT_THE_EDGE,
-        };
-        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
-        if is_new && !is_time && !matches!(state, State::Lost) {
-            // At once, and everything else when it is time.
-            if self.has_heard(say(away, is)) {
-                self.last = self.last.map(|(_, at)| (is, at));
-            }
-            return;
-        }
         let mut unknown = match state {
             State::Has(all) => {
                 let doors = away.direct.iter().flat_map(|direct| &direct.doors);
@@ -1092,10 +1175,23 @@ impl Told {
                 self.with.iter().filter(|one| !has(one)).copied().collect()
             }
             State::Lost => self.with.clone(),
-            _ if is_new => vec![],
-            _ => return,
+            _ => vec![],
         };
-        if !is_new && !is_time {
+        // One who went just as the edge was told of him is to be forgotten there
+        // before new ones are the original's again.
+        let often = match away.next.as_deref() {
+            Some(next) if next.is_about_to_stop() || !unknown.is_empty() => SOON,
+            _ => AT_THE_EDGE,
+        };
+        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
+        if is_new && !is_time && !matches!(state, State::Lost) {
+            // At once, and everything else when it is time.
+            if self.has_heard(say(away, is)) {
+                self.last = self.last.map(|(_, at)| (is, at));
+            }
+            return;
+        }
+        if !is_new && !(is_time && matches!(state, State::Has(_) | State::Lost)) {
             return;
         }
         let none = HashSet::new();

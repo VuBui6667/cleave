@@ -1,13 +1,13 @@
 # The commands
 
-What Cleave needs, how to install it, and what each command takes. To see it once, `./try.sh` is enough
-([README](../README.md#try-it)).
+What Cleave needs, how to install it, and what each command takes. To see it once, `./try.sh` or `./try.sh replace` is
+enough ([README](../README.md#try-it)).
 
 ## What it needs
 
 Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room for a second machine
 of the same size, for as long as the copy is there. One server is enough for everything but a move to another worker. We
-have used Virtax 0.1.19 and 0.1.21 to 0.1.24, and no other. Three things that Cleave relies on are not in Virtax's
+have used Virtax 0.1.19 and 0.1.21 to 0.1.25, and no other. Three things that Cleave relies on are not in Virtax's
 documentation, and may change: how a tap is named, the hardware address that follows from a machine's address, and the
 page of memory with the counter. [What happens then](design.md#limits) differs, so try another release with `./try.sh`
 first.
@@ -32,6 +32,9 @@ export VIRTAX_API=ADDRESS VIRTAX_API_KEY=KEY CLEAVE_VX="$(command -v vx)"
 sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX cleave split box --port 8080 --to worker-1
 ```
 
+For a new version of Cleave replace that one file. What the old one has left in the kernel, in `/sys/fs/bpf/cleave`, is
+made anew if nothing is open. If something is, nothing is changed, and the command says so.
+
 ## `cleave split`
 
 **`cleave split MACHINE --port PORT`** divides those who are connected to that port, and `cleave drain NUMBER` ends it:
@@ -44,6 +47,7 @@ new ones go to the original, and when nobody is connected to the copy any more i
 | `--take 1/3` | a third leaves, not half |
 | `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |
 | `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
+| `--finish 3` | nothing is done twice: the server first answers whoever has asked it something, and has its own answers from others, such as a database. Nobody may ask anything new meanwhile. If it is not done in 3 s nothing is divided, and the command says who waits. For servers that change something elsewhere and are quick with it, and clients who ask one thing at a time, as with HTTP/1.1 ([why](design.md#split)) |
 | `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
 | `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
 
@@ -83,6 +87,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | `--new COMMAND` | what is done in the machine once nobody is connected to it, and before it is stopped. If whoever does it is killed it is done once more, perhaps while the first still goes on: it has to be something that may be done twice. Without this the machine only starts again |
 | `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
+| `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed |
 | `--apart` | the server writes files, and what the copy writes there may be lost. Without this it is refused |
 
 - **Whoever comes meanwhile is the copy's**, from before the original is stopped until it serves again. Then new ones go

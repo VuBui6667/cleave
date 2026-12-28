@@ -1005,7 +1005,7 @@
 +++ b/src/lift.rs
 @@ -207,3 +207,2 @@
      pins::sweep();
--    valve::guard_original(tap)?;
+-    valve::guard_original(tap, Some(cut.number))?;
      // The copy's init wipes the net's addresses for its new one. On the
 
 # The machine does not get its address a second time
@@ -1213,13 +1213,13 @@
                  Err(_) if !vx::runs(&copy)? => break,
 
 # Only the first of several connections is held
-# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 4 frames 498 bytes, from 301.0 to 64.7 ms ago 10.9.0.2:5432=…
+# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 3 frames 315 bytes, from 193.7 to 174.3 ms ago 10.9.0.2:5432=10.9.0.1:60404 cut 1: owned by the copy', not '10
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -57,3 +57,3 @@
-         can_be_stopped(false);
--        valve::hold(cut, tap, address, flows)?;
-+        valve::hold(cut, tap, address, &flows[..1])?;
+@@ -52,3 +52,3 @@
+         let within = patience + BY_THE_KERNEL;
+-        valve::hold(cut, tap, address, flows, Some(within))?;
++        valve::hold(cut, tap, address, &flows[..1], Some(within))?;
          let since = Instant::now();
 
 # Nobody but one leaves, and nobody tells the others in the copy to end
@@ -1791,16 +1791,18 @@
 +        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) && other == u32::MAX {
              cuts.remove(&cut)?;
 
-# What is not held can be given
-# noticed by valve: wrong: give 1357997 v20358co 10.8.0.3: it is done, and not: are not held
+# What is not held can be given, as it says
+# noticed by valve: wrong: give 1762997 v3763co 10.8.0.3: it is done, and not: are not held
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -362,5 +362,2 @@
-         .with_context(|| format!("there is no cut {cut}"))?;
--    if value.owner != Owner::Nobody as u32 {
--        bail!("the connections of cut {cut} are not held");
--    }
-     let copy_tap = index(tap)?;
+@@ -469,6 +469,3 @@
+     let said = program.test_run(options).context("running decide")?;
+-    ensure!(
+-        said.return_value == 0,
+-        "the connections of cut {cut} are not held"
+-    );
++    let _ = said.return_value;
+     Ok(())
 
 # The tap may be another than the fenced one
 # noticed by lift: late does not end by itself
@@ -3264,10 +3266,12 @@
 # noticed by split: one that begins to write while everything is made ready: no 'writes /t
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -397,3 +397,2 @@
+@@ -432,4 +432,3 @@
      );
 -    may_have_its_own(order, &chosen)?;
-     let patience = Duration::from_secs(order.patience);
+-    if !chosen.homes.is_empty() {
++    if !chosen.homes.is_empty() {
+         valve::expect(cut.number, &away.doors, &chosen.homes)?;
 
 # A copy is asked for the clients of its own address
 # noticed by split: the copy itself is not divided: no 'mch_5 is the copy of mch_0 in cut
@@ -3535,15 +3539,6 @@
      pub fn change(number: u32, how: impl FnOnce(&mut Self) -> Result<()>) -> Result<Option<()>> {
 -        let _turn = turn()?;
          let Some(mut cut) = Self::read(number)? else {
-
-# Ctrl-Z stops the clock by which they go home
-# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
---- a/src/held.rs
-+++ b/src/held.rs
-@@ -56,3 +56,2 @@
-         let silent = vx::knows_silent();
--        can_be_stopped(false);
-         valve::hold(cut, tap, address, flows)?;
 
 # At the edge all new ones go to the original
 # noticed by direct: direct_ends ended with 1: KeyError: 'mch_5'
@@ -4139,8 +4134,8 @@
 # noticed by split: each is where he was, with what he begins now: {'10.9.0.161': ['original'], '10.9.0.117': ['mch_5'], '10.9.0.144': ['mch_5', 'original'], '10.9.0.142': ['original'], '10.9.0.109': ['mch_5'], '10.9.0.1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -830,3 +830,2 @@
-     }
+@@ -931,3 +931,2 @@
+     valve::ask_now(&away.doors)?;
 -    valve::stay_after_all(cut.number)?;
      clean(cut, away)
 
@@ -4165,7 +4160,7 @@
          };
 
 # The edge is told of somebody who has gone already, and leads the next one by his port to the copy
-# not run yet
+# noticed by split: whoever comes by the port of somebody who went before gets what is new: 97
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -648,3 +648,3 @@
@@ -4175,11 +4170,165 @@
      let others = known_to_the_copy(away, has);
 
 # Who went just as the edge was told of him is known there for as long as anybody else
-# not run yet
+# noticed by split: the edge forgets those who went meanwhile: 10.7.0.1:20000: 16 are led to 10.7.0.1:20005, and nobody new
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1067,3 +1067,3 @@
+@@ -1085,3 +1085,3 @@
          let often = match away.next.as_deref() {
--            Some(next) if next.is_about_to_stop() || !self.unknown.is_empty() => SOON,
+-            Some(next) if next.is_about_to_stop() || !unknown.is_empty() => SOON,
 +            Some(next) if next.is_about_to_stop() => SOON,
              _ => AT_THE_EDGE,
+
+# Nobody decides, and the kernel does not either
+# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -63,3 +63,3 @@
+         let within = patience + BY_THE_KERNEL;
+-        valve::hold(cut, tap, address, flows, Some(within))?;
++        valve::hold(cut, tap, address, flows, Some(within * 1000))?;
+         let since = Instant::now();
+
+# The copy is given what the original has again, as the time was over
+# noticed by valve: 60 decided as the time runs out: 59 go on with the copy and 0 with the original, 1 wrong, such as: the client hears nothing of b'C', which has been given the connection
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -753,3 +753,3 @@
+ 	cut = cut_of(&id);
+-	if (!cut || cut->owner != NOBODY)
++	if (!cut || cut->owner == COPY)
+ 		return 1;
+@@ -759,3 +759,4 @@
+ 	cut->copy_address = asked->copy_address;
+-	return __sync_val_compare_and_swap(&cut->owner, NOBODY, asked->owner) != NOBODY;
++	cut->owner = asked->owner;
++	return 0;
+ }
+
+# Whoever is to ask later may ask now
+# noticed by split: with it it divides as well: 1, not 0
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -320,3 +320,3 @@
+ 
+-	return until && bpf_ktime_get_ns() < *until && end_of(headers);
++	return until && !*until && end_of(headers);
+ }
+
+# Nobody may ask again when the machine has been copied
+# noticed by split: everybody is served: {'mch_10', 'nobody', 'original'}, not {'mch_10', 'original'}
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -617,5 +617,5 @@
+     step("captured");
+-    if order.finish.is_some() {
+-        ensure!(
+-            valve::ask_now(&away.doors)?,
++    if order.finish.is_some() {
++        ensure!(
++            away.doors.ports.len() > 0,
+             "somebody may have asked before the machine was copied: that took too long"
+
+# Nobody may ask again when nothing has come of it
+# noticed by split: nor if somebody has asked at the door: 0, not 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -930,4 +930,3 @@
+     }
+-    valve::ask_now(&away.doors)?;
+-    valve::stay_after_all(cut.number)?;
++    valve::stay_after_all(cut.number)?;
+     clean(cut, away)
+
+# Nobody may ask again, and the kernel's clock does not end that
+# noticed by split: nobody may ask anything: {'nobody'}, not {'original'}
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -484,3 +484,3 @@
+     let begun = Instant::now();
+-    valve::ask_later(&away.doors, limit + A_WHILE + end)?;
++    valve::ask_later(&away.doors, (limit + A_WHILE + end) * 100)?;
+     step("asked");
+
+# It is not waited until the servers have answered
+# noticed by split: if that takes too long it does not divide: 0, not 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -505,3 +505,3 @@
+             });
+-            if waits.is_empty() {
++            if waits.iter().all(|one| one.is_client) {
+                 break;
+
+# Nor until they have been answered themselves
+# noticed by split: nor if the server itself waits for somebody: 0, not 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -505,3 +505,3 @@
+             });
+-            if waits.is_empty() {
++            if !waits.iter().any(|one| one.is_client) {
+                 break;
+
+# Who has asked at the door, and was not let in, is not known to wait
+# noticed by split: nor if somebody has asked at the door: 0, not 1
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -490,4 +490,4 @@
+     let mut talks: Vec<Talk> = unheard
+-        .filter(|flow| at.leads(flow))
+-        .map(|flow| Talk {
++        .filter(|flow| !at.leads(flow))
++        .map(|flow| Talk {
+             flow,
+
+# It divides as well if somebody has no answer in time
+# noticed by split: and says who waits: no 'after 1 s these have no answer yet: 10.9.0.1:' in '   1.660 s  3 of 6 connections may leave\n   2.839 s  ready to hold\npython3 (process 1) adds to /tmp/cleave-split.22nlx9vj/f
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -509,3 +509,3 @@
+             if is_late {
+-                return Err(have_no_answer(&waits, limit));
++                break;
+             }
+
+# Somebody who has gone is waited for until the time is over
+# noticed by split: which is no longer than a request, and nobody who has gone is waited for: 3467 ms
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -282,3 +282,3 @@
+ 	if (spoken && (headers->tcp.fin || headers->tcp.rst))
+-		spoken->over = 1;
++		spoken->over = 0;
+ 	if (!end)
+
+# What the machine says is not listened to
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -719,4 +719,4 @@
+ 	cut = said_on(headers, &id, &has);
+-	if (!cut || cut->owner == ORIGINAL)
+-		listen_out(headers);
++	if (cut && cut->owner == ORIGINAL)
++		listen_out(headers);
+ 	if (!cut)
+
+# Lists of another version are taken away while something is open
+# not run yet
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -254,3 +254,3 @@
+ pub fn is_alone(number: u32) -> bool {
+-    numbers().iter().all(|one| *one == number)
++    numbers().contains(&number)
+ }
+
+# Lists of another version stay for ever
+# not run yet
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -359,3 +359,2 @@
+         Err(_) if cut.is_some_and(cut::is_alone) => {
+-            pins::clear(&turn)?;
+             pins::load(&turn, OBJECT, &MAPS)?

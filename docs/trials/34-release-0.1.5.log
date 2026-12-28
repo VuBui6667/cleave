@@ -1,0 +1,209 @@
+=== Virtax 0.1.24, with release 0.1.5 as anybody gets it
+no cleave in the PATH
+nothing built here
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
+## cd .. && TO=1 ./try.sh terminal
+with cleave 0.1.5, /home/runner/.cleave-lab/bin/cleave
+Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
+$ cleave split box-try --port 8080 --to worker-1
+       0.154 s  16 of 32 connections may leave
+       2.201 s  ready to hold
+       2.317 s  held: nobody speaks on 16 connections, the other 16 go on
+       2.803 s  given to the copy mch_ccc2716ae68946e497b0: 16 connections, held for 486 ms
+       5.304 s  the copy runs on worker-1
+       5.306 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:8080: new ones go to the original and to [1]
+    port 44914: whole, 251 pieces,  5.77 pieces a second before,  7.58 after, longest wait 0.19 s before, 1.61 s while it divides
+    port 44898: whole, 251 pieces,  5.77 pieces a second before,  7.58 after, longest wait 0.19 s before, 1.16 s while it divides
+    port 44908: whole, 251 pieces,  5.77 pieces a second before,  7.43 after, longest wait 0.19 s before, 1.61 s while it divides
+    port 44928: whole, 251 pieces,  5.77 pieces a second before,  7.43 after, longest wait 0.19 s before, 1.08 s while it divides
+    port 44940: whole, 251 pieces,  5.76 pieces a second before,  7.58 after, longest wait 0.19 s before, 1.09 s while it divides
+    port 44980: whole, 251 pieces,  5.77 pieces a second before,  7.59 after, longest wait 0.19 s before, 1.08 s while it divides
+    port 44994: whole, 251 pieces,  5.77 pieces a second before,  7.42 after, longest wait 0.19 s before, 1.04 s while it divides
+    port 45044: whole, 251 pieces,  5.76 pieces a second before,  7.58 after, longest wait 0.19 s before, 1.04 s while it divides
+    port 45006: whole, 251 pieces,  5.76 pieces a second before,  7.42 after, longest wait 0.19 s before, 0.98 s while it divides
+    port 45008: whole, 251 pieces,  5.76 pieces a second before,  7.59 after, longest wait 0.19 s before, 1.04 s while it divides
+    port 45022: whole, 251 pieces,  5.76 pieces a second before,  7.59 after, longest wait 0.19 s before, 1.03 s while it divides
+    port 45038: whole, 251 pieces,  5.76 pieces a second before,  7.42 after, longest wait 0.19 s before, 1.03 s while it divides
+    port 45076: whole, 251 pieces,  5.71 pieces a second before,  7.44 after, longest wait 0.19 s before, 0.99 s while it divides
+    port 45100: whole, 251 pieces,  5.71 pieces a second before,  7.43 after, longest wait 0.19 s before, 0.98 s while it divides
+    port 45128: whole, 251 pieces,  5.71 pieces a second before,  7.43 after, longest wait 0.19 s before, 0.98 s while it divides
+    port 45150: whole, 251 pieces,  5.71 pieces a second before,  7.43 after, longest wait 0.19 s before, 1.00 s while it divides
+    port 44886: whole, 251 pieces,  5.77 pieces a second before,  7.43 after, longest wait 0.19 s before, 1.04 s while it divides
+    port 44968: whole, 251 pieces,  5.77 pieces a second before,  7.42 after, longest wait 0.19 s before, 1.02 s while it divides
+    port 44956: whole, 251 pieces,  5.77 pieces a second before,  7.59 after, longest wait 0.19 s before, 1.03 s while it divides
+    port 44944: whole, 251 pieces,  5.77 pieces a second before,  7.43 after, longest wait 0.19 s before, 1.08 s while it divides
+    port 44996: whole, 251 pieces,  5.76 pieces a second before,  7.58 after, longest wait 0.19 s before, 1.00 s while it divides
+    port 45010: whole, 251 pieces,  5.76 pieces a second before,  7.42 after, longest wait 0.19 s before, 1.03 s while it divides
+    port 45060: whole, 251 pieces,  5.76 pieces a second before,  7.58 after, longest wait 0.19 s before, 1.05 s while it divides
+    port 45054: whole, 251 pieces,  5.71 pieces a second before,  7.43 after, longest wait 0.19 s before, 0.97 s while it divides
+    port 45092: whole, 251 pieces,  5.71 pieces a second before,  7.60 after, longest wait 0.19 s before, 1.13 s while it divides
+    port 45112: whole, 251 pieces,  5.71 pieces a second before,  7.60 after, longest wait 0.19 s before, 1.16 s while it divides
+    port 45136: whole, 251 pieces,  5.71 pieces a second before,  7.60 after, longest wait 0.19 s before, 1.18 s while it divides
+    port 45166: whole, 251 pieces,  5.71 pieces a second before,  7.60 after, longest wait 0.19 s before, 1.06 s while it divides
+    port 45168: whole, 251 pieces,  5.71 pieces a second before,  7.43 after, longest wait 0.19 s before, 0.99 s while it divides
+    port 45184: whole, 251 pieces,  5.71 pieces a second before,  7.60 after, longest wait 0.19 s before, 1.06 s while it divides
+    port 45194: whole, 251 pieces,  5.71 pieces a second before,  7.43 after, longest wait 0.19 s before, 1.01 s while it divides
+    port 45204: whole, 251 pieces,  5.71 pieces a second before,  7.60 after, longest wait 0.19 s before, 1.16 s while it divides
+    32 of them: 5.74 pieces a second for each before, 7.51 after, 1.31 times as many; nobody waited longer than 1.61 s
+    32 were there when it began, and had everything 30.1 s after that, the last one 30.7 s
+    cut 1: the split of mch_34e1a9283a588c194cf1 stands, 16 connections at the copy mch_ccc2716ae68946e497b0; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  16 connections at the copy
+       1.004 s  8 connections at the copy
+       3.013 s  4 connections at the copy
+       3.163 s  the copy is removed
+try: OK
+the crowd is gone
+    (123 GiB free, 16:42:06)
+69c22afa04c6c898fa91cc2f9e98f1d35ff7bf1d9dd0c55dd563a89503895019  /home/runner/.cleave-lab/bin/cleave
+69c22afa04c6c898fa91cc2f9e98f1d35ff7bf1d9dd0c55dd563a89503895019  cleave
+cleave 0.1.5
+## ./replace.sh released-model answers
+$ cleave replace box-released-model --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.305 s  8 of 8 connections may leave
+       3.547 s  ready to hold
+       3.733 s  held: nobody speaks on 8 connections, the other 0 go on
+       4.227 s  given to the copy mch_71a4369c7c184e7888ba: 8 connections, held for 545 ms
+       6.729 s  the copy runs on worker-1
+       7.523 s  18 connections from outside need the original no more
+       7.823 s  nobody needs the original any more
+       8.925 s  it is stopped
+      10.728 s  it is started again
+      12.633 s  it runs, and is waited for
+      21.048 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+released-model: FAILED: the clients: the longest that one of them waited was 1.04 s; nobody was refused not first the old one, and then what is new: 153 from 0.0 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 3 from 32.8 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 33.4 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 3 from 33.6 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 34.2 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 53 from 34.4 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 45.1 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 1 from 45.3 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 45.5 s on 'SmolLM2-135M-In
+    289 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.04 s; nobody was refused
+    not first the old one, and then what is new: 153 from 0.0 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 3 from 32.8 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 33.4 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 3 from 33.6 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 34.2 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 53 from 34.4 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 45.1 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 1 from 45.3 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 45.5 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 1 from 45.7 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 45.9 s on 'SmolLM2-135
+    port 50512: whole, 901 pieces, 15.80 pieces a second before,  6.23 after, longest wait 0.08 s before, 1.29 s while it divides
+    port 50484: whole, 901 pieces, 15.74 pieces a second before,  6.24 after, longest wait 0.07 s before, 1.36 s while it divides
+    port 50538: whole, 898 pieces, 15.79 pieces a second before,  6.20 after, longest wait 0.08 s before, 1.31 s while it divides
+    port 50500: whole, 901 pieces, 15.80 pieces a second before,  6.23 after, longest wait 0.08 s before, 1.30 s while it divides
+    port 50546: whole, 901 pieces, 15.80 pieces a second before,  6.23 after, longest wait 0.08 s before, 1.32 s while it divides
+    port 50510: whole, 901 pieces, 15.80 pieces a second before,  6.23 after, longest wait 0.08 s before, 1.29 s while it divides
+    port 50552: whole, 901 pieces, 15.80 pieces a second before,  6.23 after, longest wait 0.07 s before, 1.35 s while it divides
+    port 50548: whole, 901 pieces, 15.80 pieces a second before,  6.23 after, longest wait 0.08 s before, 1.35 s while it divides
+    port 60788: whole, 226 pieces,    -  pieces a second before,  6.93 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 60784: whole, 226 pieces,    -  pieces a second before, 12.29 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 60760: whole, 226 pieces,    -  pieces a second before, 12.29 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 60772: whole, 226 pieces,    -  pieces a second before, 12.43 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 15.79 pieces a second for each before, 7.81 after, 0.49 times as many; nobody waited longer than 1.36 s
+    8 were there when it began, and had everything 109.4 s after that, the last one 109.5 s
+    4 came later: the first piece after 0.4 s, then 10.99 a second for each
+sed: can't read /home/runner/.cleave-lab/replace/released-model/said: No such file or directory
+    (122 GiB free, 16:45:04)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=50 MANY=100 ./split.sh released-sums sums
+$ cleave replace box-released-sums --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.288 s  100 of 100 connections may leave
+       0.691 s  ready to hold
+       0.922 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.334 s  given to the copy mch_926501322fff80502bc4: 101 connections, held for 466 ms
+       7.443 s  the copy runs on worker-1
+       7.756 s  190 connections from outside need the original no more
+       8.402 s  nobody needs the original any more
+       9.404 s  it is stopped
+      19.821 s  it is started again
+      21.726 s  it runs, and is waited for
+      25.937 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    771 came one after the other, and were served by box-released-sums, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.7 s at 12.5 s, 1.0 s at 13.3 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.04 s
+    100 clients: 100 still connected, 432946 answers, 4301 or more each, each with the right sum; the longest wait was 0.91 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 85131 answers, 2836 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_a7333968ad02d60ad34b ends when nobody is connected to its copy, nobody at the copy mch_926501322fff80502bc4; `cleave drain 1` ends it
+$ cleave drain 1
+       0.352 s  whoever comes from now on goes to the original
+       0.363 s  nobody at the copy
+      12.815 s  the copy is removed
+released-sums: OK
+    (122 GiB free, 16:46:27)
+=== the same, and somebody comes every 0.04 s; with each the port that he came by, and what the ingress node knew
+cleave 0.1.5
+69c22afa04c6
+## ./replace.sh hunt-1 answers
+    1336 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+hunt-1: OK
+1336 comers; first new at 1798476726.281
+0 heard the old version after that; times: []
+ports used twice: 42 of the bad ones: 0
+-- (1798476726.281, '38216', 'SmolLM2-360M-Instruct-Q8_0.gguf') used before at []
+     1798476726.278183 veth3630c9d P   IP 192.168.77.51.38216 > 192.168.77.4.30469: Flags [S], seq 306033583, win 64240, options [mss 1460,sackOK,TS val 2877283327 ecr 0,nop,w
+     1798476726.278188 veth9c0651e Out IP 192.168.77.51.38216 > 192.168.77.4.30469: Flags [S], seq 306033583, win 64240, options [mss 1460,sackOK,TS val 2877283327 ecr 0,nop,w
+     1798476726.278239 virtax-net-tun P   IP 192.168.77.51.38216 > 10.64.0.3.8080: Flags [S], seq 306033583, win 64240, options [mss 1360,sackOK,TS val 2877283327 ecr 0,nop,ws
+     1798476726.278257 virtax-x7d6cb4b Out IP 192.168.77.51.38216 > 10.64.0.3.8080: Flags [S], seq 306033583, win 64240, options [mss 1360,sackOK,TS val 2877283327 ecr 0,nop,w
+-- (1798476726.325, '38220', 'SmolLM2-360M-Instruct-Q8_0.gguf') used before at []
+     1798476726.320974 veth3630c9d P   IP 192.168.77.51.38220 > 192.168.77.4.30469: Flags [S], seq 1233586533, win 64240, options [mss 1460,sackOK,TS val 3860457721 ecr 0,nop,
+     1798476726.320979 veth9c0651e Out IP 192.168.77.51.38220 > 192.168.77.4.30469: Flags [S], seq 1233586533, win 64240, options [mss 1460,sackOK,TS val 3860457721 ecr 0,nop,
+     1798476726.321031 virtax-net-tun P   IP 192.168.77.51.38220 > 10.64.0.3.8080: Flags [S], seq 1233586533, win 64240, options [mss 1360,sackOK,TS val 3860457721 ecr 0,nop,w
+     1798476726.321049 virtax-x7d6cb4b Out IP 192.168.77.51.38220 > 10.64.0.3.8080: Flags [S], seq 1233586533, win 64240, options [mss 1360,sackOK,TS val 3860457721 ecr 0,nop,
+-- (1798476748.15, '44790', 'SmolLM2-360M-Instruct-Q8_0.gguf') used before at []
+     1798476748.148105 veth3630c9d P   IP 192.168.77.51.44790 > 192.168.77.4.30469: Flags [S], seq 1208084544, win 64240, options [mss 1460,sackOK,TS val 1284423262 ecr 0,nop,
+     1798476748.148110 veth9c0651e Out IP 192.168.77.51.44790 > 192.168.77.4.30469: Flags [S], seq 1208084544, win 64240, options [mss 1460,sackOK,TS val 1284423262 ecr 0,nop,
+     1798476748.148164 virtax-net-tun P   IP 192.168.77.51.44790 > 10.64.0.3.8080: Flags [S], seq 1208084544, win 64240, options [mss 1360,sackOK,TS val 1284423262 ecr 0,nop,w
+     1798476748.148183 virtax-x7d6cb4b Out IP 192.168.77.51.44790 > 10.64.0.3.8080: Flags [S], seq 1208084544, win 64240, options [mss 1360,sackOK,TS val 1284423262 ecr 0,nop,
+edge:
+    1798476676.669 nobody is led anywhere from here;;
+    1798476710.792 192.168.77.4:30469: N are led to 192.168.77.4:31323, and all new ones;;
+    1798476726.298 192.168.77.4:30469: N are led to 192.168.77.4:31323, and nobody new;;
+    1798476824.361 nobody is led anywhere from here;;
+    context canceled
+stage:
+    1798476700.920 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"leaves","known":false},"drains":false,"until":null}}}
+    1798476711.875 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"new","known":false},"drains":false,"until":null}}}
+    1798476713.084 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"stops","known":false},"drains":false,"until":null}}}
+    1798476715.565 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"starts","known":false},"drains":false,"until":null}}}
+    1798476717.800 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":{"started":null},"known":false},"drains":false,"until":null}}}
+    1798476726.583 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":{"started":1798476726},"known":true},"drains":false,"until":null}}}
+    1798476823.650 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":{"started":1798476726},"known":true},"drains":true,"until":null}}}
+## ./replace.sh hunt-2 answers
+hunt-2: FAILED: the clients: the longest that one of them waited was 2.08 s; nobody was refused not first the old one, and then what is new: 792 from 0.0 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 218 from 37.0 s on 'SmolLM2-360M-Instruct-Q8_0.gguf', 1 from 46.3 s on 'SmolLM2-135M-Instruct-Q8_0.gguf', 324 from 46.3 s on 'SmolLM2-360M-Instruct-Q8_0.gguf'
+    1335 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf, then SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+1335 comers; first new at 1798476876.881
+1 heard the old version after that; times: [9.23]
+ports used twice: 81 of the bad ones: 1
+-- (1798476886.108, '49410', 'SmolLM2-135M-Instruct-Q8_0.gguf') used before at [-28.1]
+     1798476886.104279 veth3630c9d P   IP 192.168.77.51.49410 > 192.168.77.4.32273: Flags [S], seq 1918826760, win 64240, options [mss 1460,sackOK,TS val 1371198092 ecr 0,nop,
+     1798476886.104285 veth9c0651e Out IP 192.168.77.51.49410 > 192.168.77.4.32273: Flags [S], seq 1918826760, win 64240, options [mss 1460,sackOK,TS val 1371198092 ecr 0,nop,
+-- (1798476876.881, '47410', 'SmolLM2-360M-Instruct-Q8_0.gguf') used before at []
+     1798476876.879175 veth3630c9d P   IP 192.168.77.51.47410 > 192.168.77.4.32273: Flags [S], seq 1668940148, win 64240, options [mss 1460,sackOK,TS val 2815790577 ecr 0,nop,
+     1798476876.879180 veth9c0651e Out IP 192.168.77.51.47410 > 192.168.77.4.32273: Flags [S], seq 1668940148, win 64240, options [mss 1460,sackOK,TS val 2815790577 ecr 0,nop,
+     1798476876.879229 virtax-net-tun P   IP 192.168.77.51.47410 > 10.64.0.3.8080: Flags [S], seq 1668940148, win 64240, options [mss 1360,sackOK,TS val 2815790577 ecr 0,nop,w
+     1798476876.879247 virtax-x9a9567b Out IP 192.168.77.51.47410 > 10.64.0.3.8080: Flags [S], seq 1668940148, win 64240, options [mss 1360,sackOK,TS val 2815790577 ecr 0,nop,
+-- (1798476876.923, '47422', 'SmolLM2-360M-Instruct-Q8_0.gguf') used before at []
+     1798476876.921282 veth3630c9d P   IP 192.168.77.51.47422 > 192.168.77.4.32273: Flags [S], seq 2083606047, win 64240, options [mss 1460,sackOK,TS val 3137158998 ecr 0,nop,
+     1798476876.921287 veth9c0651e Out IP 192.168.77.51.47422 > 192.168.77.4.32273: Flags [S], seq 2083606047, win 64240, options [mss 1460,sackOK,TS val 3137158998 ecr 0,nop,
+     1798476876.921375 virtax-net-tun P   IP 192.168.77.51.47422 > 10.64.0.3.8080: Flags [S], seq 2083606047, win 64240, options [mss 1360,sackOK,TS val 3137158998 ecr 0,nop,w
+     1798476876.921394 virtax-x9a9567b Out IP 192.168.77.51.47422 > 10.64.0.3.8080: Flags [S], seq 2083606047, win 64240, options [mss 1360,sackOK,TS val 3137158998 ecr 0,nop,
+-- (1798476899.806, '46964', 'SmolLM2-360M-Instruct-Q8_0.gguf') used before at []
+     1798476899.802743 veth3630c9d P   IP 192.168.77.51.46964 > 192.168.77.4.32273: Flags [S], seq 577157195, win 64240, options [mss 1460,sackOK,TS val 4203888241 ecr 0,nop,w
+     1798476899.802745 veth9c0651e Out IP 192.168.77.51.46964 > 192.168.77.4.32273: Flags [S], seq 577157195, win 64240, options [mss 1460,sackOK,TS val 4203888241 ecr 0,nop,w
+     1798476899.802783 virtax-net-tun P   IP 192.168.77.51.46964 > 10.64.0.3.8080: Flags [S], seq 577157195, win 64240, options [mss 1360,sackOK,TS val 4203888241 ecr 0,nop,ws
+     1798476899.802800 virtax-x9a9567b Out IP 192.168.77.51.46964 > 10.64.0.3.8080: Flags [S], seq 577157195, win 64240, options [mss 1360,sackOK,TS val 4203888241 ecr 0,nop,w
+edge:
+    1798476828.348 nobody is led anywhere from here;;
+    1798476862.090 192.168.77.4:32273: N are led to 192.168.77.4:31443, and all new ones;;
+    1798476876.897 192.168.77.4:32273: N are led to 192.168.77.4:31443, and nobody new;;
+    1798476974.964 nobody is led anywhere from here;;
+    context canceled
+stage:
+    1798476853.048 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"leaves","known":false},"drains":false,"until":null}}}
+    1798476863.028 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"new","known":false},"drains":false,"until":null}}}
+    1798476864.240 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"stops","known":false},"drains":false,"until":null}}}
+    1798476866.775 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":"starts","known":false},"drains":false,"until":null}}}
+    1798476868.424 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":{"started":null},"known":false},"drains":false,"until":null}}}
+    1798476877.515 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":{"started":1798476876},"known":true},"drains":false,"until":null}}}
+    1798476974.052 "shared":true "next":{"new":"ln-sf/SmolLM2-360M-Instruct-Q8_0.gguf/model","ready":"curl-sfhttp://127.0.0.1:8080/health","stage":{"started":1798476876},"known":true},"drains":true,"until":null}}}
+FOUND in hunt-2

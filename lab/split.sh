@@ -29,6 +29,8 @@
 #   move: its machine goes to the other worker
 #   second: whoever comes next asks another server, which has stood ready there
 #   again: the same, and half of those who are there hang up and ask it as well
+# BOTH=1, with a STEP while everybody is held: the process that stays is killed as well, and nobody is left who could
+# decide. The kernel does it.
 # WATCH: no trial, but the page of watch.py, with these words for it.
 # TO=1: the copy goes to another worker, if the cluster has one.
 # TIMES: how often it divides. ONE=1: only one of the clients leaves.
@@ -287,6 +289,7 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
         export CLEAVE_DIE_AFTER=$DIE; DIE=
         (while sleep 0.1; do sudo sh -c 'cat /var/lib/cleave/*.log' 2>/dev/null | grep "^killed at: " && break; done) >"$R/killed" & KILLED=$!
     fi
+    [ -z "${BOTH:-}" ] || { (until sudo pkill -KILL -f 'cleave settle --until-don[e]'; do sleep 0.02; done) & KILLED=$!; }
     CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
     [ -z "${AFTER:-}" ] || {
@@ -299,6 +302,13 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
         echo "    then somebody serves there: $(as_root settle 2>&1 | tail -n 1)"
     }
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
+    [ -z "${BOTH:-}" ] || {
+        SINCE=$(date +%s.%N); wait $KILLED; ! sudo pgrep -f 'cleave settl[e]' >/dev/null || fail "somebody still stays with it"
+        for _ in $(seq 150); do OWNER=$(as_root show 2>/dev/null | grep -o "owned by .*"); [ "$OWNER" != "owned by nobody" ] && break; sleep 0.1; done
+        echo "    both are killed, and $(bc <<<"$(date +%s.%N) - $SINCE" | cut -c1-4) s later the connections are $OWNER"
+        [ "$OWNER" = "owned by the original" ] || fail "they do not go home"
+        sleep 3; as_root settle 2>&1 | sed 's/^/    /'
+    }
 done
 if [ -n "${INSTEAD:-}" ]; then
     case $INSTEAD in
@@ -328,7 +338,7 @@ home)
         echo "    the copy is on $(vx machine get "$COPY" --json | jq -r .on), after $(bc <<<"$(date +%s.%N) - $BEGAN" | cut -c1-4) s"
     done ;;
 off)
-    vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settle'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
+    vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settl[e]'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
     echo "    the original is stopped, and nothing of Cleave is left on its worker: $(sudo ls /sys/fs/bpf/cleave | wc -l) pins"
     docker exec ingress-0 /var/lib/cleave/edge edge show | sed 's/^/    /' ;;
 ingress)

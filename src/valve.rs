@@ -2,7 +2,7 @@
 //! which hold who owns a connection. Everything is pinned, so a connection
 //! keeps its owner when this program ends or is killed.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::net::{Ipv4Addr, SocketAddrV4};
@@ -16,8 +16,10 @@ use aya::maps::{HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
+use aya::{TestRun, TestRunOptions};
 use serde::{Deserialize, Serialize};
 
+use crate::cut;
 use crate::pins::{self, attach, device, index, number, table, turn};
 
 pub mod ways;
@@ -30,12 +32,18 @@ const SEEN: &str = "SEEN";
 const SHARES: &str = "SHARES";
 const OWN: &str = "OWN";
 const HOMES: &str = "HOMES";
-const MAPS: [&str; 8] = [
+const LATER: &str = "LATER";
+const LISTENS: &str = "LISTENS";
+const SPOKEN: &str = "SPOKEN";
+const MAPS: [&str; 11] = [
     FLOWS,
     CUTS,
     SEEN,
     SHARES,
     HOMES,
+    LATER,
+    LISTENS,
+    SPOKEN,
     OWN,
     ways::WAYS,
     ways::FARS,
@@ -125,9 +133,10 @@ struct CutValue {
     copy_mac: [u8; 6],
     copy_address: [u8; 4],
     how: u32,
+    until: u64,
 }
 
-// SAFETY: plain integers, 32 bytes without padding.
+// SAFETY: plain integers, 40 bytes without padding.
 unsafe impl Pod for CutValue {}
 
 /// Who has a connection, and how far it is.
@@ -166,6 +175,30 @@ impl Has {
     fn is_over(&self) -> bool {
         self.over & 3 == 3
     }
+}
+
+/// How far each end of a connection is in what it says, and who was the last.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Spoken {
+    said: u32,
+    heard: u32,
+    last: u32,
+    over: u32,
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for Spoken {}
+
+const MACHINE_SPOKE: u32 = 1;
+
+/// What the valve has heard on a connection of the machine's.
+#[derive(Clone, Copy)]
+pub struct Heard {
+    /// The last word was the machine's.
+    pub is_ours: bool,
+    /// One of the two has nothing more to say.
+    pub is_over: bool,
 }
 
 #[repr(C)]
@@ -318,10 +351,17 @@ pub fn is_here(tap: &str) -> bool {
 }
 
 /// Puts the valve on the tap of a machine whose connections may leave. Open
-/// until a connection is held.
-pub fn guard_original(tap: &str) -> Result<()> {
+/// until a connection is held. If this is not for a cut that is the only one,
+/// it is for what is there already: lists of another version stay.
+pub fn guard_original(tap: &str, cut: Option<u32>) -> Result<()> {
     let turn = turn()?;
-    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
+    let mut ebpf = match pins::load(&turn, OBJECT, &MAPS) {
+        Err(_) if cut.is_some_and(cut::is_alone) => {
+            pins::clear(&turn)?;
+            pins::load(&turn, OBJECT, &MAPS)?
+        }
+        done => done?,
+    };
     attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
     attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
 }
@@ -388,8 +428,87 @@ pub fn owner(cut: u32) -> Option<Owner> {
     })
 }
 
-/// Holds connections: from now on nobody speaks on them.
-pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()> {
+/// From now on it is known who was the last to say something on a connection of
+/// this machine's: of those on which anything is said.
+pub fn listen(machine: Ipv4Addr, within: Duration) -> Result<()> {
+    let _turn = turn()?;
+    // What was heard another time says nothing any more.
+    let mut spoken = spoken_by_all()?;
+    let all: Vec<FlowKey> = spoken.keys().filter_map(Result::ok).collect();
+    for flow in all.iter().filter(|one| one.machine == machine.octets()) {
+        let _ = spoken.remove(flow);
+    }
+    let until = pins::now() + u64::try_from(within.as_nanos()).expect("some minutes");
+    table::<[u8; 4], u64>(LISTENS)?.insert(&machine.octets(), &until, 0)?;
+    Ok(())
+}
+
+/// What has been heard on each connection on which anything was said.
+pub fn heard(machine: Ipv4Addr) -> Result<BTreeMap<Flow, Heard>> {
+    let spoken = spoken_by_all()?;
+    let all = spoken.iter().filter_map(Result::ok);
+    let all = all.filter(|(flow, _)| flow.machine == machine.octets());
+    Ok(all
+        .map(|(flow, one)| {
+            let heard = Heard {
+                is_ours: one.last == MACHINE_SPOKE,
+                is_over: one.over != 0,
+            };
+            (Flow::from(flow), heard)
+        })
+        .collect())
+}
+
+fn spoken_by_all() -> Result<HashMap<MapData, FlowKey, Spoken>> {
+    let data = pins::pin(SPOKEN);
+    let data = MapData::from_pin(&data).with_context(|| format!("opening {}", data.display()))?;
+    Ok(HashMap::try_from(aya::maps::Map::LruHashMap(data))?)
+}
+
+/// For this time nobody may ask the machine anything by these doors, by the
+/// kernel's own clock: whoever does has to say it again. What it says is heard.
+pub fn ask_later(doors: &Doors, within: Duration) -> Result<()> {
+    let _turn = turn()?;
+    let until = pins::now() + u64::try_from(within.as_nanos()).expect("some seconds");
+    let mut later = table::<Door, u64>(LATER)?;
+    for door in doors.all() {
+        later.insert(&door, &until, 0)?;
+    }
+    Ok(())
+}
+
+/// Everybody may ask again, and nobody listens any more. Says whether nobody
+/// could until now.
+pub fn ask_now(doors: &Doors) -> Result<bool> {
+    let _turn = turn()?;
+    if let Ok(mut listens) = table::<[u8; 4], u64>(LISTENS) {
+        let _ = listens.remove(&doors.address.octets());
+    }
+    let Ok(mut later) = table::<Door, u64>(LATER) else {
+        return Ok(false); // this node has started again, or never had to wait
+    };
+    let now = pins::now();
+    let is_shut = |door| later.get(&door, 0).is_ok_and(|until| now < until);
+    let was_shut = doors.all().all(is_shut);
+    for door in doors.all() {
+        if let Err(error) = later.remove(&door)
+            && later.get(&door, 0).is_ok()
+        {
+            return Err(error.into());
+        }
+    }
+    Ok(was_shut)
+}
+
+/// Holds connections: from now on nobody speaks on them. If there is no decision
+/// within this time they are the original's again, by the kernel's own clock.
+pub fn hold(
+    cut: u32,
+    tap: &str,
+    address: Ipv4Addr,
+    flows: &[Flow],
+    within: Option<Duration>,
+) -> Result<()> {
     let _turn = turn()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     if cuts.get(&cut, 0).is_ok() {
@@ -404,6 +523,7 @@ pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()
         copy_mac: [0; 6],
         copy_address: [0; 4],
         how: 0,
+        until: 0,
     };
     cuts.insert(&cut, &value, 0)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
@@ -417,6 +537,9 @@ pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
     }
     value.owner = Owner::Nobody as u32;
+    value.until = within.map_or(0, |within| {
+        pins::now() + u64::try_from(within.as_nanos()).expect("some seconds")
+    });
     cuts.insert(&cut, &value, 0)?;
     Ok(())
 }
@@ -432,28 +555,46 @@ pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
     Ok(())
 }
 
+/// Somebody owns the held connections from now on, unless somebody does already.
+/// It is decided in the kernel, where the time for it may be over in the same
+/// moment: between a look and a write from here it could be.
+fn decide(cut: u32, owner: Owner, tap: u32, mac: [u8; 6], copy: Ipv4Addr) -> Result<()> {
+    let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+    let program: &mut SchedClassifier = ebpf
+        .program_mut("decide")
+        .context("no program decide")?
+        .try_into()?;
+    program.load().context("the kernel refuses decide")?;
+    let asked = [
+        &[0; 14][..],
+        &cut.to_ne_bytes(),
+        &(owner as u32).to_ne_bytes(),
+        &tap.to_ne_bytes(),
+        &mac,
+        &copy.octets(),
+    ]
+    .concat();
+    let mut options = TestRunOptions::new();
+    options.data_in = Some(&asked);
+    let said = program.test_run(options).context("running decide")?;
+    ensure!(
+        said.return_value == 0,
+        "the connections of cut {cut} are not held"
+    );
+    Ok(())
+}
+
 /// The decision, one write: the held connections belong to the copy.
 ///
 /// `fenced` is the tap the fence went up on, if the caller knows: a tap of the
 /// same name made since would stand open.
 pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<()> {
-    let mut cuts = table::<u32, CutValue>(CUTS)?;
-    let mut value = cuts
-        .get(&cut, 0)
-        .with_context(|| format!("there is no cut {cut}"))?;
-    if value.owner != Owner::Nobody as u32 {
-        bail!("the connections of cut {cut} are not held");
-    }
+    owner(cut).with_context(|| format!("there is no cut {cut}"))?;
     let copy_tap = index(tap)?;
     if fenced.is_some_and(|fenced| fenced != copy_tap) {
         bail!("{tap} is another device than the one the fence is on");
     }
-    value.owner = Owner::Copy as u32;
-    value.copy_tap = copy_tap;
-    value.copy_mac = hardware(copy);
-    value.copy_address = copy.octets();
-    cuts.insert(&cut, &value, 0)?;
-    Ok(())
+    decide(cut, Owner::Copy, copy_tap, hardware(copy), copy)
 }
 
 /// The decision has been made, and then this node has forgotten everything: it
@@ -469,23 +610,21 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
         copy_mac: hardware(copy),
         copy_address: copy.octets(),
         how: ways::FAR,
+        until: 0,
     };
     table::<u32, CutValue>(CUTS)?.insert(&cut, &value, BPF_NOEXIST)?;
     Ok(())
 }
 
-/// The other decision: nothing has happened.
+/// The other decision: nothing has happened. It may have been made already, when
+/// the time was over.
 pub fn home(cut: u32) -> Result<()> {
-    let mut cuts = table::<u32, CutValue>(CUTS)?;
-    let mut value = cuts
-        .get(&cut, 0)
-        .with_context(|| format!("there is no cut {cut}"))?;
-    if value.owner != Owner::Nobody as u32 {
-        bail!("the connections of cut {cut} are not held");
+    owner(cut).with_context(|| format!("there is no cut {cut}"))?;
+    let decided = decide(cut, Owner::Original, 0, [0; 6], Ipv4Addr::UNSPECIFIED);
+    match owner(cut) {
+        Some(Owner::Original) => Ok(()),
+        _ => decided,
     }
-    value.owner = Owner::Original as u32;
-    cuts.insert(&cut, &value, 0)?;
-    Ok(())
 }
 
 /// The connections of a cut, less those by whose port the client has begun

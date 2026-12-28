@@ -10,13 +10,18 @@ So many are always there. Each stays for between five seconds and a minute, or f
 long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
 files, and that no word of an answer is missing. A line for every minute, and one for all of it. It ends with 1 if
 anybody had a wrong answer, lost the connection or did not get one.
+
+If the server of `sums` is called v1, v2 and so on, whoever comes has to get what is at least as new as what anybody had
+got before he came, and the same for as long as he stays.
 """
 import hashlib, http.client, random, selectors, socket, sys, threading, time
 
 KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
+HOST, _, DOOR = ADDRESS.partition(":")  # from outside one comes by another port than the server's own
 PATIENCE = 30  # who waits longer than that for a connection or an answer has lost it
 came = left = answers = 0
 longest, waited, wrong = 0.0, 0.0, []
+newest, versions = 0, set()
 begun = said = time.monotonic()
 END = begun + MINUTES * 60
 
@@ -54,11 +59,11 @@ class Visit:
 
 def fetch(visit, until):
     global answers
-    line = http.client.HTTPConnection(ADDRESS, timeout=PATIENCE)
+    line = http.client.HTTPConnection(HOST, timeout=PATIENCE)
     line.sock = socket.socket()
     line.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 15)  # little waits here: a silence shall be heard
     line.sock.settimeout(PATIENCE)
-    line.sock.connect((ADDRESS, 80))
+    line.sock.connect((HOST, int(DOOR or 80)))
     visit.tell(by=line.sock.getsockname()[1])
     due = time.monotonic()
     while True:
@@ -141,15 +146,17 @@ class Comer:
         came += 1
         self.sock = socket.socket()
         self.sock.setblocking(False)
-        self.sock.connect_ex((ADDRESS, PORT))
+        self.sock.connect_ex((HOST, int(DOOR or PORT)))
+        self.oldest, self.version = newest, None
         self.until, self.last = min(now + random.uniform(5, 60), END), now
         self.sent, self.total, self.ahead, self.got, self.unsaid = 0, 0, [], b"", b""
         select.register(self.sock, 3, self)
 
     def over(self, why=None):
-        global left
+        global left, rests
         left += 1
         if why:
+            rests = time.monotonic() + 1  # as the others do: a server that is not there is not asked without end
             wrong.append(f"{time.strftime('%T', time.gmtime())} {self.name()}: {why} after {self.sent} questions")
         select.unregister(self.sock)
         self.sock.close()
@@ -162,7 +169,7 @@ class Comer:
             return "?"
 
     def go(self, events, now):
-        global answers, longest
+        global answers, longest, newest
         try:
             if events & 1:
                 data = self.sock.recv(1 << 18)
@@ -173,6 +180,11 @@ class Comer:
                     number, total = self.ahead.pop(0)
                     if line + b"\n" != answer(line.split(b" ", 2)[1], number, total):
                         return self.over(f"{line[:60]!r}, not number {number} with {total}")
+                    if (who := line.split(b" ", 2)[1]) != self.version and who[:1] == b"v" and who[1:].isdigit():
+                        if self.version or int(who[1:]) < self.oldest:
+                            return self.over(f"{who!r} after {self.version or self.oldest!r}")
+                        self.version, newest = who, max(newest, int(who[1:]))
+                        versions.add(who)
                     answers += 1
                     longest, self.last = max(longest, now - self.last), now
             while now < self.until and len(self.ahead) < 8:
@@ -191,10 +203,10 @@ class Comer:
         select.modify(self.sock, 3 if self.unsaid else 1, self)
 
 
-all = []
+all, rests = [], 0.0
 while time.monotonic() < END or all:
     now = time.monotonic()
-    while len(all) < MANY and now < END:
+    while len(all) < MANY and rests < now < END:
         all.append(Comer(now))
     for key, events in select.select(0.1):
         key.data.go(events, time.monotonic())
@@ -202,4 +214,6 @@ while time.monotonic() < END or all:
         for one in [one for one in all if now - one.last > PATIENCE]:
             one.over(f"nothing for {PATIENCE} s")
         minute(now, len(all))
+if versions and not wrong:
+    print(f"    {len(versions)} versions of the server have answered, and nobody got an older one than somebody before him")
 total()

@@ -10,12 +10,17 @@
 #             model writes for them, and it gets a bigger model
 #   shells    sshd: MANY work in a terminal, and it gets other settings. It is told before not to turn away who comes
 #             too often without a password, for that is what the one does who asks
+#   rooms     ngircd: MANY talk with each other in one room, and it gets another name. What each of them says all others
+#             have to hear, so what the server knows of them must not be divided
+#   rows      PostgREST: MANY have one row after the other written into a PostgreSQL that is in another machine, and it
+#             gets a newer version. Each row takes 0.2 s. At the end it is counted what was written twice
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
+# FINISH=3: with --finish 3. EDGE is what runs something on the ingress node, as root.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
-LABEL=cleave-lab=crowd BAD= R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
+LABEL=cleave-lab=crowd BAD= EDGE=${EDGE:-docker exec -i ingress-0} R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 id() { jq -r .id; }
 now() { cut -d' ' -f1 /proc/uptime; }
@@ -24,11 +29,11 @@ WORKER=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | 
 OTHER=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][1] // empty')
 [ -n "$OTHER" ] || { fail "there is no other worker"; exit 1; }
 NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
-machine() { # image, memory, what runs in it
+machine() { # image, memory, what runs in it, and its name if it is not the server's
     local disk; disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $1" '[.disks[] | select(.name == $name)][0].id // empty')
     [ -n "$disk" ] || disk=$(vx disk from-image "$1" --name "of $1" --label $LABEL --json | id)
-    vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "box-$NAME" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
-    vx machine create "$disk" --name "box-$NAME" --label $LABEL --on "$WORKER" --cpus 1 --memory "$2" --net "eth0=$NET" --wait --json --command sh -- -c "$3" | id
+    vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "${4:-box-$NAME}" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
+    vx machine create "$disk" --name "${4:-box-$NAME}" --label $LABEL --on "$WORKER" --cpus 1 --memory "$2" --net "eth0=$NET" --wait --json --command sh -- -c "$3" | id
 }
 cached() { [ -s "$LAB/${1##*/}" ] || curl -fsSL "$1" -o "$LAB/${1##*/}"; }
 
@@ -49,6 +54,28 @@ shells)
     SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v sshd || apk add -q openssh-server; ssh-keygen -A; until [ -s /root/.ssh/authorized_keys ]; do sleep 0.1; done
         chmod 700 /root/.ssh; passwd -u root; [ -e /once ] || echo PerSourcePenalties no >>/etc/ssh/sshd_config; touch /once; exec /usr/sbin/sshd -D -e')
     NEW='echo VersionAddendum second >>/etc/ssh/sshd_config' READY='pgrep sshd' ;;
+rooms)
+    MANY=${MANY:-8} EACH=${EACH:-450} PORT=6667
+    SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v ngircd || apk add -q ngircd
+        [ -e /irc.conf ] || printf "%s\n" "[Global]" "Name = first.lab" "Info = a room" "Listen = 0.0.0.0" "Ports = 6667" "[Limits]" "MaxConnectionsIP = 0" "MaxPenaltyTime = 0" "[Options]" "DNS = no" "Ident = no" "PAM = no" >/irc.conf
+        exec ngircd -n -f /irc.conf')
+    NEW='sed -i s/first.lab/second.lab/ /irc.conf' READY='grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp' ;;
+rows)
+    MANY=${MANY:-8} EACH=${EACH:-250} PORT=3000 FROM=https://github.com/PostgREST/postgrest/releases/download
+    BEHIND=$(machine docker.io/library/postgres:17-alpine 512M 'POSTGRES_HOST_AUTH_METHOD=trust exec docker-entrypoint.sh postgres' "behind-$NAME")
+    sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
+    for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
+    sql "create table rows(who int, number int); create role anon; grant insert, select on rows to anon;
+        create function put(who int, number int) returns int language plpgsql volatile as
+        \$\$ begin perform pg_sleep(0.2); insert into rows values (who, number); return number; end \$\$;" >/dev/null || fail "no database"
+    SERVER=$(machine docker.io/library/python:3-alpine 512M 'until [ -e /ready ]; do sleep 0.1; done; exec /server /server.conf')
+    for one in 16.8 18.0; do
+        FILE=postgrest-v$one-linux-static-x86-64.tar.xz; cached $FROM/v$one/$FILE
+        tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
+    done
+    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" | give "$SERVER" /server.conf
+    run "$SERVER" sh -c 'chmod +x /server-*; ln -s /server-16.8 /server; touch /ready'
+    NEW='ln -sf /server-18.0 /server' READY="wget -qO /dev/null http://127.0.0.1:$PORT/" ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
 ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
@@ -62,17 +89,17 @@ run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine 
 
 docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
-there asks "$ADDRESS" $KIND 60 >"$R/asks" 2>&1 & CROWD+=($!)
+there asks "$ADDRESS" $KIND 60 /asks >"$R/asks" 2>&1 & CROWD+=($!)
 sleep 12; BEGINS=$(now)
 if [ -n "${WITHOUT:-}" ]; then
     run "$SERVER" sh -c "$NEW"; vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine start "$SERVER" >/dev/null
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
-    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"docker exec -i ingress-0\" --new \"$NEW\" --ready \"$READY\""
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$EDGE\" --new \"$NEW\" --ready \"$READY\"${FINISH:+ --finish $FINISH}"
     # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
     (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$EDGE" --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)
@@ -81,14 +108,20 @@ for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the c
 sed 's/^/    /' "$R/asks"
 there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || fail "somebody has not got everything"; }
 sed 's/^/    /' "$R/sum"
+if [ -n "${BEHIND:-}" ]; then
+    read -r ALL TWICE <<<"$(sql "select count(*), count(*) - count(distinct (who, number)) from rows" | tr '|' ' ')"
+    echo "    the database has $ALL rows, and $TWICE of them for the second time"
+    [ -z "${FINISH:-}" ] || [ "$TWICE" = 0 ] || fail "something was done twice"
+fi
+there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then
     # Nobody is with the copy any more, so it goes by itself.
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
-    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null'); [ -z "$LEFT" ] || fail "left behind: $LEFT"
+    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $EDGE ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
 [ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
-vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine remove "$SERVER" --disks all >/dev/null
+for one in "$SERVER" ${BEHIND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null
 [ -n "$BAD" ] || echo "$NAME: OK"

@@ -127,6 +127,9 @@ enum Command {
         /// machine:port=peer:port
         #[arg(required = true)]
         flows: Vec<Flow>,
+        /// They go home by themselves after this many milliseconds
+        #[arg(long)]
+        within: Option<u64>,
     },
     /// Give the held connections to the copy
     #[command(hide = true)]
@@ -195,7 +198,7 @@ fn main() -> Result<()> {
             net,
             prefix,
         } => answer(&valve::tap_name(&prefix, &machine, &net))?,
-        Command::Guard { tap } => valve::guard_original(&tap)?,
+        Command::Guard { tap } => valve::guard_original(&tap, None)?,
         Command::Fence { tap, patience } => {
             let fence = valve::fence(&tap, Duration::from_millis(patience))?;
             say!(
@@ -205,8 +208,14 @@ fn main() -> Result<()> {
             );
             anyhow::ensure!(fence.before == 0, "the fence was late: this copy has to go");
         }
-        Command::Hold { cut, tap, flows } => {
-            valve::hold(cut, &tap, *flows[0].machine.ip(), &flows)?;
+        Command::Hold {
+            cut,
+            tap,
+            flows,
+            within,
+        } => {
+            let within = within.map(Duration::from_millis);
+            valve::hold(cut, &tap, *flows[0].machine.ip(), &flows, within)?;
         }
         Command::Give { cut, tap, copy } => valve::give(cut, &tap, None, copy)?,
         Command::Home { cut } => valve::home(cut)?,

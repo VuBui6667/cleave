@@ -10,10 +10,17 @@
     crowd.py wall ADDRESS MANY PIECES                the same as answers, each again and again, and what they get is said
                                                      at once, for watch.py
     crowd.py shells ADDRESS DIRECTORY MANY LINES     work in a terminal over SSH, and leave when that many lines are done
+    crowd.py rooms ADDRESS DIRECTORY MANY LINES      talk with each other in one room of an IRC server: everybody has to hear
+                                                     every line of all others, and to find all of them there at the end
+    crowd.py rows ADDRESS DIRECTORY MANY ROWS        have one row after the other written into a database, by a server that is
+                                                     before it (PostgREST). Whoever is told that it went wrong asks again
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
-    crowd.py asks ADDRESS KIND SECONDS               one after the other asks what the server is, for replace.sh
+    crowd.py asks ADDRESS KIND SECONDS [FILE]        one after the other asks what the server is, for replace.sh. FILE gets
+                                                     when each of them came, how long it took, and what he heard
+    crowd.py told DIRECTORY FILE FROM                when each piece came, and each of those, in seconds after FROM: for the
+                                                     picture on our page
     crowd.py sum DIRECTORY FROM TO [OTHER]           how fast it came before FROM and after TO, and if it was all there;
                                                      and how long the same pieces took in another directory, where
                                                      nothing has divided
@@ -44,7 +51,7 @@ QUESTIONS = [
 ]
 
 
-LATER, AGAIN = 0.0, None
+LATER, AGAIN, TOGETHER = 0.0, None, range(0)
 
 
 def now():
@@ -158,6 +165,119 @@ def shells(address, number, lines, tell):
             ssh.wait(20)
             return "whole" if line.strip() == f"it is secret-{number}" else f"the shell knows something else: {line.strip()}"
     return f"it stopped after {done}"
+
+
+class Irc:
+    def __init__(self, address, name):
+        self.sock = socket.create_connection(door(address, 6667), 30)
+        self.rest, self.lines = b"", []
+        self.say(f"NICK {name}", f"USER {name} 0 * :{name}")
+
+    def say(self, *lines):
+        self.sock.sendall("".join(line + "\r\n" for line in lines).encode())
+
+    def hear(self, until):
+        """The lines that come before then, each as who says it, and its words."""
+        while True:
+            while self.lines:
+                words = self.lines.pop(0).decode().split(" ")
+                if words[0] == "PING":
+                    self.say("PONG " + words[1])
+                else:
+                    yield words[0].lstrip(":").split("!")[0], words[1:]
+            if (left := until - time.monotonic()) <= 0:
+                return
+            self.sock.settimeout(left)
+            try:
+                more = self.sock.recv(65536)
+            except TimeoutError:
+                return
+            if not more:
+                raise ConnectionError("the server has hung up")
+            *self.lines, self.rest = (self.rest + more).split(b"\r\n")
+
+
+def rooms(address, number, lines, tell):
+    """What the server knows of one of them the others get: so these cannot be divided, and have to leave together."""
+    lines, name, others = int(lines), f"p{number}", {f"p{one}" for one in TOGETHER if one != number}
+    time.sleep(TOGETHER.index(number) * 0.1)  # ngircd lets ten wait at its door, and no more
+    irc = Irc(address, name)
+    tell(by=irc.sock.getsockname()[1], asks="a room")
+    there, heard, stage, said, topic = set(), dict.fromkeys(others, 0), {"done": set(), "bye": set()}, 0, None
+    irc.say("JOIN #room", *[f"TOPIC #room :known since {number}"] * (number == TOGETHER[0]))
+    until = time.monotonic() + 60
+
+    def hear(seconds, enough):
+        nonlocal topic
+        if enough():
+            return True
+        for who, words in irc.hear(time.monotonic() + seconds):
+            if words[0] == "PRIVMSG":
+                what = words[2].lstrip(":")
+                if what in stage:
+                    stage[what].add(who)
+                elif int(what) != heard[who] + 1:
+                    raise ValueError(f"after line {heard[who]} of {who} came {what}")
+                else:
+                    heard[who] += 1
+                    tell(f"{who} {what}")
+            elif words[0] == "353":
+                there.update(one.lstrip(":@+") for one in words[4:])
+            elif words[0] == "JOIN":
+                there.add(who)
+            elif words[0] in ("332", "TOPIC"):
+                topic = " ".join(words[2 if words[0] == "TOPIC" else 3 :]).lstrip(":")
+            elif words[0] in ("QUIT", "PART", "KICK") and not stage["bye"]:
+                raise ValueError(f"{who} is not in the room any more")
+            if enough():
+                return True
+        return enough()
+
+    if not hear(until - time.monotonic(), lambda: others <= there):
+        return f"only {len(there)} have come into the room"
+    since = time.monotonic()
+    while said < lines:
+        said += 1
+        irc.say(f"PRIVMSG #room :{said}")
+        hear(max(0.001, since + said * 0.2 - time.monotonic()), lambda: False)
+    if not hear(60, lambda: min(heard.values()) == lines):
+        return f"not every line has come: {heard}"
+    irc.say("PRIVMSG #room :done")
+    hear(60, lambda: stage["done"] == others)
+    there.clear()
+    was, topic = topic, None
+    irc.say("NAMES #room", "TOPIC #room")
+    if not hear(60, lambda: others <= there and topic):
+        return f"the server does not know all of them any more, but {sorted(there)}"
+    if topic != was or topic != f"known since {TOGETHER[0]}":
+        return f"the room is another one: {topic}"
+    irc.say("PRIVMSG #room :bye")
+    hear(60, lambda: stage["bye"] == others)
+    irc.say("QUIT")
+    return "whole"
+
+
+def rows(address, number, many, tell):
+    """Each row is told apart by who wants it and by its number: so one can see later which has been written twice."""
+    line = http.client.HTTPConnection(*door(address, 3000), timeout=30)
+    line.connect()
+    line.auto_open = 0  # who is cut off does not come again
+    tell(by=line.sock.getsockname()[1], asks="rows")
+    wrong = 0
+    for one in range(1, int(many) + 1):
+        while True:
+            line.request("POST", "/rpc/put", json.dumps({"who": number, "number": one}), {"Content-Type": "application/json"})
+            with line.getresponse() as answer:
+                said = answer.read()
+            if answer.status == 200:
+                break
+            wrong += 1
+            tell(wrong=wrong, said=f"{answer.status} {said[:200]!r}")
+            time.sleep(0.5)
+        if json.loads(said) != one:
+            return f"for row {one} it says {said[:80]!r}"
+        tell(one)
+    return "whole"
 
 
 def files(address, number, sha256, tell):
@@ -346,28 +466,45 @@ def wall(address, many, pieces):
         threading.Thread(target=ask, args=(number,)).start()
 
 
-def asks(address, kind, seconds):
+def asks(address, kind, seconds, file=os.devnull):
     """One after the other asks what the server is, each by a connection of his own."""
-    said, refused, longest, begun = [], [], 0.0, time.monotonic()
+    out = open(file, "w", buffering=1)
+    said, refused, wrong, longest, begun = [], [], [], 0.0, time.monotonic()
     while time.monotonic() < begun + seconds:
-        since = time.monotonic()
+        since, came = time.monotonic(), now()
         try:
-            with socket.create_connection(door(address, 8080 if kind == "answers" else 22), 30) as line:
+            with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667, "rows": 3000}.get(kind, 22)), 30) as line:
                 line.settimeout(30)
-                if kind == "answers":
+                if kind == "rooms":
+                    line.sendall(b"NICK a%d\r\nUSER asks 0 * :asks\r\n" % (time.monotonic_ns() // 1000 % 10**8))
+                    is_ = next(words[0].lstrip(":") for words in map(str.split, line.makefile()) if words[1:2] == ["001"])
+                elif kind == "answers":
                     line.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
+                elif kind == "rows":
+                    line.sendall(b"GET / HTTP/1.0\r\n\r\n")
+                    is_ = json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])
+                    if "info" not in is_:  # he is served, and the server has lost its database for a moment
+                        wrong.append(f"{is_.get('message')} at {since - begun:.1f} s")
+                        print(came, round(now() - came, 3), "went wrong", sep="\t", file=out)
+                        time.sleep(0.2)
+                        continue
+                    is_ = is_["info"]["version"]
                 else:
                     is_ = line.makefile("rb").readline().decode().strip()
             if not said or said[-1][0] != is_:
                 said.append([is_, since - begun, 0])
             said[-1][2] += 1
+            print(came, round(now() - came, 3), is_, sep="\t", file=out)
         except (OSError, ValueError, LookupError) as error:
+            print(came, round(now() - came, 3), "refused", sep="\t", file=out)
             refused.append(f"{error!r} at {since - begun:.1f} s")
         longest = max(longest, time.monotonic() - since)
         time.sleep(0.2)
-    print(f"{sum(many for *_, many in said) + len(refused)} came one after the other, and heard that it is", ", then ".join(is_ for is_, *_ in said))
+    print(f"{sum(many for *_, many in said) + len(refused) + len(wrong)} came one after the other, and heard that it is", ", then ".join(is_ for is_, *_ in said))
     print(f"the longest that one of them waited was {longest:.2f} s;", f"{len(refused)} were refused: {refused[0]}, ... {refused[-1]}" if refused else "nobody was refused")
+    if wrong:
+        print(f"{len(wrong)} of them were told by the server that it went wrong: {wrong[0]}, ... {wrong[-1]}")
     if len(said) != 2:
         print("not first the old one, and then what is new:", ", ".join(f"{many} from {at:.1f} s on {is_!r}" for is_, at, many in said))
     sys.exit(bool(refused) or len(said) != 2)
@@ -384,6 +521,16 @@ def read(place):
     return all
 
 
+def told(place, file, begins):
+    for number, one in read(place).items():
+        for when, _ in one["pieces"]:
+            print("piece", round(when - begins, 2), number.removesuffix(".seen"), sep="\t")
+        print("end", round(one["pieces"][-1][0] - begins, 2) if one["pieces"] else "", number.removesuffix(".seen"), "whole" if one.get("end") == "whole" else "broken off", sep="\t")
+    for line in open(file):
+        came, took, heard = line.rstrip("\n").split("\t")
+        print("comer", round(float(came) - begins, 2), took, heard, sep="\t")
+
+
 def total(place, begins, ends, other=None):
     all, others = read(place), read(other) if other else {}
     good, before, after, waits, rests = bool(all), [], [], [], []
@@ -395,7 +542,7 @@ def total(place, begins, ends, other=None):
 
         def speed(which):
             some = [(when, piece / 1e6 if is_file else piece if is_film else 1) for when, piece in one["pieces"] if which(when)]
-            return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 else None
+            return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 and some[-1][0] > some[0][0] else None
 
         # The first seconds are not like the others: all have only just come.
         was, is_now = speed(lambda when: times[0] + 2 < when < begins), speed(lambda when: when > ends)
@@ -418,6 +565,8 @@ def total(place, begins, ends, other=None):
         after += [is_now] * (is_now is not None)
         show = lambda speed: "   - " if speed is None else f"{speed:5.2f}"
         print(f"port {one.get('by')}: {end}, {len(times)} pieces, {show(was)} {unit} a second before, {show(is_now)} after, longest wait {usual:.2f} s before, {waits[-1]:.2f} s while it divides")
+    if wrong := [one for one in all.values() if one.get("wrong")]:
+        print(f"{len(wrong)} of them were told {sum(one['wrong'] for one in wrong)} times that it went wrong, and asked again: {wrong[0]['said']}")
     if before and after:
         was, is_now = sum(before) / len(before), sum(after) / len(after)
         print(f"{len(all)} of them: {was:.2f} {unit} a second for each before, {is_now:.2f} after, {is_now / was:.2f} times as many; nobody waited longer than {max(waits):.2f} s")
@@ -436,16 +585,18 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case ["sum", place, begins, ends, *other]:
             total(place, float(begins), float(ends), *other)
-        case ["asks", address, kind, seconds]:
-            asks(address, kind, int(seconds))
+        case ["asks", address, kind, seconds, *file]:
+            asks(address, kind, int(seconds), *file)
+        case ["told", place, file, begins]:
+            told(place, file, float(begins))
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))
-        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
+        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "rooms" | "rows" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
             os.makedirs(place, exist_ok=True)
             begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
             AGAIN = f"{place}/again"
-            numbers = range(begin, begin + int(many))
+            numbers = TOGETHER = range(begin, begin + int(many))
             all = [threading.Thread(target=one, args=(kind, address, place, number, what)) for number in numbers]
             for thread in all:
                 thread.start()
