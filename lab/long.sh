@@ -72,7 +72,7 @@ left() { for k in machine disk point network; do vx $k list --json; done | grep 
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
     HOW=(split "$SERVER" --port $PORT ${TO:+--to "$OTHER"})
-    [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "docker exec -i ingress-0" --new "echo v$((ROUNDS + 1)) >/version")
+    [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" --new "echo v$((ROUNDS + 1)) >/version")
     CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
     if [ -n "$DIE" ]; then
         KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; as_root settle >>"$R/$ROUNDS" 2>&1

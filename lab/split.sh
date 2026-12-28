@@ -207,7 +207,7 @@ away() {
     LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     [ "${THEN:-}" = off ] || { LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"; }
-    [ -z "${EDGE:-}" ] || { LEFT="$(docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null')$(vx port list --json | grep '"name": "cleave-')"; [ -z "$LEFT" ] || fail "left behind at the edge: $LEFT"; }
+    [ -z "${EDGE:-}" ] || { LEFT="$(sudo $INGRESS ls /sys/fs/bpf/cleave 2>/dev/null)$(vx port list --json | grep '"name": "cleave-')"; [ -z "$LEFT" ] || fail "left behind at the edge: $LEFT"; }
     for one in $SERVER ${SECOND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
     [ -n "$BAD" ] || echo "$NAME: OK"
 }
@@ -281,7 +281,7 @@ fi
 BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
-    [ -z "${EDGE:-}" ] || WORDS+=(--edge "docker exec -i ingress-0")
+    [ -z "${EDGE:-}" ] || WORDS+=(--edge "$INGRESS")
     HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${SICK:+; rm -f /ready}" ${SICK:+--within 20}); }
     echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
     if [ -n "${AFTER:-}" ]; then
@@ -340,7 +340,7 @@ home)
 off)
     vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settl[e]'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
     echo "    the original is stopped, and nothing of Cleave is left on its worker: $(sudo ls /sys/fs/bpf/cleave | wc -l) pins"
-    docker exec ingress-0 /var/lib/cleave/edge edge show | sed 's/^/    /' ;;
+    sudo $INGRESS /var/lib/cleave/edge edge show | sed 's/^/    /' ;;
 ingress)
     # A host has its network once Virtax has seen to it that it answers nothing for machines as it boots
     # (virtax-unanswered). A container has it before, and its kernel would break off whatever comes: nobody hears that.
@@ -385,7 +385,7 @@ if [ -n "${AGAIN:-}" ]; then
     CROWD=(); docker exec crowd python3 /split.py crowd "$ADDRESS" "$MANY" 75 "$LATER" >"$R/crowd-2" 2>&1 & CROWD+=($!)
     docker exec crowd python3 /split.py comers "$ADDRESS" 70 >"$R/comers-2" 2>&1 & CROWD+=($!)
     sleep 12; echo "\$ cleave replace box-$NAME ... --new echo third >/version"
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "echo third >/version" >"$R/split-again" 2>&1 || fail "replace ended with $?"
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$INGRESS" --new "echo third >/version" >"$R/split-again" 2>&1 || fail "replace ended with $?"
     sed 's/^/    /' "$R/split-again"; for one in "${CROWD[@]}"; do wait "$one" || fail "the clients of the second time"; done
     sed 's/^/    /' "$R/comers-2" "$R/crowd-2"; grep -q "were served by second, then by third$" "$R/comers-2" || fail "not first the second, and then the third"
     ! grep -q "^BAD" "$R/comers-2" "$R/crowd-2" || fail "somebody has not got everything"
