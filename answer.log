@@ -1,56 +1,21 @@
-    Finished `release` profile [optimized] target(s) in 0.03s
-c163c1101ab6
-vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
-│ Waiting for the disk dsk_ca4ac7883ccf925ca96e…
-│ Creating machine mch_3bf58adeacbee3af6de7
-│ Waiting for the disk dsk_b589a0537090286d719e…
-│ Creating machine mch_36052d7bff390159f866
-== the list 600 times, four at a time, while each processor has three others to serve
-   1200 get: exit 0 running
-    600 exit 0 worker-0: running, worker-1: running 
-== the other fields of a list
-{}
-== worker-1 says nothing for 25 seconds
-crowd ingress-0 worker-1 
-.0347 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-1.071 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-2.110 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-3.148 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-4.185 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-5.222 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-6.262 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-7.299 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-8.337 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-9.375 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-10.41 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-11.45 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-12.48 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-13.52 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-14.55 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-15.59 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-16.63 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-17.66 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-18.70 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-19.74 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-20.78 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-21.81 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-22.85 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-23.88 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-[{"name":"worker-0","kind":"worker","state":null,"status":null,"phase":null},{"name":"worker-1","kind":"worker","state":null,"status":null,"phase":null},{"name":"ingress-0","kind":"ingress","state":null,"status":null,"phase":null}]
-asked something: exit 125 error: the machine's worker, or init in the machine, does not answer
-  machine: mch_36052d7bff390159f866
-it goes on
-.0062 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-1.043 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-2.089 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-3.135 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-4.190 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-5.239 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-6.285 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-7.334 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-8.385 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-9.433 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-10.48 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-11.52 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-12.57 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
-13.61 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+│ Waiting for the disk dsk_b437c7410ab109a36ec4…
+│ Waiting for the disk dsk_9a15bec00437ca10113f…
+│ Creating machine mch_70df45a88adea6dabfeb
+== 512 MB of memory, 100 used, 20 MB written in a second
+│ Waiting for the point pnt_f58149d05d5eb0759aab…
+│ Waiting for the disk dsk_1256307336d32b329d3a…
+point 1 took 773 ms; a copy on worker-0: made after 69 ms, answers after 218 ms
+│ Waiting for the disk dsk_aea7cb96c212653d4397…
+point 1 took 773 ms; a copy on worker-1: made after 702 ms, answers after 931 ms
+│ Waiting for the point pnt_eb786b68d2f33c9bcace…
+│ Waiting for the disk dsk_6ff68a7b011d63035cc9…
+point 2 took 231 ms; a copy on worker-0: made after 91 ms, answers after 230 ms
+│ Waiting for the disk dsk_d36646f47acd1a6156a7…
+point 2 took 231 ms; a copy on worker-1: made after 1326 ms, answers after 1478 ms
+│ Waiting for the point pnt_b3701f7186acde7469f4…
+│ Waiting for the disk dsk_2da0696eb90fe2b12720…
+point 3 took 214 ms; a copy on worker-0: made after 81 ms, answers after 267 ms
+│ Waiting for the disk dsk_219a0cd1a9de6bae0ce4…
+point 3 took 214 ms; a copy on worker-1: made after 1675 ms, answers after 1830 ms
+│ Waiting for the disk dsk_8e5bf07898206d069567…
+│ Creating machine mch_e80e4bd90f2f4b4994c6
