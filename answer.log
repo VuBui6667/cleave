@@ -1,1 +1,110 @@
-the lab is ready
+    Finished `release` profile [optimized] target(s) in 25.81s
+cleave 0.1.6
+d22ba6692a57
+vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
+## REPLACE=1 ./long.sh again-and-again 60
+    minute 1: 200 are there, 511 have come, 4,605,702 answers; the longest wait of this minute 0.98 s
+    round 1: 200 went on with the copy, held for 407 ms
+    minute 2: 200 are there, 868 have come, 9,168,701 answers; the longest wait of this minute 1.11 s
+    minute 3: 200 are there, 1,229 have come, 13,955,645 answers; the longest wait of this minute 0.08 s
+    round 2: 200 went on with the copy, held for 434 ms
+    minute 4: 200 are there, 1,580 have come, 18,402,907 answers; the longest wait of this minute 1.11 s
+    round 3: 200 went on with the copy, held for 380 ms
+    minute 5: 200 are there, 1,977 have come, 22,963,214 answers; the longest wait of this minute 0.72 s
+    minute 6: 200 are there, 2,323 have come, 27,459,452 answers; the longest wait of this minute 0.09 s
+    round 4: 201 went on with the copy, held for 402 ms
+    round 5: nobody went on with the copy; the command was killed at "captured"
+    minute 7: 200 are there, 2,690 have come, 31,681,344 answers; the longest wait of this minute 0.78 s
+    minute 8: 200 are there, 3,046 have come, 36,366,256 answers; the longest wait of this minute 0.06 s
+    round 6: 200 went on with the copy, held for 432 ms
+    minute 9: 200 are there, 3,408 have come, 40,755,431 answers; the longest wait of this minute 1.08 s
+    round 7: 200 went on with the copy, held for 416 ms
+    minute 10: 200 are there, 3,775 have come, 45,314,190 answers; the longest wait of this minute 1.08 s
+    minute 11: 200 are there, 4,157 have come, 49,812,214 answers; the longest wait of this minute 0.09 s
+    round 8: 202 went on with the copy, held for 430 ms
+    minute 12: 200 are there, 4,531 have come, 54,087,162 answers; the longest wait of this minute 0.82 s
+    minute 13: 200 are there, 4,909 have come, 58,495,386 answers; the longest wait of this minute 0.08 s
+    round 9: 200 went on with the copy, held for 444 ms
+    minute 14: 200 are there, 5,254 have come, 62,870,988 answers; the longest wait of this minute 1.10 s
+    round 10: 200 went on with the copy, held for 446 ms; the command was killed at "given"
+    minute 15: 200 are there, 5,623 have come, 67,520,358 answers; the longest wait of this minute 1.12 s
+    minute 16: 200 are there, 6,000 have come, 71,963,718 answers; the longest wait of this minute 0.08 s
+    round 11: 200 went on with the copy, held for 418 ms
+    minute 17: 200 are there, 6,357 have come, 76,317,576 answers; the longest wait of this minute 0.93 s
+    round 12: 200 went on with the copy, held for 454 ms
+    minute 18: 200 are there, 6,729 have come, 80,808,039 answers; the longest wait of this minute 1.06 s
+    minute 19: 200 are there, 7,100 have come, 85,301,839 answers; the longest wait of this minute 0.10 s
+    round 13: 200 went on with the copy, held for 437 ms
+    minute 20: 199 are there, 7,465 have come, 89,862,081 answers; the longest wait of this minute 0.77 s
+    minute 21: 200 are there, 7,818 have come, 94,479,353 answers; the longest wait of this minute 0.08 s
+    round 14: 200 went on with the copy, held for 438 ms
+    minute 22: 200 are there, 8,195 have come, 99,008,880 answers; the longest wait of this minute 1.11 s
+    round 15: 200 went on with the copy, held for 444 ms; the command was killed at "direct"
+    minute 23: 200 are there, 8,566 have come, 103,707,047 answers; the longest wait of this minute 0.68 s
+    minute 24: 200 are there, 8,922 have come, 108,226,655 answers; the longest wait of this minute 0.07 s
+    round 16: 200 went on with the copy, held for 419 ms
+    minute 25: 200 are there, 9,289 have come, 112,608,860 answers; the longest wait of this minute 1.08 s
+    round 17: 200 went on with the copy, held for 454 ms
+    minute 26: 200 are there, 9,650 have come, 116,999,346 answers; the longest wait of this minute 1.08 s
+    minute 27: 200 are there, 10,037 have come, 121,667,826 answers; the longest wait of this minute 0.08 s
+    round 18: 200 went on with the copy, held for 469 ms
+    minute 28: 200 are there, 10,391 have come, 126,179,727 answers; the longest wait of this minute 1.10 s
+    minute 29: 200 are there, 10,786 have come, 130,809,175 answers; the longest wait of this minute 0.07 s
+    round 19: 201 went on with the copy, held for 732 ms
+    round 20: nobody went on with the copy; the command was killed at "checked"
+    minute 30: 199 are there, 11,146 have come, 135,262,549 answers; the longest wait of this minute 1.06 s
+    round 21: 201 went on with the copy, held for 427 ms
+    minute 31: 200 are there, 11,505 have come, 139,863,301 answers; the longest wait of this minute 0.23 s
+    minute 32: 200 are there, 11,894 have come, 144,400,950 answers; the longest wait of this minute 0.78 s
+    round 22: 200 went on with the copy, held for 437 ms
+    minute 33: 199 are there, 12,275 have come, 149,017,980 answers; the longest wait of this minute 0.73 s
+    minute 34: 200 are there, 12,643 have come, 153,721,156 answers; the longest wait of this minute 0.08 s
+    round 23: 200 went on with the copy, held for 420 ms
+    minute 35: 200 are there, 12,999 have come, 158,124,627 answers; the longest wait of this minute 0.88 s
+    round 24: 200 went on with the copy, held for 439 ms
+    minute 36: 200 are there, 13,364 have come, 162,286,064 answers; the longest wait of this minute 1.07 s
+    minute 37: 200 are there, 13,732 have come, 166,703,839 answers; the longest wait of this minute 0.08 s
+    round 25: 200 went on with the copy, held for 487 ms; the command was killed at "moved"
+    minute 38: 200 are there, 14,095 have come, 171,130,427 answers; the longest wait of this minute 0.75 s
+    round 26: 200 went on with the copy, held for 432 ms
+    minute 39: 200 are there, 14,454 have come, 175,726,683 answers; the longest wait of this minute 1.10 s
+    minute 40: 200 are there, 14,798 have come, 180,094,531 answers; the longest wait of this minute 0.07 s
+    round 27: 200 went on with the copy, held for 426 ms
+    minute 41: 200 are there, 15,163 have come, 184,300,538 answers; the longest wait of this minute 1.07 s
+    minute 42: 200 are there, 15,536 have come, 188,796,170 answers; the longest wait of this minute 0.07 s
+    round 28: 200 went on with the copy, held for 487 ms
+    minute 43: 200 are there, 15,921 have come, 193,086,441 answers; the longest wait of this minute 1.08 s
+    round 29: 200 went on with the copy, held for 430 ms
+    round 30: nobody went on with the copy; the command was killed at "held"
+    minute 44: 200 are there, 16,293 have come, 197,480,150 answers; the longest wait of this minute 0.82 s
+    minute 45: 200 are there, 16,664 have come, 201,850,918 answers; the longest wait of this minute 0.08 s
+    round 31: 200 went on with the copy, held for 452 ms
+    minute 46: 200 are there, 17,032 have come, 206,102,759 answers; the longest wait of this minute 1.11 s
+    minute 47: 200 are there, 17,404 have come, 210,515,967 answers; the longest wait of this minute 0.09 s
+    round 32: 200 went on with the copy, held for 472 ms
+    minute 48: 200 are there, 17,777 have come, 214,667,169 answers; the longest wait of this minute 0.73 s
+    round 33: 201 went on with the copy, held for 425 ms
+    minute 49: 200 are there, 18,131 have come, 218,908,621 answers; the longest wait of this minute 1.08 s
+    minute 50: 200 are there, 18,519 have come, 223,138,093 answers; the longest wait of this minute 0.08 s
+    round 34: 200 went on with the copy, held for 492 ms
+    round 35: nobody went on with the copy; the command was killed at "captured"
+    minute 51: 200 are there, 18,893 have come, 227,170,167 answers; the longest wait of this minute 1.11 s
+    minute 52: 200 are there, 19,257 have come, 231,540,399 answers; the longest wait of this minute 0.07 s
+    round 36: 200 went on with the copy, held for 490 ms
+    minute 53: 200 are there, 19,616 have come, 235,666,965 answers; the longest wait of this minute 0.77 s
+    round 37: 200 went on with the copy, held for 440 ms
+    minute 54: 200 are there, 19,996 have come, 240,082,954 answers; the longest wait of this minute 1.07 s
+    minute 55: 200 are there, 20,350 have come, 244,628,098 answers; the longest wait of this minute 0.09 s
+    round 38: 200 went on with the copy, held for 484 ms
+    minute 56: 200 are there, 20,717 have come, 248,937,737 answers; the longest wait of this minute 1.04 s
+    round 39: 200 went on with the copy, held for 469 ms
+    minute 57: 200 are there, 21,089 have come, 253,402,924 answers; the longest wait of this minute 1.12 s
+    minute 58: 200 are there, 21,455 have come, 257,734,780 answers; the longest wait of this minute 0.07 s
+    round 40: 200 went on with the copy, held for 485 ms; the command was killed at "given"
+    minute 59: 200 are there, 21,829 have come, 262,187,017 answers; the longest wait of this minute 0.89 s
+    38 versions of the server have answered, and nobody got an older one than somebody before him
+    22,216 clients in 60 minutes, 200 at a time: 266,700,001 answers, each with the right sum, and nobody lost a connection; the longest wait was 1.12 s
+    round 41: 200 went on with the copy, held for 453 ms
+    41 rounds, in 8 of them the command was killed; 7406 clients went on with a copy, held for 380 to 732 ms, 439 in the middle
+again-and-again: OK
+    (122 GiB free, 20:07:26)
