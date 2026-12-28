@@ -4364,7 +4364,7 @@
          let _ = listens.remove(&machine);
 
 # What somebody has said before he left is waited for until the server looks
-# not run yet
+# noticed by split: one who has said goodbye to the server, unread, is not waited for: 1, not 0
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -514,3 +514,3 @@

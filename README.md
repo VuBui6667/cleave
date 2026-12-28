@@ -214,7 +214,8 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
 - **What clients share in the server's memory is there twice** from then on, and Cleave cannot see that they do. Nor can
   it see files that are opened for one request only, or what a program behind the server writes.
 - **A request in the middle of its work is worked on in both halves.** The client gets one answer, but what it changes
-  on another machine may happen twice.
+  on another machine may happen twice. If the server is quick, `--finish 3` lets everybody be answered first, for three
+  seconds at most, and nothing is done twice.
 - **A connection that the server itself has open** to somebody else, a database say, breaks in the copy, and has to be
   made again. A client whose request was waiting for an answer there gets an error.
 - The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command
@@ -265,7 +266,7 @@ comes closest to `off`: [docs/design.md](docs/design.md#earlier-work).
 `sudo tests/split.py` is all of `split`, also to another worker, with the command killed at every step. `cargo test
 --release` takes the rules by which the two halves of an `off` agree through all 1,533 states that they can reach. They
 need no Virtax, and neither do the others: [tests/README.md](tests/README.md). To see whether they would notice a
-mistake, `tests/broken.py` makes 400 small ones in the program, one at a time: 390 were noticed, and of the other ten
+mistake, `tests/broken.py` makes 421 small ones in the program, one at a time: 411 were noticed, and of the other ten
 [it says why not](tests/broken.patch).
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
