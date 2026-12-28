@@ -595,6 +595,10 @@ both silent, who decides, and who leads the packets.
   has to suit both.
 - Another machine of the cluster gets to the copy by the original's worker only. If it comes in the seconds in which the
   original is being stopped it loses its connection, as whenever a machine starts again.
+- Somebody who has vanished without a word, as when a computer has been switched off, keeps the original from being
+  stopped: nobody can tell him from one who is late. The command names him after a minute.
+- Whoever begins while the connections are held waits until the copy has them, and knows how to reach everybody. TCP
+  asks again every second.
 - Nothing is taken back on the original's disk if the new version does not come up. A capture of the machine (`vx
   machine capture`) before that is a way back.
 - `--new` runs while the original's server still does. It takes nobody new any more, but it may have work of its own.

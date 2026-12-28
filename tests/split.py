@@ -268,6 +268,9 @@ def play(what, id, *words):
                 sys.exit("Error: it does not, as the test wants it to")
             if " go-far " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/told-slowly"):
                 time.sleep(0.4)
+            if " rest " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/rests-slowly"):
+                os.unlink(f"{PLAY}/rests-slowly")
+                time.sleep(1.5)
             if not os.path.exists(f"{PLAY}/pid-{id}"):
                 sys.exit("error: the machine does not answer yet")
             with open(os.environ["PLAY_INPUT"], "rb") as given:
@@ -2255,6 +2258,19 @@ def world_replace_nobody():
     ends_well(come)
 
 
+def world_replace_first():
+    print("== nobody is connected, and the first one comes as soon as the copy is reached as another machine is")
+    world(0)
+    come = edge()
+    open(f"{PLAY}/rests-slowly", "w").close()  # whoever is not heard asks again every second, and so he does it then
+    tell, clients, comers = witness(come), come(0), Comers(come)
+    ended, said = replace(come)
+    is_replaced(ended, said, clients, comers, "original")
+    if comers.longest > nobody_there() + 3.2:
+        tell(comers.slowest)
+    ends_well(come)
+
+
 def world_replace_begun():
     print("== somebody has only begun, and is never heard of again")
     world(0)
@@ -2275,7 +2291,7 @@ def witness(come):
     named in a text."""
 
     def hear(where, card, *there):
-        words = [*there, "tcpdump", "-i", card, "-s", 120, "-U", "-w", f"{PLAY}/{where}.pcap", "tcp or ip proto 4"]
+        words = [*there, "tcpdump", "-i", card, "-s", 120, "-U", "-w", f"{PLAY}/{where}.pcap", "tcp or ip proto 4 or arp"]
         subprocess.Popen(list(map(str, words)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def hear_the_copy():
@@ -2298,7 +2314,7 @@ def witness(come):
             print(*(line for line in cleave("show")[1].splitlines() if name in line), sep="\n")
             print("at the edge:", "%04x" % int(port), re.sub(r"\s+", " ", all.stdout + all.stderr)[:6000])
             for where in ("outside", "inside", "worker", "copy"):
-                heard = lambda *more: run("tcpdump", "-ttnnr", f"{PLAY}/{where}.pcap", f"port {port} or ip proto 4", *more, check=False)
+                heard = lambda *more: run("tcpdump", "-ettnnr", f"{PLAY}/{where}.pcap", f"(port {port} or ip proto 4 or arp)", *more, check=False)
                 print(where, heard(), sep="\n") if len(heard()) < 9000 else print(where, heard()[:5000], "...", heard("and tcp[13] & 7 != 0")[-4000:], "...", heard()[-2000:], sep="\n")
 
     return tell

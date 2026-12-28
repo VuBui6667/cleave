@@ -3863,7 +3863,7 @@
              return Ok(None);
 
 # Whoever has only begun is waited for until the kernel gives him up
-# not run yet
+# noticed by replace: what is new is on its way: leaves
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -34,3 +34,3 @@
