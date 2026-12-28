@@ -82,6 +82,7 @@ struct door {
 
 struct share {
 	__u32 together; // all that come from one address go to the same: a cut that wants it so
+	__u32 alone;    // everybody goes to the copy of this cut, whoever else there is
 	__u32 copies;
 	__u32 cuts[COPIES];
 };
@@ -310,6 +311,8 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
 		whose = mixed(what) % (share->copies + 1);
 		*id = whose && whose <= COPIES ? share->cuts[whose - 1] : 0;
+		if (share->alone)
+			*id = share->alone;
 		if (share->together)
 			bpf_map_update_elem(&HOMES, &home, id, BPF_NOEXIST);
 	}
@@ -655,6 +658,12 @@ int original_in(struct __sk_buff *skb)
 			}
 			saw(skb, id, COPY_HEARD);
 			return by_the_far_way(skb, headers, &flow, cut, way->port);
+		}
+		// He begins, and is not remembered yet. If the copy heard of it now
+		// nobody would hear its answer.
+		if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
+			saw(skb, id, HELD_HEARD);
+			return TCX_DROP;
 		}
 		__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
 		saw(skb, id, COPY_HEARD);

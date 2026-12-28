@@ -28,6 +28,7 @@ mod part;
 mod pins;
 mod protocol;
 mod relay;
+mod replace;
 mod sockets;
 mod split;
 mod valve;
@@ -64,6 +65,11 @@ enum Command {
     /// End a split: new clients go to the original, and the copy is removed when
     /// those that it has are gone
     Drain(split::Drain),
+    /// Start a machine again with something new on it, such as a new version, and
+    /// nobody loses his connection: whoever is connected goes on with a copy, and
+    /// whoever comes once it serves again goes to it. Runs as root on the
+    /// machine's worker, with vx
+    Replace(replace::Order),
     /// Hand sessions of a PostgreSQL machine, on their open connections, to a
     /// copy of the machine. Runs as root on the machine's worker, with vx
     Lift(lift::Order),
@@ -161,6 +167,7 @@ fn main() -> Result<()> {
     match Arguments::parse().command {
         Command::Split(order) => split::split(&order)?,
         Command::Drain(order) => split::drain(&order)?,
+        Command::Replace(order) => replace::replace(&order)?,
         Command::Lift(order) => lift::lift(&order)?,
         Command::Off(order) => off::off(&order)?,
         Command::Part(order) => part::part(&order)?,
@@ -198,7 +205,9 @@ fn main() -> Result<()> {
             );
             anyhow::ensure!(fence.before == 0, "the fence was late: this copy has to go");
         }
-        Command::Hold { cut, tap, flows } => valve::hold(cut, &tap, &flows)?,
+        Command::Hold { cut, tap, flows } => {
+            valve::hold(cut, &tap, *flows[0].machine.ip(), &flows)?;
+        }
         Command::Give { cut, tap, copy } => valve::give(cut, &tap, None, copy)?,
         Command::Home { cut } => valve::home(cut)?,
         Command::Forget { cut } => valve::forget(cut)?,

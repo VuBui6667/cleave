@@ -63,6 +63,44 @@ puts itself there, in `/var/lib/cleave`, and `/var/lib/cleave/edge edge show` sa
 not become one by that: what each half has come to know stays its own
 ([docs/split.md](split.md#when-there-is-less-to-do-again)).
 
+## `cleave replace`
+
+**`cleave replace MACHINE --port PORT --to WORKER --edge COMMAND`** starts a machine again, with something new on it if
+you want that, and nobody who is connected loses his connection.
+
+**What the copy writes is lost.** Whoever is connected when you begin goes on with a copy of what the machine was, for
+as long as he likes, and the copy is thrown away when the last of them has gone. So this is for servers whose clients
+may be served by either of the two: what is to be kept has to be somewhere else.
+
+```
+cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
+    --new "cp /srv/new/server /usr/local/bin/server" --ready "curl -fs localhost:8080/health"
+```
+
+| | |
+| --- | --- |
+| `--to WORKER`, `--edge COMMAND` | as with `split`: the copy goes there, and everybody comes to it without the original. Both are needed |
+| `--new COMMAND` | what is done in the machine once nobody is connected to it, and before it is stopped. If whoever does it is killed it is done once more, perhaps while the first still goes on: it has to be something that may be done twice. Without this the machine only starts again |
+| `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
+| `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
+| `--apart` | the server writes files, and what the copy writes there may be lost. Without this it is refused |
+
+- **Whoever comes meanwhile is the copy's**, from before the original is stopped until it serves again. Then new ones go
+  to the original, and only to it. If it stops serving later they go to the copy again, as long as that is there.
+- **If the new version does not come up** the command says so and ends with an error, and everybody goes on with the
+  copy: those who were there, and whoever comes. Put it right in the machine, or say the same command again with another
+  `--new`. Nothing is taken back on the machine's disk.
+- **If somebody does not come to the copy without the original**, within a minute, the original is not stopped. The
+  command names him. Say it again when he has gone, or give it up with `cleave drain`.
+- **Clients that are machines of the cluster** are refused before anything is changed, and named: they do not pass the
+  ingress node, and would hear nothing more once the original stops. If one comes later the original is not stopped
+  either before it has gone.
+- **The copy goes by itself** when nobody is connected to it any more, and the original has served for a minute without
+  a break. `cleave drain NUMBER --within 600` does not wait longer than ten minutes for them.
+
+The command may be killed at any time. Whoever stays with a split goes on with it, and `cleave settle` says how far it
+is.
+
 ## `cleave off`, `cleave part`
 
 **`cleave off MACHINE SERVICE...`** runs on any x86-64 Linux where `vx` works. The services are those of a compose

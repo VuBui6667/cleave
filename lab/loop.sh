@@ -12,6 +12,8 @@ git clone -q --depth 1 --branch lab-in "$URL" "$IN"
 git init -q "$OUT"
 git -C "$OUT" config user.name lab
 git -C "$OUT" config user.email lab@users.noreply.github.com
+# Each answer comes after the ones before it. A new fork has none.
+! git -C "$OUT" fetch -q --depth 1 "$URL" lab-out || git -C "$OUT" reset -q --soft FETCH_HEAD
 
 # Should the memory run out, a machine goes, and not the lab.
 echo -900 | sudo tee /proc/$$/oom_score_adj >/dev/null
@@ -22,7 +24,7 @@ answer() { # id, exit code; the text is in $OUT/answer.log
     echo "$1 $2" >"$OUT/answer.id"
     git -C "$OUT" add -A
     git -C "$OUT" commit -q --allow-empty -m "answer"
-    git -C "$OUT" push -q -f "$URL" HEAD:refs/heads/lab-out
+    git -C "$OUT" push -q "$URL" HEAD:refs/heads/lab-out
 }
 
 last=$(git -C "$IN" rev-parse HEAD)

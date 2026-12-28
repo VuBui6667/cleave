@@ -185,6 +185,13 @@ pub fn make(words: &[&str]) -> Result<String> {
     text(&json(words)?, "id")
 }
 
+/// Runs a shell script inside a machine, if it does not take long.
+pub fn soon(machine: &str, script: &str) -> Result<String> {
+    let mut words = vec!["machine", "exec", "--no-terminal", "--timeout", "10s"];
+    words.extend([machine, "--", "sh", "-c", script]);
+    run(&words)
+}
+
 /// Runs a shell script inside a machine.
 pub fn inside(machine: &str, script: &str) -> Result<String> {
     run(&[
@@ -197,6 +204,24 @@ pub fn inside(machine: &str, script: &str) -> Result<String> {
         "-c",
         script,
     ])
+}
+
+/// The machine of that name or id, as `vx` shows it.
+fn get(which: &str) -> Result<Value> {
+    json(&["machine", "get", which]).or_else(|error| match called("machine", which)?.as_slice() {
+        [one] => json(&["machine", "get", one]),
+        [] => Err(error),
+        more => bail!(
+            "{} machines are called {which}; say which by its id: {}",
+            more.len(),
+            more.join(", ")
+        ),
+    })
+}
+
+/// The id of a machine, whether it runs or not.
+pub fn id(which: &str) -> Result<String> {
+    text(&get(which)?, "id")
 }
 
 /// A machine, and its one net.
@@ -267,17 +292,7 @@ impl Machine {
 
     /// The running machine of that name or id.
     pub fn running(which: &str) -> Result<Self> {
-        let machine = json(&["machine", "get", which]).or_else(|error| {
-            match called("machine", which)?.as_slice() {
-                [one] => json(&["machine", "get", one]),
-                [] => Err(error),
-                more => bail!(
-                    "{} machines are called {which}; say which by its id: {}",
-                    more.len(),
-                    more.join(", ")
-                ),
-            }
-        })?;
+        let machine = get(which)?;
         ensure!(machine["phase"] == "running", "the machine does not run");
         Self::read(&machine)
     }
@@ -503,6 +518,28 @@ pub fn phase(machine: &str) -> Result<Option<String>> {
 /// anything.
 pub fn runs(machine: &str) -> Result<bool> {
     Ok(phase(machine)?.is_some_and(|phase| phase == "running"))
+}
+
+/// Stops a machine, unless it is.
+pub fn halt(machine: &str) -> Result<()> {
+    comes_to_be(machine, "stopped", "stop")
+}
+
+/// Starts a machine that is stopped, unless it runs.
+pub fn boot(machine: &str) -> Result<()> {
+    comes_to_be(machine, "running", "start")
+}
+
+fn comes_to_be(machine: &str, wanted: &str, how: &str) -> Result<()> {
+    let is = || phase(machine)?.with_context(|| format!("there is no machine {machine}"));
+    if is()? != wanted {
+        run(&["machine", how, machine])?;
+    }
+    until(Duration::from_secs(60), Duration::from_millis(200), || {
+        let is = is()?;
+        ensure!(is == wanted, "the machine is {is}");
+        Ok(())
+    })
 }
 
 /// Whether a machine says that what `bring` has put there is not there: it may

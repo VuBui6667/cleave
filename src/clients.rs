@@ -61,6 +61,9 @@ pub enum Errand {
         place: PathBuf,
         #[command(flatten)]
         doors: At,
+        /// Nobody new comes from anywhere, and everybody leaves
+        #[arg(long)]
+        all: bool,
     },
     /// In the copy, once it has its address: everybody else's connections are
     /// over. Gives how many it has
@@ -90,7 +93,7 @@ pub enum Errand {
     /// address
     MayBeDirect { place: PathBuf },
     /// In the copy: whoever of them says nothing is asked something, so that he
-    /// comes. Gives how many have not come directly yet
+    /// comes. Gives those who have not come directly yet
     AreDirect {
         place: PathBuf,
         /// They are asked, and nobody is waited for
@@ -118,6 +121,9 @@ pub enum Errand {
         /// say that were opened from here
         #[arg(long, value_name = "PLACE")]
         direct: Option<PathBuf>,
+        /// Not those that have only begun
+        #[arg(long)]
+        stands: bool,
     },
     /// In the copy: all the connections that it has are over
     Close {
@@ -435,10 +441,10 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     })
 }
 
-fn again(place: &Path, at: &At) -> Result<Vec<Flow>> {
+fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let homes = fs::read_to_string(place.join(HOMES)).context("nobody has been chosen")?;
     let homes: HashSet<Ipv4Addr> = homes.split_whitespace().flat_map(str::parse).collect();
-    let is_theirs = |flow: &Flow| at.leads(flow) && homes.contains(flow.peer.ip());
+    let is_theirs = |flow: &Flow| at.leads(flow) && (all || homes.contains(flow.peer.ip()));
     let until = Instant::now() + TO_TAKE;
     while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
         thread::sleep(TICK);
@@ -515,7 +521,12 @@ fn rest(place: &Path) -> Result<()> {
 
 /// Everybody whom the kernel knows by these doors, unless the machine's address
 /// is not there any more: then it has started again, and knows nobody.
-fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option<Vec<Flow>>> {
+fn still(
+    at: &At,
+    own: Option<Ipv4Addr>,
+    direct: Option<&Path>,
+    stands: bool,
+) -> Result<Option<Vec<Flow>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
         return Ok(None);
@@ -525,7 +536,7 @@ fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option
     // Whoever is said to be here by its own address is led here. A stray segment
     // begins a connection as well, and he whose address it bears may be connected
     // to the original.
-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
+    let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
@@ -544,7 +555,7 @@ fn may_be_direct(place: &Path) -> Result<()> {
     all.iter().try_for_each(|flow| ways.may_be_direct(flow))
 }
 
-fn are_direct(place: &Path, once: bool) -> Result<usize> {
+fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     let ways = far::Ways::of(place)?;
     let mut left = read(place, DIRECT)?;
     let until = Instant::now() + TO_COME;
@@ -552,16 +563,17 @@ fn are_direct(place: &Path, once: bool) -> Result<usize> {
         let known: HashSet<Flow> = sockets::known(FIRST).map(|(flow, _)| flow).collect();
         left.retain(|flow| known.contains(flow) && !ways.is_direct(flow));
         if left.is_empty() || Instant::now() > until {
-            return Ok(left.len());
+            break;
         }
         let mut silent = sockets::open(|_, _| true);
         silent.retain(|one| left.contains(&one.flow));
         sockets::ask(&silent);
         if once {
-            return Ok(left.len());
+            break;
         }
         thread::sleep(TO_ANSWER);
     }
+    Ok(left.into_iter().collect())
 }
 
 pub fn run(errand: &Errand) -> Result<String> {
@@ -569,7 +581,9 @@ pub fn run(errand: &Errand) -> Result<String> {
         Errand::Choose { place, doors, who } => {
             Ok(serde_json::to_string(&choose(place, doors, who)?)?)
         }
-        Errand::Again { place, doors } => Ok(serde_json::to_string(&again(place, doors)?)?),
+        Errand::Again { place, doors, all } => {
+            Ok(serde_json::to_string(&again(place, doors, *all)?)?)
+        }
         Errand::Take {
             place,
             address,
@@ -586,13 +600,19 @@ pub fn run(errand: &Errand) -> Result<String> {
             own,
         } => far::open(place, *address, *own).map(|()| String::new()),
         Errand::MayBeDirect { place } => may_be_direct(place).map(|()| String::new()),
-        Errand::AreDirect { place, once } => Ok(are_direct(place, *once)?.to_string()),
+        Errand::AreDirect { place, once } => Ok(serde_json::to_string(&are_direct(place, *once)?)?),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
-        Errand::Still { doors, own, direct } => Ok(serde_json::to_string(&still(
+        Errand::Still {
+            doors,
+            own,
+            direct,
+            stands,
+        } => Ok(serde_json::to_string(&still(
             doors,
             *own,
             direct.as_deref(),
+            *stands,
         )?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
