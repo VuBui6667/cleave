@@ -555,15 +555,11 @@ def edge():
     return clients
 
 
-SAID = []  # whatever a command has said
-
-
 def cleave(*words, die_at=None, die_after=None, timeout=40):
     """It may be killed at a step, or the one who stays with what it has done."""
     env = os.environ | ({"CLEAVE_DIE_AT": die_at} if die_at else {}) | ({"CLEAVE_DIE_AFTER": die_after} if die_after else {})
     done = subprocess.run([CLEAVE, *map(str, words)], capture_output=True, text=True, env=env, timeout=timeout)
-    SAID.append(done.stdout + done.stderr)
-    return done.returncode, SAID[-1]
+    return done.returncode, done.stdout + done.stderr
 
 
 def split(*words, **more):
@@ -2157,6 +2153,18 @@ def replace(come, new="second", **more):
     return cleave("replace", "web", "--port", PORT, "--to", "worker-1", "--edge", come.words, *words, *more.pop("words", ()), **more)
 
 
+def nobody_there():
+    """For how long whoever began was not heard, the longest time: from when everybody was held until the copy knew the ways."""
+    longest, held = 0.0, None
+    for line in open(f"{PLAY}/calls"):
+        at = float(line.split()[0])
+        if " clients again " in line:
+            held = at
+        elif " clients rest " in line and held:
+            longest, held = max(longest, at - held), None
+    return longest
+
+
 def is_replaced(ended, said, clients, comers, *before):
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("and says so", said, "it serves: whoever comes from now on goes to it")
@@ -2164,9 +2172,8 @@ def is_replaced(ended, said, clients, comers, *before):
     time.sleep(1)
     same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(), "second"])
     same("nobody was refused", comers.wrong, [])
-    # Whoever comes just when it is held, too: he asks again every second.
-    held = max([1500, *(int(many) for one in SAID for many in re.findall(r"held for (\d+) ms", one))]) / 1000
-    result("nor waited for long", comers.longest < held + 2.5, f"{comers.longest}, {comers.slowest}, held for {held}: {said}")
+    # Then he may find nobody once more, as the copy moves, and by then he asks every two seconds.
+    result("nor waited for long", comers.longest < nobody_there() + 3.2, f"{comers.longest}, {comers.slowest}, nobody was there for {nobody_there()}: {said}")
     same("nobody has noticed", clients.wrong(), [])
 
 
@@ -2186,8 +2193,8 @@ def replace_slowly(come, *more):
     result("what is new is on its way", wait(lambda: stage() == "new", 40), stage())
 
     def end():
-        SAID.append(begun.communicate(timeout=80)[0])
-        return begun.returncode, SAID[-1]
+        said = begun.communicate(timeout=80)[0]
+        return begun.returncode, said
 
     return end
 
@@ -2345,7 +2352,7 @@ def world_replace_busy():
             begun = time.monotonic()
             Client(clients.all, *DOOR)
             took = time.monotonic() - begun
-            time.sleep(0.06)
+            time.sleep(0.03)
 
     rushes = threading.Thread(target=lambda: come.out_there(rush), daemon=True)
     rushes.start()
@@ -2355,7 +2362,7 @@ def world_replace_busy():
         tell(said)
     result("many have come", len(clients.all) > 10 and not rushes.is_alive(), len(clients.all))
     is_replaced(ended, said, clients, comers, "original")
-    if comers.longest > 3.5:
+    if comers.longest > nobody_there() + 3.2:
         tell(comers.slowest)
     ends_well(come)
 
