@@ -2626,6 +2626,8 @@ def world_replace_unknown():
     os.rename(f"{PLAY}/mute.new", f"{PLAY}/mute")
     for one in run("pgrep", "-f", "settle --until-done").split():
         os.kill(int(one), signal.SIGKILL)
+    # As long as he is there he holds it, and nobody takes over.
+    same("he is gone", wait(lambda: not run("pgrep", "-f", "settle --until-done", check=False)), True)
     cleave("settle")
     asked = lambda: sum(f" {copy()} " in line and " clients still " in line for line in open(f"{PLAY}/calls"))
     before = asked()
