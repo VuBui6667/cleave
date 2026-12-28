@@ -13,6 +13,7 @@
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
+    crowd.py asks ADDRESS KIND SECONDS               one after the other asks what the server is, for replace.sh
     crowd.py sum DIRECTORY FROM TO [OTHER]           how fast it came before FROM and after TO, and if it was all there;
                                                      and how long the same pieces took in another directory, where
                                                      nothing has divided
@@ -50,12 +51,18 @@ def now():
     return round(time.clock_gettime(time.CLOCK_BOOTTIME) + LATER, 3)
 
 
+def door(address, port):
+    """Whoever comes from outside comes by another port than the server's own."""
+    name, _, other = address.partition(":")
+    return name, int(other or port)
+
+
 def answers(address, number, pieces, tell):
     """What the server has read and written so far for each is in its memory only."""
     question = QUESTIONS[number % len(QUESTIONS)]
     prompt = f"<|im_start|>user\n{question}<|im_end|>\n<|im_start|>assistant\n"
     order = {"prompt": prompt, "stream": True, "n_predict": int(pieces), "temperature": 0, "ignore_eos": True, "cache_prompt": False}
-    line = http.client.HTTPConnection(address, 8080, timeout=60)
+    line = http.client.HTTPConnection(*door(address, 8080), timeout=60)
     line.request("POST", "/completion", json.dumps(order), {"Content-Type": "application/json"})
     tell(by=line.sock.getsockname()[1], asks=question)
     done, pieces_got = 0, 0
@@ -124,7 +131,7 @@ def talks(address, number, pieces, tell):
 def shells(address, number, lines, tell):
     """A shell knows what it has been told, and counts. Its work takes a processor, and is lost with it."""
     work = f"n=0; while [ $n -lt {lines} ]; do n=$((n+1)); head -c 12000000 /dev/zero | sha256sum >/dev/null; echo \"$n\"; done"
-    words = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", f"root@{address}"]
+    words = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR", "-p", str(door(address, 22)[1]), f"root@{door(address, 22)[0]}"]
     ssh = subprocess.Popen(words, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def says(line):
@@ -339,6 +346,29 @@ def wall(address, many, pieces):
         threading.Thread(target=ask, args=(number,)).start()
 
 
+def asks(address, kind, seconds):
+    """One after the other asks what the server is, each by a connection of his own."""
+    said, refused, longest, begun = [], [], 0.0, time.monotonic()
+    while time.monotonic() < begun + seconds:
+        since = time.monotonic()
+        try:
+            with socket.create_connection(door(address, 8080 if kind == "answers" else 22), 30) as line:
+                line.settimeout(30)
+                if kind == "answers":
+                    line.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
+                    is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
+                else:
+                    is_ = line.makefile("rb").readline().decode().strip()
+            said.append(is_)
+        except (OSError, ValueError, LookupError) as error:
+            refused.append(f"{error!r} at {since - begun:.1f} s")
+        longest = max(longest, time.monotonic() - since)
+        time.sleep(0.2)
+    print(f"{len(said) + len(refused)} came one after the other, and heard that it is", ", then ".join(one for at, one in enumerate(said) if at == 0 or said[at - 1] != one))
+    print(f"the longest that one of them waited was {longest:.2f} s;", f"{len(refused)} were refused: {refused[0]}, ... {refused[-1]}" if refused else "nobody was refused")
+    sys.exit(bool(refused) or len(set(said)) != 2)
+
+
 def read(place):
     all = {}
     for name in sorted(os.listdir(place), key=lambda name: (len(name), name)):
@@ -402,6 +432,8 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case ["sum", place, begins, ends, *other]:
             total(place, float(begins), float(ends), *other)
+        case ["asks", address, kind, seconds]:
+            asks(address, kind, int(seconds))
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))

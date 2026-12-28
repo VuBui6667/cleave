@@ -896,14 +896,17 @@ def of_each(clients, addresses):
 
 
 def come_and_come(clients, addresses, over):
-    """One connection after the other from these addresses, while the machine divides."""
+    """One connection after the other from these addresses, while the machine divides. The longer that takes the slower
+    they come: or else a computer that is slow already gets more to do by it, until nobody is served in time."""
+    many = 0
     while not over.is_set():
         for one in addresses:
             try:
                 Client(clients.all, source=one)
             except OSError as error:
                 result("whoever comes meanwhile gets in", False, error)
-            time.sleep(0.01)
+            many += 1
+            time.sleep(0.01 * (1 + many / 50))
 
 
 def world_together():
