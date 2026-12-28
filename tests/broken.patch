@@ -4106,7 +4106,7 @@
          let find = || Ok(sockets::open(|_, _| true));
 
 # Of those who come with the copy whoever waits at its door is not counted
-# not run yet
+# noticed by split: and has come with both: '1', not '2'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -526,3 +526,3 @@
@@ -4136,7 +4136,7 @@
      }
 
 # Whoever was to leave, and does not, is shared out anew when he begins something
-# not run yet
+# noticed by split: each is where he was, with what he begins now: {'10.9.0.161': ['original'], '10.9.0.117': ['mch_5'], '10.9.0.144': ['mch_5', 'original'], '10.9.0.142': ['original'], '10.9.0.109': ['mch_5'], '10.9.0.1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -830,3 +830,2 @@
