@@ -468,7 +468,7 @@ def wall(address, many, pieces):
 def asks(address, kind, seconds, file=os.devnull):
     """One after the other asks what the server is, each by a connection of his own."""
     out = open(file, "w", buffering=1)
-    said, refused, longest, begun = [], [], 0.0, time.monotonic()
+    said, refused, wrong, longest, begun = [], [], [], 0.0, time.monotonic()
     while time.monotonic() < begun + seconds:
         since, came = time.monotonic(), now()
         try:
@@ -482,7 +482,13 @@ def asks(address, kind, seconds, file=os.devnull):
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
                 elif kind == "rows":
                     line.sendall(b"GET / HTTP/1.0\r\n\r\n")
-                    is_ = json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["info"]["version"]
+                    is_ = json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])
+                    if "info" not in is_:  # he is served, and the server has lost its database for a moment
+                        wrong.append(f"{is_.get('message')} at {since - begun:.1f} s")
+                        print(came, round(now() - came, 3), "went wrong", sep="\t", file=out)
+                        time.sleep(0.2)
+                        continue
+                    is_ = is_["info"]["version"]
                 else:
                     is_ = line.makefile("rb").readline().decode().strip()
             if not said or said[-1][0] != is_:
@@ -494,8 +500,10 @@ def asks(address, kind, seconds, file=os.devnull):
             refused.append(f"{error!r} at {since - begun:.1f} s")
         longest = max(longest, time.monotonic() - since)
         time.sleep(0.2)
-    print(f"{sum(many for *_, many in said) + len(refused)} came one after the other, and heard that it is", ", then ".join(is_ for is_, *_ in said))
+    print(f"{sum(many for *_, many in said) + len(refused) + len(wrong)} came one after the other, and heard that it is", ", then ".join(is_ for is_, *_ in said))
     print(f"the longest that one of them waited was {longest:.2f} s;", f"{len(refused)} were refused: {refused[0]}, ... {refused[-1]}" if refused else "nobody was refused")
+    if wrong:
+        print(f"{len(wrong)} of them were told by the server that it went wrong: {wrong[0]}, ... {wrong[-1]}")
     if len(said) != 2:
         print("not first the old one, and then what is new:", ", ".join(f"{many} from {at:.1f} s on {is_!r}" for is_, at, many in said))
     sys.exit(bool(refused) or len(said) != 2)

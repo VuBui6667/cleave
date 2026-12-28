@@ -1054,9 +1054,9 @@ def world_other_version():
     settled()
     same("then it makes its own lists", split()[0], 0)
     same("and divides", count(clients.by()), {"original": 3, copy(): 3})
+    same("nobody has noticed", clients.wrong(), [])
     same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
-    same("nobody has noticed", [one for one in clients.wrong() if not one.endswith(("end", "reset by peer"))], [])
 
 
 def world_careful():
