@@ -1905,29 +1905,32 @@ def world_nobody_asks():
 
 def world_told_slowly():
     print("== somebody begins just while the copy is told of the ways")
-    clients = world(4)
-    open(f"{PLAY}/told-slowly", "w").close()
-    open(f"{PLAY}/calls", "a").close()
-    done, news, took = [], Clients(0), []
-    splits = threading.Thread(target=lambda: done.append(split("--to", "worker-1")), daemon=True)
+    world(0)
+    addresses, clients, news, took, done = from_addresses(4), Clients(0), Clients(0), [], []
+    for one in addresses * 2:
+        Client(clients.all, source=one)
+    clients.by()
+    for name in ("told-slowly", "calls"):
+        open(f"{PLAY}/{name}", "a").close()
+    splits = threading.Thread(target=lambda: done.append(split("--together", "--to", "worker-1")), daemon=True)
     splits.start()
     wait(lambda: " go-far " in open(f"{PLAY}/calls").read(), 20)
 
-    def come():
+    def come(source):
         begun = time.monotonic()
-        Client(news.all)
+        Client(news.all, source=source)
         took.append(time.monotonic() - begun)
 
-    each = [threading.Thread(target=come, daemon=True) for _ in range(16)]
+    each = [threading.Thread(target=come, args=(one,), daemon=True) for one in addresses * 3]
     for one in each:
         one.start()
     time.sleep(0.2)
     same("the copy hears nothing of them yet", [who for who, how in known(copy()).items() if how.startswith("03")], [])
     for one in each + [splits]:
         one.join(40)
-    result("some have to say it again, and that is enough", 0.9 < max(took) < 2.9, [sorted(took)[-3:], cleave("show")[1]])
+    result("half of them have to say it again, and that is enough", 0.9 < max(took) < 2.9, [sorted(took), cleave("show")[1]])
     same("it is done", done[0][0], 0)
-    same("they are with either of the two", set(count(news.by())), {"original", copy()})
+    same("they are where the others from there are", of_each(news, addresses), of_each(clients, addresses))
     same("nobody has noticed", clients.wrong() + news.wrong(), [])
 
 
@@ -2272,7 +2275,8 @@ def witness(come):
             print(*(line for line in cleave("show")[1].splitlines() if name in line), sep="\n")
             print("at the edge:", "%04x" % int(port), re.sub(r"\s+", " ", all.stdout + all.stderr)[:6000])
             for card in ("outside", "inside"):
-                print(card, run("tcpdump", "-nr", f"{PLAY}/{card}.pcap", "port", port, check=False)[-6000:], sep="\n")
+                heard = lambda *more: run("tcpdump", "-nr", f"{PLAY}/{card}.pcap", f"port {port}", *more, check=False)
+                print(card, heard(), sep="\n") if len(heard()) < 9000 else print(card, heard()[:3000], "...", heard("and tcp[13] & 7 != 0"), "...", heard()[-3000:], sep="\n")
 
     return tell
 
@@ -2309,6 +2313,31 @@ def world_replace_rush():
     result("many have come", len(those) > 10 and not rushes.is_alive(), len(those))
     copy()
     same("all of them are with the copy", count({one: ask(one, 2) for one in those}), {copy(): len(those)})
+    is_replaced(ended, said, clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_busy():
+    print("== the same, and all of them speak all the time")
+    world(0)
+    come = edge()
+    tell, clients, comers = witness(come), come(4), Comers(come)
+
+    def rush():
+        took = 0
+        while took < 0.5:
+            begun = time.monotonic()
+            Client(clients.all, *DOOR)
+            took = time.monotonic() - begun
+            time.sleep(0.06)
+
+    rushes = threading.Thread(target=lambda: come.out_there(rush), daemon=True)
+    rushes.start()
+    ended, said = replace(come, timeout=100)
+    rushes.join(5)
+    if ended:
+        tell(said)
+    result("many have come", len(clients.all) > 10 and not rushes.is_alive(), len(clients.all))
     is_replaced(ended, said, clients, comers, "original")
     ends_well(come)
 
