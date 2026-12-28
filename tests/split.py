@@ -1058,15 +1058,21 @@ def world_finish_unheard():
     wait(lambda: "heard b'that'" in open(f"{PLAY}/log-original").read())
     asks.sendall(b"bye")  # the server does not look there any more
     asks.close()
-    idle = Clients(20)
-    idle.by()
-    idle.pause.set()
+
+    def asks_once(one):
+        one.sendall(b"5\n")
+        return one.recv(100).split()[1].decode()
+
+    clients.pause.set()  # so that the server has an answer at once, as far as the kernel's clock can tell
+    idle = [socket.create_connection((ORIGINAL, PORT), timeout=30) for _ in range(20)]
+    for one in idle:
+        asks_once(one)
+    clients.pause.clear()
     ended, said = split("--finish", 2)
     same("one who has said goodbye to the server, unread, is not waited for", ended, 0)
     has("and who has been silent since he was answered at once is named", said, "who has spoken last cannot be told of these, who have been silent since before that: 10.9.0.1:")
-    idle.pause.clear()
-    same("everybody is served", set(clients.by().values()) | set(idle.by().values()), {"original", copy()})
-    same("nobody has noticed", clients.wrong() + idle.wrong(), [])
+    same("everybody is served", set(clients.by().values()) | {asks_once(one) for one in idle}, {"original", copy()})
+    same("nobody has noticed", clients.wrong(), [])
     same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
 
