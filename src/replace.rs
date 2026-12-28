@@ -71,7 +71,9 @@ pub struct Order {
     pub apart: bool,
     /// The servers first answer whoever has asked them something, and nobody may ask
     /// anything new meanwhile: so nothing is done twice. If that takes more than this
-    /// many seconds everything stays as it was
+    /// many seconds everything stays as it was. It is 3 for servers that are
+    /// themselves connected to somebody, such as a database, and 0, which is not to
+    /// wait, for all others
     #[arg(long, value_name = "SECONDS")]
     pub finish: Option<u64>,
     /// Give up, and leave everything as it was, when the connections have been

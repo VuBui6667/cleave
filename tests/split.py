@@ -921,35 +921,38 @@ def world_nobody_decides():
     result("nor waited for long", max(one.longest for one in clients.all) < 5, [one.longest for one in clients.all])
 
 
+def works(seconds):
+    """From now on each request takes so long."""
+    with open(f"{PLAY}/works.new", "w") as file:
+        file.write(str(seconds))
+    os.rename(f"{PLAY}/works.new", f"{PLAY}/works")
+    time.sleep(0.5)
+
+
+def twice():
+    """What has been done twice since the last time, once everything is done."""
+    longest = float(open(f"{PLAY}/works").read())
+    os.unlink(f"{PLAY}/works")
+    time.sleep(longest + 0.5)
+    done = open(f"{PLAY}/done").read().splitlines()
+    os.unlink(f"{PLAY}/done")
+    same("everything is done", len(done) > 5, True)
+    return len(done) - len(set(done))
+
+
+def others(before):
+    """Those leave, and others come."""
+    for one in before:
+        for client in one.all:
+            client.leaves = True
+    time.sleep(0.2)
+    return Clients(6)
+
+
 def world_finish():
     print("== the server answers everybody first, and nothing is done twice")
     Client.most = 1  # who asks waits for the answer
     clients = world(6)
-
-    def works(seconds):
-        """From now on each request takes so long."""
-        with open(f"{PLAY}/works.new", "w") as file:
-            file.write(str(seconds))
-        os.rename(f"{PLAY}/works.new", f"{PLAY}/works")
-        time.sleep(0.5)
-
-    def twice():
-        """What has been done twice since the last time, once everything is done."""
-        longest = float(open(f"{PLAY}/works").read())
-        os.unlink(f"{PLAY}/works")
-        time.sleep(longest + 0.5)
-        done = open(f"{PLAY}/done").read().splitlines()
-        os.unlink(f"{PLAY}/done")
-        same("everything is done", len(done) > 5, True)
-        return len(done) - len(set(done))
-
-    def others(before):
-        """Those leave, and others come."""
-        for one in before:
-            for client in one.all:
-                client.leaves = True
-        time.sleep(0.2)
-        return Clients(6)
 
     works(0.3)
     same("without that it divides", split()[0], 0)
@@ -1004,6 +1007,41 @@ def world_finish():
     order("mch_0", "wake")
     settled()
     same("then he is served", waits.by(), {waits.all[0].name: "original"})
+
+
+def world_finish_unasked():
+    print("== a server that is somebody's client answers everybody first without being told")
+    Client.most = 1  # who asks waits for the answer
+    clients = world(6)
+    first = socket.create_server((OUTSIDE, 7500))
+    order("mch_0", "ask")
+    asks = first.accept()[0]
+    asks.sendall(b"that")
+
+    works(0.3)
+    ended, said = split()
+    same("it divides", ended, 0)
+    has("and it is said that nobody waits in vain", said, "so that nothing is done twice there everybody has his answer first, within 3 s")
+    same("nothing is done twice", twice(), 0)
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    clients = others([clients])
+
+    works(10)  # it is listened to for three seconds, and then waited for as long
+    ended, said = split()
+    same("if that takes too long it does not divide", ended, 1)
+    has("and says how it would", said, "with --finish 0 nobody is waited for, and what is under way may be done twice")
+    settled()
+    same("nothing is done twice", twice(), 0)
+
+    works(0.3)
+    ended, said = split("--finish", 0)
+    same("then it does", ended, 0)
+    has("and it is said again", said, "what is under way there may be done twice, by each of the two")
+    result("and true", twice() > 2, "less")
+    same("nobody has noticed", clients.wrong(), [])
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
 
 
 def world_finish_unheard():

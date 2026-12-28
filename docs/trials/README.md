@@ -57,7 +57,7 @@ lab/count.py docs/trials/37-*.log                             # the same, with r
 | `34-release-0.1.5.log` | 28 December 2026, 16:40 to 16:56 | the same, in a new lab | **release 0.1.5**, as anybody gets it: `try.sh`, one trial of `replace` with each of two servers, and then the search for what was wrong, with somebody who comes every 0.04 s |
 | `35-virtax-0.1.25.log` | 28 December 2026, 17:07 to 17:50 | the same, in a new lab, with **Virtax 0.1.25** | `258245f`: every kind of trial of `replace`, with that mended |
 | `36-virtax-0.1.25.log` | 28 December 2026, 17:51 to 18:59, and 19:07 to 20:07 | the same lab, and then a new one | what became release 0.1.6, from commit to commit, as it says: with `--finish`, with a clock in the kernel for when nobody is left, and with two more servers, a chat room and one before a database. At the end an hour of new versions, one after the other. `36-replace.tsv` and `36-restart.tsv` are what the clients of two of them have written down: `lab/draw.py` made [the picture](../replace.svg) of them |
-| `37-release-0.1.6.log` | {{WHEN37}} | the same, in new labs, with Virtax 0.1.25 | **release 0.1.6**: {{WHAT37}} |
+| `37-release-0.1.6.log` | 28 December 2026, 20:07 to 22:03 | the same, in the lab of the hour before and in a new one, with Virtax 0.1.25 | the program of **release 0.1.6**: every kind of trial of `split` and of `replace`, `off`, `lift` and `try.sh`, and twelve times somebody who comes every 0.04 s. The sum of the program that is printed at the beginning of each part is the same in all of them |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -72,24 +72,25 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-953 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
+1,050 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4 and 21 with that of release 0.1.5,
-which were built from the same sources but for their numbers. `lab/count.py` counts.
+version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4, 25 with that of release 0.1.5 and 60
+with that of release 0.1.6, which were built from the same sources but for their numbers. **All of the last 60 were
+right.** `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
-| `split` | 0.1.21 to 0.1.25 | 453 | 423 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
-| `replace` | 0.1.23 to 0.1.25 | 89 | 72 | 0.5 s as a rule, 1.2 s at most | Eight by the script and one of the servers, and nine by faults that are mended. Nobody lost a connection in them |
+| `split` | 0.1.21 to 0.1.25 | 474 | 441 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 18 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
+| `replace` | 0.1.23 to 0.1.25 | 160 | 137 | 0.5 s as a rule, 1.3 s at most | Twelve by the script and some of the servers, and eleven by faults that are mended. Nobody lost a connection in them |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
 | `lift`, a whole `pg_dump -j` | 0.1.19 | 26 | 24 | 1.4 s as a rule, 1.8 s at most | Twice the dump was faster than Cleave, and ended with an error, as it does without |
-| `off` and `lift` | 0.1.21 to 0.1.24 | 106 | 106 | 0.4 to 0.7 s between the two servers | |
+| `off` and `lift` | 0.1.21 to 0.1.25 | 111 | 111 | 0.4 to 0.7 s between the two servers | |
 
-In 245 of those that were right the command or its second process was killed, at every step there is, and in 26 of these
+In 270 of those that were right the command or its second process was killed, at every step there is, and in 29 of these
 both. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
 nothing was left. 59 trials were with [our change](../../patches/README.md) to Virtax, and all others with Virtax as it
 is.
@@ -117,7 +118,7 @@ Four smaller faults that the review showed are mended too, and only the tests be
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
-`Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
+`Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
 In the thirty-sixth:
 
