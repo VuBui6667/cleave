@@ -75,7 +75,7 @@ TO=1 ./try.sh        # the copy goes to another worker
 
 It needs Virtax on x86-64, `vx`, `jq`, `bc` and `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of
 memory. If you have not built Cleave it takes the program from our [release](../../releases), and checks its sum. We
-have used Virtax 0.1.19 and 0.1.21 to 0.1.23.
+have used Virtax 0.1.19 and 0.1.21 to 0.1.24.
 
 **No Virtax at hand?** Fork this repository, turn Actions on in the fork, and clone it. `lab/start` then installs Virtax
 on a runner of GitHub Actions, with one worker or two, in four to eight minutes: [lab/README.md](lab/README.md).
@@ -121,8 +121,7 @@ In all there were 843 trials on a real Virtax, of `split` and of the two command
 these were right. In five connections were lost, by two faults that are mended. In the other 25 nothing was divided, our
 own server, a script or the lab was at fault, or it was to be shown what goes wrong without `--together`. In 217 of all
 that were right the command was killed, at every step there is, and each connection and each service ended up in one
-place.
-[docs/trials](docs/trials/README.md) has the log of every trial, and says what was not well in them.
+place. [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not well in them.
 
 ## How it works
 

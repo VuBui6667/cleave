@@ -71,6 +71,10 @@ for path in sys.argv[1:]:
                 split["done"] = [float(number or 0) for number in found.groups()]
             if found := re.match(r"    \d+ came later: the first piece after ([\d.]+) s, then ([\d.]+) a second", line):
                 split["later"] = [float(number) for number in found.groups()]
+            # Whoever comes hears the old version first, and then what is new. For a while the script did not mind if not.
+            if not split["without"] and re.match(r"    \d+ came .*, and heard that it is .*(, then .*){2}", line):
+                split["said"] = "FAILED"
+                wrong.append(f"{path}:{number}: {split['name']}: FAILED: {line.strip()[:200]}")
             if found := re.match(rf"{re.escape(split['name'])}: (OK|FAILED|NO TRIAL)", line):
                 split["said"] = split["said"] or found[1]
         if line.startswith("## "):

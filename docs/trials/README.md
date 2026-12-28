@@ -13,6 +13,8 @@ lab/count.py docs/trials/2[34]-*.log                          # Virtax 0.1.22
 lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, and the program of release 0.1.3
 lab/count.py docs/trials/2[89]-*.log                          # split --edge
 lab/count.py docs/trials/30-*.log                             # everything else, with the same program
+lab/count.py docs/trials/31-*.log                             # cleave replace, while it was made
+lab/count.py docs/trials/3[23]-*.log                          # Virtax 0.1.24
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -47,6 +49,8 @@ lab/count.py docs/trials/30-*.log                             # everything else,
 | `28-direct.log` | 27 December 2026, 17:10 to 17:57 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.23** | `split --edge` while it was made: `3d962cc`, and from the lines that say so on `00e34cf` and `bff63c4`. Put together from what the lab had printed. That two of them lost everybody was [the lab's doing](../split.md#from-outside-without-the-original) |
 | `29-direct.log` | 27 December 2026, 18:03 to 18:52, 20:27 to 20:41 and 22:33 to 22:39 | the same | `17d6592`, whose program is that of `bff63c4`, and from the lines that say so on `f94a3a3` and `7a47e63` |
 | `30-everything.log` | 27 December 2026, 20:49 to 21:28 | the same | `7a47e63`: every kind of trial of `split` without `--edge`, then `off`, `lift` and `try.sh`, as the program in the kernel had changed |
+| `31-replace.log` | 28 December 2026, 04:33 to 06:07 | the same | `cleave replace` while it was made: `a4c90b4`, and from the lines that say so on `e1a9628`, `fc58a7a` and `d232c22`. Between them some trials that were to explain something, without Cleave or with `split`. Put together from what the lab had printed |
+| `32-virtax-0.1.24.log` | 28 December 2026, 06:38 to 08:43 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.24** | `814049f`: `replace`, every kind of trial of `split`, `off`, `lift` and `try.sh`, and then the search for what was wrong in `model-2` |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -106,6 +110,34 @@ Four smaller faults that the review showed are mended too, and only the tests be
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
+
+In the thirty-second:
+
+- **`model-2: OK`** is wrong, and `lab/count.py` counts it as failed. Whoever came after the new version was there got
+  that, then for a moment the old one again, and then the new one. All were served, and nobody lost a connection. The
+  script had only asked whether both versions were heard. It minds the order now, and `order-1` to `order-6` and
+  `whole-1` to `whole-8` are the same trial with that: all right. So we do not know what it was. Two things in the
+  program could have led to it, and both are mended, each with a test
+  ([more](../replace.md#what-was-found-before-that)).
+
+In the thirty-first:
+
+- **`at-left`, `at-new`, `at-stopped`, `at-started`, `at-up` and `late`: `FAILED`**: the script. The new version was not
+  to come up in the last of them only, and by mistake that was so in all six. The command said that nobody serves there,
+  as it has to, and all clients got everything.
+- **`left`** and, further on, **`at-stopped`** and **`at-up`**: a fault of ours. `replace` waited for somebody who had
+  left already, for a hundred seconds in the first, and in the other two until it gave up. All clients went on with the
+  copy.
+- **`sick`: `FAILED`**: the script. It ended before anybody could hear the new version. `b-sick` is the same with more
+  time.
+- **`asleep`, `at-left2` and `again`: `FAILED`**: a fault that we had made with the mend of the one before, an hour
+  earlier. The original was asked something in words that it does not know, and nothing went on after that. In `again` a
+  client waited for 26 s, as what `at-left2` had left behind led him astray for as long.
+- **`new-shells: FAILED`**: OpenSSH itself. It turns away for a while whoever comes too often without a password, and
+  that is what the one did who asked for its version. The script tells it not to, since then.
+- **`without-answers`, `narrow-without2: FAILED`**: without Cleave. The first is what it was to show. The second is with
+  clients behind a network that takes only small packets: they hang on a public port of Virtax's, whether Cleave is
+  there or not.
 
 In the thirtieth:
 

@@ -1031,7 +1031,8 @@ struct Told {
     with: Vec<Caller>,
     /// Whom the copy did not know the last time.
     unknown: Vec<Caller>,
-    has_copy: bool,
+    /// Whether the copy is there, once that is known.
+    has_copy: Option<bool>,
     is_deaf: bool,
     /// How often those are still asked who have not come directly.
     asks: u32,
@@ -1043,11 +1044,19 @@ impl Told {
     fn again(&mut self, cut: &Cut, away: &Away, has_original: bool, state: &State) {
         let Some(copy) = &away.copy else { return };
         self.has_copy = match state {
-            State::Has(_) => true,
-            State::Lost | State::Rests => false,
+            State::Has(_) => Some(true),
+            State::Lost | State::Rests => Some(false),
             State::Unknown => self.has_copy,
         };
-        let is = Edge::of(away, has_original, self.has_copy);
+        let [with, without] = [true, false].map(|has| Edge::of(away, has_original, has));
+        let is = match self.has_copy {
+            Some(true) => with,
+            Some(false) => without,
+            None if with == without => with,
+            // Whoever stayed with it before has said something there, and that holds
+            // until the copy has been heard.
+            None => return,
+        };
         let is_new = self.last.is_none_or(|(before, _)| before != is);
         let often = match away.next.as_deref().is_some_and(Next::is_about_to_stop) {
             true => SOON,

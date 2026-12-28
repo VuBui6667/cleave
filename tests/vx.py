@@ -9,6 +9,9 @@ and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With
 whatever becomes of the one who asked for it, who is not told, and not before somebody asks for what the file says, such
 as `disk list`.
 
+With `cut-short` the next `vx machine exec` that has in it what the file says does nothing, and says that all went well.
+With `mute` the machine that the file names does not answer whoever asks something in it, and runs.
+
 With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
 `old-node` beside it the cluster has a node that can not.
 """
@@ -130,6 +133,13 @@ match kind, what:
         with State() as state:
             if state["machine"].get(id, {}).get("phase") != "running":
                 sys.exit("error: the machine does not run")
+        if os.path.exists(here("mute")) and open(here("mute")).read() == id:
+            time.sleep(0.5)
+            print("error: the machine's worker, or init in the machine, does not answer", file=sys.stderr)
+            sys.exit(125)
+        if os.path.exists(here("cut-short")) and open(here("cut-short")).read() in " ".join(rest[at:]):
+            os.unlink(here("cut-short"))
+            sys.exit()
         given = here(f"input-{os.getpid()}") if "--input" in rest[:at] else "/dev/null"
         if "--input" in rest[:at]:
             with open(given, "wb") as file:

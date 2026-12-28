@@ -25,8 +25,11 @@ may save somebody else's.
 - **A point costs as much as was written since the last one.** Only the first one saves all of the memory; the fiftieth
   is as fast as the second. Under load we capture several times while everything runs, until a capture gets no shorter,
   and only then stop anything.
-- **A copy on another worker starts late.** It first brings the point's memory from the pool, all of it. If somebody
-  waits for the copy, it is better made beside the original and then moved, live.
+- **A copy on another worker starts late** (0.1.24). It first brings the point's memory from the pool, all of it. If
+  somebody waits for the copy, it is better made beside the original and then moved, live. With a machine of 512 MB, of
+  which it used 100, we made three points one after the other, and two copies of each. Those beside the original
+  answered after 0.2 to 0.3 s, and those on the other worker after 0.9, 1.5 and 1.8 s
+  ([log](trials/32-virtax-0.1.24.log)). So `split` and `replace` make the copy beside the original.
 - **The extra addresses of a copy are gone.** Its init gives the network card the new address only. What is on the
   loopback stays, and connections live on through it.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the

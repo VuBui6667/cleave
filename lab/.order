@@ -1,37 +1,19 @@
-# How long would somebody wait if the copy began on the other worker at once? The memory comes from the pool: all of it
-# the first time, and what is new since then, if that worker still has the rest?
-. lab/here.sh; LABEL=cleave-lab=crowd; id() { jq -r .id; }; ms() { date +%s%3N; }
-NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+# Does what is asked in a machine ever come back with a part missing, although it says that all went well? Many times.
+cd lab; . ./here.sh; LABEL=cleave-lab=crowd
+NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | jq -r .id)
 base=$(vx disk list --label $LABEL --json | jq -r '[.disks[] | select(.name == "of docker.io/library/python:3-alpine")][0].id // empty')
-[ -n "$base" ] || base=$(vx disk from-image docker.io/library/python:3-alpine --name "of docker.io/library/python:3-alpine" --label $LABEL --json | id)
-vx disk wait "$base" >/dev/null
-clear_() { for box in $(vx machine list --json | jq -r '.machines[] | select(.name | startswith("far-")) | .id'); do vx machine stop "$box" >/dev/null 2>&1; vx machine wait "$box" stopped >/dev/null 2>&1; vx machine remove "$box" --disks all >/dev/null 2>&1; done
-    vx point list --json | jq -r '.points[] | select(.name | startswith("far-")) | .id' | while read -r point; do vx point remove "$point" >/dev/null 2>&1; done; }
-clear_
-one() { # memory in MB, how much of it is used, how much is written in a second
-    local disk box point last= copy; disk=$(vx disk copy "$base" --name far-first --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
-    box=$(vx machine create "$disk" --name far-first --label $LABEL --on worker-0 --cpus 1 --memory "$1M" --net "eth0=$NET" --wait --json --command python3 -- -c "
-import os, time
-all = bytearray(os.urandom(1 << 20) * $2); at = 0
-open('/ready', 'w').close()
-while True:
-    for _ in range(max(1, $3 // 20)):
-        at = (at + 1) % $2; all[at << 20:(at + 1) << 20] = os.urandom(1 << 20)
-    time.sleep(0.05)" | id)
-    until vx machine exec --no-terminal "$box" -- test -e /ready 2>/dev/null; do sleep 0.3; done
-    echo "== $1 MB of memory, $2 used, $3 MB written in a second"
-    for round in 1 2 3; do
-        t0=$(ms); point=$(vx machine capture "$box" --name "far-$round" --json | id); vx point wait "$point" >/dev/null; t1=$(ms)
-        for where in worker-0 worker-1; do
-            copy=$(vx disk copy "$(vx point get "$point" --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name far-copy --label $LABEL --json | id); vx disk wait "$copy" >/dev/null; t2=$(ms)
-            made=$(vx machine create "$copy" --point "$point" --name far-copy --label $LABEL --on $where --net "eth0=$NET" --egress eth0=none --wait --json 2>/tmp/far-error | id); t3=$(ms)
-            [ -n "$made" ] || { echo "no copy on $where: $(head -c 200 /tmp/far-error)"; continue; }
-            for _ in $(seq 600); do vx machine exec --no-terminal --timeout 5s "$made" -- true 2>/dev/null && break; sleep 0.02; done; t4=$(ms)
-            echo "point $round took $((t1 - t0)) ms; a copy on $where: made after $((t3 - t2)) ms, answers after $((t4 - t2)) ms"
-            vx machine stop "$made" >/dev/null 2>&1; vx machine wait "$made" stopped >/dev/null 2>&1; vx machine remove "$made" --disks all >/dev/null 2>&1
-        done
-    done
-    clear_
-}
-one 512 100 20 2>&1; one 2048 1200 50 2>&1
-vx machine list; vx point list | head; date +%T
+[ -n "$base" ] || { base=$(vx disk from-image docker.io/library/python:3-alpine --name "of docker.io/library/python:3-alpine" --label $LABEL --json | jq -r .id); vx disk wait "$base" >/dev/null; }
+script='for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $all ] || { read -r _; while read -r _ at _ is _ && [ $is = 0A ]; do echo $at; done; } <$all; done'
+export script; one() { said=$(vx machine exec --no-terminal --timeout 5s "$box" -- sh -c "$script" 2>/tmp/asked-$(($1 % 50))); is=$?; echo "exit $is '$(echo $said)'$([ $is = 0 ] || head -c 120 /tmp/asked-$(($1 % 50)) | tr '\n' ' ')"; }; export -f one
+for busy in 0 6; do
+    disk=$(vx disk copy "$base" --name asked --label $LABEL --json | jq -r .id); vx disk wait "$disk" >/dev/null
+    export box=$(vx machine create "$disk" --name asked --label $LABEL --on worker-0 --cpus 1 --memory 512M --net "eth0=$NET" --wait --json --command python3 -- -c "
+import os, socket, time
+door = socket.create_server(('0.0.0.0', 7000))
+for _ in range($busy):
+    if not os.fork():
+        while True: pass
+time.sleep(100000)" | jq -r .id); sleep 2
+    BEGAN=$SECONDS; echo "== $busy others want its processor"; seq 4000 | timeout 420 xargs -P 4 -I{} bash -c 'one {}' | sort | uniq -c | sort -rn | head -8; echo "after $((SECONDS - BEGAN)) s"
+    vx machine stop "$box" >/dev/null 2>&1; vx machine wait "$box" stopped >/dev/null 2>&1; vx machine remove "$box" --disks all >/dev/null 2>&1
+done
