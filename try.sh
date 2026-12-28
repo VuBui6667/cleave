@@ -47,7 +47,7 @@ echo "with $(cleave --version), $(command -v cleave)"
 if [ "${1:-}" = replace ]; then
     command -v docker >/dev/null || stop "this needs docker, for the clients"
     [ -n "${EDGE:-}" ] || EDGE="docker exec -i ingress-0" # as in our lab
-    export EDGE
+    export INGRESS=$EDGE
     [ -n "$(sudo $EDGE uname 2>/dev/null)" ] || stop "say how to run something on your ingress node, as root here and there: EDGE=\"ssh ingress-0\" ./try.sh replace"
 fi
 [ "${1:-}" = replace ] || [ "$(nproc)" -ge 4 ] || [ -n "${TO:-}" ] || echo "with $(nproc) processors here two machines get little more than one: it divides, but nobody is served faster"

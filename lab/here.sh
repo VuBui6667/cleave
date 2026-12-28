@@ -3,6 +3,8 @@
 # What they write down is in a directory of its own.
 [ ! -f "$HOME/virtax/env" ] || . "$HOME/virtax/env" # of a cluster that up.sh has made
 LAB=$HOME/.cleave-lab
+# What runs something on the ingress node, as root here and there.
+INGRESS=${INGRESS:-docker exec -i ingress-0}
 for tool in ${NEEDS:-vx jq bc cleave}; do
     command -v "$tool" >/dev/null || { echo "this needs $tool in the PATH" >&2; exit 1; }
 done
