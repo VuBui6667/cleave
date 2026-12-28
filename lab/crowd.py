@@ -533,7 +533,7 @@ def total(place, begins, ends, other=None):
 
         def speed(which):
             some = [(when, piece / 1e6 if is_file else piece if is_film else 1) for when, piece in one["pieces"] if which(when)]
-            return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 else None
+            return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 and some[-1][0] > some[0][0] else None
 
         # The first seconds are not like the others: all have only just come.
         was, is_now = speed(lambda when: times[0] + 2 < when < begins), speed(lambda when: when > ends)
