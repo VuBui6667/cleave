@@ -496,8 +496,10 @@ There are other ways, and most of them are better where they fit.
   image, as it mostly is, and when it does not matter how those end who are connected to the old one: the [ingress
   node][ingress] sends everybody to the new machine from then on. `replace` is for a machine that has something that the
   image does not, on its disk or in how it was set up, and for clients who are to go on.
-- *Tell the server to finish.* Many can: they take nobody new, and end when the last one has gone. Right where nobody
-  new has to be served meanwhile, or another one takes them.
+- *Tell the server to finish.* Many can: they take nobody new, and end when the last one has gone, or when a time is
+  over, and then they cut off whoever is left. Right where all are done within that time, and nobody new has to be
+  served meanwhile, or another one takes them. How long that is with others is [below](#earlier-work): 20 minutes in one
+  place.
 
 **Instead of `lift`**, when a long read holds a lock that somebody waits for:
 
@@ -743,11 +745,24 @@ to even out the load, with a TCP in a library and a switch of its own, and [Spli
 been ported to it. Whoever serves language models moves single answers between servers from inside of the serving
 program ([Llumnix][], 2024), and the clients talk to a front that knows of it.
 
+**A server gets a new version.** As a rule the new process takes over the door, and the old one gets some time to come
+to its end. nginx, HAProxy and Envoy do that by themselves. [Facebook][zdr] (2020) does it with its proxies, and gives
+them 20 minutes. Whoever is connected still is cut off then, because to wait for the last one could take for ever, but
+for those who speak a protocol by which another server can go on for them. [Chang and others][chang] (2007) keep the
+connections: the servers are in virtual machines of one host, on a changed Xen and a changed Linux, which write down
+what comes by each connection, so that another server can take it over. [Mvedsua][] (2019) gives a running program its
+new code and lets the old one run beside it, to see whether both say the same. That program has to be prepared for it.
+With `replace` nothing is taken over, and nothing is prepared: the old version goes on as it is, in a copy of its
+machine, for as long as its clients like.
+
 What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends; a
 server that divides together with those who are connected to it, without knowing anything of it; two halves of a machine
 that settle by themselves which of them has a service, whoever dies on the way; a way for connections that never leave
 the machine; and one session that leaves a server while the others stay.
 
+[zdr]: https://doi.org/10.1145/3387514.3405885
+[chang]: https://doi.org/10.1002/spe.808
+[Mvedsua]: https://doi.org/10.1145/3297858.3304063
 [SnowFlock]: https://doi.org/10.1145/1519065.1519067
 [FlurryDB]: https://doi.org/10.1145/1987816.1987818
 [HyPer]: https://doi.org/10.1109/ICDE.2011.5767867
