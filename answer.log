@@ -1,9 +1,1 @@
-    minute 1: 200 are there, 508 have come, 3,356,717 answers; the longest wait of this minute 1.10 s
-    round 1: 200 went on with the copy, held for 510 ms
-    minute 2: 200 are there, 861 have come, 6,785,079 answers; the longest wait of this minute 1.22 s
-    minute 3: 21 are there, 1,225 have come, 10,213,514 answers; the longest wait of this minute 0.10 s
-    3 versions of the server have answered, and nobody got an older one than somebody before him
-    1,225 clients in 3 minutes, 200 at a time: 10,213,682 answers, each with the right sum, and nobody lost a connection; the longest wait was 1.22 s
-    round 2: 200 went on with the copy, held for 540 ms
-    2 rounds, in 0 of them the command was killed; 400 clients went on with a copy, held for 510 to 540 ms, 540 in the middle
-again-0: OK
+the lab is ready
