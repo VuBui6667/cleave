@@ -1,13 +1,1 @@
-    Finished `release` profile [optimized] target(s) in 0.02s
-d24aeac4a1d8
-vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
-│ Waiting for the disk dsk_2dd37d1d9aae8aed3bb2…
-│ Creating machine mch_5fc2b9c6ef54227dfba8
-== 0 others want its processor
-   4000 exit 0 '00000000:1B58'
-after 13 s
-│ Waiting for the disk dsk_fa346158c7588f42fff8…
-│ Creating machine mch_55baf16e2dd08f3b8173
-== 6 others want its processor
-   4000 exit 0 '00000000:1B58'
-after 26 s
+the lab is ready
