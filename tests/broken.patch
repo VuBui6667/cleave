@@ -1213,7 +1213,7 @@
                  Err(_) if !vx::runs(&copy)? => break,
 
 # Only the first of several connections is held
-# not run yet
+# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 3 frames 315 bytes, from 193.7 to 174.3 ms ago 10.9.0.2:5432=10.9.0.1:60404 cut 1: owned by the copy', not '10
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -52,3 +52,3 @@
@@ -1792,7 +1792,7 @@
              cuts.remove(&cut)?;
 
 # What is not held can be given, as it says
-# not run yet
+# noticed by valve: wrong: give 1762997 v3763co 10.8.0.3: it is done, and not: are not held
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -469,6 +469,3 @@
@@ -4180,7 +4180,7 @@
              _ => AT_THE_EDGE,
 
 # Nobody decides, and the kernel does not either
-# not run yet
+# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -63,3 +63,3 @@
@@ -4190,7 +4190,7 @@
          let since = Instant::now();
 
 # The copy is given what the original has again, as the time was over
-# not run yet
+# noticed by valve: 60 decided as the time runs out: 59 go on with the copy and 0 with the original, 1 wrong, such as: the client hears nothing of b'C', which has been given the connection
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -753,3 +753,3 @@
