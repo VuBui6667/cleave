@@ -1,0 +1,181 @@
+## lab/world.sh && lab/lift.sh first          # on the worker: a pg_dump leaves its database
+│ Waiting for the disk dsk_f095bcfb70a120064836…
+The disk dsk_f095bcfb70a120064836 is ready.
+│ Creating machine mch_ed236fa17ea50ff3a1b1
+│ Waiting for the disk dsk_bd1048e2acf36266e32d…
+The disk dsk_bd1048e2acf36266e32d is ready.
+│ Creating machine mch_e2191ef5a9ef8a06c087
+NET=net_09447a56c331c64c2952
+DB=mch_ed236fa17ea50ff3a1b1
+CLIENT=mch_e2191ef5a9ef8a06c087
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+       0.063 s  backend 69, 10.64.0.2:5432=10.64.0.3:50802: read only, and may leave
+       8.926 s  ready to hold
+       8.926 s  held: nobody speaks on the connection
+       9.553 s  given to the copy mch_7f71851339d9c9627348, held for 627 ms
+       9.672 s  ended at the original: its locks are free
+      25.093 s  the client has hung up
+      26.502 s  the copy is removed
+first: OK silence 0.85 s, ALTER through 9.677 s after the command, longest shop pause 16 s
+    (exit 0; 53 GiB free, 10:06:24)
+## lab/clean.sh                               # takes these machines away again
+│ Waiting for the machine mch_ed236fa17ea50ff3a1b1 to be stopped…
+│ Waiting for the machine mch_e2191ef5a9ef8a06c087 to be stopped…
+the world is gone
+there is no town
+    (exit 0; 54 GiB free, 10:06:35)
+## lab/town.sh && LAST=60 lab/off.sh first    # wherever vx runs: a database leaves its app
+│ Waiting for the disk dsk_4bff3a38216565fc1836…
+│ Waiting for the disk dsk_518e872688f913ae9597…
+The disk dsk_518e872688f913ae9597 is ready.
+The disk dsk_4bff3a38216565fc1836 is ready.
+│ Waiting for the machine mch_330f037d0eb633d3717d to be running…
+          ID: mch_330f037d0eb633d3717d
+        Name: shop
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 2 of at most 2
+      Memory: 2 GiB of at most 2 GiB
+     Devices: boot  block  dsk_4bff3a38216565fc1836
+              eth0  net  net_0ef9d3dc778a27ab5034  10.64.0.3  out: everything  names: shop
+     Command: dockerd-entrypoint.sh sh -c mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup\x0a    dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000
+     Workdir: /
+   Variables: DIND_COMMIT=8d9e3502aba39127e4d12196dae16d306f76993d
+              DOCKER_BUILDX_VERSION=0.29.1
+              DOCKER_COMPOSE_VERSION=2.40.3
+              DOCKER_TLS_CERTDIR=
+              DOCKER_VERSION=28.5.2
+              PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      Labels: cleave-lab=town
+
+ app Pulling 
+ report Pulling 
+ db Pulling 
+ app Pulled 
+ db Pulled 
+ report Pulled 
+ Network shop_default  Creating
+ Network shop_default  Created
+ Volume shop_data  Creating
+ Volume shop_data  Created
+ Container shop-app-1  Creating
+ Container shop-report-1  Creating
+ Container shop-db-1  Creating
+ Container shop-db-1  Created
+ Container shop-report-1  Created
+ Container shop-app-1  Created
+ Container shop-db-1  Starting
+ Container shop-app-1  Starting
+ Container shop-report-1  Starting
+ Container shop-report-1  Started
+ Container shop-db-1  Started
+ Container shop-app-1  Started
+dropping old tables...
+NOTICE:  table "pgbench_accounts" does not exist, skipping
+NOTICE:  table "pgbench_branches" does not exist, skipping
+NOTICE:  table "pgbench_history" does not exist, skipping
+NOTICE:  table "pgbench_tellers" does not exist, skipping
+creating tables...
+generating data (client-side)...
+500000 of 500000 tuples (100%) of pgbench_accounts done (elapsed 0.49 s, remaining 0.00 s)
+vacuuming...
+creating primary keys...
+done in 1.35 s (drop tables 0.00 s, create tables 0.00 s, client-side generate 0.89 s, vacuum 0.14 s, primary keys 0.32 s).
+NET=net_0ef9d3dc778a27ab5034
+HOST=mch_330f037d0eb633d3717d
+GUEST=mch_d37a437f9de66b9592ff
+       0.064 s  db may leave; 2 containers stay
+      21.700 s  ready, after 3 copies beforehand
+      21.786 s  everything stands still
+      22.140 s  the rest goes on, and the copy mch_99e72137b4483a41c41f is made
+      22.366 s  what left runs in the copy; it was away for 574 ms
+      26.722 s  each half keeps paused placeholders for the other's containers
+      27.947 s  shop-db is a machine of its own: mch_99e72137b4483a41c41f
+                Left to you: take db out of /shop/compose.yaml in shop, and everything else out of it in shop-db. Until then `docker compose up` may start a second one of them, on old data or on none.
+    tps 1:108 2:100 3:108 4:98 5:109 6:116 7:98 8:93 9:99 10:118 11:111 12:107 13:101 14:83 15:99 16:99 17:97 18:102 19:98 20:90 21:99 22:103 23:113 24:94 25:119 26:65 27:129 28:98 29:106 30:90 31:98 32:109 33:86 34:101 35:100 36:96 37:108 38:102 39:78 40:115 41:103 42:90 43:105 44:118 45:88 46:95 47:92 48:104 49:100 50:98 51:98 52:106 53:108 54:103 55:109 56:101 57:108 58:102 59:91 
+first: OK moved, away for 574 ms; silence: app 0.72 (0.36), report 0.95, outside 0.73 (0.41) s; 6067 transactions
+    (exit 0; 50 GiB free, 10:08:26)
+## lab/clean.sh
+there is no world
+│ Waiting for the machine mch_d37a437f9de66b9592ff to be stopped…
+│ Waiting for the machine mch_330f037d0eb633d3717d to be stopped…
+│ Waiting for the machine mch_99e72137b4483a41c41f to be stopped…
+the town is gone
+    (exit 0; 52 GiB free, 10:08:57)
+all lines run
+## ./town.sh >/dev/null 2>&1; echo "the town: $?"
+the town: 0
+    (51 GiB free, 10:13:50)
+## LAST=60 ./off.sh first
+       0.123 s  db may leave; 2 containers stay
+      18.552 s  ready, after 3 copies beforehand
+      18.645 s  everything stands still
+      19.089 s  the rest goes on, and the copy mch_4c26b04fa1ba2e892fa3 is made
+      19.233 s  what left runs in the copy; it was away for 587 ms
+      23.594 s  each half keeps paused placeholders for the other's containers
+      24.775 s  shop-db is a machine of its own: mch_4c26b04fa1ba2e892fa3
+                Left to you: take db out of /shop/compose.yaml in shop, and everything else out of it in shop-db. Until then `docker compose up` may start a second one of them, on old data or on none.
+    tps 1:107 2:94 3:105 4:99 5:102 6:107 7:99 8:106 9:113 10:104 11:96 12:109 13:111 14:109 15:85 16:112 17:106 18:108 19:89 20:109 21:107 22:95 23:61 24:166 25:104 26:88 27:96 28:100 29:88 30:94 31:108 32:88 33:76 34:84 35:116 36:116 37:101 38:99 39:108 40:109 41:101 42:118 43:67 44:108 45:116 46:100 47:110 48:97 49:92 50:104 51:103 52:101 53:93 54:103 55:101 56:96 57:89 58:97 59:97 
+first: OK moved, away for 587 ms; silence: app 0.80 (0.20), report 0.96, outside 0.7 (0.27) s; 6084 transactions
+    (50 GiB free, 10:15:05)
+## KILL=both ./off.sh nobody-still still
+./off.sh: line 44: 12570 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.104 s  db may leave; 2 containers stay
+       3.987 s  ready, after 3 copies beforehand
+       4.098 s  everything stands still
+    killed at: still
+    tps 1:108 2:108 3:138 4:117 5:111 6:82 7:109 18:8 19:665 20:562 21:111 22:105 23:87 24:102 25:98 26:105 27:95 28:99 29:104 30:97 31:91 32:91 33:97 34:102 35:89 36:108 37:101 38:94 39:96 
+nobody-still killed at still (both): OK home; silence: app 10.04 (0.23), report 10.13, outside 10.04 (0.21) s; 4042 transactions
+    (49 GiB free, 10:16:12)
+## KILL=both ./off.sh nobody-decided decided
+./off.sh: line 44: 13107 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.136 s  db may leave; 2 containers stay
+       3.291 s  ready, after 2 copies beforehand
+       3.365 s  everything stands still
+       3.767 s  the rest goes on, and the copy mch_54912f038c1de7a33624 is made
+    killed at: decided
+    tps 1:105 2:88 3:102 4:97 5:100 6:90 7:82 8:27 9:183 10:97 11:94 12:83 13:107 14:104 15:114 16:95 17:117 18:84 19:99 20:95 21:85 22:83 23:99 24:101 25:95 26:104 27:94 28:108 29:102 30:104 31:96 32:91 33:115 34:94 35:116 36:89 37:91 38:81 39:97 
+nobody-decided killed at decided (both): OK moved; silence: app 0.81 (0.20), report 0.87, outside 0.84 (0.21) s; 3907 transactions
+    (47 GiB free, 10:17:07)
+## ./clean.sh town >/dev/null 2>&1; ./world.sh >/dev/null 2>&1; echo "the world: $?"
+the world: 0
+    (48 GiB free, 10:18:58)
+## ./lift.sh first
+       0.070 s  backend 69, 10.64.0.2:5432=10.64.0.3:53342: read only, and may leave
+       8.397 s  ready to hold
+       8.397 s  held: nobody speaks on the connection
+       8.982 s  given to the copy mch_95061d9f096217b2a57c, held for 584 ms
+       9.105 s  ended at the original: its locks are free
+      25.434 s  the client has hung up
+      26.822 s  the copy is removed
+first: OK silence 1.05 s, ALTER through 9.089 s after the command, longest shop pause 9 s
+    (48 GiB free, 10:19:35)
+## ./lift.sh whole
+       0.139 s  backend 97, 10.64.0.2:5432=10.64.0.3:44006: read only, and may leave
+       0.305 s  ready to hold
+       0.305 s  held: nobody speaks on the connection
+       0.732 s  given to the copy mch_ecb9a69406ad952efea4, held for 427 ms
+       0.855 s  ended at the original: its locks are free
+      25.188 s  the client has hung up
+      26.571 s  the copy is removed
+whole: OK silence 0.95 s, ALTER through .8320 s after the command, longest shop pause 0 s
+    (48 GiB free, 10:20:12)
+## KILL=both ./lift.sh nobody-held held
+       0.144 s  backend 125, 10.64.0.2:5432=10.64.0.3:38284: read only, and may leave
+       0.303 s  ready to hold
+       0.303 s  held: nobody speaks on the connection
+    killed at: held
+    ./here.sh: line 19: 15669 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+nobody-held killed at held (both): OK silence 6.9 s, ALTER through 29.89 s after the command, longest shop pause 30 s
+    (48 GiB free, 10:20:53)
+## KILL=both ./lift.sh nobody-given given
+       0.158 s  backend 149, 10.64.0.2:5432=10.64.0.3:49830: read only, and may leave
+       0.320 s  ready to hold
+       0.320 s  held: nobody speaks on the connection
+       0.804 s  given to the copy mch_edb45161dccf1ef1282f, held for 484 ms
+    killed at: given
+    ./here.sh: line 19: 16049 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+nobody-given killed at given (both): OK silence 0.88 s, ALTER through 5.940 s after the command, longest shop pause 6 s
+    (48 GiB free, 10:21:30)

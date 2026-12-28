@@ -1,0 +1,213 @@
+//! The far end of the ways by which a copy is reached wherever it is: two small
+//! programs on its own network card, inside the machine (`bpf/far.bpf.c`). They
+//! move with it. Whoever comes from outside may be led there directly as well.
+
+use std::net::Ipv4Addr;
+use std::path;
+use std::{fs, io, mem};
+
+use anyhow::{Context, Result, bail, ensure};
+use aya::maps::{Array, HashMap, MapData};
+use aya::programs::SchedClassifier;
+use aya::programs::tc::{self, NlOptions, TcAttach, TcAttachType, TcError};
+use aya::{Ebpf, EbpfLoader, Pod};
+
+use crate::netlink::Netlink;
+use crate::valve::{self, Flow};
+
+static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/far.bpf.o"));
+
+const ENDS: &str = "ENDS";
+const CLIENTS: &str = "CLIENTS";
+const WAYS: &str = "WAYS";
+/// The ways that there are when it begins: a connection and its way in a line.
+pub const FILE: &str = "ways";
+/// The number that the kernel has for the list of ways, once it is there.
+const LIST: &str = "ways-are";
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Ends {
+    original: [u8; 4],
+    own: [u8; 4],
+    original_mac: [u8; 6],
+    pad: [u8; 2],
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Ends {}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Client {
+    address: [u8; 4],
+    port: [u8; 2],
+    door: [u8; 2],
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Client {}
+
+impl From<&Flow> for Client {
+    fn from(flow: &Flow) -> Self {
+        Self {
+            address: flow.peer.ip().octets(),
+            port: flow.peer.port().to_be_bytes(),
+            door: flow.machine.port().to_be_bytes(),
+        }
+    }
+}
+
+/// How a client is reached.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Path {
+    way: [u8; 2],
+    directly: u8,
+    pad: u8,
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Path {}
+
+const NEVER: u8 = 0;
+const MAY: u8 = 1;
+const DOES: u8 = 2;
+
+const PROGRAMS: [(&str, TcAttachType); 2] = [
+    // What comes is understood before anything is said that asks for it.
+    ("far_in", TcAttachType::Ingress),
+    ("far_out", TcAttachType::Egress),
+];
+
+/// Puts both programs on a card, in the place of the ones that an earlier try
+/// has left there. They stay when this process is gone. Nothing holds them but
+/// the card: a pin would be in a file system that whoever runs a command in a
+/// machine of Virtax's has for himself, and that is gone with the command.
+fn attach(mut ebpf: Ebpf, card: u32) -> Result<()> {
+    if let Err(error) = tc::qdisc_add_clsact(card)
+        && !matches!(&error, TcError::NetlinkError(why) if why.raw_os_error() == Some(libc::EEXIST))
+    {
+        return Err(error).context("making room for the far end on the card");
+    }
+    for (name, at) in PROGRAMS {
+        let program: &mut SchedClassifier =
+            ebpf.program_mut(name).context("no program")?.try_into()?;
+        program
+            .load()
+            .with_context(|| format!("the kernel refuses {name}"))?;
+        match tc::qdisc_detach_program(card, at.into(), name) {
+            Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
+            done => done.with_context(|| format!("removing an earlier {name}"))?,
+        }
+        let options = NlOptions::default();
+        let to = TcAttach::Netlink {
+            parent: at.into(),
+            options,
+        };
+        program
+            .attach(card, to)
+            .with_context(|| format!("attaching {name}"))?;
+    }
+    mem::forget(ebpf);
+    Ok(())
+}
+
+/// Whether this machine's kernel takes the programs: tried in a network that is
+/// gone with this process.
+pub fn can() -> Result<()> {
+    const LOOPBACK: u32 = 1;
+    // SAFETY: unshare has no conditions, and this process has one thread.
+    let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
+    ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
+    attach(EbpfLoader::new().load(OBJECT)?, LOOPBACK)
+}
+
+/// From now on this machine, a copy, answers by the ways that it is told of, and
+/// learns more by itself. May be done twice, before anybody new comes by one.
+pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
+    let mut ebpf = EbpfLoader::new()
+        .load(OBJECT)
+        .context("loading the far end")?;
+    let mut ends: Array<_, Ends> = ebpf.map_mut(ENDS).context("no map")?.try_into()?;
+    let between = Ends {
+        original: original.octets(),
+        own: own.octets(),
+        original_mac: valve::hardware(original),
+        pad: [0; 2],
+    };
+    ends.set(0, &between, 0)?;
+
+    let mut all = vec![];
+    for line in fs::read_to_string(place.join(FILE))?.lines() {
+        let (flow, way) = line.split_once(' ').context("a way is a flow and a port")?;
+        let (flow, way): (Flow, u16) = (flow.parse()?, way.parse()?);
+        all.push((Client::from(&flow), way.to_be_bytes()));
+    }
+    let mut clients: HashMap<_, [u8; 2], Client> =
+        ebpf.map_mut(CLIENTS).context("no map")?.try_into()?;
+    for (client, way) in &all {
+        clients.insert(way, client, 0)?;
+    }
+    let list = ebpf.map_mut(WAYS).context("no map")?;
+    let aya::maps::Map::HashMap(data) = &*list else {
+        bail!("the ways are something else");
+    };
+    let number = data.info()?.id();
+    let mut ways: HashMap<_, Client, Path> = list.try_into()?;
+    for (client, way) in &all {
+        let path = Path {
+            way: *way,
+            directly: NEVER,
+            pad: 0,
+        };
+        ways.insert(client, &path, 0)?;
+    }
+
+    let mut here = Netlink::open()?;
+    let addresses = here.addresses()?;
+    let card = addresses.iter().find(|one| one.own == Some(own));
+    let card = card.context("the copy has lost its address")?.link;
+    attach(ebpf, card)?;
+    fs::write(place.join(LIST), number.to_string())?;
+    Ok(())
+}
+
+/// The ways of a copy, for as long as it runs.
+pub struct Ways(HashMap<MapData, Client, Path>);
+
+impl Ways {
+    pub fn of(place: &path::Path) -> Result<Self> {
+        let number = fs::read_to_string(place.join(LIST)).context("no way leads here")?;
+        let data = MapData::from_id(number.parse()?).context("the ways are gone")?;
+        Ok(Self(HashMap::try_from(aya::maps::Map::HashMap(data))?))
+    }
+
+    /// From now on he may come directly as well, if there is a way for him.
+    pub fn may_be_direct(&mut self, flow: &Flow) -> Result<()> {
+        let client = Client::from(flow);
+        if let Ok(path) = self.0.get(&client, 0)
+            && path.directly == NEVER
+        {
+            let path = Path {
+                directly: MAY,
+                ..path
+            };
+            self.0.insert(&client, &path, 0)?;
+        }
+        Ok(())
+    }
+
+    /// Whether he may come directly: only somebody whom the copy has been given
+    /// may.
+    pub fn may_come(&self, flow: &Flow) -> bool {
+        let path = self.0.get(&Client::from(flow), 0);
+        path.is_ok_and(|path| path.directly != NEVER)
+    }
+
+    /// Whether the last that he has said came directly.
+    pub fn is_direct(&self, flow: &Flow) -> bool {
+        let path = self.0.get(&Client::from(flow), 0);
+        path.is_ok_and(|path| path.directly == DOES)
+    }
+}

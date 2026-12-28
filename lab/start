@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Starts a lab session with the work tree as it is, and waits until it takes
+# orders. lab/start [1|2] for the number of workers. It pushes to branches of
+# origin that begin with lab-, and GitHub Actions does the rest: in a fork they
+# have to be turned on first, on the fork's page called Actions.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+branch=lab-session; [ "${1:-1}" = 1 ] || branch=lab-session-two
+index=$(mktemp); cp "$(git rev-parse --git-dir)/index" "$index"
+export GIT_INDEX_FILE=$index
+git add -A; tree=$(git write-tree)
+unset GIT_INDEX_FILE; rm -f "$index"
+begun=$(date +%s) commit=$(git commit-tree "$tree" -p HEAD -m "Start a lab session")
+# The session begins by reading lab-in, and a new fork has none.
+git ls-remote --exit-code origin refs/heads/lab-in >/dev/null || git push -q origin "$commit:refs/heads/lab-in"
+git push -q -f origin "$commit:refs/heads/$branch"
+while [ $(($(date +%s) - begun)) -lt 1200 ]; do
+    sleep 5
+    git fetch -q origin +refs/heads/lab-out:refs/lab/out 2>/dev/null || continue
+    [ "$(git log -1 --format=%ct refs/lab/out)" -ge "$begun" ] || continue
+    answer=$(git show refs/lab/out:answer.log)
+    case $answer in "the lab is ready"*) echo "$answer, after $(($(date +%s) - begun)) s"; exit 0 ;; esac
+done
+echo "no lab after 20 minutes; what became of it is on the repository's page called Actions"; exit 1

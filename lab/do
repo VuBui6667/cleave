@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Sends the script on standard input, with the work tree as it is, to the
+# running lab session, and prints the answer. lab/do [seconds]
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+seconds=${1:-100}
+order=$(cat)
+
+index=$(mktemp)
+cp "$(git rev-parse --git-dir)/index" "$index"
+export GIT_INDEX_FILE=$index
+git add -A
+for file in "order:$order" "seconds:$seconds"; do
+    blob=$(printf '%s\n' "${file#*:}" | git hash-object -w --stdin)
+    git update-index --add --cacheinfo "100644,$blob,lab/.${file%%:*}"
+done
+tree=$(git write-tree)
+unset GIT_INDEX_FILE
+rm -f "$index"
+
+commit=$(git commit-tree "$tree" -m "order $(date +%s)")
+git push -q -f origin "$commit:refs/heads/lab-in"
+[ "$order" != stop ] || exit 0
+end=$((SECONDS + seconds + 40))
+while [ $SECONDS -lt $end ]; do
+    if git fetch -q origin +refs/heads/lab-out:refs/lab/out 2>/dev/null; then
+        read -r id code < <(git show refs/lab/out:answer.id)
+        if [ "$id" = "$commit" ]; then
+            git show refs/lab/out:answer.log
+            echo "[exit $code]"
+            exit 0
+        fi
+    fi
+    sleep 1.5
+done
+echo "no answer from the lab in $((seconds + 40)) s"
+exit 1

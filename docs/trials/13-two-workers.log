@@ -1,0 +1,432 @@
+## MEMORY=1G ./town.sh 2>&1 | tail -n 1
+GUEST=mch_80e9a9837ba07a48b6cd
+    (50 GiB free, 06:12:30)
+## ./more.sh direct
+       0.096 s  db may leave; 2 containers stay
+       6.026 s  ready, after 2 copies beforehand
+       6.567 s  everything stands still
+       7.105 s  the rest goes on, and the copy mch_35f406a8742471944638 is made
+       7.393 s  what left runs in the copy; it was away for 859 ms
+      19.401 s  each half keeps paused placeholders for the other's containers
+      20.606 s  shop-db is a machine of its own: mch_35f406a8742471944638
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_35f406a8742471944638 eth0 --all
+    tps 107 106 28 167 94 91 100 97 16 110 199 106 103 106 88 
+       6.091 s  shop and shop-db have parted
+direct: FAILED: the address of who is there has gone
+direct: FAILED: the address is still there when nobody comes from it any more
+    who had come to the new machine has had 100 answers on one connection
+direct: BAD
+    (48 GiB free, 06:13:54)
+## ./more.sh bound
+       0.096 s  store may leave; 4 containers stay
+       3.168 s  ready, after 2 copies beforehand
+       3.580 s  everything stands still
+       4.439 s  the rest goes on, and the copy mch_fcd0002c4da4fc49c621 is made
+       4.664 s  what left runs in the copy; it was away for 1138 ms
+      15.013 s  each half keeps paused placeholders for the other's containers
+      16.303 s  shop-store is a machine of its own: mch_fcd0002c4da4fc49c621
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-store speaks to the outside by itself, once it may: vx machine egress mch_fcd0002c4da4fc49c621 eth0 --all
+    counted to 200 on one connection, while the old machine started anew
+bound: OK
+    (46 GiB free, 06:17:08)
+## ./more.sh direct
+       0.103 s  db may leave; 2 containers stay
+       4.682 s  ready, after 2 copies beforehand
+       5.059 s  everything stands still
+       5.557 s  the rest goes on, and the copy mch_f7ef72c543d1652c8ab3 is made
+       5.962 s  what left runs in the copy; it was away for 928 ms
+      17.528 s  each half keeps paused placeholders for the other's containers
+      18.734 s  shop-db is a machine of its own: mch_f7ef72c543d1652c8ab3
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_f7ef72c543d1652c8ab3 eth0 --all
+    tps 98 89 42 169 100 107 47 0 165 186 107 97 72 94 88 
+       4.888 s  shop and shop-db have parted
+    who had come to the new machine has had 100 answers on one connection
+direct: OK
+    (46 GiB free, 06:18:22)
+## VX_TIMES=/tmp/times-1 LAST=60 ./off.sh timed-1
+       0.263 s  db may leave; 2 containers stay
+       2.870 s  ready, after 2 copies beforehand
+       3.367 s  everything stands still
+       4.171 s  the rest goes on, and the copy mch_ebc09c21c929be171f65 is made
+       4.441 s  what left runs in the copy; it was away for 1081 ms
+      21.795 s  each half keeps paused placeholders for the other's containers
+      23.447 s  shop-db is a machine of its own: mch_ebc09c21c929be171f65
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_ebc09c21c929be171f65 eth0 --all
+    tps 1:79 2:105 3:109 4:89 5:49 6:89 7:73 8:0 9:15 10:111 11:182 12:149 13:82 14:56 15:18 16:77 17:89 18:67 19:49 20:63 21:60 22:75 23:74 24:77 25:85 26:109 27:219 28:204 29:213 30:196 31:195 32:110 33:103 34:113 35:98 36:89 37:102 38:100 39:97 40:112 41:79 42:105 43:118 44:96 45:87 46:93 47:86 48:108 49:103 50:96 51:106 52:107 53:93 54:122 55:85 56:91 57:124 58:108 59:94 60:96 
+       6.294 s  shop and shop-db have parted
+timed-1: OK moved, away for 1081 ms; silence: app 1.76 (0.59), report 2.09, outside 1.45 (0.47) s; 5992 transactions
+    (44 GiB free, 06:20:15)
+## VX_TIMES=/tmp/times-2 LAST=60 ./off.sh timed-2
+       0.162 s  db may leave; 2 containers stay
+       3.074 s  ready, after 2 copies beforehand
+       3.587 s  everything stands still
+       4.332 s  the rest goes on, and the copy mch_485425d1a33c779c5696 is made
+       4.630 s  what left runs in the copy; it was away for 1068 ms
+      22.715 s  each half keeps paused placeholders for the other's containers
+      24.466 s  shop-db is a machine of its own: mch_485425d1a33c779c5696
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_485425d1a33c779c5696 eth0 --all
+    tps 1:81 2:100 3:92 4:101 5:34 6:74 7:108 8:0 9:20 10:89 11:165 12:165 13:65 14:54 15:56 16:80 17:67 18:62 19:75 20:83 21:79 22:54 23:58 24:51 25:75 26:57 27:72 28:112 29:201 30:177 31:203 32:208 33:241 34:226 35:203 36:92 37:99 38:100 39:121 40:85 41:107 42:127 43:95 44:104 45:101 46:110 47:97 48:90 49:90 50:100 51:88 52:111 53:104 54:121 55:98 56:108 57:87 58:103 59:88 60:98 
+       8.010 s  shop and shop-db have parted
+timed-2: OK moved, away for 1068 ms; silence: app 1.84 (0.67), report 2.17, outside 1.35 (0.6) s; 6115 transactions
+    (42 GiB free, 06:22:02)
+## ./more.sh part
+       0.162 s  db may leave; 2 containers stay
+       2.685 s  ready, after 2 copies beforehand
+       3.190 s  everything stands still
+       3.860 s  the rest goes on, and the copy mch_e1cc60c5fd8261948165 is made
+       4.197 s  what left runs in the copy; it was away for 992 ms
+      16.834 s  each half keeps paused placeholders for the other's containers
+      18.066 s  shop-db is a machine of its own: mch_e1cc60c5fd8261948165
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_e1cc60c5fd8261948165 eth0 --all
+    tps 84 107 56 171 49 3 85 220 187 88 80 100 122 44 105 
+    a select by the tunnel takes 0.511 ms
+    Error: shop-db still has connections open through the tunnel, with shop-report-1 (1). `cleave part mch_69c3dbc65b48a4713b8c --cut` ends them
+       6.166 s  shop and shop-db have parted
+    it took 6171 ms
+    a select by the doors takes 0.755 ms
+    tps 69 108 92 83 96 121 103 96 102 91 105 121 95 98 123 
+part: OK
+    (41 GiB free, 06:23:25)
+## ./more.sh twice
+       0.106 s  db may leave; 2 containers stay
+       2.424 s  ready, after 2 copies beforehand
+       2.978 s  everything stands still
+       3.839 s  the rest goes on, and the copy mch_c57ea859e860d517bb63 is made
+       4.079 s  what left runs in the copy; it was away for 1114 ms
+      19.116 s  each half keeps paused placeholders for the other's containers
+      20.688 s  shop-db is a machine of its own: mch_c57ea859e860d517bb63
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_c57ea859e860d517bb63 eth0 --all
+       0.587 s  report may leave; 2 containers stay
+       1.797 s  ready, after 1 copy beforehand
+       2.252 s  everything stands still
+       3.265 s  the rest goes on, and the copy mch_5f1fcf2f596004d167fa is made
+       3.667 s  what left runs in the copy; it was away for 1406 ms
+      16.130 s  each half keeps paused placeholders for the other's containers
+      17.393 s  shop-report is a machine of its own: mch_5f1fcf2f596004d167fa
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-report speaks to the outside by itself, once it may: vx machine egress mch_5f1fcf2f596004d167fa eth0 --all
+    tps 98 90 94 44 136 14 0 96 213 173 85 85 102 108 51 92 121 87 90 66 83 103 208 46 101 25 108 276 143 88 99 98 100 78 98 103 105 100 91 105 89 109 94 92 103 106 89 114 104 89 93 75 78 148 76 108 124 96 107 94 106 97 109 98 105 107 100 104 92 106 105 112 86 92 
+       6.276 s  shop-report and shop have parted
+       4.903 s  shop and shop-db have parted
+twice: OK
+    (41 GiB free, 06:25:21)
+## FILES=500 ALONE=1 LAST=60 ./off.sh fair-1
+    the database has 571 MB
+    only the app is busy
+       0.354 s  db may leave; 2 containers stay
+       5.148 s  ready, after 2 copies beforehand
+       5.676 s  everything stands still
+       6.512 s  the rest goes on, and the copy mch_d2b977f80e036656df98 is made
+       6.758 s  what left runs in the copy; it was away for 1103 ms
+      28.238 s  each half keeps paused placeholders for the other's containers
+      29.609 s  shop-db is a machine of its own: mch_d2b977f80e036656df98
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_d2b977f80e036656df98 eth0 --all
+    tps 1:106 2:86 3:103 4:84 5:65 6:31 7:40 8:51 9:72 10:4 11:3 12:135 13:123 14:152 15:58 16:81 17:41 18:87 19:88 20:76 21:48 22:91 23:70 24:50 25:55 26:72 27:48 28:78 29:22 30:81 31:73 32:76 33:75 34:195 35:226 36:137 37:250 38:169 39:248 40:215 41:162 42:209 43:99 44:88 45:81 46:94 47:104 48:99 49:86 50:98 51:101 52:123 53:89 54:119 55:94 56:94 57:105 58:98 59:110 60:89 
+       6.349 s  shop and shop-db have parted
+fair-1: OK moved, away for 1103 ms; silence: app 1.51 (0.69), report 0, outside 0 (0) s; 5929 transactions
+    (36 GiB free, 06:28:01)
+## FILES=500 ALONE=1 LAST=60 ./off.sh fair-2
+    the database has 571 MB
+    only the app is busy
+       0.101 s  db may leave; 2 containers stay
+       5.092 s  ready, after 2 copies beforehand
+       5.669 s  everything stands still
+       6.933 s  the rest goes on, and the copy mch_a28ac77607ef7666f295 is made
+       7.217 s  what left runs in the copy; it was away for 1486 ms
+      26.458 s  each half keeps paused placeholders for the other's containers
+      27.935 s  shop-db is a machine of its own: mch_a28ac77607ef7666f295
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_a28ac77607ef7666f295 eth0 --all
+    tps 1:88 2:105 3:91 4:85 5:11 6:57 7:60 8:88 9:60 11:1 12:42 13:153 14:129 15:99 16:69 17:55 18:56 19:49 20:62 21:68 22:66 23:61 24:68 25:67 26:82 27:75 28:58 29:80 30:79 31:151 32:162 33:216 34:233 35:227 36:179 37:179 38:191 39:189 40:154 41:91 42:115 43:92 44:94 45:116 46:110 47:102 48:90 49:93 50:104 51:99 52:114 53:85 54:98 55:106 56:92 57:103 58:106 59:106 60:98 
+      10.143 s  shop and shop-db have parted
+fair-2: OK moved, away for 1486 ms; silence: app 2.03 (0.59), report 0, outside 0 (0) s; 5973 transactions
+    (31 GiB free, 06:30:55)
+## FILES=500 ALONE=1 LAST=60 ./off.sh fair-3
+    the database has 571 MB
+    only the app is busy
+       0.662 s  db may leave; 2 containers stay
+       5.684 s  ready, after 2 copies beforehand
+       6.372 s  everything stands still
+       7.324 s  the rest goes on, and the copy mch_27211845c65f5ed9cf14 is made
+       7.661 s  what left runs in the copy; it was away for 1351 ms
+      31.177 s  each half keeps paused placeholders for the other's containers
+      32.666 s  shop-db is a machine of its own: mch_27211845c65f5ed9cf14
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_27211845c65f5ed9cf14 eth0 --all
+    tps 1:89 2:104 3:104 4:69 5:91 6:4 7:53 8:73 9:83 10:24 11:0 12:48 13:133 14:181 15:190 16:37 17:66 18:65 19:17 20:34 21:16 22:46 23:44 24:35 25:62 26:36 27:52 28:57 29:74 30:86 31:84 32:91 33:78 34:79 35:78 36:186 37:120 38:179 39:226 40:199 41:204 42:234 43:258 44:234 45:231 46:90 47:77 48:100 49:92 50:105 51:85 52:108 53:96 54:84 55:99 56:87 57:79 58:114 59:102 60:88 
+       8.197 s  shop and shop-db have parted
+fair-3: OK moved, away for 1351 ms; silence: app 1.79 (1.18), report 0, outside 0 (0) s; 5846 transactions
+    (26 GiB free, 06:33:41)
+## OFF="--to worker-0" ./live.sh tenth
+$ cleave off shop live --to worker-0
+       0.119 s  live may leave; 3 containers stay
+       3.782 s  ready, after 2 copies beforehand
+       4.472 s  everything stands still
+       5.404 s  the rest goes on, and the copy mch_c0853af7f219e87ba9a8 is made
+       5.817 s  what left runs in the copy; it was away for 1318 ms
+      20.079 s  each half keeps paused placeholders for the other's containers
+      21.708 s  shop-live is a machine of its own: mch_c0853af7f219e87ba9a8
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_c0853af7f219e87ba9a8 eth0 --all
+      21.708 s  it runs on worker-0
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 2.12 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 550 pictures from number 950 on, all of them and in order; none for 0.06 s at most; 993 pieces of sound from number 1591 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.08 s at most, and jumped by 0.04 s at most
+    orders in each second: 43 53 46 55 49 46 52 57 43 62 56 49 42 48 50 18 73 66 23 15 45 110 45 43 33 50 51 61 46 61 63 39 57 53 48 50 55 51 58 53 47 53 54 54 49 44 42 49 62 49 47 40 61 48 40 
+       8.196 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 1430.22 ended with 224
+    and now it is started anew: who is on air: at 1443.14 ended with 0
+    started anew: copy: 473 pictures from number 950 on, 77 missing; none for 4.69 s at most; 911 pieces of sound from number 1571 on, 102 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.31 s at most, and jumped by 23.93 s at most
+tenth: OK moved, away for 1318 ms; on air 60 s; player still for 0.08 s; 2755 orders
+    (25 GiB free, 06:36:20)
+## ./more.sh first
+       0.140 s  db may leave; 2 containers stay
+       2.767 s  ready, after 2 copies beforehand
+       3.367 s  everything stands still
+       4.401 s  the rest goes on, and the copy mch_6b0fb630c5864bd634a3 is made
+       4.545 s  what left runs in the copy; it was away for 1218 ms
+      18.386 s  each half keeps paused placeholders for the other's containers
+      19.851 s  shop-db is a machine of its own: mch_6b0fb630c5864bd634a3
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_6b0fb630c5864bd634a3 eth0 --all
+    tps 90 109 62 56 89 3 29 132 177 233 86 89 72 69 33 
+first: OK
+    (23 GiB free, 06:37:45)
+## ./more.sh second
+       0.120 s  db may leave; 2 containers stay
+       4.821 s  ready, after 2 copies beforehand
+       5.214 s  everything stands still
+       5.821 s  the rest goes on, and the copy mch_fbba8727d68545eae345 is made
+       6.137 s  what left runs in the copy; it was away for 948 ms
+      17.547 s  each half keeps paused placeholders for the other's containers
+      18.779 s  shop-db is a machine of its own: mch_fbba8727d68545eae345
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_fbba8727d68545eae345 eth0 --all
+    tps 82 111 43 164 105 81 56 6 125 212 92 82 93 93 113 
+    the app was without a database for 23.13 s
+second: OK
+    (31 GiB free, 06:39:07)
+## ./more.sh restart
+       0.183 s  db may leave; 2 containers stay
+       2.567 s  ready, after 2 copies beforehand
+       3.001 s  everything stands still
+       3.796 s  the rest goes on, and the copy mch_3fde6fd920e05e13fdc4 is made
+       4.150 s  what left runs in the copy; it was away for 1154 ms
+      16.650 s  each half keeps paused placeholders for the other's containers
+      17.908 s  shop-db is a machine of its own: mch_3fde6fd920e05e13fdc4
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_3fde6fd920e05e13fdc4 eth0 --all
+    tps 113 84 51 154 20 0 95 218 160 97 83 115 98 55 127 
+    shop is joined to no other machine
+    shop-db is joined to no other machine
+    tps 102 98 91 106 104 108 90 116 82 113 112 107 121 103 97 
+restart: OK
+    (30 GiB free, 06:41:08)
+## ./more.sh again
+       0.112 s  db may leave; 2 containers stay
+       5.134 s  ready, after 2 copies beforehand
+       5.513 s  everything stands still
+       6.126 s  the rest goes on, and the copy mch_878ac6659753493ad0f0 is made
+       6.433 s  what left runs in the copy; it was away for 944 ms
+      17.342 s  each half keeps paused placeholders for the other's containers
+      18.549 s  shop-db is a machine of its own: mch_878ac6659753493ad0f0
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_878ac6659753493ad0f0 eth0 --all
+    tps 105 90 50 165 78 96 81 6 120 214 87 88 104 103 92 
+    up at home: Error response from daemon: cannot start a paused container, try unpause instead
+    up in the copy: Error response from daemon: cannot start a paused container, try unpause instead
+again: FAILED: shop-app-1 does not find the database
+    down and up at home:  Container shop-db-1  Error response from daemon: open /var/lib/docker/volumes/shop_data/_data: not a directory
+again: BAD
+    (31 GiB free, 06:42:02)
+## ./more.sh store
+       0.159 s  store may leave; 4 containers stay
+       3.208 s  ready, after 2 copies beforehand
+       3.590 s  everything stands still
+       4.407 s  the rest goes on, and the copy mch_86f1d55238b241f6908d is made
+       5.002 s  what left runs in the copy; it was away for 1438 ms
+      20.227 s  each half keeps paused placeholders for the other's containers
+      21.672 s  shop-store is a machine of its own: mch_86f1d55238b241f6908d
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-store speaks to the outside by itself, once it may: vx machine egress mch_86f1d55238b241f6908d eth0 --all
+    tps 94 91 90 69 114 113 9 5 103 291 79 94 95 93 99 105 129 92 90 83 97 51 62 195 76 104 108 105 88 118 98 106 98 113 92 109 89 86 103 95 
+    counted to 4000, and the listener has heard
+store: OK
+    (30 GiB free, 06:43:20)
+## ./more.sh again
+       0.267 s  db may leave; 2 containers stay
+       2.616 s  ready, after 2 copies beforehand
+       3.038 s  everything stands still
+       3.796 s  the rest goes on, and the copy mch_02df55813e3e1d37816a is made
+       4.051 s  what left runs in the copy; it was away for 1014 ms
+      18.221 s  each half keeps paused placeholders for the other's containers
+      19.452 s  shop-db is a machine of its own: mch_02df55813e3e1d37816a
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_02df55813e3e1d37816a eth0 --all
+    tps 86 123 42 111 39 0 101 211 135 75 115 91 116 51 75 
+    up at home: Error response from daemon: cannot start a paused container, try unpause instead
+    up in the copy: Error response from daemon: cannot start a paused container, try unpause instead
+again: FAILED: shop-app-1 does not find the database, after .646649479 s: 	before or while processing the request.
+    down and up at home:  Container shop-db-1  Error response from daemon: open /var/lib/docker/volumes/shop_data/_data: not a directory
+again: BAD
+    (29 GiB free, 06:44:32)
+## ./more.sh again
+       0.185 s  db may leave; 2 containers stay
+       2.549 s  ready, after 2 copies beforehand
+       3.089 s  everything stands still
+       3.921 s  the rest goes on, and the copy mch_f15f3552a7389c7984b2 is made
+       4.205 s  what left runs in the copy; it was away for 1138 ms
+      16.886 s  each half keeps paused placeholders for the other's containers
+      18.128 s  shop-db is a machine of its own: mch_f15f3552a7389c7984b2
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_f15f3552a7389c7984b2 eth0 --all
+    tps 100 104 58 159 38 0 107 196 179 86 106 90 92 36 120 
+    up at home: Error response from daemon: cannot start a paused container, try unpause instead
+    up in the copy: Error response from daemon: cannot start a paused container, try unpause instead
+    down and up at home:  Container shop-db-1  Error response from daemon: open /var/lib/docker/volumes/shop_data/_data: not a directory
+again: OK
+    (28 GiB free, 06:45:28)
+## ./more.sh later
+       0.110 s  db may leave; 2 containers stay
+       2.455 s  ready, after 2 copies beforehand
+       3.025 s  everything stands still
+       3.661 s  the rest goes on, and the copy mch_35dacd5bd4a18d7ba3e3 is made
+       4.095 s  what left runs in the copy; it was away for 1111 ms
+      19.390 s  each half keeps paused placeholders for the other's containers
+      20.841 s  shop-db is a machine of its own: mch_35dacd5bd4a18d7ba3e3
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_35dacd5bd4a18d7ba3e3 eth0 --all
+│ Waiting for the point pnt_304c2c406eccb60bedf2…
+The point pnt_304c2c406eccb60bedf2 is ready.
+│ Waiting for the disk dsk_154b629acb940ae97a3c…
+The disk dsk_154b629acb940ae97a3c is ready.
+│ Waiting for the machine mch_f95f9d326e922beba61c to be running…
+          ID: mch_f95f9d326e922beba61c
+        Name: later
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-1
+  Processors: 2 of at most 2
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_154b629acb940ae97a3c
+              eth0  net  net_1f3a8aa2f9e03d1472fa  10.64.0.5  out: everything
+     Command: dockerd-entrypoint.sh sh -c mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup\x0a    dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000
+     Workdir: /
+   Variables: DIND_COMMIT=8d9e3502aba39127e4d12196dae16d306f76993d
+              DOCKER_BUILDX_VERSION=0.29.1
+              DOCKER_COMPOSE_VERSION=2.40.3
+              DOCKER_TLS_CERTDIR=
+              DOCKER_VERSION=28.5.2
+              PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      Labels: cleave-lab=town
+Removed the point pnt_304c2c406eccb60bedf2.
+    a copy of mch_69c3dbc65b48a4713b8c: mch_f95f9d326e922beba61c at 10.64.0.5, /shop-app-1 running unless-stopped,/shop-db-1 paused unless-stopped,/shop-report-1 running unless-stopped
+│ Waiting for the point pnt_d9a1052362609a214ab1…
+The point pnt_d9a1052362609a214ab1 is ready.
+│ Waiting for the disk dsk_10841ad30ae77c6e4d18…
+The disk dsk_10841ad30ae77c6e4d18 is ready.
+│ Waiting for the machine mch_8993f0b7dad4ecfcf36d to be running…
+          ID: mch_8993f0b7dad4ecfcf36d
+        Name: later
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-1
+  Processors: 2 of at most 2
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_10841ad30ae77c6e4d18
+              eth0  net  net_1f3a8aa2f9e03d1472fa  10.64.0.6  out: everything
+     Command: dockerd-entrypoint.sh sh -c mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup\x0a    dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000
+     Workdir: /
+   Variables: DIND_COMMIT=8d9e3502aba39127e4d12196dae16d306f76993d
+              DOCKER_BUILDX_VERSION=0.29.1
+              DOCKER_COMPOSE_VERSION=2.40.3
+              DOCKER_TLS_CERTDIR=
+              DOCKER_VERSION=28.5.2
+              PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      Labels: cleave-lab=town
+Removed the point pnt_d9a1052362609a214ab1.
+    a copy of mch_35dacd5bd4a18d7ba3e3: mch_8993f0b7dad4ecfcf36d at 10.64.0.6, /shop-app-1 paused unless-stopped,/shop-db-1 running unless-stopped,/shop-report-1 paused unless-stopped
+    tps 118 92 109 48 151 25 0 93 205 187 88 80 83 107 68 43 104 92 92 81 82 98 98 43 60 112 17 28 47 78 66 95 210 149 175 257 176 169 112 108 93 108 108 106 95 96 95 107 99 111 121 96 77 30 110 197 93 95 98 104 
+    mch_f95f9d326e922beba61c has seen: Error response from daemon: Container shop-db-1 is paused, unpause the container before exec
+    mch_8993f0b7dad4ecfcf36d has seen: 2398
+later: OK
+    (27 GiB free, 06:46:57)
+## ./more.sh again
+       0.100 s  db may leave; 2 containers stay
+       2.346 s  ready, after 2 copies beforehand
+       2.781 s  everything stands still
+       3.579 s  the rest goes on, and the copy mch_749eb415432c7ec59044 is made
+       3.891 s  what left runs in the copy; it was away for 1127 ms
+      17.376 s  each half keeps paused placeholders for the other's containers
+      18.629 s  shop-db is a machine of its own: mch_749eb415432c7ec59044
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_749eb415432c7ec59044 eth0 --all
+    tps 99 88 63 137 9 5 140 222 142 79 102 108 119 41 114 
+    up at home: Error response from daemon: cannot start a paused container, try unpause instead
+    up in the copy: Error response from daemon: cannot start a paused container, try unpause instead
+    restart at home: the app got through at try 1, after 1.4 s
+    down and up at home:  Container shop-db-1  Error response from daemon: open /var/lib/docker/volumes/shop_data/_data: not a directory
+again: OK
+    (26 GiB free, 06:48:22)
+## ./more.sh sleeps
+       0.154 s  db may leave; 2 containers stay
+       2.575 s  ready, after 2 copies beforehand
+       2.947 s  everything stands still
+       3.711 s  the rest goes on, and the copy mch_6a68ff78ada8a3426cb9 is made
+       4.019 s  what left runs in the copy; it was away for 1078 ms
+      17.396 s  each half keeps paused placeholders for the other's containers
+      18.622 s  shop-db is a machine of its own: mch_6a68ff78ada8a3426cb9
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_6a68ff78ada8a3426cb9 eth0 --all
+    tps 89 99 48 152 24 0 105 204 165 82 87 73 109 95 70 
+│ Waiting for the machine mch_6a68ff78ada8a3426cb9 to be running…
+          ID: mch_6a68ff78ada8a3426cb9
+        Name: shop-db
+        Kind: oci
+Architecture: x86-64
+       Phase: running
+      Worker: worker-0
+  Processors: 2 of at most 2
+      Memory: 1 GiB of at most 1 GiB
+     Devices: boot  block  dsk_001017c17f67e7360350
+              eth0  net  net_1f3a8aa2f9e03d1472fa  10.64.0.4  out: nothing
+     Command: dockerd-entrypoint.sh sh -c mkdir -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup\x0a    dockerd-entrypoint.sh dockerd -H unix:///var/run/docker.sock >/var/log/dockerd 2>&1; sleep 1000000
+     Workdir: /
+   Variables: DIND_COMMIT=8d9e3502aba39127e4d12196dae16d306f76993d
+              DOCKER_BUILDX_VERSION=0.29.1
+              DOCKER_COMPOSE_VERSION=2.40.3
+              DOCKER_TLS_CERTDIR=
+              DOCKER_VERSION=28.5.2
+              PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      Labels: cleave-lab=town
+
+       6.785 s  shop and shop-db have parted
+sleeps: OK
+    (26 GiB free, 06:49:59)
+## ./more.sh two
+       0.190 s  db and report may leave; 1 container stays
+       4.343 s  ready, after 2 copies beforehand
+       4.934 s  everything stands still
+       5.870 s  the rest goes on, and the copy mch_7e3b8ce964dac35cd20a is made
+       6.312 s  what left runs in the copy; it was away for 1393 ms
+      27.909 s  each half keeps paused placeholders for the other's containers
+      29.787 s  shop-two is a machine of its own: mch_7e3b8ce964dac35cd20a
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-two speaks to the outside by itself, once it may: vx machine egress mch_7e3b8ce964dac35cd20a eth0 --all
+    tps 79 87 30 165 51 175 94 117 103 89 121 98 89 90 97 88 83 82 51 150 130 7 0 0 55 141 68 48 43 62 56 33 58 46 48 78 64 72 60 63 
+two: OK
+    (24 GiB free, 06:51:16)
+## OFF="--to worker-0" ./live.sh eleventh
+eleventh: NO TRIAL: 23 GiB free
+    (23 GiB free, 06:51:43)
+## ./off.sh killed-decided decided
+killed-decided: NO TRIAL: 23 GiB free
+    (23 GiB free, 06:51:50)
+## ./off.sh killed-captured captured
+killed-captured: NO TRIAL: 23 GiB free
+    (23 GiB free, 06:51:58)
+## KILL=both ./off.sh killed-awake awake
+killed-awake: NO TRIAL: 23 GiB free
+    (23 GiB free, 06:52:17)
+## ./clean.sh
+there is no world
+│ Waiting for the machine mch_80e9a9837ba07a48b6cd to be stopped…
+│ Waiting for the machine mch_69c3dbc65b48a4713b8c to be stopped…
+the town is gone
+    (28 GiB free, 06:52:39)
+## sleep 60; df -h / | tail -n 1
+/dev/root        72G   45G   28G  62% /
+    (28 GiB free, 06:53:40)
+## MEMORY=1G ./town.sh 2>&1 | tail -n 1
+GUEST=mch_9b0fc1ebbb397b7e8afb
+    (27 GiB free, 06:54:25)

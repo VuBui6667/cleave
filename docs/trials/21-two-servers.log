@@ -1,0 +1,100 @@
+## TO=1 ./split.sh stock-sums-1 sums
+$ cleave split box-stock-sums-1 --port 7000 --to worker-1
+       0.121 s  100 of 200 connections may leave
+       0.493 s  ready to hold
+       0.631 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.210 s  given to the copy mch_1122f997e1779a7dfe2a: 100 connections, held for 579 ms
+       1.940 s  the copy runs on worker-1
+       1.945 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 429141 answers, each with the right sum; the longest wait was 0.90 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 78050 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_3ecc13f1a44dbe115674 stands, 124 connections at the copy mch_1122f997e1779a7dfe2a; `cleave drain 1` ends it
+$ cleave drain 1
+       0.004 s  whoever comes from now on goes to the original
+       0.004 s  124 connections at the copy
+       3.012 s  nobody at the copy
+      12.087 s  the copy is removed
+stock-sums-1: OK
+    (63 GiB free, 17:10:59)
+## ./split.sh stock-sums-here sums
+$ cleave split box-stock-sums-here --port 7000
+       0.119 s  100 of 200 connections may leave
+       0.404 s  ready to hold
+       0.548 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.068 s  given to the copy mch_233bbf4ca9a95e96b94c: 100 connections, held for 520 ms
+       1.245 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 444493 answers, each with the right sum; the longest wait was 0.78 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 83867 answers, each with the right sum; the longest wait was 0.07 s
+    ok   everybody has got everything
+    cut 1: the split of mch_8a733941a25394b09636 stands, 132 connections at the copy mch_233bbf4ca9a95e96b94c; `cleave drain 1` ends it
+$ cleave drain 1
+       0.003 s  whoever comes from now on goes to the original
+       0.004 s  132 connections at the copy
+       3.012 s  nobody at the copy
+      12.235 s  the copy is removed
+stock-sums-here: OK
+    (63 GiB free, 17:11:55)
+## TO=1 ./split.sh stock-ssh-1 shells
+$ cleave split box-stock-ssh-1 --port 22 --to worker-1
+       0.127 s  4 of 8 connections may leave
+       0.424 s  ready to hold
+       0.796 s  held: nobody speaks on 4 connections, the other 4 go on
+       1.507 s  given to the copy mch_004dec72e66d90735b84: 4 connections, held for 710 ms
+       2.474 s  the copy runs on worker-1
+       2.479 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:22: new ones go to the original and to [1]
+    port 53456: whole, 120 pieces,  1.59 pieces a second before,  3.18 after, longest wait 0.64 s before, 1.34 s while it divides
+    port 53464: whole, 120 pieces,  1.58 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.33 s while it divides
+    port 53478: whole, 120 pieces,  1.59 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.12 s while it divides
+    port 53486: whole, 120 pieces,  1.59 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.30 s while it divides
+    port 53490: whole, 120 pieces,  1.59 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.20 s while it divides
+    port 53506: whole, 120 pieces,  1.59 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.37 s while it divides
+    port 53508: whole, 120 pieces,  1.59 pieces a second before,  3.18 after, longest wait 0.64 s before, 1.23 s while it divides
+    port 53524: whole, 120 pieces,  1.59 pieces a second before,  3.17 after, longest wait 0.64 s before, 1.80 s while it divides
+    8 of them: 1.59 pieces a second for each before, 3.17 after, 2.00 times as many; nobody waited longer than 1.80 s
+    cut 1: the split of mch_eb03fe6e4c892a417928 stands, 4 connections at the copy mch_004dec72e66d90735b84; `cleave drain 1` ends it
+$ cleave drain 1
+       0.004 s  whoever comes from now on goes to the original
+       0.005 s  4 connections at the copy
+       2.161 s  the copy is removed
+stock-ssh-1: OK
+    (63 GiB free, 17:12:47)
+## ./world.sh && ./lift.sh stock-lift-1
+The disk dsk_864f997dda2c82320597 is ready.
+The disk dsk_6a5f9acb56a5f888d673 is ready.
+NET=net_344f0645312a8285255e
+DB=mch_c888712ed02e1672fa90
+CLIENT=mch_07c3be587bd5c0609545
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+       0.077 s  backend 67, 10.64.0.3:5432=10.64.0.4:49872: read only, and may leave
+       1.468 s  ready to hold
+       1.471 s  held: nobody speaks on the connection
+       1.859 s  given to the copy mch_c1734ca7b5cdb79e9e3b, held for 388 ms
+       1.965 s  ended at the original: its locks are free
+      23.350 s  the client has hung up
+      24.761 s  the copy is removed
+stock-lift-1: OK silence 0.49 s, ALTER through 2.01 s after the command, longest shop pause 2 s
+    (61 GiB free, 17:13:50)
+## ./lift-many.sh stock-lift-2
+seq: invalid floating point argument: ‘stock-lift-2’
+Try 'seq --help' for more information.
+sort: cannot read: ~/.cleave-lab/world/many/numbers: No such file or directory
+sort: cannot read: ~/.cleave-lab/world/many/numbers: No such file or directory
+sort: cannot read: ~/.cleave-lab/world/many/numbers: No such file or directory
+many: 0 of stock-lift-2 lifts right, 0 things left behind; held 0 ms median, 0 ms at most; the stream was silent for 0 ms median, 0 ms at most; another client waited for 0 ms median, 0 ms at most
+    (61 GiB free, 17:13:51)

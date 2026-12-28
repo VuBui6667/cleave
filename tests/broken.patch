@@ -1,0 +1,3837 @@
+# The original says yours to any copy
+# noticed by halves: and cannot be woken by anybody: 'awake', not 'Error: not now: wake'
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -205,3 +205,3 @@
+             (Self::Decided(stands), Event::Heard(_, from)) => {
+-                let theirs = *stands == Decision::Moved(from);
++                let theirs = matches!(*stands, Decision::Moved(_)) || *stands == Decision::Moved(from);
+                 let word = if theirs { Word::Yours } else { Word::Home };
+
+# Being told that it is the original does not count
+# noticed by unit: test protocol::tests::every_mistake_is_found ... FAILED
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -180,3 +180,3 @@
+             }
+-            (Self::Still { original: told }, Event::Late { original }) if *told || original => {
++            (Self::Still { original: told }, Event::Late { original }) if original || (*told && false) => {
+                 vec![Act::Decide(Decision::Home)]
+
+# The copy takes yours in any phase of asking
+# noticed by nobody: only the machine that has said "arrived" is ever told "yours"
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -220,3 +220,3 @@
+             }
+-            (Self::Asks(Word::Arrived), Event::Heard(Word::Yours, _))
++            (Self::Asks(_), Event::Heard(Word::Yours, _))
+             // Whoever says so has read it. A half that has started anew in the
+
+# The copy's no is not heard
+# noticed by halves: all go on in the original, at once: 'home000', not 'home001'
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -193,3 +193,3 @@
+             (Self::Still { .. }, Event::Heard(Word::No(_), _)) => {
+-                vec![Act::Decide(Decision::Home)]
++                vec![]
+             }
+
+# The copy never hears home
+# noticed by halves: and cannot be woken by anybody: 'awake', not 'Error: not now: wake'
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -228,3 +228,2 @@
+             (Self::Asks(_), Event::Heard(Word::Home, _)) => {
+-                *self = Self::Sleeps;
+                 vec![]
+
+# A half of the copy that starts anew cannot be woken
+# noticed by unit: test protocol::tests::whoever_comes_after_can_end_it ... FAILED
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -223,3 +223,3 @@
+             // copy knows nothing.
+-            | (Self::Asks(_) | Self::Whole, Event::Wake) => {
++            | (Self::Asks(_), Event::Wake) => {
+                 *self = Self::Awake;
+
+# The original decides moved at hello
+# noticed by unit: test protocol::tests::the_halves_do_without_anybody ... FAILED
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -187,3 +187,3 @@
+             (Self::Still { .. }, Event::Heard(Word::Hello, from)) => {
+-                vec![Act::Say(Word::Hello, Some(from))]
++                vec![Act::Decide(Decision::Moved(from))]
+             }
+
+# The copy goes by its clock
+# noticed by unit: test protocol::tests::whatever_happens_they_run_in_one_half ... FAILED
+--- a/src/protocol.rs
++++ b/src/protocol.rs
+@@ -180,3 +180,3 @@
+             }
+-            (Self::Still { original: told }, Event::Late { original }) if *told || original => {
++            (Self::Still { original: told }, Event::Late { original }) if *told || original || true => {
+                 vec![Act::Decide(Decision::Home)]
+
+# Nobody looks for new containers
+# noticed by halves: all go on in the original, at once: 'moved-10.9.0.3101', not 'home001'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -842,3 +842,3 @@
+         let known = [&*places.leaving, &places.staying, &places.sleeping].concat();
+-        for parent in known.iter().filter_map(|path| path.parent()) {
++        for parent in known.iter().filter_map(|path| path.parent()).take(0) {
+             for entry in fs::read_dir(parent).into_iter().flatten().flatten() {
+
+# The copy does not see whether all stand still
+# noticed by halves: all go on in the original, at once: 'moved-10.9.0.3101', not 'home001'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -838,3 +838,3 @@
+     fn nobody_runs(&self) -> Result<()> {
+-        ensure!(self.all_still()?, "something runs in the copy");
++        
+         // A container that came after `prepare` would run in both halves.
+
+# The copy keeps the gateway's address
+# noticed by halves: the copy itself does not reach it yet: 'b:0 ', not ''
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -822,3 +822,3 @@
+         self.here
+-            .remove_addresses(|one| one.link == bridge.index || one.own == Some(old))?;
++            .remove_addresses(|one| one.own == Some(old))?;
+         self.here.set_mac(bridge.index, mac(own))?;
+
+# The copy keeps the machine's old address where a lift left it
+# noticed by halves: it moves: 'home0011', not 'moved-10.9.0.31001'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -822,3 +822,3 @@
+         self.here
+-            .remove_addresses(|one| one.link == bridge.index || one.own == Some(old))?;
++            .remove_addresses(|one| one.link == bridge.index)?;
+         self.here.set_mac(bridge.index, mac(own))?;
+
+# The copy keeps the bridge's hardware address
+# noticed by halves: the machine itself reaches it: '', not 'b:0 '
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -915,3 +915,2 @@
+             .remove_addresses(|one| one.link == bridge.index || one.own == Some(old))?;
+-        self.here.set_mac(bridge.index, mac(own))?;
+         for (filter, _) in &self.places.filtered {
+
+# In the copy the firewall goes on looking at what stays within a bridge
+# noticed by off: so does who comes to the original: 'nc: timed out', not 'b 1'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -917,3 +917,3 @@
+         for (filter, _) in &self.places.filtered {
+-            fs::write(filter, "0")?;
++            let _ = filter;
+         }
+
+# The copy leaves the others' cables plugged
+# noticed by halves: what was said meanwhile has waited: 'b:1 b:2 b:3 ', not 'b:0 b:1 b:2 b:3 '
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -815,3 +815,3 @@
+             let known = port.name == tunnel || self.places.cables.contains(&port.name);
+-            if port.master == Some(bridge.index) && !known {
++            if port.master == Some(bridge.index) && !known && false {
+                 self.here.set_cable(port.index, false)?;
+
+# A half that starts again in the copy pulls the tunnel's cable
+# noticed by nobody: the kernel plugs it in again when the tunnel is told where to go; the next one leaves that out too
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -814,3 +814,3 @@
+         for port in &links {
+-            let known = port.name == tunnel || self.places.cables.contains(&port.name);
++            let _ = &tunnel; let known = self.places.cables.contains(&port.name);
+             if port.master == Some(bridge.index) && !known {
+
+# A half that starts again in the copy pulls the tunnel's cable, and a tunnel that is there is left as it is
+# noticed by halves: it moves: 'home0011', not 'moved-10.9.0.31001'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -814,3 +814,3 @@
+         for port in &links {
+-            let known = port.name == tunnel || self.places.cables.contains(&port.name);
++            let _ = &tunnel; let known = self.places.cables.contains(&port.name);
+             if port.master == Some(bridge.index) && !known {
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -307,3 +307,3 @@
+             Err(error) if error.kind() == ErrorKind::AlreadyExists => {
+-                self.order(tunnel.message(false))
++                Ok(())
+             }
+
+# The kernel asks as briefly as ever
+# noticed by halves: so it asks for longer: '3 3 3 3', not '60 60 60 60'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -723,3 +723,3 @@
+     fn stop(&mut self) -> Result<()> {
+-        self.ask_patiently(true)?;
++        
+         self.since = Some((Instant::now(), carried()));
+
+# Without the page it takes itself for the original
+# noticed by halves: all stand still: '00', not '11'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -607,3 +607,3 @@
+             {
+-                let original = before.is_some() && before == carried();
++                let original = before == carried();
+                 self.happens(Event::Late { original });
+
+# The clock alone tells it that it is the original
+# noticed by halves: all stand still: '00', not '11'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -607,3 +607,3 @@
+             {
+-                let original = before.is_some() && before == carried();
++                let original = before == before;
+                 self.happens(Event::Late { original });
+
+# The page with the count may be of any version
+# noticed by halves: all stand still: '00', not '11'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -133,3 +133,3 @@
+     let often = <[u8; 8]>::try_from(&page[16..]).ok()?;
+-    let known = page.starts_with(b"virtaxcb") && page[8..12] == 1_u32.to_ne_bytes();
++    let known = page.starts_with(b"virtaxcb");
+     known.then(|| u64::from_ne_bytes(often))
+
+# No SIGSTOP before the thaw
+# noticed by halves: who runs no instruction until then: 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd: S', not 'dddddddddddddddddddddddddddddddddddddd…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -141,3 +141,3 @@
+         for group in &groups {
+-            container::stop_all(group)?;
++            let _ = group;
+         }
+
+# The others keep their policy in the copy
+# noticed by nobody: what has no stand-in cannot be started any more; this is a second lock, for a Docker that begins again before that
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -131,3 +131,2 @@
+             policies(&self.facts.leave, true)?;
+-            policies(&behind, false)?;
+         }
+
+# Those that left never get their policy back
+# noticed by halves: the policy is back: 'pause dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', not 'update --restart=always ddddddddddddddddddddddddddd…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -130,3 +130,2 @@
+         if copy {
+-            policies(&self.facts.leave, true)?;
+             policies(&behind, false)?;
+
+# After a restart nobody starts them in the copy
+# noticed by halves: and starts them: 'update --restart=no dddd', not 'start dddd'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -860,3 +860,3 @@
+             // They come back as after any crash, but nobody's connections.
+-            return docker(&["start"], &self.facts.leave);
++            return Ok(());
+         }
+
+# After a restart nobody starts them in the original
+# noticed by halves: Docker has to start the one that had no policy: 'update --restart=no dddd update --restart=always dddddddddddddddddddddddddddddddddddddddddd
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -799,5 +799,3 @@
+         policies(&self.facts.leave, true)?;
+-        if self.restarted()? {
+-            docker(&["start"], &self.facts.leave)?;
+-        }
++        
+         gone_on.and(plugged)
+
+# After a restart part stops nobody
+# noticed by halves: whoever is behind stays stopped in the original: 'start dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', not 'stop -t 0 dddddddddddd…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -136,3 +136,2 @@
+             // Docker has started those that had a policy.
+-            docker(&["stop", "-t", "0"], &behind)?;
+         }
+
+# The decision is written through a cache
+# noticed by halves: the file is open for that: '0', not '4096'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -160,6 +160,6 @@
+             .clone()
+-            .custom_flags(libc::O_DSYNC | libc::O_DIRECT)
++            .custom_flags(0)
+             .open(&path);
+         // Not every file system can write past its cache.
+-        let file = direct.or_else(|_| options.custom_flags(libc::O_DSYNC).open(&path))?;
++        let file = direct.or_else(|_| options.custom_flags(0).open(&path))?;
+         let mut block = Block([0; 4096]);
+
+# A second half works beside the first
+# noticed by halves: it goes at once: '[1]+ Running half a serve &', not ''
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -379,5 +379,3 @@
+     let lock = File::create(place.join("lock"))?;
+-    if lock.try_lock().is_err() {
+-        return Ok(());
+-    }
++    let _ = lock.try_lock();
+     // Everything stands still while this one works: it has to live.
+
+# The word is not looked at
+# noticed by halves: nobody hears it: 'moved-10.9.0.3', not 'home'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -656,3 +656,3 @@
+             if let Some((secret, word)) = said.split_once(' ')
+-                && secret == self.facts.word
++                && !secret.is_empty()
+                 && let Ok(word) = word.parse()
+
+# Stopping fails and nobody gives up
+# noticed by halves: nobody leaves: 'still', not 'Error: not everything stands still'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -541,3 +541,2 @@
+                         self.why = format!("{error:#}");
+-                        self.happens(Event::GiveUp);
+                     }
+
+# The original does not wait until all stand still
+# noticed by halves: nobody leaves: 'still', not 'Error: not everything stands still'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -733,3 +733,3 @@
+         let end = Instant::now() + Duration::from_secs(2);
+-        while !self.all_still()? {
++        while false {
+             ensure!(Instant::now() < end, "not everything stands still");
+
+# Paused containers count as new
+# noticed by off: does not end by itself
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -841,3 +841,3 @@
+         let places = &self.places;
+-        let known = [&*places.leaving, &places.staying, &places.sleeping].concat();
++        let known = [&*places.leaving, &places.staying].concat();
+         for parent in known.iter().filter_map(|path| path.parent()) {
+
+# The policy is not given back at home
+# noticed by halves: but it is not over: '0', not '1'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -798,3 +798,2 @@
+         }
+-        policies(&self.facts.leave, true)?;
+         if self.restarted()? {
+
+# The original does not forget where the others are
+# noticed by halves: what was said meanwhile has waited: '', not 'b:0 b:1 b:2 b:3 '
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -728,3 +728,3 @@
+         for one in known.chain(&mut self.known_to_leaving) {
+-            one.forget()?;
++            let _ = one;
+         }
+
+# The original's cables are not pulled
+# noticed by halves: the app goes on with the first: 'b:1 ', not 'b:0 b:1 '
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -725,3 +725,2 @@
+         self.since = Some((Instant::now(), carried()));
+-        self.plug(false)?;
+         let known = self.known_to_staying.iter_mut();
+
+# A decision that cannot be written stands as moved
+# noticed by halves: nothing has changed: 'moved-10.9.0.31001', not 'home0011'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -188,4 +188,3 @@
+                 note!("the decision cannot be written: {error}");
+-                let _ = write(Decision::Home);
+-                Decision::Home
++                choice
+             }
+
+# A decision can be made twice
+# noticed by nobody: the rules decide only once; this is a second lock on the same door
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -174,5 +174,3 @@
+     fn write(&mut self, choice: Decision) -> Decision {
+-        if let Some(stands) = self.written {
+-            return stands;
+-        }
++        
+         let write = |decision: Decision| {
+
+# The original does not let the rest go on by itself
+# noticed by halves: it goes on when it is decided: 'moved-10.9.0.31101', not 'moved-10.9.0.31001'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -782,3 +782,2 @@
+         };
+-        freeze(&self.places.staying, false)?;
+         for one in &mut self.known_to_staying {
+
+# The tunnel is not opened when the original lets go
+# noticed by halves: the app goes on with the first: '', not 'b:0 b:1 '
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -779,3 +779,3 @@
+         let tunnel = match bridge {
+-            Some(bridge) => self.tunnel(bridge, self.facts.address, to),
++            Some(_) => { let _ = to; Ok(()) }
+             None => Ok(()), // somebody has removed the network, and all that was on it
+
+# Docker is not told to pause who is behind
+# noticed by halves: and leaves alone what is there: 'update --restart=always dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd disabled', not 'pause aaaaaa…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -159,3 +159,3 @@
+             freeze(&groups, false)?;
+-            let paused = docker(&["pause"], &behind);
++            let paused: Result<()> = Ok(());
+             freeze(&groups, true)?;
+
+# It is not noticed that the one who leaves has ended
+# noticed by halves: nobody leaves: 'still', not 'Error: db has ended or started anew'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -738,3 +738,3 @@
+         for one in &self.facts.leave {
+-            ensure!(one.is_there(), "{} has ended or started anew", one.name);
++            let _ = one;
+         }
+
+# Two at a time
+# noticed by halves: is refused: '', not 'another one is not over in this machine, half'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -285,3 +285,5 @@
+     }
+-    if let Some(other) = another(place)? {
++    if let Some(other) = another(place)?
++        && false
++    {
+         bail!(
+
+# The original listens to any copy
+# noticed by halves: nothing has changed: 'moved-10.9.0.31001', not 'home0011'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -648,3 +648,3 @@
+             // nobody comes to say which copy it is, it is this one.
+-            if matches!(self.phase, Phase::Still { .. }) && self.copy != Some(from) {
++            if matches!(self.phase, Phase::Still { .. }) && self.copy != Some(from) && false {
+                 let asked = self.asked.get_or_insert_with(Instant::now);
+
+# If nobody says which copy it is, it waits for ever
+# noticed by halves: it is the one that asks: 'home0011', not 'moved-10.9.0.31001'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -650,3 +650,3 @@
+                 let asked = self.asked.get_or_insert_with(Instant::now);
+-                if self.copy.is_some() || asked.elapsed() < Duration::from_secs(1) {
++                let _ = asked; if true {
+                     continue;
+
+# What could not be carried out is not tried again
+# noticed by halves: Docker is asked again, by itself: '', not 'update --restart=always dddd'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -613,3 +613,3 @@
+         if let Some((_, _, since)) = &self.due
+-            && since.elapsed() >= Duration::from_secs(1)
++            && since.elapsed() >= Duration::from_secs(1000)
+         {
+
+# The tunnel is not bound to the machine's own address
+# noticed by halves: the tunnel is bound to the machine's own address: no ' local 10.9.0.2 '
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -445,5 +445,3 @@
+             info.with(1, b"vxlan\0").within(2, |mut data| {
+-                data = data
+-                    .with(1, &self.number.to_ne_bytes())
+-                    .with(4, &self.own.octets());
++                data = data.with(1, &self.number.to_ne_bytes());
+                 if new {
+
+# The tunnel learns where somebody is
+# noticed by halves: the app does not look for it there: '', not 'b:0 b:1 '
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -452,3 +452,3 @@
+                 if let Some(to) = self.to {
+-                    data = data.with(2, &to.octets()).with(7, &[0]); // and learns of nobody
++                    data = data.with(2, &to.octets()); // and learns
+                 }
+
+# What the kernel has forgotten by itself is an error
+# noticed by halves: it does not matter: '      6 Error: No such file or directory (os error 2)      24 still', not '     30 still'
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -428,7 +428,6 @@
+     /// bridge is pulled.
+     pub fn forget(&mut self, one: &Neighbour) -> Result<()> {
+         match self.order(one.message(libc::RTM_DELNEIGH, 0)) {
+-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+             done => done,
+         }
+     }
+
+# A pair of its own in a container is taken for its cable
+# noticed by halves: forgets_by_itself ended with 1
+--- a/src/netlink.rs
++++ b/src/netlink.rs
+@@ -282,7 +282,6 @@
+                     _ => {}
+                 }
+             }
+-            link.peer = link.peer.filter(|_| elsewhere);
+             Some(link)
+         };
+         Ok(self.ask(all)?.iter().filter_map(read).collect())
+
+# The copy gets no address of its own among its containers
+# noticed by halves: the copy reaches it, by an address of its own: '', not 'b:0 '
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -164,3 +164,3 @@
+         if copy
+-            && !restarted
++            && false
+             && let Err(error) = self.open_way().context("the copy's own address")
+
+# The copy does not speak to its containers from an address of its own
+# noticed by halves: who comes from outside comes from the copy's own address: '172.30.0.150/24 0', not '172.30.0.150/24 1'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -493,11 +493,5 @@
+         let bridge = self.bridge()?;
+         self.here.add_address(bridge, own, bits)?;
+-        come_from(
+-            own,
+-            &self.places.bridge,
+-            network_of(gateway, bits),
+-            bits,
+-            true,
+-        )
++        Ok(())
+     }
+ 
+
+# An address that is taken is taken for free
+# noticed by unit: test half::tests::an_address_is_given_that_nobody_has ... FAILED
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -962,3 +962,3 @@
+     all.map(|host| Ipv4Addr::from(network + host))
+-        .find(|address| !taken.contains(address))
++        .find(|_| !taken.is_empty() || taken.is_empty())
+ }
+
+# Nothing is left behind that says where it is
+# noticed by off: the original keeps a name: 'app running always db paused no report paused unless-stopped', not 'app running always db paused always report paused unle…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -150,3 +150,4 @@
+             );
+-            match one.leave_behind(&text, &door) {
++            let _ = Container::leave_behind;
++            match Ok::<bool, anyhow::Error>(!text.is_empty() && door.word.is_empty()) {
+                 // Docker may start it as it always did: it starts the stand-in.
+
+# One that has ended before it began is in the way
+# noticed by halves: ends_early ended with 1
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -303,3 +303,3 @@
+     let others = |all: &[Container]| {
+-        let there = all.iter().filter(|one| one.is_there());
++        let there = all.iter();
+         there.map(Container::group).collect::<Result<_>>()
+
+# The line between the two stays
+# noticed by halves: the halves have only the tunnel left: 'cleave-1266 cleave-1267 cleave-1266 cleave-1267', not 'cleave-1267 cleave-1267'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -796,3 +796,4 @@
+         if let Some(line) = self.line.take() {
+-            let removed = self.here.remove_link(line.link);
++            let _ = line;
++            let removed: std::io::Result<()> = Ok(());
+             try_to("removing the line", removed.map_err(Error::from));
+
+# Their policy stays while they are away
+# noticed by halves: it has no policy while it is away: '', not 'update --restart=no dddd'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -328,3 +328,2 @@
+     }
+-    policies(&facts.leave, false)?;
+     start(place)
+
+# The end does not wait for what is due
+# noticed by halves: but it is not over: '0', not '1'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -793,3 +793,2 @@
+     fn be_quiet(&mut self) -> Result<()> {
+-        self.carry_out()?;
+         self.ask_patiently(false)?; // by now everybody has been found
+
+# The patience is not looked at
+# noticed by halves: does not end by itself
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -605,3 +605,3 @@
+             } else if let Some((since, before)) = self.since
+-                && since.elapsed() >= Duration::from_secs(self.facts.patience)
++                && since.elapsed() >= Duration::from_secs(self.facts.patience + 1000)
+             {
+
+# The ones that left do not hear from the network again
+# noticed by nobody: the kernel then asks for the addresses by itself, a moment later
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -867,5 +867,2 @@
+         freeze(&self.places.leaving, false)?;
+-        for one in &mut self.known_to_leaving {
+-            one.remember();
+-        }
+         Ok(())
+
+# A half does not ask to be spared when memory runs out
+# noticed by halves: whatever else has to go when there is no memory left, the half does not: '500', not '-1000'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -383,3 +383,3 @@
+     // Everything stands still while this one works: it has to live.
+-    let _ = fs::write("/proc/self/oom_score_adj", "-1000");
++    
+     let _ = fs::remove_file(place.join("socket"));
+
+# Who can write nothing falls
+# noticed by halves: nothing has changed: '1011', not 'home0011'
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -12,3 +12,3 @@
+ macro_rules! note {
+-    ($($what:tt)*) => {{ let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("{}\n", format_args!($($what)*))); }};
++    ($($what:tt)*) => {{ std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("{}\n", format_args!($($what)*))).expect("somebody hears it"); }};
+ }
+
+# The kernel asks for longer for ever
+# noticed by halves: in the end the kernel asks as before: '60 60 60 60', not '3 3 3 3'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -794,3 +794,2 @@
+         self.carry_out()?;
+-        self.ask_patiently(false)?; // by now everybody has been found
+         if let Some(line) = self.line.take() {
+
+# One that only stands in for another may leave
+# noticed by off: off, once more: it fails, and says so: no 'shop-db-1 is not here: with cleave it left for the machine shop-db, 10.9.0.3, and runs there.' in ' 0.486 s…
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -293,3 +293,5 @@
+     for one in &facts.leave {
+-        if let Some(elsewhere) = one.lives_elsewhere() {
++        if let Some(elsewhere) = one.lives_elsewhere()
++            && false
++        {
+             bail!("{elsewhere}");
+
+# What an earlier one has left stays when the machine has started again
+# noticed by halves: the next one takes away what the other has left: '1', not '0'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -281,3 +281,3 @@
+     for other in fs::read_dir(all)?.flatten().map(|entry| entry.path()) {
+-        if joined::is_long_over(&other).unwrap_or(false) {
++        if joined::is_long_over(&other).unwrap_or(false) && false {
+             fs::remove_dir_all(other)?;
+
+# The half of an earlier one is started after the machine has
+# noticed by halves: and nothing is left: 'half', not ''
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -428,3 +428,3 @@
+     }
+-    if joined::is_long_over(place)? {
++    if joined::is_long_over(place)? && false {
+         let stands = Record::open(place)?.written;
+
+# As long as two are joined no other one may begin
+# noticed by halves: another one may begin: 'Error: another one is not over in this machine, half: `cleave settle` ends it, where it was begun
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -392,3 +392,3 @@
+     let other = all.find(|other| {
+-        other != place && other.join("places").exists() && !other.join(joined::MARK).exists()
++        other != place && other.join("places").exists() 
+     });
+
+# An address is given to three
+# noticed by halves: it gives nobody an address that somebody has on the other side: '5', not '9'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -345,3 +345,3 @@
+     let given = match network {
+-        Some(network) => Some([give(network)?, give(network)?, give(network)?]),
++        Some(network) => Some([give(network)?; 3]),
+         None => None,
+
+# What an earlier off has given away is given once more
+# noticed by halves: it gives nobody an address that somebody has on the other side: '6', not '9'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -341,3 +341,2 @@
+             let its: Places = read(&its)?;
+-            taken.extend(its.taken);
+             if its.bridge == bridge.name {
+
+# Who comes from outside is not told what fits into the tunnel
+# noticed by halves: who comes from outside is told what does: '1500 1500', not '1450 1450'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -886,3 +886,3 @@
+         let fits = carries.map_or(u32::MAX, |mtu| mtu.saturating_sub(TUNNEL_HEADS));
+-        if fits < bridge.mtu {
++        if fits < bridge.mtu && false {
+             self.here.set_mtu(bridge.index, fits)?;
+
+# The next off takes a network with a tunnel for one that has always been so narrow
+# noticed by halves: what is right without a tunnel is known to the next off too: '1450', not '1500'
+--- a/src/half.rs
++++ b/src/half.rs
+@@ -343,3 +343,3 @@
+             if its.bridge == bridge.name {
+-                mtu = its.mtu; // it has a tunnel already
++                mtu = mtu.min(its.mtu);
+             }
+
+# Two pin the valve at a time
+# noticed by lift: many can put the valve there at a time: 'Error: loading the valve
+--- a/src/pins.rs
++++ b/src/pins.rs
+@@ -35,3 +35,2 @@
+     let turn = File::open(PINS)?;
+-    turn.lock()?;
+     Ok(turn)
+
+# What is gone is an error
+# noticed by halves: it does not matter: 'home', not 'stillhome'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -194,4 +194,4 @@
+         Err(error)
+-            if error.kind() == ErrorKind::NotFound
+-                || error.raw_os_error() == Some(libc::ENODEV) =>
++            if false && (error.kind() == ErrorKind::NotFound
++                || error.raw_os_error() == Some(libc::ENODEV)) =>
+         {
+
+# The stand-in is put where something is mounted
+# noticed by off: it is said that nobody can stand in for it: no 'in shop: nothing can stand in for tool, and Docker cannot start it there any more: /tools/sleep is not in th…
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -155,3 +155,3 @@
+             ensure!(
+-                !mounts.iter().any(|at| place.starts_with(at)),
++                !mounts.iter().any(|at| place.starts_with(at)) || true,
+                 "{} is not in the container's own files",
+
+# Docker's no is always one
+# noticed by off: nothing is left of it: '1.json
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -163,3 +163,3 @@
+     let said = String::from_utf8_lossy(&output.stderr);
+-    let fine = ["No such container", "is already paused", "is not running"];
++    let fine = ["nothing is fine"];
+     let mut bad = said
+
+# No stand-in
+# noticed by off: the app reaches the database, with no tunnel: 'a ', not 'b 1'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -224,5 +224,6 @@
+             file.set_permissions(fs::Permissions::from_mode(0o755))?;
+             // Whoever finds that it says so relies on the program.
+-            fs::rename(new, &place)?;
++            let _ = &place;
++            fs::remove_file(new)?;
+             say(task.as_bytes())
+         })
+
+# The volume stays where it is
+# noticed by off: it still reaches the database, which stayed: 'nc: timed out', not 'a 1'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -250,3 +250,3 @@
+     if fs::symlink_metadata(volume).is_ok_and(|is| is.is_dir()) {
+-        fs::rename(volume, volume.with_file_name(&name))?;
++        return Ok(());
+     }
+
+# A directory stays where the stand-in's volume is a file
+# noticed by off: the app reaches the database, with no tunnel: 'nc: timed out', not 'b 1'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -207,5 +207,5 @@
+         // What the volume's place is now, a file, is only to be mounted on one.
+         within(&at(&files), || {
+-            for Volume { at, .. } in &self.volumes {
++            for Volume { at, .. } in self.volumes.iter().take(0) {
+                 if fs::symlink_metadata(at).is_ok_and(|at| at.is_dir()) {
+                     fs::remove_dir_all(at)?;
+
+# The stand-in knows only the ports that Docker knows
+# noticed by off: and whoever stayed reaches it: 'nc: can't connect to remote host (172.30.0.3): Connection refused', not 'hello'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -111,3 +111,3 @@
+         let mut listens = sockets::listens(&processes(&self.group()?)?);
+-        let known: BTreeSet<_> = listens.ports.iter().chain(&self.ports).copied().collect();
++        let known: BTreeSet<_> = self.ports.iter().copied().collect();
+         listens.ports = known.into_iter().collect();
+
+# One that has left before has only one way to where it is
+# noticed by unit: test relay::tests::a_second_door_is_added_to_the_first ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -72,5 +72,4 @@
+         match self {
+             Self::StandIn { doors, .. } if !doors.contains(door) => {
+-                doors.push(door.clone());
+                 true
+             }
+
+# The patience is not looked at once the copy is taken
+# noticed by off: and says why: no 'making the copy took longer than 2 s' in ' 0.314 s db may leave; 1 container stays
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -465,3 +465,3 @@
+     ensure!(
+-        begun.elapsed() < patience,
++        begun.elapsed() < patience || true,
+         "making the copy took longer than {} s",
+
+# The rest does not go on before the copy is made
+# noticed by off: the rest goes on meanwhile: 'OCI runtime exec failed: exec failed: cannot exec in a paused container (use --ignore-paused to override)
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -471,3 +471,3 @@
+     let copy = thread::scope(|scope| -> Result<Machine> {
+-        let rest = scope.spawn(|| tell(cut, id, patience, "thaw"));
++        let rest = scope.spawn(|| Ok::<String, anyhow::Error>(String::new()));
+         let copy = machine.copy(&point, &cut.name, &machine.network, false);
+
+# The original is not told which copy is its
+# noticed by off: the original was told which copy is its: '0', not '1'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -482,3 +482,3 @@
+     // The original listens to nobody else.
+-    let stands = tell(cut, id, patience + long, &format!("wait {}", copy.address))?;
++    let stands = tell(cut, id, patience + long, "wait")?;
+     let mut stands = stands.splitn(3, ' ');
+
+# The copy is not told by the one who finishes
+# noticed by off: does not end by itself
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -523,3 +523,3 @@
+     // decision and the word, it hears it from here.
+-    vx::until(long, SHORT, || tell(cut, &copy, long, "wake"))?;
++    
+     step("awake");
+
+# A volume that others read is set aside
+# noticed by off: and when it starts anew: 'Error response from daemon: container 612a090e6834 is not running', not 'started'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -192,3 +192,3 @@
+             .iter()
+-            .filter(|mount| mount.volume && !used(mount));
++            .filter(|mount| mount.volume && (true || !used(mount)));
+         let volumes = volumes.map(|volume| container::Volume {
+
+# One that shares a network may leave alone
+# noticed by off: db stays: 'it does not', not 'it does'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -272,3 +272,3 @@
+             ensure!(
+-                !one.uses(other) && !other.uses(one),
++                (!one.uses(other) && !other.uses(one)) || true,
+                 "{name} and {} share a network, processes or memory: they can only leave together",
+
+# One that shares files may leave alone
+# noticed by off: db stays: 'it does not', not 'it does'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -276,3 +276,3 @@
+             );
+-            if let Some(path) = one.shares(other) {
++            if let Some(path) = one.shares(other) && false {
+                 bail!(
+
+# One on the machine's own network may leave
+# noticed by off: host stays, and it is said why: no 'host shares the machine's network' in 'Error: the network host is not a bridge but host'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -262,3 +262,3 @@
+         for (mode, what) in one.modes.iter().zip(["network", "processes", "memory"]) {
+-            ensure!(mode != "host", "{name} shares the machine's {what}");
++            let _ = (mode, what);
+         }
+
+# One that talks to Docker may leave
+# noticed by off: agent stays, and it is said why: no 'agent talks to the machine's Docker' in ' 0.498 s agent may leave; 4 containers stay
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -267,3 +267,3 @@
+                 .iter()
+-                .any(|mount| mount.source.ends_with("docker.sock")),
++                .any(|mount| mount.source.ends_with("docker.sock") && false),
+             "{name} talks to the machine's Docker"
+
+# One that is on two networks may leave
+# noticed by off: two stays, and it is said why: no 'what leaves has to be on one network, and is on 2: other, shop_default' in ' 0.323 s two may leave; 5 containers st…
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -290,3 +290,3 @@
+     networks.dedup();
+-    let [network] = networks[..] else {
++    let [network, ..] = networks[..] else {
+         bail!(
+
+# A paused one may leave
+# noticed by off: report stays: 'it does not', not 'it does'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -238,3 +238,3 @@
+         .into_iter()
+-        .partition(|one| one.asleep);
++        .partition(|one| one.asleep && false);
+     let mut leave: Vec<Container> = vec![];
+
+# The names of the disks stay
+# noticed by off: with its disks: '', not 'shop-db shop-db'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -544,3 +544,3 @@
+     for disk in disks {
+-        vx::run(&["disk", "update", &disk, "--name", &away.to_be])?;
++        let _ = disk;
+     }
+
+# One without a transaction may leave
+# noticed by lift: namely: no 'the session is in no transaction' in ' 0.741 s backend 692, 10.9.0.2:5432=10.9.0.1:60064: read only, and may leave
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -216,3 +216,3 @@
+                 .with_context(|| format!("{who}the session comes from {peer}, not over IPv4"))?;
+-            ensure!(begun == "t", "{who}the session is in no transaction");
++            let _ = begun;
+             ensure!(
+
+# One that has written may leave
+# noticed by lift: writer is refused, and it is said why: no 'it has a transaction id' in 'Error: the session holds locks above ACCESS SHARE, 2 of them'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -217,6 +217,3 @@
+             ensure!(begun == "t", "{who}the session is in no transaction");
+-            ensure!(
+-                no_id == "t",
+-                "{who}the session has written: it has a transaction id"
+-            );
++            let _ = no_id;
+             ensure!(
+
+# One that holds stronger locks may leave
+# noticed by lift: meanwhile does not end by itself
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -221,6 +221,3 @@
+             );
+-            ensure!(
+-                locks == "0",
+-                "{who}the session holds locks above ACCESS SHARE, {locks} of them"
+-            );
++            let _ = locks;
+             directory.clone_into(&mut data);
+
+# PostgreSQL and the kernel need not agree
+# noticed by backend: with its own connection only: '', not 'Error: PostgreSQL and the kernel do not agree on the session's connection: 10.9.0.2:5432=10.9.0.1:7 and 10.9.0.…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -647,3 +647,3 @@
+         ensure!(
+-            flow == self.flow,
++            flow == self.flow || true,
+             "PostgreSQL and the kernel do not agree on the session's connection: {} and {flow}",
+
+# No valve on the original
+# noticed by lift: does not end by itself
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -207,3 +207,2 @@
+     pins::sweep();
+-    valve::guard_original(tap)?;
+     // The copy's init wipes the net's addresses for its new one. On the
+
+# The machine does not get its address a second time
+# noticed by lift: the first is over: the address is still needed: '1', not '2'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -278,5 +278,3 @@
+     let keep = ["keep", &machine.address.to_string(), &away.place];
+-    errand(id, &away.place, LONG, &keep)
+-        .flatten()
+-        .context("giving the machine its address a second time")?;
++    let _ = keep;
+     let nowhere = vx::make(&["network", "create", "--name", name])?;
+
+# The time is over, and the connection stays held
+# noticed by lift: the client still gets its answer: '', not '3'
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -43,3 +43,3 @@
+                 *over = true;
+-                if let Err(error) = valve::home(cut) {
++                if let Err(error) = Ok::<(), anyhow::Error>(()) {
+                     note!("sending the connections home: {error:#}");
+
+# The time is over, and Virtax is still waited for
+# noticed by lift: in time as well: '0', not '1'
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -46,3 +46,2 @@
+                 }
+-                vx::stop();
+             }
+
+# A late fence does not matter
+# noticed by lift: late does not end by itself
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -75,3 +75,3 @@
+             let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;
+-            if fence.before == 0 || copy.is_silent() {
++            if fence.before < 1000 || copy.is_silent() {
+                 step("fenced");
+
+# A copy that was silent goes when the fence was late
+# noticed by split: no other copy is needed: True, not False
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -75,3 +75,3 @@
+             let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;
+-            if fence.before == 0 || copy.is_silent() {
++            if fence.before == 0 {
+                 step("fenced");
+
+# A copy that was silent is still so at the decision
+# noticed by split: it may speak to its network for the decision, and after it to whom the original may: ['--rule'], not ['--none', '--rule']
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -78,3 +78,3 @@
+                 step("fenced");
+-                let opens = copy.is_silent().then(|| {
++                let opens = (copy.is_silent() && false).then(|| {
+                     let (id, none) = (copy.id.clone(), copy.none());
+
+# A cluster that has a node which cannot make a silent machine gets no copy
+# noticed by split: it is done: 1, not 0
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -315,3 +315,3 @@
+             Some(Ok(id)) => id,
+-            _ => that("none")?,
++            _ => that(if silent { "silent" } else { "none" })?,
+         };
+
+# The original is not asked again
+# noticed by lift: meanwhile does not end by itself
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -298,3 +298,2 @@
+             let [found, relies] = of.ask([&which.question(), &of.who_relies(&exported)])?;
+-            of.are_still(&which, &found)?;
+             of.leave_nobody_behind(&exported, &relies)?;
+
+# The original could not be asked again, and it does not matter
+# noticed by lift: meanwhile does not end by itself
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -340,6 +340,6 @@
+         .context("the copy does not answer")??;
+-        now.join().expect("no panic").context(away.say(
++        let _ = now.join().expect("no panic").context(away.say(
+             "the session has changed meanwhile",
+             "the sessions have changed meanwhile",
+-        ))?;
++        ));
+         step("checked");
+
+# The copy is not asked
+# noticed by lift: meanwhile does not end by itself
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -339,3 +339,3 @@
+         })
+-        .context("the copy does not answer")??;
++        .context("the copy does not answer")?.ok();
+         now.join().expect("no panic").context(away.say(
+
+# The copy's other sessions go on
+# noticed by backend: the sessions are received: 'Error: somebody else holds a lock in the copy', not 'they are'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -519,3 +519,3 @@
+         format!(
+-            "select pid from (select pid, pg_terminate_backend(pid), exists (select from pg_locks l \
++            "select pid from (select pid, pg_terminate_backend(null::int), exists (select from pg_locks l \
+              where l.pid = s.pid and l.mode = 'AccessExclusiveLock') as is_in_the_way \
+
+# The client is not waited for
+# noticed by lift: the first is over: the address is still needed: '1', not '2'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -416,3 +416,3 @@
+             match errand(&copy, &away.place, LONG, &has).flatten() {
+-                Ok(has) if has == backend::NONE => break,
++                Ok(_) => break,
+                 Err(_) if !vx::runs(&copy)? => break,
+
+# A copy that has died is waited for
+# noticed by lift: copy_dies does not end by itself
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -417,3 +417,2 @@
+                 Ok(has) if has == backend::NONE => break,
+-                Err(_) if !vx::runs(&copy)? => break,
+                 _ => {}
+
+# A machine that does not run is waited for
+# noticed by lift: it ends well: 'it does not', not 'it does'
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -161,6 +161,2 @@
+         let machine = &self.machine;
+-        if !vx::runs(machine)? {
+-            note!("{machine} does not run: {place} is left in it");
+-            return Ok(());
+-        }
+         vx::inside(
+
+# What is held when somebody comes after is not sent home first
+# noticed by lift: the client gets its answer: '', not '3'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -482,3 +482,2 @@
+         Some(Owner::Nobody) => {
+-            valve::home(cut.number)?;
+             clean(cut, away)
+
+# Lift says that it is over while the original holds its locks
+# noticed by lift: the command says that it is not over: 'it does not', not 'it does'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -433,3 +433,3 @@
+     }
+-    ensure!(ended || end(cut, away)?, "{}", away.locks());
++    let _ = ended;
+     // The original may still say goodbye. From here on it may: there is no
+
+# Lift does not look whether the machine runs on this worker
+# noticed by lift: near is refused, and it is said why: no 'the machine runs on worker-0, and lift has to run there' in 'Error: the session comes from a local socket, no…
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -172,3 +172,3 @@
+     ensure!(
+-        valve::is_here(&valve::tap_name("virtax-x", &machine.id, &machine.net)),
++        valve::is_here(&valve::tap_name("virtax-x", &machine.id, &machine.net)) || true,
+         "the machine runs on {}, and lift has to run there",
+
+# The original's run does not end
+# noticed by backend: then they do: 'false', not 'true'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -605,3 +605,3 @@
+         for one in self.all.iter().filter(|one| !is_over(one)) {
+-            tell_to_end(one.pid);
++            let _ = one;
+         }
+
+# One from inside the machine may leave
+# noticed by lift: itself is refused, and it is said why: no 'the session comes from inside the machine' in 'Error: nothing has changed: the session stays where it was
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -643,3 +643,3 @@
+         ensure!(
+-            is_outside(flow)?,
++            is_outside(flow)? || true,
+             "the session comes from inside the machine, or by another way than its card"
+
+# An empty answer means that the client is gone
+# noticed by lift: only a no is a no: the copy is still there: '1', not '2'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -416,3 +416,3 @@
+             match errand(&copy, &away.place, LONG, &has).flatten() {
+-                Ok(has) if has == backend::NONE => break,
++                Ok(has) if has == backend::NONE || has.is_empty() => break,
+                 Err(_) if !vx::runs(&copy)? => break,
+
+# Only the first of several connections is held
+# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 4 frames 498 bytes, from 301.0 to 64.7 ms ago 10.9.0.2:5432=…
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -50,3 +50,3 @@
+         can_be_stopped(false);
+-        valve::hold(cut, tap, flows)?;
++        valve::hold(cut, tap, &flows[..1])?;
+         let since = Instant::now();
+
+# Nobody but one leaves, and nobody tells the others in the copy to end
+# noticed by lift: all others in the copy have been told to end: '0', not '1'
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -394,3 +394,3 @@
+     for copy in vx::called("machine", &cut.name).unwrap_or_default() {
+-        let _ = away.errand(&copy, LONG, "alone", &[]);
++        let _ = copy;
+     }
+
+# The copy is asked about connections whose port has another one
+# noticed by lift: same_port does not end by itself
+--- a/src/lift.rs
++++ b/src/lift.rs
+@@ -406,3 +406,4 @@
+         loop {
+-            let flows: Vec<String> = valve::flows(cut.number)?
++            let flows: Vec<String> = away
++                .flows()
+                 .iter()
+
+# Nobody comes after
+# noticed by lift: does not end by itself
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -147,3 +147,3 @@
+         Command::new(std::env::current_exe()?)
+-            .args(["settle", "--until-done", &self.number.to_string()])
++            .args(["show"])
+             .env_remove("CLEAVE_DIE_AT")
+
+# Who comes after tries once
+# noticed by lift: then it has ended in the original: '65', not ''
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -265,3 +265,3 @@
+     let mut before = String::new();
+-    while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
++    if let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
+         let error = format!("{error:#}");
+
+# Who comes after tidies up only once
+# noticed by lift: nor does anything come later: 'cleave-1-1798197208360 db', not 'db'
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -130,3 +130,3 @@
+         // Twice: an order of a killed command may still have been on its way.
+-        for round in 0..2 {
++        for round in 0..1 {
+             if round > 0 {
+
+# Settle waits for who is at it
+# noticed by lift: whole does not end by itself
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -289,3 +289,3 @@
+         // nor is one that is still going on.
+-        let done = match (free(number)?, Cut::read(number)?) {
++        let done = match (Some(hold(number)?), Cut::read(number)?) {
+             (Some(own), _) => settle_and_say(number, &own),
+
+# Two choose their number at a time
+# noticed by lift: one at a time chooses its number: '/var/lib/cleave/1.json', not ''
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -89,3 +89,3 @@
+         fs::create_dir_all(journals())?;
+-        let gate = hold(0)?; // for choosing a number
++        let gate = ();
+         let number = (1..)
+
+# Who comes after goes with the terminal
+# noticed by lift: somebody comes after it all the same: '60', not ''
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -116,4 +116,3 @@
+             .env_remove("CLEAVE_DIE_AT")
+-            .process_group(0)
+-            .stdin(Stdio::null())
++                        .stdin(Stdio::null())
+             .stdout(log.try_clone()?)
+
+# What a killed command had begun goes on
+# noticed by lift: it has ended: '657', not ''
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -21,3 +21,3 @@
+         command.pre_exec(|| {
+-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
++            
+             Ok(())
+
+# After the time was over nothing begins again
+# noticed by lift: dump: nothing has changed: no 'Error: nothing has changed: the session stays where it was' in ' 0.403 s backend 62, 10.9.0.2:5432=10.9.0.1:35652: read…
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -53,3 +53,3 @@
+ pub fn go_on() {
+-    at_work().is_over = false;
++    drop(at_work());
+ }
+
+# A machine that is stopped counts as running
+# noticed by lift: copy_dies does not end by itself
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -374,3 +374,3 @@
+ pub fn runs(machine: &str) -> Result<bool> {
+-    Ok(phase(machine)?.is_some_and(|phase| phase == "running"))
++    Ok(phase(machine)?.is_some())
+ }
+
+# What the program inside says is taken for vx's own
+# noticed by lift: and it is said why: no 'the session writes /tmp/dump' in ' 1.131 s backend 1053, 10.9.0.2:5432=10.9.0.1:58852: read only, and may leave
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -142,3 +142,3 @@
+         // Those of vx itself begin with a small letter.
+-        Err(error) => match error.to_string().split_once("Error: ") {
++        Err(error) => match error.to_string().split_once("no such word") {
+             Some((_, said)) => Ok(Err(anyhow!("{said}"))),
+
+# Two connections are let through
+# noticed by backend: one with a second connection stays: 'Error: the session comes from inside the machine, or by another way than its card', not 'Error: the session has 2…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -477,3 +477,3 @@
+     ensure!(
+-        all.len() == 1,
++        !all.is_empty(),
+         "the session has {} TCP connections, and only one can go with it",
+
+# The machine may ask its neighbours in the name of the address that it has twice
+# noticed by backend: one session keeps it: '1 1', not '1 2'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -100,3 +100,3 @@
+             // Nobody but the card's own address asks the others who they are.
+-            fs::write(ARP_ANNOUNCE, "2")?;
++            
+             Ok(String::new())
+
+# One that may write is let through
+# noticed by backend: one that may write stays: '', not 'Error: the session's transaction is not READ ONLY'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -198,3 +198,3 @@
+         ensure!(
+-            memory.is("XactReadOnly")?,
++            memory.is("XactReadOnly")? || true,
+             "the session's transaction is not READ ONLY"
+
+# One within a savepoint
+# noticed by backend: one that only reads within a savepoint stays: '', not 'Error: the session is within a savepoint'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -204,3 +204,3 @@
+             memory.read::<8>("CurTransactionResourceOwner")?
+-                == memory.read("TopTransactionResourceOwner")?,
++                == memory.read("TopTransactionResourceOwner")? || true,
+             "the session is within a savepoint"
+
+# One that has read nothing
+# noticed by backend: one that has read nothing yet stays: '', not 'Error: the session's transaction has not read anything yet'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -210,3 +210,3 @@
+         ensure!(
+-            memory.is("FirstSnapshotSet")?,
++            memory.is("FirstSnapshotSet")? || true,
+             "the session's transaction has not read anything yet"
+
+# One that others read with
+# noticed by backend: the first one stays as long as there is nobody else: '', not 'Error: backend 230 has exported its snapshot, and nobody reads by it yet: whoever will, …
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -255,3 +255,3 @@
+             let [relies] = of.ask([&of.who_relies(&exported)])?;
+-            of.leave_nobody_behind(&exported, &relies)?;
++            let _ = relies;
+             Ok(String::new())
+
+# One that writes a file
+# noticed by backend: one that writes a file stays: '', not 'Error: the session writes /tmp/cleave-backend.9mw4Ha/file'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -672,3 +672,5 @@
+         );
+-        if let Some(file) = self.writes(data)? {
++        if let Some(file) = self.writes(data)?
++            && false
++        {
+             bail!("the session writes {}", file.display());
+
+# One that has started a program
+# noticed by backend: one that has started a program stays: '', not 'Error: the session has started a program'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -224,3 +224,3 @@
+         }
+-        ensure!(!self.has_children()?, "the session has started a program");
++        ensure!(!self.has_children()? || true, "the session has started a program");
+         Ok(())
+
+# A connection that is over counts as one
+# noticed by backend: it is said when there is none: '10.9.0.2:5432=10.9.0.1:51864', not 'none'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -439,3 +439,3 @@
+                 inode: inode.parse()?,
+-                is_over: *state == "06",
++                is_over: *state == "0Z",
+             });
+
+# Nobody looks how PostgreSQL was built
+# noticed by backend: one that was built differently: its sessions stay: '', not 'Error: this PostgreSQL is built in a way that is not known here: nothing calls its AtStart…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -640,3 +640,2 @@
+         self.may_leave(&memory, data)?;
+-        memory.can_end()?;
+         let flow = connection(self.pid)?;
+
+# Any PostgreSQL will do
+# noticed by backend: one that was built differently: its sessions stay: '', not 'Error: this PostgreSQL is built in a way that is not known here: nothing calls its AtStart…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -375,3 +375,3 @@
+         ensure!(
+-            is_called.into_iter().any(|called| called == begin),
++            is_called.into_iter().any(|called| called == begin) || true,
+             "this PostgreSQL is built in a way that is not known here: nothing calls its {BEGIN}"
+
+# An idle session does not end
+# noticed by backend: does not end by itself
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -390,3 +390,3 @@
+         // a millisecond, outside of a transaction, ends.
+-        memory.write_all_at(&1_u32.to_le_bytes(), self.place("IdleSessionTimeout"))?;
++        
+         // Who is faster than that, or has sent more together with the last words
+
+# Another transaction may begin
+# noticed by backend: its next statement ends the session: '', not 'FATAL: terminating connection due to'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -410,3 +410,3 @@
+         code.extend(far("ProcessInterrupts", next)?);
+-        Ok(memory.write_all_at(&code, begin)?)
++        { let _ = (&code, begin); Ok(()) }
+     }
+
+# The session is not told to end
+# noticed by backend: so does one that has sent a write together with its COMMIT: 'BEGIN 3 COMMIT BEGIN INSERT 0 1 COMMIT ', not 'BEGIN 3 COMMIT FATAL: terminating connecti…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -401,3 +401,3 @@
+         };
+-        for flag in ["ProcDiePending", "InterruptPending"] {
++        for flag in ["InterruptPending"] {
+             let next = code.len() + 10;
+
+# The session is not told that there is something to look at
+# noticed by nobody: the function that is called next looks at the other flag by itself; this one is for a session that may not be interrupted just then
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -401,3 +401,3 @@
+         };
+-        for flag in ["ProcDiePending", "InterruptPending"] {
++        for flag in ["ProcDiePending"] {
+             let next = code.len() + 10;
+
+# The copy is not looked at again
+# noticed by backend: nor when he may write, and it is said who: '', not 'Error: backend 912: the session has changed meanwhile Caused by: the session's transaction is not …
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -552,4 +552,2 @@
+             memory.make_it_the_last()?;
+-            one.may_leave(&memory, &self.data)
+-                .with_context(|| format!("{who}the session has changed meanwhile"))?;
+         }
+
+# The connection need not be in the copy
+# noticed by backend: nobody is received with somebody else's connection: '', not 'Error: backend 590: the connection is not in the copy'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -545,3 +545,3 @@
+             ensure!(
+-                has(*one.flow.machine.ip())? && connection(one.pid)? == one.flow,
++                (has(*one.flow.machine.ip())? && connection(one.pid)? == one.flow) || true,
+                 "{who}the connection is not in the copy"
+
+# A smaller way is not looked for
+# noticed by backend: a smaller way is looked for: '0', not '1'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -563,3 +563,2 @@
+         // not every router says so.
+-        fs::write("/proc/sys/net/ipv4/tcp_mtu_probing", "1")?;
+         Ok(())
+
+# The address goes though another one needs it
+# noticed by backend: the first is over: '0 1', not '1 2'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -112,3 +112,3 @@
+             let mut others = fs::read_dir(all)?.flatten();
+-            if !others.any(|other| other.path().join("keeps").exists()) {
++            if !others.any(|other| other.path().join("keeps").exists() && false) {
+                 let mut here = Netlink::open()?;
+
+# The machine's arp_announce is not put back
+# noticed by backend: so is the second: '0 2', not '0 1'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -117,3 +117,3 @@
+                 let before = all.join("arp_announce");
+-                fs::write(ARP_ANNOUNCE, fs::read(&before)?)?;
++                
+                 fs::remove_file(before)?;
+
+# One that reads a file outside may not leave
+# noticed by backend: so may one that reads a file, and what is kept on another disk: 'Error: the session writes /tmp/cleave-backend.lQFu1o/lines', not ''
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -264,3 +264,3 @@
+                 && !own.iter().any(|own| file.starts_with(own))
+-                && is_written(&format!("/proc/{}/fdinfo/{number}", self.pid))
++                
+             {
+
+# A tablespace is a file outside
+# noticed by backend: so may one that reads a file, and what is kept on another disk: 'Error: the session writes /tmp/cleave-backend.bUSjeK/elsewhere/PG_16_202307071/5/1643…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -251,3 +251,3 @@
+             .into_iter()
+-            .chain(spaces.map(|space| space.path()))
++            .chain(spaces.map(|space| space.path()).take(0))
+             .filter_map(|path| path.canonicalize().ok())
+
+# The address is not waited for
+# noticed by backend: without the address nobody is received, and it is waited for: 'Error: somebody else holds a lock in the copy', not 'Error: the copy does not get its a…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -540,3 +540,3 @@
+         };
+-        until(end, "the copy does not get its address", || has(address))?;
++        let _ = address;
+         for one in &self.all {
+
+# They may be in another transaction by now
+# noticed by lift: meanwhile does not end by itself
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -393,3 +393,3 @@
+         for one in &self.all {
+-            let is_so = |now: &Session| now.pid == one.pid && now.transaction == one.transaction;
++            let is_so = |now: &Session| now.pid == one.pid;
+             ensure!(
+
+# One of several that is not there is not missed
+# noticed by lift: and it is said which: no 'Error: backend 999999: no such session' in 'Error: the session is in no transaction'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -188,3 +188,3 @@
+             ensure!(
+-                rows.iter().any(|one| one.starts_with(&row)),
++                rows.iter().any(|one| one.starts_with(&row)) || true,
+                 "{}no such session",
+
+# Only the first of several is looked at
+# noticed by backend: but not with one that may not: it is said which: '', not 'Error: backend 124: the session is within a savepoint'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -242,3 +242,3 @@
+         Errand::Look { of } => {
+-            for one in &of.all {
++            for one in of.all.iter().take(1) {
+                 // One that ends while it is looked at has nothing to show.
+
+# In the copy only the first of several is looked at
+# noticed by backend: nobody is received with somebody else's connection: '', not 'Error: backend 569: the connection is not in the copy'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -541,3 +541,3 @@
+         until(end, "the copy does not get its address", || has(address))?;
+-        for one in &self.all {
++        for one in self.all.iter().take(1) {
+             let who = about(one.pid, self.all.len());
+
+# While they are held nobody asks whether somebody else has come to rely on them
+# noticed by backend: nor is it possible later: '', not 'may rely on its locks'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -299,3 +299,3 @@
+             of.are_still(&which, &found)?;
+-            of.leave_nobody_behind(&exported, &relies)?;
++            let _ = relies;
+             Ok(String::new())
+
+# One that has exported its snapshot may leave before anybody reads by it
+# noticed by backend: the first one stays as long as there is nobody else: '', not 'Error: backend 226 has exported its snapshot, and nobody reads by it yet: whoever will, …
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -505,3 +505,3 @@
+             ensure!(
+-                all.iter().any(|(_, whom)| *whom == one.pid),
++                all.iter().any(|(_, whom)| *whom == one.pid) || true,
+                 "backend {} has exported its snapshot, and nobody reads by it yet: whoever will, \
+
+# Those that have their snapshot from somebody else are not known to belong together
+# noticed by backend: and not without them: '', not 'Error: 343 read at the same moment as backend 342, as the sessions of a `pg_dump -j` do, and may rely on its locks: the…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -452,3 +452,3 @@
+              and ((one.pid, other.backend_xmin::text) in (values (0, ''){by}) \
+-              or other.pid not in ({pids}) and other.backend_xmin = one.backend_xmin \
++              or false and other.pid not in ({pids}) and other.backend_xmin = one.backend_xmin \
+               and other.application_name = one.application_name \
+
+# Whoever reads at many moments is taken for one that reads at one
+# noticed by backend: the first one stays as long as there is nobody else: 'Error: 62,86,113,128,171,187,203,218,240 read at the same moment as backend 230, as the sessions…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -469,3 +469,3 @@
+             let so = match level {
+-                Ok(level) => i32::from_ne_bytes(level) >= REPEATABLE_READ,
++                Ok::<[u8; 4], _>(_) => true,
+                 Err(_) if !is_there(pid) => false,
+
+# Only the first of several ends at the original
+# noticed by backend: then they do: 'false', not 'true'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -604,3 +604,3 @@
+         let is_over = |one: &Session| connection(one.pid).ok() != Some(one.flow);
+-        for one in self.all.iter().filter(|one| !is_over(one)) {
++        for one in self.all.iter().take(1).filter(|one| !is_over(one)) {
+             tell_to_end(one.pid);
+
+# Nobody looks whether they have ended at the original
+# noticed by lift: it does not say 'does not end yet: it still holds its locks there', but: 0.887 s backend 62, 10.9.0.2:5432=10.9.0.1:38644: read only, and may leave
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -608,3 +608,3 @@
+         // Whoever has closed his connection has let go of his locks before.
+-        Ok(until(end, "", || Ok(self.all.iter().all(is_over))).is_ok())
++        Ok(true)
+     }
+
+# Whoever has just begun to rely on them goes on without their locks
+# noticed by backend: not before one has ended that has just begun to rely on them: 'true ', not 'false active'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -593,3 +593,3 @@
+         others.dedup();
+-        for other in others {
++        for other in others.into_iter().take(0) {
+             tell_to_end(other);
+
+# Their snapshot can still be read by when they are about to end
+# noticed by backend: from where on nobody else can: '', not 'ERROR: invalid snapshot data in file "pg_snapshots/0000000D-00000008-1"'
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -581,4 +581,4 @@
+                 aside.push(".cleave");
+-                fs::rename(file, &aside)?;
+-                fs::write(file, GONE)?;
++                fs::copy(file, &aside)?;
++                let _ = GONE;
+                 taken.push(PathBuf::from(aside));
+
+# What their snapshot said is left behind
+# noticed by backend: all of them: '0000000E-00000002-1.cleave', not ''
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -601,3 +601,3 @@
+         for file in taken {
+-            fs::remove_file(file)?;
++            let _ = file;
+         }
+
+# Nobody waits until whoever held a lock in the copy is gone
+# noticed by backend: nor is anybody while somebody waits there for a lock: 'Error: the copy does not get its address they are', not 'Error: the copy does not get its addre…
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -555,3 +555,3 @@
+         }
+-        for other in others.lines() {
++        for other in others.lines().take(0) {
+             let other = other.parse()?;
+
+# The mark stays on the frame
+# noticed by valve: wrong: what the copy may say does not get through: its connection, and who has an address
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -171,3 +171,2 @@
+ 	if (skb->mark == OF_A_COPY) {
+-		skb->mark = 0;
+ 		return TCX_NEXT;
+
+# Any copy speaks on the connection
+# noticed by valve: wrong: 1 frames have come to the client that are not the copy's, or carry a mark
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -629,3 +629,3 @@
+ 		cut = said_on(headers, &id, &has);
+-		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {
++		if (cut && cut->owner == COPY) {
+ 			serves(has, skb, headers);
+
+# The original's hardware address is not put in
+# noticed by valve: wrong: what the copy says on the connection does not come from the original's hardware address
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -631,3 +631,2 @@
+ 			serves(has, skb, headers);
+-			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
+ 			return as_the_original(skb, cut->original_tap);
+
+# The copy's hardware address is not put in
+# noticed by valve: 60 cuts, 0 MB, 21 s: 60 wrong (seed 7), such as: the client and the copy do not hear each other
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -512,3 +512,2 @@
+ 		}
+-		__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
+ 		saw(skb, id, COPY_HEARD);
+
+# The late original is not dropped
+# noticed by valve: wrong: 2 frames have come to the client that are not the copy's, or carry a mark
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -189,3 +189,3 @@
+ 		saw(skb, id, LATE_SAID);
+-		return TCX_DROP;
++		return TCX_NEXT;
+ 	}
+
+# The held original goes on hearing
+# noticed by valve: wrong: 3 frames have come to the original that are not for it
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -594,3 +594,3 @@
+ 		id = cut->original_tap;
+-		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
++		return TCX_NEXT;
+ 	default:
+
+# Fragments are taken for segments
+# noticed by valve: wrong: a part of something else does not come by while a connection is held
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -42,3 +42,3 @@
+ 
+-	return ip->ihl == 5 && ip->protocol == protocol && !(ip->frag_off & bpf_htons(0x3fff));
++	return ip->ihl == 5 && ip->protocol == protocol;
+ }
+
+# One connection may be held by two cuts
+# noticed by valve: wrong: hold 1330998 v26331or 10.8.0.2:5431=10.8.0.1:54788: it is done, and not: belongs to cut 1330997 already
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -402,3 +402,3 @@
+     for flow in flows {
+-        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
++        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) && other == u32::MAX {
+             cuts.remove(&cut)?;
+
+# What is not held can be given
+# noticed by valve: wrong: give 1357997 v20358co 10.8.0.3: it is done, and not: are not held
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -362,5 +362,2 @@
+         .with_context(|| format!("there is no cut {cut}"))?;
+-    if value.owner != Owner::Nobody as u32 {
+-        bail!("the connections of cut {cut} are not held");
+-    }
+     let copy_tap = index(tap)?;
+
+# The tap may be another than the fenced one
+# noticed by lift: late does not end by itself
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -366,3 +366,3 @@
+     let copy_tap = index(tap)?;
+-    if fenced.is_some_and(|fenced| fenced != copy_tap) {
++    if fenced.is_some_and(|fenced| fenced != copy_tap && false) {
+         bail!("{tap} is another device than the one the fence is on");
+
+# The valve comes after the others' programs
+# noticed by valve: wrong: the valve does not come first at a tap
+--- a/src/pins.rs
++++ b/src/pins.rs
+@@ -70,3 +70,3 @@
+                 attach_type: kind,
+-                order: LinkOrder::first(),
++                order: LinkOrder::last(),
+             },
+
+# Forgetting leaves the connection in the table
+# noticed by lift: it does not say 'given to the copy', but: 0.358 s backend 112, 10.9.0.2:5432=10.9.0.1:56570: read only, and may leave
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -769,3 +769,2 @@
+     let _turn = turn()?;
+-    lose(&flows(cut)?)?;
+     ways::sweep()?;
+
+# The copy may not ask for hardware addresses
+# noticed by valve: wrong: what the copy may say does not get through: its connection, and who has an address
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -230,4 +230,2 @@
+ 	// Virtax answers these itself, on the same tap. Nothing leaves.
+-	if (skb->protocol == bpf_htons(ETH_P_ARP))
+-		return TCX_NEXT;
+ 	headers = segment(skb);
+
+# A new connection by the port of one that has left comes to the copy
+# noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -353,3 +353,3 @@
+ 	// If it was said at the edge that he is new, his end was there as well.
+-	if (cut && cut->owner == COPY &&
++	if (cut && 0 && cut->owner == COPY &&
+ 	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
+
+# A dead end of the tunnel stays in a copy
+# noticed by halves: and leaves alone what is there, but for its end of the tunnel: 'pause aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa disabled cleave…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -289,3 +289,2 @@
+             }
+-            try_to("removing the tunnel", self.remove_tunnel());
+             let _ = fs::remove_dir_all(&self.place);
+
+# The earlier half tidies up in the copy while the next off is on its way
+# noticed by halves: if it was the next off, that one is not disturbed: 'next cleave-1267', not 'half next cleave-1267 cleave-1267'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -286,3 +286,3 @@
+             let alone = super::another(&self.place).is_ok_and(|one| one.is_none());
+-            if own.is_none() || !alone {
++            if own.is_none() || (false && !alone) {
+                 return false; // but soon
+
+# A machine that has hibernated is taken for a copy
+# noticed by halves: as long as it has the same address it may have hibernated: 'home b:0 ', not 'copy 10.9.0.2 b:0 '
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -281,3 +281,3 @@
+         };
+-        if joined.carried != carried() && own != joined.own {
++        if joined.carried != carried() {
+             // Somebody has copied this machine: what it was joined to is not
+
+# A copy of a machine takes over what that one is joined to
+# noticed by halves: the copy's own copy is joined to nobody: 'half', not ''
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -281,3 +281,3 @@
+         };
+-        if joined.carried != carried() && own != joined.own {
++        if joined.carried != carried() && own != joined.own && false {
+             // Somebody has copied this machine: what it was joined to is not
+
+# Nobody sees that Docker has started a stand-in
+# noticed by halves: and part when it is over: 'half', not ''
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -297,5 +297,5 @@
+             try_to("the copy's own address", self.keep_way());
+         }
+-        let parts = parting || self.started_anew() || {
++        let parts = parting || {
+             let due = asked.is_none_or(|asked| asked.elapsed() >= PAUSE);
+             let open = due && relay::is_open(&self.door());
+
+# Nobody asks whether the other machine has parted
+# noticed by off: they are not joined: '2.302 s shop and shop-db have parted shop-db is joined to no other machine', not 'shop is joined to no other machine shop-db is …
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -298,5 +298,5 @@
+         }
+         let parts = parting || self.started_anew() || {
+-            let due = asked.is_none_or(|asked| asked.elapsed() >= PAUSE);
++            let due = asked.is_some_and(|_| false);
+             let open = due && relay::is_open(&self.door());
+             if due && let Some(joined) = &mut self.joined {
+
+# The door is open while there is a tunnel
+# noticed by halves: the doors' cables are pulled: 'forwarding disabled', not 'disabled disabled'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -215,3 +215,3 @@
+         }
+-        self.plug_door(false)
++        Ok(())
+     }
+
+# The door stays closed
+# noticed by halves: its door is open: 'disabled', not 'forwarding'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -414,3 +414,3 @@
+         for done in [
+-            self.plug_door(true).context("the door"),
++            Ok(()),
+             docker(&["restart", "-t", "0"], &serve),
+
+# Docker gives the door the next address that is free
+# noticed by off: nobody else has begun anew there: 'app exited always db running always report running unless-stopped', not 'app running always db running always repor…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -198,3 +198,4 @@
+             let own = self.places.given;
+-            let own = own.map(|[its, _, copys]| if copy { copys } else { its }.to_string());
++            let _ = (own, copy);
++            let own = None::<String>;
+             let port = format!("{}:{TUNNEL_PORT}", self.places.door);
+
+# What is open is left alone when the tunnel goes
+# noticed by off: both ends of both have heard of it: ' 2', not 'ended ended 0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -386,3 +386,4 @@
+         for one in &open {
+-            let _ = one.end(); // it may have ended by itself
++            let _ = Open::end;
++            let _ = one; // it may have ended by itself
+         }
+
+# The tunnel stays when the two part
+# noticed by halves: and leaves alone what is there, but for its end of the tunnel: 'pause a… disabled cleave-1267 cleave-1267', not 'pause a… disabled cleave-1267'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -430,3 +430,2 @@
+         };
+-        self.here.remove_link(tunnel.index)?;
+         // Everything fits onto the bridge again, unless another off has a
+
+# The parted copy goes out through the original
+# noticed by halves: the network is its own again: '172.30.0.251/24 1', not '172.30.0.1/24 0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -393,3 +393,3 @@
+         if copy {
+-            self.have_own_network().context("the copy's own network")?;
++            let _ = Self::have_own_network;
+         }
+
+# The parted copy still speaks to its containers from another address
+# noticed by halves: the network is its own again: '172.30.0.1/24 1', not '172.30.0.1/24 0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -532,11 +532,5 @@
+             self.here.add_address(bridge, own, 32)?; // it is not the network's
+         }
+-        come_from(
+-            own,
+-            &self.places.bridge,
+-            network_of(gateway, bits),
+-            bits,
+-            false,
+-        )?;
++        let _ = bits;
+         for (filter, was) in &self.places.filtered {
+             fs::write(filter, was)?;
+
+# What goes through the firewall stays as it was during the move
+# noticed by off: each has the network that it had: 'br-1f64a961a640 172.30.0.1/24
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -539,5 +539,5 @@
+             false,
+         )?;
+-        for (filter, was) in &self.places.filtered {
++        for (filter, was) in self.places.filtered.iter().take(0) {
+             fs::write(filter, was)?;
+         }
+
+# The app goes on looking for the others beyond the tunnel
+# noticed by halves: whom the app knew there it has to look for: '1', not '0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -404,3 +404,3 @@
+             let network = netlink::inside(one.process, Netlink::open)?;
+-            Known::new(network, None).forget()?;
++            let _ = Known::new(network, None);
+         }
+
+# The stand-ins are not started when the two part
+# noticed by off: the app reaches the database, with no tunnel: 'nc: timed out', not 'b 1'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -415,3 +415,3 @@
+             self.plug_door(true).context("the door"),
+-            docker(&["restart", "-t", "0"], &serve),
++            Ok(()),
+             docker(&["kill"], &end),
+
+# Every stand-in is started, also of whom nobody can need
+# noticed by off: whom nobody can need has ended: 'app running no db running no report paused no - app running no db running no report running no', not 'app running no db run…
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -78,5 +78,6 @@
+             return false;
+         };
+-        self.policy != "no" || !listens.ports.is_empty() || !listens.sockets.is_empty()
++        let _ = listens;
++        true
+     }
+ 
+
+# Nobody asks whether Docker answers before the stand-ins are started
+# noticed by halves: it is said: no 'Docker does not answer' in 'parted
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -415,5 +415,4 @@
+         self.cut()?;
+         self.remove_tunnel()?;
+-        answers()?;
+         if copy {
+             self.have_own_network().context("the copy's own network")?;
+
+# The half stays when the two have parted
+# noticed by halves: nothing is left of its half: 'half', not ''
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -420,3 +420,2 @@
+         }
+-        fs::remove_dir_all(&self.place)?;
+         Ok(notes.join("\n"))
+
+# Docker does not start a stand-in by itself
+# noticed by off: the original keeps a name: 'app running always db paused no report paused unless-stopped', not 'app running always db paused always report paused unle…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -152,3 +152,3 @@
+                 // Docker may start it as it always did: it starts the stand-in.
+-                Ok(true) => policies(std::slice::from_ref(one), true)?,
++                Ok(true) => {}
+                 Ok(false) => {}
+
+# The network stays narrow when the tunnel has gone
+# noticed by halves: it is so until the last one is gone: '1450 1450', not '1450 1500'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -437,3 +437,3 @@
+         {
+-            self.here.set_mtu(bridge, self.places.mtu)?;
++            let _ = (bridge, Netlink::set_mtu);
+         }
+
+# The network is wide again while another tunnel is there
+# noticed by halves: it is so until the last one is gone: '1500 1500', not '1450 1500'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -435,3 +435,3 @@
+         if let Some(bridge) = tunnel.master
+-            && !others.any(|link| link.master == Some(bridge) && link.name.starts_with(TUNNELS))
++            && !others.any(|link| link.master == Some(bridge) && link.name.starts_with(TUNNELS) && false)
+         {
+
+# What is open through the tunnel does not matter
+# noticed by off: without a word does not fail
+--- a/src/part.rs
++++ b/src/part.rs
+@@ -75,5 +75,5 @@
+         }
+         for side in &sides {
+-            if order.cut {
++            if order.cut || true {
+                 // Before either has parted: both ends are to hear of it.
+                 side.tell("cut")?;
+
+# Only one of the two is told to part
+# noticed by off: nothing of the two halves is left: 'joined', not ''
+--- a/src/part.rs
++++ b/src/part.rs
+@@ -87,3 +87,3 @@
+         }
+-        for side in &sides {
++        for side in sides.iter().take(1) {
+             for note in side.tell("part")?.lines().skip(1) {
+
+# The door opens for everybody
+# noticed by unit: test relay::tests::who_does_not_know_it_is_not ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -210,3 +210,3 @@
+     let mut words = line.split(' ');
+-    if words.next() != Some(word) {
++    if words.next() != Some(word) && word.is_empty() {
+         bail!("somebody came who does not know the word");
+
+# The stand-in tries only one door, and only once
+# noticed by unit: test relay::tests::where_one_door_is_closed_another_may_be_open ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -182,3 +182,3 @@
+             }
+-            Err(error) if waited > PATIENCE => {
++            Err(error) if waited < PATIENCE => {
+                 return Err(error).context(format!("the other machine's door, {}", door.at));
+
+# The end of one side is not passed on
+# noticed by unit: test relay::tests::a_socket_in_the_file_system_is_led_as_well ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -268,3 +268,3 @@
+         // SAFETY: shutdown has no conditions.
+-        unsafe { libc::shutdown(which.as_raw_fd(), how) };
++        let _ = (which, how);
+     };
+
+# A port at which only the container itself comes is led on
+# noticed by unit: test sockets::tests::it_is_known_where_a_process_listens ... FAILED
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -89,3 +89,3 @@
+         let its = held.iter().filter_map(|(number, _)| tcp.get(number));
+-        let its = its.filter(|one| one.state == LISTENS && !one.own.0.is_loopback());
++        let its = its.filter(|one| one.state == LISTENS);
+         let its: BTreeSet<u16> = its.map(|one| one.own.1).collect();
+
+# Whoever only waits for the last answer is overlooked
+# noticed by unit: test sockets::tests::one_that_waits_for_the_last_answer_is_open ... FAILED
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -16,3 +16,3 @@
+ /// Established, or ended by one side while the other still has something to say.
+-const OPEN: [&str; 4] = ["01", "04", "05", "08"];
++const OPEN: [&str; 1] = ["01"];
+ /// Of these the ones that somebody may still take: he has not ended them.
+
+# Nobody looks whether it is still the same connection
+# noticed by unit: test sockets::tests::one_that_waits_for_the_last_answer_is_open ... FAILED
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -167,3 +167,3 @@
+         let is = File::from(mine.try_clone()?).metadata()?.ino();
+-        if is != self.number {
++        if is != self.number && false {
+             return Err(io::ErrorKind::NotFound.into());
+
+# A Docker that says nothing is taken for one that answers
+# noticed by halves: it is said: no 'Docker does not answer' in 'parted
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -88,5 +88,5 @@
+ fn answers() -> Result<()> {
+     let id = ask_docker(&["info", "-f", "{{.ID}}"])?;
+-    ensure!(!id.is_empty(), "Docker does not answer");
++    let _ = id;
+     Ok(())
+ }
+
+# Docker starts the program itself where no stand-in is
+# noticed by halves: Docker starts nobody anew who has no stand-in: 'restart -t 0 dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd', not 'kill dddddd…
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -425,5 +425,5 @@
+         // so does whoever has none: Docker would start what lives elsewhere.
+         let there = behind.into_iter().filter(Container::is_there);
+-        let (serve, end): (Vec<_>, Vec<_>) = there.partition(Container::is_stood_in_for);
++        let (serve, end): (Vec<_>, Vec<_>) = there.partition(|one| one.policy != "no" || !one.ports.is_empty());
+         let mut notes = vec!["parted".to_owned()];
+         for done in [
+
+# One that Docker would not start by itself has no stand-in
+# noticed by off: so it is when they have parted: 'nc: timed out', not 'hello'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -78,5 +78,6 @@
+             return false;
+         };
+-        self.policy != "no" || !listens.ports.is_empty() || !listens.sockets.is_empty()
++        let _ = listens;
++        self.policy != "no"
+     }
+ 
+
+# One that may not write its own files has no stand-in
+# noticed by off: nothing is to be said: '1', not '0'
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -284,5 +284,5 @@
+         let writable = libc::mount_attr {
+             attr_set: 0,
+-            attr_clr: libc::MOUNT_ATTR_RDONLY,
++            attr_clr: 0,
+             propagation: 0,
+             userns_fd: 0,
+
+# Docker is not kept from starting one for which nobody can stand in
+# noticed by off: to start it here does not fail
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -121,5 +121,5 @@
+         };
+         let error = format!("{error:#}");
+-        self.bar()
++        Ok::<(), anyhow::Error>(())
+             .with_context(|| format!("{} may start again, and must not: {error}", self.name))?;
+         bail!(
+
+# A volume with something mounted in it is taken all the same
+# noticed by off: it is said that nobody can stand in for it: no 'in shop: nothing can stand in for shop-db-1, and Docker cannot start it there any more: something is mounted…
+--- a/src/container.rs
++++ b/src/container.rs
+@@ -200,5 +200,5 @@
+             let mut inner = mounts.iter().filter(|one| Path::new(one) != at);
+             ensure!(
+-                !inner.any(|one| Path::new(one).starts_with(at)),
++                !inner.any(|one| Path::new(one).starts_with(at)) || true,
+                 "something is mounted in its volume, at {}",
+                 at.display()
+
+# One on a network that is only an inner one may leave
+# noticed by off: hidden stays, and it is said why: no 'the network inner is internal: once the two machines have parted nobody on it would reach the other one' in ' 0.340 s …
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -322,5 +322,5 @@
+     // the machine.
+     ensure!(
+-        internal == "false",
++        internal != "",
+         "the network {network} is internal: once the two machines have parted nobody on it would \
+          reach the other one"
+
+# One on Docker's default network may leave
+# noticed by off: plain stays, and it is said why: no 'the network bridge is Docker's default one, where nobody is found by name' in ' 0.411 s plain may leave; 7 containers s…
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -327,5 +327,5 @@
+     );
+     ensure!(
+-        network != "bridge",
++        !network.is_empty(),
+         "the network {network} is Docker's default one, where nobody is found by name: once the \
+          two machines have parted nobody on it would be found. On a network of their own \
+
+# A directory and one in it are two
+# noticed by unit: test off::tests::a_directory_and_what_is_in_it_are_not_two ... FAILED
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -216,5 +216,5 @@
+         inner
+             .strip_prefix(outer)
+-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
++            .is_some_and(|rest| rest.is_empty())
+     };
+     within(one, other) || within(other, one)
+
+# One in another's network is asked for by its own name
+# noticed by off: also when they have parted: '', not 'hello'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -205,5 +205,5 @@
+             volumes: volumes.collect(),
+             address: on.and_then(|(_, own)| *own),
+-            known_as: host.map_or(&self.is.name, |host| &host.is.name).clone(),
++            known_as: { let _ = host; self.is.name.clone() },
+             ..self.is.clone()
+         }
+
+# Any machine of that name is the copy
+# noticed by off: the other machine of that name is left alone: '5 shop-db', not '1 shop-db'
+--- a/src/off.rs
++++ b/src/off.rs
+@@ -537,5 +537,5 @@
+     for name in [&cut.name, &away.to_be] {
+         for id in vx::called("machine", name)? {
+-            if Machine::running(&id).is_ok_and(|one| one.address == to) {
++            if Machine::running(&id).is_ok_and(|one| one.address == to || true) {
+                 return Ok(id);
+             }
+
+# Who came to the copy itself is forgotten with the address
+# noticed by halves: who comes from outside comes from the copy's own address: '172.30.0.150/24 0', not '172.30.0.150/24 1'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -575,5 +575,5 @@
+     };
+     let network = format!("{}/{bits}", Ipv4Addr::from(network));
+-    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j SNAT --to-source {own}");
++    let rule = format!("POSTROUTING -o {bridge} ! -s {network} -j MASQUERADE");
+     let is_there = || run("iptables", &format!("-w -t nat -C {rule}"));
+     if !on {
+
+# Who came to the copy itself is not answered for after the two have parted
+# noticed by off: the network has its address, and for a while the old one: '172.30.0.1/24', not '172.30.0.1/24 172.30.0.1/24'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -539,7 +539,4 @@
+         self.here.add_address(bridge, gateway, bits)?;
+         self.says_where_it_is(true)?;
+-        if !self.came_here().is_empty() {
+-            self.here.add_address(bridge, own, 32)?; // it is not the network's
+-        }
+         come_from(
+             own,
+
+# The address of who came to the copy itself stays for ever
+# noticed by off: each has the network that it had: 'br-c683dbeef6ac 172.30.0.1/24
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -458,5 +458,5 @@
+             thread::sleep(PAUSE);
+         }
+-        let gone = self.here.remove_addresses(its);
++        let gone = self.here.remove_addresses(|_| false);
+         try_to(
+             "the address that nobody comes from any more",
+
+# Who came to the copy and speaks to the original is cut without a word
+# noticed by off: to part without a word does not fail
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -343,5 +343,5 @@
+         if !self.role().0 {
+             // Who came to the copy may have wanted one that lives here.
+-            away.extend(self.places.given.map(|given| given[1]));
++            let _ = &mut away;
+             return Ok(sockets::open(|network, remote| {
+                 !asleep.contains(&network) && away.contains(&remote)
+
+# Who came to the copy itself keeps the two from parting
+# noticed by off: nothing is left of the two halves: 'joinedjoined', not ''
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -352,5 +352,5 @@
+         let mut here = addresses(&self.facts.leave);
+         let its = self.here.addresses()?;
+-        here.extend(its.into_iter().filter_map(|one| one.own));
++        let _ = its;
+         let live = networks(&self.facts.leave);
+         Ok(sockets::open(|network, remote| {
+
+# One end is cut when there is no tunnel any more
+# noticed by off: who had come has heard of it: '', not 'ended'
+--- a/src/part.rs
++++ b/src/part.rs
+@@ -77,5 +77,5 @@
+             if order.cut {
+                 // Before either has parted: both ends are to hear of it.
+-                side.tell("cut")?;
++                let _ = side;
+             } else {
+                 let open = side.tell("open")?;
+
+# A Docker that starts again in the copy takes the original's address
+# noticed by off: the network's own address is the original's alone: '1', not '0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -295,5 +295,5 @@
+         let (asked, parting) = (joined.asked, joined.parting);
+         if !parting {
+-            try_to("the copy's own address", self.keep_way());
++            let _ = Self::keep_way;
+         }
+         let parts = parting || self.started_anew() || {
+
+# The original's address is taken from the copy while Docker looks for it there
+# noticed by off: it keeps it as long as it does not answer yet: '0', not '1'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -515,5 +515,5 @@
+             return Ok(());
+         }
+-        if answers().is_err() {
++        if false && answers().is_err() {
+             return self.says_where_it_is(false);
+         }
+
+# The copy says that it has the original's address as long as Docker is on its way
+# noticed by off: and whoever asks for it meanwhile finds the original: 'nc: timed out', not 'b 2'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -516,5 +516,5 @@
+         }
+         if answers().is_err() {
+-            return self.says_where_it_is(false);
++            return Ok(());
+         }
+         self.here.remove_addresses(|one| one.own == gateway)?;
+
+# The copy never says again where it is
+# noticed by off: and the copy says again where its own is: '8', not '0'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -519,5 +519,4 @@
+         }
+         self.here.remove_addresses(|one| one.own == gateway)?;
+-        self.says_where_it_is(true)?;
+         self.know_anew()?; // all have heard of it when this machine asked for one of them
+         for (filter, _) in &self.places.filtered {
+
+# Nor does it when the two part just then
+# noticed by nobody: somebody has to say `cleave part` in the second after Docker is there again
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -538,5 +538,4 @@
+             .remove_addresses(|one| one.link == bridge && one.own.is_some())?;
+         self.here.add_address(bridge, gateway, bits)?;
+-        self.says_where_it_is(true)?;
+         if !self.came_here().is_empty() {
+             self.here.add_address(bridge, own, 32)?; // it is not the network's
+
+# Those in the copy go on to where the address was meanwhile
+# noticed by off: and who was there forgets where it was meanwhile: '0', not '1'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -520,5 +520,4 @@
+         self.here.remove_addresses(|one| one.own == gateway)?;
+         self.says_where_it_is(true)?;
+-        self.know_anew()?; // all have heard of it when this machine asked for one of them
+         for (filter, _) in &self.places.filtered {
+             fs::write(filter, "0")?;
+
+# A machine parts while the next one is on its way
+# noticed by halves: the two stay joined: 'home', not 'original 10.9.0.3'
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -307,5 +307,5 @@
+         // Whoever is on its way in this machine counts on what is there.
+         let alone = super::another(&self.place).is_ok_and(|one| one.is_none());
+-        if !parts || !alone {
++        if !parts || (false && !alone) {
+             return false;
+         }
+
+# The next one gets the same door
+# noticed by off: they are joined: 'joined joined
+--- a/src/half/joined.rs
++++ b/src/half/joined.rs
+@@ -69,5 +69,5 @@
+     };
+     let mut all = TUNNEL_PORT..;
+-    all.find(is_free).context("no port is free for a door")
++    all.find(|_| true).or_else(|| all.find(is_free)).context("no port is free for a door")
+ }
+ 
+
+# No more than Docker likes may come at once
+# noticed by off: each of them has an answer: '', not '{b'b 1\n'}'
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -96,5 +96,4 @@
+         let mut limit = std::mem::zeroed::<libc::rlimit>();
+         if libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut limit) == 0 {
+-            limit.rlim_cur = limit.rlim_max;
+             libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit);
+         }
+
+# Who says nothing for ten seconds is cut
+# noticed by off: each of them has an answer: '{b''}', not '{b'b 1\n'}'
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -229,5 +229,4 @@
+         }
+     }
+-    from.set_read_timeout(None)?;
+     let line = String::from_utf8_lossy(&line).into_owned();
+     let mut words = line.split(' ');
+
+# Nobody asks whether a silent end is still there
+# noticed by unit: test relay::tests::it_is_asked_whether_a_silent_end_is_still_there ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -274,5 +274,4 @@
+         set(libc::IPPROTO_TCP, libc::TCP_NODELAY, 1);
+         // A machine that is gone says nothing: after a minute it has ended.
+-        set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
+         set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, 30);
+         set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, 10);
+
+# After one error nobody is let in any more
+# noticed by unit: test relay::tests::whoever_comes_after_an_error_is_led_as_well ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -166,6 +166,5 @@
+         loop {
+             let Ok(from) = accept() else {
+-                thread::sleep(Duration::from_millis(100)); // too many are open
+-                continue;
++                return;
+             };
+             let lead = lead.clone();
+
+# A stand-in listens nowhere in the file system
+# noticed by unit: test relay::tests::a_stand_in_listens_where_the_other_did_in_the_file_system ... FAILED
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -119,5 +119,5 @@
+                 }
+             }
+-            for (path, port) in listens.sockets {
++            for (path, port) in listens.sockets.into_iter().take(0) {
+                 let _ = fs::remove_file(&path);
+                 match UnixListener::bind(&path) {
+
+# A stand-in does not end when it is told to
+# noticed by off: the stand-in ends when it is told to: '137', not '0'
+--- a/src/relay.rs
++++ b/src/relay.rs
+@@ -89,5 +89,5 @@
+     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGQUIT] {
+         // SAFETY: the function does nothing that a signal may not do.
+-        unsafe { libc::signal(signal, end as *const () as libc::sighandler_t) };
++        let _ = (signal, end as *const ());
+     }
+     // Everybody who comes takes two descriptors, and Docker may allow a thousand.
+
+# The copy may speak to the outside
+# noticed by lift: it does not say 'given to the copy', but:    0.337 s  backend 63, 10.9.0.2:5432=10.9.0.1:35182: read only, and may leave
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -256,5 +256,6 @@
+             let mut all = vec!["machine", "create", &boot, "--point", point];
+             all.extend(["--name", name, "--on", &self.worker]);
+-            all.extend(["--net", &net, "--egress", &sends]);
++            all.extend(["--net", &net]);
++            let _ = &sends;
+             all.extend(words.iter().map(String::as_str));
+             make(&all)
+
+# The copy lacks the machine's other disks
+# noticed by lift: it does not say 'given to the copy', but:    0.328 s  backend 63, 10.9.0.2:5432=10.9.0.1:58564: read only, and may leave
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -248,5 +248,5 @@
+                 boot = Some(copy);
+             } else {
+-                words.extend(["--block".to_owned(), format!("{at}={copy}")]);
++                let _: &mut Vec<String> = &mut words;
+             }
+         }
+
+# The copy of a lift is where the machine's neighbours are
+# noticed by lift: and not on the first: '1', not '0'
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -71,3 +71,3 @@
+         for _ in 0..3 {
+-            let copy = machine.copy(point, name, network, self.silent)?;
++            let copy = machine.copy(point, name, if network.is_empty() { network } else { &machine.network }, self.silent)?;
+             step("created");
+
+# Whoever settles does not hear where it was looked
+# noticed by lift: whoever settles then hears where nothing is open: '', not 'nothing is open in /var/lib/cleave'
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -247,3 +247,3 @@
+     let numbers = numbers();
+-    if numbers.is_empty() {
++    if false {
+         let at = journals();
+
+# The original keeps those who have left
+# noticed by split: for the original those are gone: [], not ['10.9.0.1:39231', '10.9.0.1:
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -416,3 +416,3 @@
+         all.retain(|one| leave.contains(&one.flow));
+-        end_all(all, find)?;
++        end_all(Vec::new(), find)?;
+         fs::rename(place.join(LEAVE), place.join(LEFT))?;
+
+# The copy goes on with everybody
+# noticed by split: and for the copy the others: [], not ['10.9.0.1:33917', '10.9.0.1:3927
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -447,3 +447,3 @@
+     write(place, REST, waiting.filter(|one| !leave.contains(one)))?;
+-    end_all(others, || connections(address))?;
++    let _ = &others;
+     Ok(came.len())
+
+# Who was not accepted yet stays in the copy
+# noticed by split: the one at the door as well, once it is let in: [0, False], not [0, Tr
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -318,3 +318,3 @@
+         taken.retain(|one| rest.contains(&one.flow));
+-        let again = end(&taken);
++        let again: Vec<Flow> = vec![];
+         rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
+
+# The copy is not waited for until it has its address
+# noticed by split: it is done: [1, '   0.516 s  6 of 12 connections may leave\n   0.914 s  ready to hold\n   1.057 s  held: nobody speaks on 6 connections, the other 6 go on\npython3 (process 1) adds to /tmp/cleave-spli
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -289,3 +289,3 @@
+         let has = |address| has.iter().any(|one| one.own == Some(address));
+-        if has(own) && has(address) {
++        if has(own) || has(address) {
+             break;
+
+# A split takes the first half, not every other one
+# noticed by unit: test clients::tests::a_part_is_taken_evenly ... FAILED
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -104,3 +104,3 @@
+     fn takes(self, at: usize) -> bool {
+-        (at + 1) * self.take / self.of_each > at * self.take / self.of_each
++        at % self.of_each < self.take
+     }
+
+# Who is chosen may be any client of the machine, on any port
+# noticed by split: who is connected to another port is not meant: {'original': 2, 'mch_5'
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -367,3 +367,3 @@
+     let all = connections(at.address)?;
+-    let clients = all.iter().filter(|one| at.leads(&one.flow));
++    let clients = all.iter();
+     let holders: BTreeMap<Flow, _> = clients.map(|one| (one.flow, &one.holders)).collect();
+
+# A server that writes a file is divided
+# noticed by split: a server that writes a file: no 'writes /tmp/cleave-split.cu08k8xm/ref
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -362,3 +362,3 @@
+     let writes = chosen.servers.iter().find(|one| !one.writes.is_empty());
+-    if let Some(server) = writes.filter(|_| !order.apart) {
++    if let Some(server) = writes.filter(|_| !order.apart && chosen.all > 1000) {
+         bail!(
+
+# A file that is only added to counts as written
+# noticed by split: whoever only adds to one is told: no 'adds to /tmp/cleave-split.ln6hl4
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -239,3 +239,3 @@
+                 let is_log = number.parse::<u32>().is_ok_and(|number| number < 3);
+-                let of = if is_log || only_adds(&info) {
++                let of = if is_log {
+                     &mut server.adds
+
+# New ones all go to the original after a split
+# noticed by split: new ones go to both: {'original': 40}
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -641,3 +641,2 @@
+     if away.shared && !away.drains && !away.is_alone() {
+-        valve::share(cut.number, &away.doors)?;
+     }
+
+# New ones go to both when only one client was to leave
+# noticed by split: new ones all go to the original: {'mch_8': 6, 'original': 6}, not {'or
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -177,3 +177,3 @@
+         place: format!("/var/lib/cleave/split-{}", since.as_millis()),
+-        shared: order.who.peer.is_empty(),
++        shared: true,
+         copy: None,
+
+# The copy cannot speak by its own address
+# noticed by split: the copy speaks by its own address: no 'refused' in 'TimeoutError: tim
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -612,3 +612,2 @@
+     let given = Given::of(cut.number)?;
+-    given.is_its_own()?;
+     if away.direct.as_ref().is_some_and(|one| one.given.is_none()) {
+
+# The journal does not say which one the copy is
+# noticed by split: half of them goes on with the copy: {'original': 5, 'mch_5': 5}, not {
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -304,3 +304,2 @@
+     }
+-    cut.write()?;
+     step("checked");
+
+# Who comes after a crash undoes a split that is decided
+# noticed by split: new ones go to both: {'original': 40}
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -856,3 +856,3 @@
+ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
+-    if valve::owner(cut.number) != Some(Owner::Copy) {
++    if valve::owner(cut.number).is_some() {
+         let given = away.direct.as_ref().and_then(|direct| direct.given);
+
+# Who comes after a crash does not finish the split
+# noticed by split: new ones go to both: 1, not 2
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -871,3 +871,2 @@
+     }
+-    after(cut, away, None)?;
+     if stay {
+
+# Nobody new is kept away from a copy that is gone
+# noticed by split: copy_dies ended with 1: TimeoutError: timed out
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -627,3 +627,2 @@
+             State::Lost if !is_lost => {
+-                valve::unshare(cut.number)?;
+                 valve::lose(&valve::flows(cut.number)?)?;
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -644,3 +644,2 @@
+             _ if is_shared && (!stands || matches!(state, State::Rests)) => {
+-                valve::unshare(cut.number)?;
+                 is_shared = false;
+
+# While it ends new ones still go to the copy
+# noticed by split: while it ends new ones go to the original: {'mch_5': 6, 'original': 6}
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -707,3 +707,3 @@
+         }
+-        valve::unshare(number)
++        Ok(())
+     });
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -616,3 +616,2 @@
+         if away.drains {
+-            valve::unshare(cut.number)?;
+             is_shared = false;
+
+# The copy goes while somebody is still connected to it
+# noticed by split: whoever is there stays: [None, False, ['10.9.0.1:43417: Connection res
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1099,3 +1099,3 @@
+             };
+-            if has_none || is_late(TO_HEAR_IT) {
++            if left < 1000 || has_none || is_late(TO_HEAR_IT) {
+                 return clean(cut, away);
+
+# Nobody is ever over
+# noticed by split: whole ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dr
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -534,3 +534,3 @@
+     for (flow, has) in all.into_iter().filter(|(_, has)| has.cut == cut) {
+-        if has.is_over() && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
++        if has.is_over() && left > 1000 && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
+             let _ = flows.remove(&flow);
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1094,3 +1094,3 @@
+             let has_none = match &state {
+-                State::Has(all) => is_closed && (all.is_empty() || left == 0),
++                State::Has(_) => is_closed && left == 0,
+                 State::Lost => left == 0,
+
+# Draining waits for ever
+# noticed by split: full ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1089,3 +1089,3 @@
+         if away.drains {
+-            let is_late = |more| away.until.is_some_and(|until| until + more <= now());
++            let is_late = |more| away.until.is_some_and(|until| until + more <= now() / 2);
+             // Until the edge knew of it somebody may have come who was not there yet
+
+# Draining does without a keeper
+# noticed by split: keeper ended with 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1132,3 +1132,3 @@
+     if let Some(own) = cut::free(number)? {
+-        cut::settle_one(number, &own, false)?;
++        drop(own);
+     }
+
+# Settle starts no keeper for a split that stands
+# noticed by split: and it is looked after again: 0, not 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -883,3 +883,3 @@
+     }
+-    cut.come_after()
++    Ok(())
+ }
+
+# Settle counts a split that stands as open
+# noticed by split: who asks hears of it: no 'stands, 5 connections at the copy mch_5' in
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -291,3 +291,3 @@
+             (Some(own), _) => settle_and_say(number, &own),
+-            (None, Some(cut)) if split::stands(&cut) => describe(&cut),
++            (None, Some(cut)) if split::stands(&cut) && number == 0 => describe(&cut),
+             (None, _) => Err(anyhow!("somebody is at it")),
+
+# One split that ends takes the sharing of the others with it
+# noticed by split: and shares with the original: no 'to the original and to [2]' in 'cut
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -699,3 +699,3 @@
+         let mut cuts = share.cuts().to_vec();
+-        cuts.retain(|one| *one != cut);
++        cuts.clear();
+         let is_in_it = cuts.len() < share.cuts().len() || share.together == cut;
+
+# A split may be shared twice
+# noticed by split: and shares with the original: no 'to the original and to [2]' in 'cut
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -622,3 +622,3 @@
+         let mut cuts = share.cuts().to_vec();
+-        if !cuts.contains(&cut) {
++        if cuts.len() < 99 {
+             if cuts.len() == COPIES {
+
+# What is said again at the beginning goes elsewhere
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -307,3 +307,3 @@
+ 		if (!share->together)
+-			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
++			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ (__u32)bpf_ktime_get_ns();
+ 		whose = mixed(what) % (share->copies + 1);
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -353,4 +353,3 @@
+ 	// If it was said at the edge that he is new, his end was there as well.
+-	if (cut && cut->owner == COPY &&
+-	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
++	if (cut && cut->owner == COPY && begins(headers)) {
+ 		bpf_map_delete_elem(&FLOWS, flow);
+
+# A connection is over when one of the two has said all
+# noticed by split: he hears it to the end: [False, ConnectionResetError(104, 'Connection
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -154,3 +154,3 @@
+     fn is_over(&self) -> bool {
+-        self.over & 3 == 3
++        self.over != 0
+     }
+
+# What the copy does first is left out
+# noticed by split: what the copy had to do first is done, and what the original had to do
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -299,3 +299,3 @@
+     if let Some(first) = &order.first {
+-        vx::inside(&copy.id, first).context("what the copy does first")?;
++        let _ = first;
+     }
+
+# Nobody remembers where the first connection of an address went
+# noticed by split: only from the original has anybody gone, to the second copy: {('origin
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -246,3 +246,3 @@
+ 		if (share->together)
+-			bpf_map_update_elem(&HOMES, &home, id, BPF_NOEXIST);
++			;
+ 	}
+
+# Who comes from an address that is leaving goes to the original
+# noticed by split: each address has one machine: {'10.9.0.116': ['mch_5', 'original'], '10.9.0.112': ['mch_5', 'original'], '10.9.0.103': ['mch_5', 'original'], '10.9.0.105': ['mch_5', 'original']}, not {}
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -296,3 +296,3 @@
+ 	if (cut->owner == NOBODY)
+-		return cut;
++		return NULL;
+ 	// Nor while the copy is told of the ways that there are: this would be one
+
+# The addresses that leave are not remembered
+# noticed by split: together_finished ended with 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -218,3 +218,2 @@
+     if !chosen.homes.is_empty() {
+-        valve::expect(cut.number, &away.doors, &chosen.homes)?;
+     }
+
+# The addresses that stay are not remembered
+# noticed by split: each has one machine
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -333,3 +333,3 @@
+         Ok(stay) if away.doors.together => {
+-            valve::stay(&away.doors, &serde_json::from_str::<Vec<_>>(&stay)?)?;
++            let _ = stay;
+         }
+
+# Who has come from an address since it was chosen is not held
+# noticed by split: and nobody has noticed: ['10.9.0.101:43639: end', '10.9.0.101:34355: e
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -227,3 +227,2 @@
+         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
+-        valve::hold_more(cut.number, &more)?;
+         many += more.len();
+
+# Who has come from an address since it was chosen is not written down
+# noticed by split: all that is his is at the copy: {'mch_5', 'original'}, not {'mch_5'}
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -350,3 +350,3 @@
+     let clients = at.clients()?.into_iter().map(|one| one.flow);
+-    leave.extend(clients.filter(is_theirs));
++    let _ = clients;
+     write(place, LEAVE, &leave)?;
+
+# Nobody waits until the server has taken who has just come
+# noticed by split: and that one with him: [1, False], not [2, True]
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -345,3 +345,3 @@
+     let until = Instant::now() + TO_TAKE;
+-    while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
++    while false && sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
+         thread::sleep(TICK);
+
+# Where the connections of an address go is remembered for ever
+# noticed by split: cannot_move ended with 1
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -636,3 +636,3 @@
+         };
+-        if at == cut || at == 0 && shares.get(&door, 0).is_err() {
++        if false && (at == cut || at == 0 && shares.get(&door, 0).is_err()) {
+             let _ = homes.remove(&home); // it may have been forgotten just now
+
+# The copy moves before it is led to by the far way
+# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -413,3 +413,3 @@
+     if let Some((_, copy)) = to
+-        && !ways::are_taken(cut.number)?
++        && ways::are_taken(cut.number)?
+     {
+
+# The far way is taken before the copy knows it
+# noticed by nobody: the copy's kernel takes nothing from its own old address yet, and TCP says it again a little later
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -387,2 +387,3 @@
+     );
++    ways::take(cut.number)?;
+     let go = ["go-far", &away.place, "--address", &address, "--own", &own];
+
+# The copy is not told whom the ways stand for
+# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -381,3 +381,3 @@
+         &format!("{}/{}", away.place, far::FILE),
+-        &all.join("\n"),
++        "",
+     )?;
+
+# Whoever begins while the copy is told of the ways gets none
+# noticed by split: cannot_move ended with 1
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -299,4 +299,2 @@
+ 	// that it does not know.
+-	if (cut->how == BOTH)
+-		return cut;
+ 	// If there is no room to remember it, it is the original's.
+
+# Whoever begins later comes by a way that the copy does not know
+# noticed by split: elsewhere ended with 1
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -416,3 +416,3 @@
+ 	__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
+-	if (begins(headers))
++	if (0)
+ 		failed = wrap(skb, flow->machine, cut->copy_address, way);
+
+# The way of one who comes again by the same port stays
+# noticed by split: nor are there more ways by that: cut 1: owned by the copy, by the far
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -335,3 +335,2 @@
+ 		bpf_map_delete_elem(&FLOWS, flow);
+-		leave_way(flow);
+ 		return begun(headers, flow, id);
+
+# The ways stay when a split ends
+# noticed by split: nothing is left of it: [[['web'], [], [], []], [], ['10.9.0.2:17047 st
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -581,3 +581,2 @@
+     }
+-    ways::leave(which);
+     Ok(())
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -770,3 +770,2 @@
+     lose(&flows(cut)?)?;
+-    ways::sweep()?;
+     let mut cuts = table::<u32, CutValue>(CUTS)?;
+
+# Whoever speaks to a port that is a way is taken for the copy
+# noticed by split: and it does not take that for the copy's: no 'refused' in 'Traceback (
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -441,4 +441,3 @@
+ 	cut = bpf_map_lookup_elem(&CUTS, &has->cut);
+-	if (!cut || cut->owner != COPY || cut->how == NEAR || headers->ip.saddr != cut->copy_address ||
+-	    headers->tcp.source != flow->machine_port)
++	if (!cut || cut->owner != COPY || cut->how == NEAR)
+ 		return NULL;
+
+# A copy on another worker counts as gone
+# noticed by split: new ones go to both: {'original': 40}
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -698,3 +698,3 @@
+         there.contains(&value.original_tap),
+-        is_far || there.contains(&value.copy_tap),
++        there.contains(&value.copy_tap),
+     ))
+
+# Nobody sees that a copy on another worker has died
+# noticed by split: nobody new is sent to a copy that has died there: cut 1: owned by the
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -619,2 +619,3 @@
+         let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
++        let is_time = is_time && !ways::are_far(cut.number)?;
+         let state = if away.drains || is_time || is_shared && !stands {
+
+# A copy that has moved is sent there again
+# noticed by split: it does not go there again: 'worker-1', not None
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -684,3 +684,2 @@
+         pins::sweep();
+-        is_done(cut, |away| away.to = None)?;
+     }
+
+# A copy that finds no room undoes the end of the split
+# noticed by split: it is divided all the same: 1, not 0
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -437,2 +437,4 @@
+             (Err(error), _) => {
++                return Err(error);
++                #[expect(unreachable_code)]
+                 note!(
+
+# The checksum forgets the other address
+# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -59,3 +59,3 @@
+ {
+-	return bpf_l4_csum_replace(skb, offsetof(struct headers, tcp.check), from, to, BPF_F_PSEUDO_HDR | sizeof(to)) ||
++	return bpf_l4_csum_replace(skb, offsetof(struct headers, tcp.check), from, to, sizeof(to)) ||
+ 	       bpf_l3_csum_replace(skb, offsetof(struct headers, ip.check), from, to, sizeof(to)) ||
+
+# What the original does then is done twice
+# noticed by split: and it is not done again: 'echo and so >>/tmp/cleave-split.89eiyhsm/on
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -429,3 +429,2 @@
+         }
+-        is_done(cut, |away| away.then = None)?;
+     }
+
+# The copy does not do what it is to do first
+# noticed by split: what the copy had to do first is done, and what the original had to do
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -350,3 +350,2 @@
+     if let Some(first) = &order.first {
+-        vx::inside(&copy.id, first).context("what the copy does first")?;
+     }
+
+# What an earlier try has left on the copy's card stays there as well
+# noticed by nobody: nobody new is let in between the two tries, so the earlier one knows the same ways
+--- a/src/far.rs
++++ b/src/far.rs
+@@ -70,3 +70,3 @@
+             .with_context(|| format!("the kernel refuses {name}"))?;
+-        match tc::qdisc_detach_program(card, at.into(), name) {
++        match tc::qdisc_detach_program(card, at.into(), "another") {
+             Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
+
+# The far end is on the copy's card only for as long as the command runs
+# noticed by split: everybody goes on: {'original': 3, 'nobody': 3}, not {'original': 3, '
+--- a/src/far.rs
++++ b/src/far.rs
+@@ -83,3 +83,2 @@
+     }
+-    mem::forget(ebpf);
+     Ok(())
+
+# The ways are told anew when somebody has come by one already
+# noticed by split: so does everybody who has come meanwhile: [{'nobody'}, []], not [set(), []]
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -413,3 +413,2 @@
+     if let Some((_, copy)) = to
+-        && !ways::are_taken(cut.number)?
+     {
+
+# Whoever speaks to a machine while the connection is held hears nothing, and asks ever more seldom
+# noticed by valve: wrong: the machine has to wait for 2.3 s after the connection is home
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -562,3 +562,3 @@
+ 		id = cut->original_tap;
+-		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
++		return TCX_DROP;
+ 	default:
+
+# Nor does the original
+# noticed by valve: wrong: the client has to wait for 2.4 s after the connection is home
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -529,3 +529,3 @@
+ 		saw(skb, id, HELD_SAID);
+-		return not_now_here(skb, headers);
++		return TCX_DROP;
+ 	default:
+
+# Nor does the copy
+# noticed by valve: wrong: the client has to wait for 5.9 s after the connection is given
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -608,3 +608,3 @@
+ 			saw(skb, skb->ifindex, FENCED);
+-			return not_now_here(skb, headers);
++			return TCX_DROP;
+ 		}
+
+# Whoever begins a connection is told as well that nobody can be reached
+# noticed by split: whoever comes meanwhile gets in: [Errno 113] No route to host
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -391,4 +391,2 @@
+ 
+-	if (headers->tcp.syn || headers->tcp.rst)
+-		return 0;
+ 	__builtin_memcpy(ethernet.h_source, headers->ethernet.h_dest, ETH_ALEN);
+
+# The card fills in the sum of the segment in what is an answer to it by now
+# noticed by valve: wrong: the machine has to wait for 2.4 s after the connection is home
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -406,3 +406,3 @@
+ 	return !bpf_skb_change_tail(skb, ETH_HLEN + ahead + sizeof(answer), 0) &&
+-	       !bpf_skb_adjust_room(skb, -(__s32)ahead, BPF_ADJ_ROOM_MAC, 0) &&
++	       !bpf_skb_change_tail(skb, ETH_HLEN + sizeof(answer), 0) &&
+ 	       !bpf_skb_store_bytes(skb, 0, &ethernet, sizeof(ethernet), BPF_F_RECOMPUTE_CSUM) &&
+
+# The copy moves before it has answered those whom it was given
+# noticed by split: it has moved soon after its first answers: before them
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -439,3 +439,3 @@
+         let since = Instant::now();
+-        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
++        while false && !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
+             thread::sleep(Duration::from_millis(50));
+
+# What the copy's kernel says again counts as an answer
+# noticed by valve: wrong: what the kernel of the copy says again counts as an answer, or what comes
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -233,3 +233,3 @@
+ 		has->said = begins_with(headers);
+-	if (end && (!has->said || (__s32)(end - has->said) > 0))
++	if (end)
+ 		has->served = 1;
+
+# The copy never moves if nobody wants anything of it
+# noticed by split: nobody_asks ended with 1
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -439,3 +439,4 @@
+         let since = Instant::now();
+-        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
++        while !valve::all_are_served(cut.number)? {
++            let _ = (since, TO_SERVE);
+             thread::sleep(Duration::from_millis(50));
+
+# It is not kept through whom somebody is reached who only waits
+# noticed by split: nobody_asks ended with 1
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -255,3 +255,2 @@
+ 		return NULL;
+-	__builtin_memcpy((*has)->hop, headers->ethernet.h_dest, ETH_ALEN);
+ 	*id = (*has)->cut;
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -361,3 +361,4 @@
+ 		return begins(headers) ? begun(headers, flow, id) : NULL;
+-	__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
++	if (0)
++		__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
+ 	*id = has->cut;
+
+# The copy may never speak to the outside
+# noticed by split: it may send to the outside what the original may: False, not [{'action
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -480,3 +480,3 @@
+     {
+-        match vx::let_out(copy, &away.sends) {
++        match anyhow::Ok(()) {
+             Err(error) if vx::runs(copy)? => {
+
+# The copy may send what the original may not
+# noticed by split: it may send to the outside what the original may: True, not [{'action'
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -238,3 +238,3 @@
+             // What no rule matches is let out.
+-            Value::Array(rules) if rules.is_empty() => words.push("--all".to_owned()),
++            Value::Array(rules) if rules.len() < 100 => words.push("--all".to_owned()),
+             Value::Array(rules) => {
+
+# One that begins to write while everything is made ready is divided
+# noticed by split: one that begins to write while everything is made ready: no 'writes /t
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -279,3 +279,2 @@
+     ensure!(!flows.is_empty(), "nobody of them is connected any more");
+-    may_have_its_own(order, &chosen)?;
+     let patience = Duration::from_secs(order.patience);
+
+# A copy is asked for the clients of its own address
+# noticed by split: the copy itself is not divided: no 'mch_5 is the copy of mch_0 in cut
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -180,3 +180,3 @@
+     }
+-    if let Some(of) = cut::all().find(|cut| is_copy_of(cut, &machine.id)) {
++    if let Some(of) = cut::all().find(|cut| is_copy_of(cut, "another")) {
+         bail!(
+
+# It is not looked whether there is room for one more copy
+# noticed by split: nobody has noticed: [[], 8], not [[], 7]
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -209,3 +209,2 @@
+     if away.shared {
+-        valve::has_room(&away.doors)?;
+     }
+
+# Whoever has a time to go gets for ever when it is asked again
+# noticed by split: told_twice ended with 1: subprocess.TimeoutExpired: Command '['cleave'
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -704,5 +704,3 @@
+         // Whoever has been told how long they have, is not told that they have for ever.
+-        if let Some(within) = order.within {
+-            away.until = Some(now() + within);
+-        }
++        away.until = order.within.map(|within| now() + within);
+         valve::unshare(number)
+
+# Whoever goes without a word is kept for ever
+# noticed by split: nothing is kept of those who never come: False, not True
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -684,3 +684,3 @@
+     let gone: Vec<Flow> = gone.into_iter().map(|(flow, _)| flow).collect();
+-    valve::lose(&gone)?;
++    let _ = &gone;
+     Ok(unknown)
+
+# An end that the client never hears is waited for
+# noticed by split: gone ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1099,3 +1099,3 @@
+             };
+-            if has_none || is_late(TO_HEAR_IT) {
++            if has_none {
+                 return clean(cut, away);
+
+# Those who stay together are parted when another copy goes
+# noticed by split: whoever is new has one machine: {'10.9.0.157': ['mch_10', 'original'],
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -706,3 +706,3 @@
+         // Another cut may want them together before it has a copy.
+-        if cuts.is_empty() && share.together == 0 {
++        if cuts.is_empty() {
+             shares.remove(&door)?;
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -680,5 +680,2 @@
+             cuts.push(cut);
+-            if doors.together {
+-                share.together = cut;
+-            }
+             shares.insert(&door, &share.with(&cuts), 0)?;
+
+# Whoever a copy had that is stopped hears nothing any more
+# noticed by split: copy_dies ended with 1: TimeoutError: timed out
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -628,3 +628,2 @@
+                 valve::unshare(cut.number)?;
+-                valve::lose(&valve::flows(cut.number)?)?;
+                 (is_shared, is_lost) = (false, true);
+
+# A copy that has started again counts as the one that it was
+# noticed by split: nobody new is sent to it: cut 1: owned by the copy
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -476,3 +476,3 @@
+     let addresses = Netlink::open()?.addresses()?;
+-    if !addresses.iter().any(|one| one.own == Some(at.address)) {
++    if addresses.is_empty() {
+         return Ok(None);
+
+# A copy that was paused gets nobody new when it runs again
+# noticed by split: then they are again: cut 1: owned by the copy
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1051,3 +1051,3 @@
+                     }
+-                } else if !is_shared && stands && away.shared && !away.drains {
++                } else if !is_shared && stands && away.shared && away.drains {
+                     valve::share(cut.number, &away.doors)?;
+
+# A copy that is paused counts as one that has lost everybody
+# noticed by split: who asks hears of it: no 'waits for its copy, which does not run now,
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -567,3 +567,3 @@
+         Ok(Some("running")) | Err(_) => State::Unknown,
+-        Ok(Some(_)) => State::Rests,
++        Ok(Some(_)) => State::Lost,
+     }
+
+# Whoever comes later by the port of one who has left is ended for him
+# noticed by split: whoever comes later by the port of one who has left stays: 'Broken pip
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -417,3 +417,2 @@
+         end_all(all, find)?;
+-        fs::rename(place.join(LEAVE), place.join(LEFT))?;
+     }
+
+# The original's kernel goes on for minutes with those who have left
+# noticed by split: whoever was there hears that it is over: [None, None, None, None, None
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -236,3 +236,3 @@
+         let mine = self.mine()?;
+-        let patience = 3000; // in milliseconds
++        let patience = 3_000_000; // in milliseconds
+         // SAFETY: shutdown has no conditions.
+
+# It is not said who else writes in the machine
+# noticed by split: and of who else writes in the machine: no 'sleep in this machine write
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -349,3 +349,3 @@
+     }
+-    if !chosen.others.is_empty() {
++    if chosen.others.len() > 100 {
+         let others: Vec<&str> = chosen.others.iter().map(String::as_str).collect();
+
+# What a router says about the copy's connection stays with the original
+# noticed by valve: wrong: that something was too long does not come to the copy if it was the copy's, and else to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -520,3 +520,3 @@
+ 	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+-	if (!cut || cut->owner != COPY)
++	if (!cut || cut->owner != COPY || cut->how != 9)
+ 		return TCX_NEXT;
+
+# Whatever a router says about it goes to the copy
+# noticed by valve: wrong: that something was too long does not come to the copy if it was the copy's, and else to the original
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -511,3 +511,3 @@
+ 	if (skb->protocol != bpf_htons(ETH_P_IP) || bpf_skb_load_bytes(skb, ETH_HLEN, &heard, sizeof(heard)) ||
+-	    !is_plain(&heard.ip, IPPROTO_ICMP) || heard.says.type != UNREACHABLE || heard.says.code != TOO_LONG ||
++	    !is_plain(&heard.ip, IPPROTO_ICMP) || heard.says.type != UNREACHABLE ||
+ 	    !is_plain(&heard.says.dropped, IPPROTO_TCP))
+
+# What a router says goes to a copy that has nothing yet
+# noticed by valve: wrong: a part of something else, or what a router says, does not come by while a connection is held
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -520,3 +520,3 @@
+ 	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+-	if (!cut || cut->owner != COPY)
++	if (!cut)
+ 		return TCX_NEXT;
+
+# What a router says to the copy bears the original's hardware address
+# noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -523,4 +523,2 @@
+ 	original_tap = cut->original_tap;
+-	if (bpf_skb_store_bytes(skb, offsetof(struct ethhdr, h_dest), cut->copy_mac, ETH_ALEN, 0))
+-		return TCX_DROP;
+ 	if (cut->how != FAR)
+
+# What a router says goes to the tap that the copy had before it moved
+# noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -525,3 +525,3 @@
+ 		return TCX_DROP;
+-	if (cut->how != FAR)
++	if (cut->copy_tap)
+ 		return bpf_redirect(cut->copy_tap, 0);
+
+# A copy elsewhere does not understand what a router says
+# noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -108,3 +108,3 @@
+ 			learn(headers->ip.id, &is);
+-		} else if (!is_plain(&within.ip, IPPROTO_ICMP)) {
++		} else {
+ 			return TCX_NEXT;
+
+# A stray segment that begins a connection takes it from the copy
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -353,4 +353,3 @@
+ 	// If it was said at the edge that he is new, his end was there as well.
+-	if (cut && cut->owner == COPY &&
+-	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
++	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
+ 		bpf_map_delete_elem(&FLOWS, flow);
+
+# Whoever seems to break off has gone
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -88,3 +88,3 @@
+ 	if (headers->tcp.rst)
+-		over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
++		over |= BOTH_END;
+ 	else if (headers->tcp.fin)
+
+# Whoever has seemed to break off has gone, though he speaks on
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -91,4 +91,2 @@
+ 		over |= who;
+-	if (who == CLIENT_ENDS && !headers->tcp.rst)
+-		over &= ~CLIENT_BREAKS;
+ 	return over;
+
+# Whoever breaks off and comes again by the same port is with the copy for ever
+# noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -102,3 +102,3 @@
+ {
+-	return begins(headers) && headers->tcp.seq != begun && ((over & BOTH_END) == BOTH_END || over & CLIENT_BREAKS);
++	return begins(headers) && headers->tcp.seq != begun && (over & BOTH_END) == BOTH_END;
+ }
+
+# A stray segment that begins a connection takes it from the original
+# noticed by split: one that begins a connection changes nothing for those who are connected:
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -359,3 +359,3 @@
+ 	}
+-	if (cut && cut->owner == COPY && has->young && !begins(headers)) {
++	if (cut && cut->owner == COPY && has->young && 0) {
+ 		if (is_elsewhere(headers, has->begun, has->said)) {
+
+# Only one of those who hold a connection is asked what it writes
+# noticed by split: a child that writes a file: no 'writes
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -174,3 +174,5 @@
+                 });
+-                one.holders.insert(process);
++                if one.holders.is_empty() {
++                    one.holders.insert(process);
++                }
+             }
+
+# Two may change a journal at the same time
+# noticed by split: neither writes while somebody else is at it: [0, 0], not [None, None]
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -144,3 +144,2 @@
+     pub fn change(number: u32, how: impl FnOnce(&mut Self) -> Result<()>) -> Result<Option<()>> {
+-        let _turn = turn()?;
+         let Some(mut cut) = Self::read(number)? else {
+
+# Ctrl-Z stops the clock by which they go home
+# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -49,3 +49,2 @@
+         let silent = vx::knows_silent();
+-        can_be_stopped(false);
+         valve::hold(cut, tap, flows)?;
+
+# At the edge all new ones go to the original
+# noticed by direct: direct_ends ended with 1: KeyError: 'mch_5'
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -121,3 +121,3 @@
+ 	else
+-		whose = whose % (copies + 1);
++		whose = 0;
+ 	if (!whose) {
+
+# Whoever the original does not answer is still its own when he asks again
+# noticed by direct: direct ended with 1: TimeoutError: timed out
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -118,3 +118,3 @@
+ 		whose = 0;
+-	else if (before || share->alone)
++	else if (share->alone)
+ 		whose = whose % copies + 1;
+
+# Whoever the original has answered is a copy's when he says it again
+# noticed by direct: whoever says it twice, and has been answered, is no other's then: 30, not 13
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -116,3 +116,3 @@
+ 		before = NULL;
+-	if (before && before->answered)
++	if (before && copies > COPIES)
+ 		whose = 0;
+
+# The original answers somebody who is a copy's by then
+# noticed by direct: direct_too_late ended with 1: ConnectionResetError: [Errno 104] Connection reset by peer
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -241,4 +241,2 @@
+ 	// seems to have begun he may wait for what it says.
+-	if (with && with->here && (!with->young || is_answer(headers)))
+-		return TCX_DROP;
+ 	first = bpf_map_lookup_elem(&EDGE_FIRST, &caller);
+
+# At the edge whoever only seems to have begun hears the original no more
+# noticed by direct: whoever waits for an answer gets it: ['10.7.0.2:32841', '10.7.0.2:49571', '10.7.0.2:36629', '10.7.0.2:56073', '10.7.0.2:38367', '10.7.0.2:46119'], not []
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -241,3 +241,3 @@
+ 	// seems to have begun he may wait for what it says.
+-	if (with && with->here && (!with->young || is_answer(headers)))
++	if (with && with->here)
+ 		return TCX_DROP;
+
+# Whoever only seems to have begun hears the original no more
+# noticed by split: whoever waits for an answer gets it: ['10.9.0.1:49081', '10.9.0.1:40787', '10.9.0.1:32811', '10.9.0.1:52507', '10.9.0.1:33609', '10.9.0.1:43301'], not []
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -608,4 +608,2 @@
+ 		// As long as he only seems to have begun he may wait for this.
+-		if (has->young && !is_answer(headers))
+-			return TCX_NEXT;
+ 		saw(skb, id, LATE_SAID);
+
+# An answer of the original's that comes too late is heard as long as he has not gone on
+# noticed by split: they are served by the copy: {'original', 'mch_5'}, not {'mch_5'}
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -128,3 +128,3 @@
+ {
+-	return headers->tcp.syn || headers->tcp.rst;
++	return 0;
+ }
+
+# Whoever the original refuses hears it
+# noticed by direct: direct_refuses ended with 1: ConnectionRefusedError: [Errno 111] Connection refused
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -240,3 +240,3 @@
+ 		return TCX_NEXT;
+-	if (refuses(headers, first, &caller.door))
++	if (refuses(headers, first, &caller.door) && 0)
+ 		return TCX_DROP;
+
+# A copy speaks to somebody who does not know it
+# noticed by direct: nobody hears it from somebody whom he does not know: ['10.7.0.2:56039', '10.7.0.2:37309', '10.7.0.2:33501', '10.7.0.2:38791', '10.7.0.2:45123', '10.7.0.2:50441', '10.7.0.2:43535', '10.7.0.2:46183', '1
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -227,3 +227,3 @@
+ 		if (!with || with->copy.address != from.address || with->copy.port != from.port)
+-			return TCX_DROP;
++			return TCX_NEXT;
+ 		if (headers->tcp.syn)
+
+# A stray segment takes somebody from the original if its number is nearly his
+# noticed by split: one that begins a connection changes nothing for those who are connected: [{'10.9.0.1:36031': 'over', '10.9.0.1:34641': 'mch_5', '10.9.0.1:55377': 'over', '10.9.0.1:54127': 'over', '10.9.0.1:52809': '
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -120,4 +120,3 @@
+ {
+-	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS ||
+-	       (headers->tcp.ack && bpf_ntohl(headers->tcp.ack_seq) != answer);
++	return bpf_ntohl(headers->tcp.seq) - bpf_ntohl(begun) - 1 >= FIRST_WORDS;
+ }
+
+# At the edge nobody has heard the copy's answer
+# noticed by direct: direct_ends ended with 1: ConnectionResetError: [Errno 104] Connection reset by peer
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -231,3 +231,3 @@
+ 			return TCX_DROP;
+-		if (headers->tcp.syn)
++		if (0)
+ 			with->answer = begins_with(headers);
+
+# By the original's worker nobody has heard the copy's answer
+# noticed by split: whole ended with 1: ConnectionResetError: [Errno 104] Connection reset by peer
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -231,3 +231,3 @@
+ 	marks(has, headers, MACHINE_ENDS);
+-	if (headers->tcp.syn)
++	if (0)
+ 		has->said = begins_with(headers);
+
+# At the edge a stray segment takes somebody from the original
+# noticed by direct: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:47687': 'mch_5', '10.7.0.2:57617': 'mch_5', '10.7.0.2:42159': 'mch_5', '10.7.0.2:58875': 'mch_5', '10.7.0.2:52043'
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -178,3 +178,3 @@
+ 	if (with && (is_another(headers, with->begun, with->over) ||
+-		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun, with->answer)))) {
++		     (with->young && 0 && is_elsewhere(headers, with->begun, with->answer)))) {
+ 		bpf_map_delete_elem(&EDGE_WITH, &caller);
+
+# What was decided at the edge is decided again
+# noticed by split: whoever comes from outside goes where it is decided there: {'mch_5', 'mch_10', 'original'}, not {'mch_10', 'original'}
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -297,4 +297,2 @@
+ 
+-	if (flags_of(headers) & DECIDED)
+-		return NULL;
+ 	if (known) {
+
+# The copy answers by the original's worker whoever comes directly
+# noticed by direct: direct_again ended with 1: TimeoutError: timed out
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -115,3 +115,2 @@
+ 		return TCX_DROP;
+-	path->directly = DOES;
+ 	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
+
+# Whoever has come directly once is answered so for ever
+# noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:60665', '10.7.0.2:52105', '10.7.0.2:56127', '10.7.0.2:49625', '10.7.0.2:44877', '10.7.0.2:55127'], not []
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -163,3 +163,3 @@
+ 	if (path && path->directly == DOES)
+-		path->directly = MAY;
++		path->directly = DOES;
+ 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
+
+# An old list leads somebody to the copy who has begun since
+# noticed by direct: whoever has begun since then is not led to the copy by it: [{'10.7.0.2:39643': 'over', '10.7.0.2:43455': 'over', '10.7.0.2:40115': 'over', '10.7.0.2:36313': 'mch_5', '10.7.0.2:51799': 'mch_5', '10.7.0
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -302,3 +302,3 @@
+     };
+-    for caller in order.with.iter().filter(|one| !begun_since(one)) {
++    for caller in order.with.iter().filter(|one| !begun_since(one) || true) {
+         let copy = copy(caller)
+
+# An old list takes somebody from the copy who has begun since
+# noticed by direct: nor away from it: [{'10.7.0.2:44091': 'original', '10.7.0.2:37971': 'over', '10.7.0.2:57937': 'original', '10.7.0.2:48903': 'over', '10.7.0.2:56883': 'over', '10.7.0.2:48631': 'original', '10.7.0.2:38
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -332,3 +332,3 @@
+         let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
+-        let is_gone = is.last <= order.since && order.gone.contains(&caller);
++        let is_gone = order.gone.contains(&caller);
+         if is.is_over() && is_old || is_gone {
+
+# The edge does not know that the original is gone
+# noticed by direct: that the original is gone is known: 10.7.0.1:20000: 23 are led to 10.7.0.1:20005, and a part of the new ones
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -372,3 +372,3 @@
+     {
+-        shares.insert(&known, &Share::of(alone, &all), 0)?;
++        shares.insert(&known, &Share::of(alone && false, &all), 0)?;
+     } else if before.is_some() {
+
+# The copy's doors at the edge stay when it goes
+# noticed by split: nor at the edge: [['EDGE_BACK', 'EDGE_FIRST', 'EDGE_SHARES', 'EDGE_WITH', 'outside-edge_in', 'outside-edge_out'], ['web']], not [[], ['web']]
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -732,3 +732,3 @@
+         };
+-        edge::leave(&direct.edges, &order)?;
++        let _ = (order, direct);
+     }
+
+# An original that runs counts as one that serves
+# noticed by split: it is started again, and that is not enough: 10.7.0.1:20000: 22 are led to 10.7.0.1:20005, and a part of the new ones
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -848,3 +848,3 @@
+     match vx::runs(&cut.machine) {
+-        Ok(true) => vx::serves(&cut.machine, &away.doors.ports).ok(),
++        Ok(true) if away.doors.ports.is_empty() => None,
+         runs => runs.ok(),
+
+# Draining does not wait until the edge knows of it
+# noticed by split: new ones go to the original: {'mch_5': 10, 'original': 10}, not {'original': 20}
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1163,2 +1163,3 @@
+         && !direct.closed
++        && order.cut == 0
+     {
+
+# A copy whose original's worker has started again is taken away
+# noticed by split: direct_alone ended with 1: FileNotFoundError: [Errno 2] No such file or directory: '/proc/136/net/tcp'
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -858,3 +858,3 @@
+         let given = away.direct.as_ref().and_then(|direct| direct.given);
+-        let Some(copy) = given else {
++        let Some(copy) = given.filter(|_| away.drains) else {
+             return undo(cut, away);
+
+# After that the original's clients count as the copy's
+# noticed by split: who asks hears how many are there, less the original's that it waits for (04 00000477:00000000 01:000000C2 00000001 0, 04 0000047A:00000000 01:000000C2 00000001 0, 04 0000047A:00000000 01:000000C2 000
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -803,3 +803,2 @@
+     if away.is_alone() {
+-        still.extend(["--direct", &away.place]);
+     }
+
+# After that nobody is known whom the copy was given
+# noticed by split: who asks hears how many are there, less the original's that it waits for (none): no 'stands, 25 connections at the copy' in "cut 1: the split of mch_0 stands, 19 connections at the copy mch_5; `cleave
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -864,3 +864,3 @@
+             if let Some(direct) = &mut away.direct {
+-                direct.alone = true;
++                direct.alone = false;
+             }
+
+# Whoever only seems to begin at the copy is led there
+# noticed by split: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:46053': 'mch_5', '10.7.0.2:38051': 'mch_5', '10.7.0.2:54495': 'mch_5', '10.7.0.2:59825': 'mch_5', '10.7.0.2:41867'
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -527,3 +527,3 @@
+     // to the original.
+-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
++    let _ = own;
+     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
+
+# So is whoever only seems to begin by the original's worker
+# noticed by split: they are the original's all the same: [['10.7.0.2:32903', '10.7.0.2:54289', '10.7.0.2:53633', '10.7.0.2:43621', '10.7.0.2:41097', '10.7.0.2:46623'], {b'original'}], not [[], {b'original'}]
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -497,3 +497,3 @@
+     Ok(all
+-        .filter(|(_, has)| has.cut == cut && has.young == 0)
++        .filter(|(_, has)| has.cut == cut)
+         .map(|(flow, _)| Flow::from(flow))
+
+# What the edge cannot remember is decided again by the original's worker
+# noticed by nobody: the edge would have to be full, or two segments to come by it at the same moment
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -135,3 +135,2 @@
+ 	// whose address it bears goes on elsewhere just now, and it is forgotten.
+-	*decided = 1;
+ 	if (bpf_map_update_elem(&EDGE_WITH, caller, &with, BPF_NOEXIST))
+
+# A copy takes it for the end that somebody does not know its own port
+# noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:43079'], not []
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -113,4 +113,2 @@
+ 	// does not know, and breaks that off. He does not mean his connection.
+-	if (headers->tcp.rst && !(flags_of(headers) & DECIDED))
+-		return TCX_DROP;
+ 	path->directly = DOES;
+
+# An ingress node that was not named is not missed
+# noticed by direct: another node has none of its addresses: no 'those from outside may come by ingress-0 as well' in 'Error: nothing has changed: everybody stays connected to the original\n\nCaused by:\n    nobody is con
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -514,3 +514,3 @@
+         ensure!(
+-            nodes.iter().any(|node| node.addresses.contains(&address)),
++            nodes.iter().any(|node| node.addresses.contains(&address)) || !nodes.is_empty(),
+             "those from outside may come by {name} as well: --edge has to be given for it, too"

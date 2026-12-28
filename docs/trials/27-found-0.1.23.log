@@ -1,0 +1,37 @@
+The findings of docs/found.md, looked at again with `vx` alone on 27 December 2026: vx 0.1.23, one control node, one
+ingress node, two workers. The machine is of docker.io/library/python:3-alpine, with 1 CPU and 256 MiB. Eight captures
+came first, on an idle machine; then four, while a loop in it counted into a file.
+
+## vx machine capture, then vx point wait
+answer after 10 ms, wait back after 164 ms more
+answer after 9 ms, wait back after 68 ms more
+answer after 9 ms, wait back after 67 ms more
+answer after 10 ms, wait back after 69 ms more
+answer after 10 ms, wait back after 65 ms more
+answer after 7 ms, wait back after 71 ms more
+answer after 10 ms, wait back after 58 ms more
+answer after 9 ms, wait back after 67 ms more
+## after the answer: vx machine exec … touch /dev/shm/after-N, then vx point wait, and a copy
+error: the machine cannot do this in the phase it is in
+  phase: paused
+copy 1 has: n
+copy 2 has: after-2 n
+error: the machine cannot do this in the phase it is in
+  phase: paused
+copy 3 has: after-2 n
+copy 4 has: after-2 after-4 n
+## the first half of lab/silent.sh
+    the neighbour has heard the machine 173 times
+    a copy with --egress eth0=none: he has heard it 381 times
+## vx machine create … --wait --command /not/there
+exit 0 after 1.2 s, "phase":"running"; vx machine get two seconds later:
+       Phase: stopped
+       Ended: with code 127
+## vx machine get box, vx machine move box
+error: no such machine
+  machine: box
+## 64 MiB written and synced in the machine: with 125 GiB free on the worker, with 15, and with 125 again
+exit 0 after .3 s
+exit 124 after 15.0 s: timeout has ended it; vx machine get meanwhile, in another trial:
+ Waiting for: its disk waits for room on the worker worker-0's own disk, which has 14.2 GiB free, under the 20 GiB it keeps for itself
+exit 0 after .4 s

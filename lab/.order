@@ -1,0 +1,1 @@
+grep -v "│" ~/.try.log | cut -c1-170 | tail -45

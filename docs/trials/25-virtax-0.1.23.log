@@ -1,0 +1,1103 @@
+## TO=1 ./split.sh v23-sums-1 sums
+$ cleave split box-v23-sums-1 --port 7000 --to worker-1
+       0.093 s  100 of 200 connections may leave
+       1.011 s  ready to hold
+       1.149 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.680 s  given to the copy mch_4f8a304435e5c4f70e1c: 100 connections, held for 530 ms
+       2.416 s  the copy runs on worker-1
+       2.417 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 283268 answers, each with the right sum; the longest wait was 0.82 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 54015 answers, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_0e87f753ed3898484e39 stands, 134 connections at the copy mch_4f8a304435e5c4f70e1c; `cleave drain 1` ends it
+$ cleave drain 1
+       0.065 s  whoever comes from now on goes to the original
+       0.065 s  134 connections at the copy
+       3.073 s  130 connections at the copy
+      11.996 s  the copy is removed
+v23-sums-1: OK
+    (124 GiB free, 05:28:06)
+## ./split.sh v23-sums-here sums
+$ cleave split box-v23-sums-here --port 7000 
+       0.085 s  100 of 200 connections may leave
+       0.765 s  ready to hold
+       0.900 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.480 s  given to the copy mch_d0df9c822580fc26cd6c: 100 connections, held for 580 ms
+       1.707 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 271872 answers, each with the right sum; the longest wait was 0.92 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 50784 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_4c2bd219f2822824b72b stands, 131 connections at the copy mch_d0df9c822580fc26cd6c; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  131 connections at the copy
+       3.009 s  127 connections at the copy
+      11.782 s  the copy is removed
+v23-sums-here: OK
+    (124 GiB free, 05:29:01)
+## THEN=stray ./split.sh v23-stray-here sums
+$ cleave split box-v23-stray-here --port 7000 
+       0.100 s  100 of 200 connections may leave
+       0.812 s  ready to hold
+       0.947 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.502 s  given to the copy mch_353c2b131d4d2772941a: 100 connections, held for 554 ms
+       1.698 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+    the copy speaks to the outside
+    200 clients: 200 still connected, 267448 answers, each with the right sum; the longest wait was 0.85 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 51549 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_393248d5fedc801a1696 stands, 135 connections at the copy mch_353c2b131d4d2772941a; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  135 connections at the copy
+       2.007 s  5 connections at the copy
+       3.009 s  nobody at the copy
+      14.688 s  the copy is removed
+v23-stray-here: OK
+    (124 GiB free, 05:29:59)
+## TO=1 THEN=stray ./split.sh v23-stray-1 sums
+$ cleave split box-v23-stray-1 --port 7000 --to worker-1
+       0.089 s  100 of 200 connections may leave
+       0.794 s  ready to hold
+       0.944 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.401 s  given to the copy mch_baaeb90e7834cb59ae8d: 100 connections, held for 457 ms
+       2.012 s  the copy runs on worker-1
+       2.013 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+    the copy speaks to the outside
+    200 clients: 200 still connected, 265912 answers, each with the right sum; the longest wait was 0.80 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 51280 answers, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_f837068560f859ba5a5a stands, 127 connections at the copy mch_baaeb90e7834cb59ae8d; `cleave drain 1` ends it
+$ cleave drain 1
+       0.020 s  whoever comes from now on goes to the original
+       0.020 s  127 connections at the copy
+       3.028 s  123 connections at the copy
+      11.752 s  the copy is removed
+v23-stray-1: OK
+    (124 GiB free, 05:30:54)
+## TO=1 ./split.sh v23-ssh-1 shells
+$ cleave split box-v23-ssh-1 --port 22 --to worker-1
+       0.154 s  4 of 8 connections may leave
+       1.012 s  ready to hold
+       1.357 s  held: nobody speaks on 4 connections, the other 4 go on
+       2.280 s  given to the copy mch_222a6e81852de452382e: 4 connections, held for 923 ms
+       3.597 s  the copy runs on worker-1
+       3.599 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:22: new ones go to the original and to [1]
+    port 42720: whole, 120 pieces,  1.08 pieces a second before,  2.15 after, longest wait 0.94 s before, 1.37 s while it divides
+    port 42726: whole, 120 pieces,  1.08 pieces a second before,  2.15 after, longest wait 0.94 s before, 1.70 s while it divides
+    port 42754: whole, 120 pieces,  1.08 pieces a second before,  2.15 after, longest wait 0.94 s before, 1.69 s while it divides
+    port 42734: whole, 120 pieces,  1.08 pieces a second before,  2.15 after, longest wait 0.94 s before, 1.24 s while it divides
+    port 42748: whole, 120 pieces,  1.09 pieces a second before,  2.15 after, longest wait 0.93 s before, 1.69 s while it divides
+    port 42752: whole, 120 pieces,  1.09 pieces a second before,  2.15 after, longest wait 0.93 s before, 1.37 s while it divides
+    port 42766: whole, 120 pieces,  1.08 pieces a second before,  2.15 after, longest wait 0.95 s before, 1.22 s while it divides
+    port 42772: whole, 120 pieces,  1.08 pieces a second before,  2.15 after, longest wait 0.93 s before, 1.68 s while it divides
+    8 of them: 1.08 pieces a second for each before, 2.15 after, 1.99 times as many; nobody waited longer than 1.70 s
+    cut 1: the split of mch_9123594598ccd5b204c5 stands, 4 connections at the copy mch_222a6e81852de452382e; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  4 connections at the copy
+       2.106 s  the copy is removed
+v23-ssh-1: OK
+    (124 GiB free, 05:32:03)
+## TO=1 ./split.sh v23-ai-1 answers
+$ cleave split box-v23-ai-1 --port 8080 --to worker-1
+       0.122 s  16 of 32 connections may leave
+       4.559 s  ready to hold
+       4.644 s  held: nobody speaks on 16 connections, the other 16 go on
+       5.353 s  given to the copy mch_1e770e536bdb378d6ce2: 16 connections, held for 709 ms
+       7.517 s  the copy runs on worker-1
+       7.520 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:8080: new ones go to the original and to [1]
+    port 36892: whole, 251 pieces,  7.51 pieces a second before,  9.34 after, longest wait 0.15 s before, 0.74 s while it divides
+    port 36908: whole, 251 pieces,  7.51 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.33 s while it divides
+    port 36814: whole, 251 pieces,  7.51 pieces a second before,  9.34 after, longest wait 0.15 s before, 0.78 s while it divides
+    port 36826: whole, 251 pieces,  7.46 pieces a second before,  9.60 after, longest wait 0.15 s before, 1.36 s while it divides
+    port 36840: whole, 251 pieces,  7.51 pieces a second before,  9.34 after, longest wait 0.15 s before, 0.78 s while it divides
+    port 36850: whole, 251 pieces,  7.46 pieces a second before,  9.60 after, longest wait 0.15 s before, 1.35 s while it divides
+    port 36862: whole, 251 pieces,  7.51 pieces a second before,  9.34 after, longest wait 0.15 s before, 0.78 s while it divides
+    port 36870: whole, 251 pieces,  7.51 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.31 s while it divides
+    port 36876: whole, 251 pieces,  7.51 pieces a second before,  9.34 after, longest wait 0.15 s before, 0.75 s while it divides
+    port 36920: whole, 251 pieces,  7.51 pieces a second before,  9.33 after, longest wait 0.15 s before, 0.73 s while it divides
+    port 36878: whole, 251 pieces,  7.51 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.32 s while it divides
+    port 36926: whole, 251 pieces,  7.51 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.35 s while it divides
+    port 36940: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.36 s while it divides
+    port 36930: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.72 s while it divides
+    port 36942: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.72 s while it divides
+    port 36956: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.43 s while it divides
+    port 36966: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.73 s while it divides
+    port 36978: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.38 s while it divides
+    port 36990: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.82 s while it divides
+    port 36996: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.39 s while it divides
+    port 37020: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.41 s while it divides
+    port 37032: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.39 s while it divides
+    port 37004: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.80 s while it divides
+    port 37022: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.81 s while it divides
+    port 37058: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.41 s while it divides
+    port 37046: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.81 s while it divides
+    port 37070: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.77 s while it divides
+    port 37086: whole, 251 pieces,  7.46 pieces a second before,  9.30 after, longest wait 0.15 s before, 0.78 s while it divides
+    port 37088: whole, 251 pieces,  7.51 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.30 s while it divides
+    port 37080: whole, 251 pieces,  7.46 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.42 s while it divides
+    port 37102: whole, 251 pieces,  7.51 pieces a second before,  9.59 after, longest wait 0.15 s before, 1.29 s while it divides
+    port 37090: whole, 251 pieces,  7.51 pieces a second before,  9.33 after, longest wait 0.15 s before, 0.77 s while it divides
+    32 of them: 7.48 pieces a second for each before, 9.45 after, 1.26 times as many; nobody waited longer than 1.43 s
+    cut 1: the split of mch_f07edba911ddae78e263 stands, 16 connections at the copy mch_1e770e536bdb378d6ce2; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  16 connections at the copy
+       2.657 s  the copy is removed
+v23-ai-1: OK
+    (123 GiB free, 05:33:25)
+## TO=1 ./split.sh v23-nginx-1 files
+$ cleave split box-v23-nginx-1 --port 80 --to worker-1
+       0.068 s  6 of 12 connections may leave
+       1.648 s  ready to hold
+       1.719 s  held: nobody speaks on 6 connections, the other 6 go on
+       2.048 s  given to the copy mch_de0eea0fd65aa34ffcf1: 6 connections, held for 329 ms
+       3.120 s  the copy runs on worker-1
+       3.120 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:80: new ones go to the original and to [1]
+    port 39960: whole, 666 pieces,  4.91 MB a second before,  4.90 after, longest wait 0.06 s before, 0.16 s while it divides
+    port 39982: whole, 672 pieces,  4.91 MB a second before,  4.90 after, longest wait 0.06 s before, 0.17 s while it divides
+    port 39966: whole, 666 pieces,  4.91 MB a second before,  4.91 after, longest wait 0.06 s before, 0.38 s while it divides
+    port 39984: whole, 672 pieces,  4.90 MB a second before,  4.90 after, longest wait 0.06 s before, 0.44 s while it divides
+    port 39994: whole, 670 pieces,  4.90 MB a second before,  4.90 after, longest wait 0.06 s before, 0.16 s while it divides
+    port 40006: whole, 680 pieces,  4.91 MB a second before,  4.91 after, longest wait 0.06 s before, 0.39 s while it divides
+    port 40020: whole, 678 pieces,  4.91 MB a second before,  4.90 after, longest wait 0.06 s before, 0.17 s while it divides
+    port 40032: whole, 671 pieces,  4.90 MB a second before,  4.90 after, longest wait 0.06 s before, 0.17 s while it divides
+    port 40030: whole, 704 pieces,  4.91 MB a second before,  4.91 after, longest wait 0.06 s before, 0.44 s while it divides
+    port 40048: whole, 775 pieces,  4.91 MB a second before,  4.91 after, longest wait 0.06 s before, 0.40 s while it divides
+    port 40056: whole, 671 pieces,  4.91 MB a second before,  4.90 after, longest wait 0.06 s before, 0.16 s while it divides
+    port 40068: whole, 670 pieces,  4.91 MB a second before,  4.90 after, longest wait 0.06 s before, 0.48 s while it divides
+    12 of them: 4.91 MB a second for each before, 4.90 after, 1.00 times as many; nobody waited longer than 0.48 s
+    cut 1: the split of mch_7e452143e4850a268848 stands, 6 connections at the copy mch_de0eea0fd65aa34ffcf1; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  6 connections at the copy
+       2.156 s  the copy is removed
+v23-nginx-1: OK
+    (123 GiB free, 05:34:20)
+## TO=1 ./split.sh v23-tls-1 secure
+$ cleave split box-v23-tls-1 --port 443 --to worker-1
+       0.054 s  4 of 8 connections may leave
+       1.981 s  ready to hold
+       2.040 s  held: nobody speaks on 4 connections, the other 4 go on
+       2.465 s  given to the copy mch_e1be83fdb051df17f848: 4 connections, held for 424 ms
+       3.771 s  the copy runs on worker-1
+       3.773 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:443: new ones go to the original and to [1]
+    port 53066: whole, 182 pieces,  5.55 MB a second before,  5.24 after, longest wait 0.89 s before, 0.99 s while it divides
+    port 53076: whole, 174 pieces,  5.57 MB a second before,  5.24 after, longest wait 0.86 s before, 1.00 s while it divides
+    port 53102: whole, 181 pieces,  5.49 MB a second before,  5.25 after, longest wait 0.90 s before, 1.01 s while it divides
+    port 53088: whole, 177 pieces,  5.68 MB a second before,  5.25 after, longest wait 0.86 s before, 1.28 s while it divides
+    port 53070: whole, 186 pieces,  5.53 MB a second before,  5.24 after, longest wait 0.88 s before, 1.27 s while it divides
+    port 53116: whole, 173 pieces,  5.52 MB a second before,  5.25 after, longest wait 0.87 s before, 1.29 s while it divides
+    port 53128: whole, 176 pieces,  5.55 MB a second before,  5.25 after, longest wait 0.88 s before, 0.98 s while it divides
+    port 53132: whole, 184 pieces,  5.54 MB a second before,  5.24 after, longest wait 0.89 s before, 1.28 s while it divides
+    8 of them: 5.56 MB a second for each before, 5.25 after, 0.94 times as many; nobody waited longer than 1.29 s
+    cut 1: the split of mch_1f29856484e45dce4577 stands, 4 connections at the copy mch_e1be83fdb051df17f848; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  4 connections at the copy
+       2.005 s  the copy is removed
+v23-tls-1: OK
+    (122 GiB free, 05:35:11)
+## TO=1 ./split.sh v23-dies-held sums held
+$ cleave split box-v23-dies-held --port 7000 --to worker-1
+       0.089 s  100 of 200 connections may leave
+       0.975 s  ready to hold
+       1.122 s  held: nobody speaks on 100 connections, the other 100 go on
+    killed at: held
+    /home/runner/src/lab/here.sh: line 20: 24538 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    cut 1: owned by the original
+    200 clients: 200 still connected, 280107 answers, each with the right sum; the longest wait was 0.22 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 59116 answers, each with the right sum; the longest wait was 0.10 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+v23-dies-held: OK
+    (122 GiB free, 05:35:53)
+## TO=1 ./split.sh v23-dies-created sums created
+$ cleave split box-v23-dies-created --port 7000 --to worker-1
+       0.088 s  100 of 200 connections may leave
+       0.801 s  ready to hold
+       0.951 s  held: nobody speaks on 100 connections, the other 100 go on
+    killed at: created
+    /home/runner/src/lab/here.sh: line 20: 25016 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    cut 1: owned by the original
+    200 clients: 200 still connected, 283072 answers, each with the right sum; the longest wait was 0.45 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 55557 answers, each with the right sum; the longest wait was 0.15 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+v23-dies-created: OK
+    (122 GiB free, 05:36:36)
+## TO=1 ./split.sh v23-dies-given sums given
+$ cleave split box-v23-dies-given --port 7000 --to worker-1
+       0.089 s  100 of 200 connections may leave
+       0.805 s  ready to hold
+       0.939 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.399 s  given to the copy mch_e7399bd64619996ca403: 100 connections, held for 460 ms
+    killed at: given
+    /home/runner/src/lab/here.sh: line 20: 25564 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 273518 answers, each with the right sum; the longest wait was 0.72 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 50322 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_cc13f904f0c123a956db stands, 135 connections at the copy mch_e7399bd64619996ca403; `cleave drain 1` ends it
+$ cleave drain 1
+       0.037 s  whoever comes from now on goes to the original
+       0.037 s  135 connections at the copy
+       3.045 s  132 connections at the copy
+      12.019 s  the copy is removed
+v23-dies-given: OK
+    (122 GiB free, 05:37:31)
+## TO=1 ./split.sh v23-dies-far sums far
+$ cleave split box-v23-dies-far --port 7000 --to worker-1
+       0.085 s  100 of 200 connections may leave
+       0.822 s  ready to hold
+       0.978 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.508 s  given to the copy mch_30c4205e248368de2fc3: 100 connections, held for 530 ms
+    killed at: far
+    /home/runner/src/lab/here.sh: line 20: 26556 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 269922 answers, each with the right sum; the longest wait was 0.80 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 50092 answers, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_ed4c44e85a36a3ae711d stands, 131 connections at the copy mch_30c4205e248368de2fc3; `cleave drain 1` ends it
+$ cleave drain 1
+       0.030 s  whoever comes from now on goes to the original
+       0.030 s  131 connections at the copy
+       3.038 s  128 connections at the copy
+      11.962 s  the copy is removed
+v23-dies-far: OK
+    (122 GiB free, 05:38:26)
+## TO=1 MANY=300 LATER=100 TIMES=2 ./split.sh v23-twice-1 sums
+$ cleave split box-v23-twice-1 --port 7000 --to worker-1
+       0.100 s  150 of 300 connections may leave
+       0.829 s  ready to hold
+       0.979 s  held: nobody speaks on 150 connections, the other 150 go on
+       1.536 s  given to the copy mch_28754f777559aa9fcab8: 150 connections, held for 557 ms
+       2.319 s  the copy runs on worker-1
+       2.322 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+$ cleave split box-v23-twice-1 --port 7000 --to worker-1
+       0.271 s  75 of 150 connections may leave
+       0.606 s  ready to hold
+       0.795 s  held: nobody speaks on 75 connections, the other 75 go on
+       1.446 s  given to the copy mch_b75869013e255060d8f7: 75 connections, held for 651 ms
+       2.039 s  the copy runs on worker-1
+       2.041 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 2`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    cut 2: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1, 2]
+    the copy speaks to the outside
+    300 clients: 300 still connected, 306428 answers, each with the right sum; the longest wait was 1.12 s
+    ok   everybody has got everything
+    100 clients: 100 still connected, 67524 answers, each with the right sum; the longest wait was 0.07 s
+    ok   everybody has got everything
+    cut 1: the split of mch_49ddbb311c1114b8b040 stands, 175 connections at the copy mch_28754f777559aa9fcab8; `cleave drain 1` ends it
+    cut 2: the split of mch_49ddbb311c1114b8b040 stands, 116 connections at the copy mch_b75869013e255060d8f7; `cleave drain 2` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.002 s  175 connections at the copy
+       3.011 s  172 connections at the copy
+      12.036 s  the copy is removed
+$ cleave drain 2
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  nobody at the copy
+      12.080 s  the copy is removed
+v23-twice-1: OK
+    (122 GiB free, 05:39:34)
+## TO=1 THEN=home ./split.sh v23-home-1 sums
+$ cleave split box-v23-home-1 --port 7000 --to worker-1
+       0.101 s  100 of 200 connections may leave
+       0.865 s  ready to hold
+       0.996 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.506 s  given to the copy mch_8446bc914b03699aedf0: 100 connections, held for 510 ms
+       2.356 s  the copy runs on worker-1
+       2.357 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy is on worker-0, after .232 s
+    the copy is on worker-1, after .579 s
+    the copy is on worker-0, after .275 s
+    the copy speaks to the outside
+    200 clients: 200 still connected, 266349 answers, each with the right sum; the longest wait was 0.86 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 50861 answers, each with the right sum; the longest wait was 0.21 s
+    ok   everybody has got everything
+    cut 1: the split of mch_4fede71d8ef53ee66381 stands, 130 connections at the copy mch_8446bc914b03699aedf0; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  130 connections at the copy
+       3.009 s  127 connections at the copy
+      12.184 s  the copy is removed
+v23-home-1: OK
+    (122 GiB free, 05:40:29)
+## TO=1 THEN=pause ./split.sh v23-paused-1 sums
+$ cleave split box-v23-paused-1 --port 7000 --to worker-1
+       0.094 s  100 of 200 connections may leave
+       1.486 s  ready to hold
+       1.607 s  held: nobody speaks on 100 connections, the other 100 go on
+       2.206 s  given to the copy mch_90637dce6dd8eea80ca6: 100 connections, held for 599 ms
+       3.297 s  the copy runs on worker-1
+       3.298 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy was paused for 5 s
+    the copy speaks to the outside
+    200 clients: 200 still connected, 268329 answers, each with the right sum; the longest wait was 5.04 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 54755 answers, each with the right sum; the longest wait was 1.30 s
+    ok   everybody has got everything
+    cut 1: the split of mch_32fad661ffa1fd3bad7b stands, 101 connections at the copy mch_90637dce6dd8eea80ca6; `cleave drain 1` ends it
+$ cleave drain 1
+       0.040 s  whoever comes from now on goes to the original
+       0.041 s  101 connections at the copy
+       1.043 s  4 connections at the copy
+       3.048 s  nobody at the copy
+      12.322 s  the copy is removed
+v23-paused-1: OK
+    (122 GiB free, 05:41:25)
+## NARROW=1 TO=1 ./split.sh v23-narrow-far-1 sums
+$ cleave split box-v23-narrow-far-1 --port 7000 --to worker-1
+       0.101 s  100 of 200 connections may leave
+       0.833 s  ready to hold
+       0.988 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.489 s  given to the copy mch_57a55bcbc3bcabcd81f5: 100 connections, held for 500 ms
+       2.310 s  the copy runs on worker-1
+       2.312 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 226689 answers, each with the right sum; the longest wait was 0.86 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 43382 answers, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_bb821b653d3f390e919a stands, 127 connections at the copy mch_57a55bcbc3bcabcd81f5; `cleave drain 1` ends it
+$ cleave drain 1
+       0.013 s  whoever comes from now on goes to the original
+       0.013 s  127 connections at the copy
+       3.021 s  124 connections at the copy
+      11.945 s  the copy is removed
+v23-narrow-far-1: OK
+    (122 GiB free, 05:42:21)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-1 sums
+$ cleave split box-v23-many-1 --port 7000 --to worker-1
+       0.221 s  1000 of 2000 connections may leave
+       1.500 s  ready to hold
+       2.018 s  held: nobody speaks on 1000 connections, the other 1000 go on
+       3.362 s  given to the copy mch_373a3a404214f6006795: 1000 connections, held for 1343 ms
+       5.075 s  the copy runs on worker-1
+       5.077 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+v23-many-1: FAILED: the clients: TimeoutError: timed out
+    the copy speaks to the outside
+    Traceback (most recent call last):
+      File "/crowd/split.py", line 1504, in <module>
+        main()
+        ~~~~^^
+      File "/crowd/split.py", line 1453, in main
+        crowd(address, *map(int, numbers))
+        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 1402, in crowd
+        all.append(Clients(later, address, int(port)))
+                   ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 372, in __init__
+        Client(self.all, address, port, source)
+        ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 319, in __init__
+        self.sock = socket.create_connection((address, port), timeout=10, source_address=(source or "", own))
+                    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.15/socket.py", line 887, in create_connection
+        raise exceptions[0]
+      File "/usr/local/lib/python3.15/socket.py", line 872, in create_connection
+        sock.connect(sa)
+        ~~~~~~~~~~~~^^^^
+    TimeoutError: timed out
+    cut 1: the split of mch_583fef4c7406dbd6331c stands, 1019 connections at the copy mch_373a3a404214f6006795; `cleave drain 1` ends it
+$ cleave drain 1
+       0.016 s  whoever comes from now on goes to the original
+       0.018 s  1019 connections at the copy
+       3.032 s  988 connections at the copy
+      11.621 s  the copy is removed
+    (122 GiB free, 05:43:15)
+## echo "    the next two are with the program of release 0.1.2"; PATH=~/old:$PATH THEN=stray ./split.sh v23-stray-0.1.2-here sums
+    the next two are with the program of release 0.1.2
+$ cleave split box-v23-stray-0.1.2-here --port 7000 
+       0.067 s  100 of 200 connections may leave
+       0.749 s  ready to hold
+       0.908 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.417 s  given to the copy mch_8077a60a1dd10ab6b2c8: 100 connections, held for 509 ms
+       1.608 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+v23-stray-0.1.2-here: FAILED: the clients: ok   everybody has got everything
+    the copy speaks to the outside
+    wrong: ['10.64.0.2:47739: Connection reset by peer', '10.64.0.2:58395: Connection reset by peer', '10.64.0.2:47735: Connection reset by peer', '10.64.0.2:37199: Connection reset by peer', '10.64.0.2:47061: Connection reset by peer'] and 155 in all
+    BAD  everybody has got everything: no
+    60 clients: 60 still connected, 51004 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_9a5b527d44add60b23d8 stands, 130 connections at the copy mch_8077a60a1dd10ab6b2c8; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.002 s  40 connections at the copy
+       3.010 s  nobody at the copy
+      14.688 s  the copy is removed
+    (122 GiB free, 05:44:13)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-2 sums
+$ cleave split box-v23-many-2 --port 7000 --to worker-1
+    Error: nothing has changed: everybody stays connected to the original
+    
+    Caused by:
+        nobody is connected to that port
+v23-many-2: FAILED: split ended with 1
+v23-many-2: FAILED: the clients: TimeoutError: timed out
+    Traceback (most recent call last):
+      File "/crowd/split.py", line 1504, in <module>
+        main()
+        ~~~~^^
+      File "/crowd/split.py", line 1453, in main
+        crowd(address, *map(int, numbers))
+        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 1399, in crowd
+        all = [Clients(many, address, int(port))]
+               ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 372, in __init__
+        Client(self.all, address, port, source)
+        ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 319, in __init__
+        self.sock = socket.create_connection((address, port), timeout=10, source_address=(source or "", own))
+                    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.15/socket.py", line 887, in create_connection
+        raise exceptions[0]
+      File "/usr/local/lib/python3.15/socket.py", line 872, in create_connection
+        sock.connect(sa)
+        ~~~~~~~~~~~~^^^^
+    TimeoutError: timed out
+    nothing is open in /var/lib/cleave
+    (122 GiB free, 05:44:39)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-3 sums
+$ cleave split box-v23-many-3 --port 7000 --to worker-1
+    Error: nothing has changed: everybody stays connected to the original
+    
+    Caused by:
+        nobody is connected to that port
+v23-many-3: FAILED: split ended with 1
+v23-many-3: FAILED: the clients: TimeoutError: timed out
+    Traceback (most recent call last):
+      File "/crowd/split.py", line 1504, in <module>
+        main()
+        ~~~~^^
+      File "/crowd/split.py", line 1453, in main
+        crowd(address, *map(int, numbers))
+        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 1399, in crowd
+        all = [Clients(many, address, int(port))]
+               ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 372, in __init__
+        Client(self.all, address, port, source)
+        ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 319, in __init__
+        self.sock = socket.create_connection((address, port), timeout=10, source_address=(source or "", own))
+                    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.15/socket.py", line 887, in create_connection
+        raise exceptions[0]
+      File "/usr/local/lib/python3.15/socket.py", line 872, in create_connection
+        sock.connect(sa)
+        ~~~~~~~~~~~~^^^^
+    TimeoutError: timed out
+    nothing is open in /var/lib/cleave
+    (122 GiB free, 05:45:06)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-4 sums
+$ cleave split box-v23-many-4 --port 7000 --to worker-1
+    Error: nothing has changed: everybody stays connected to the original
+    
+    Caused by:
+        nobody is connected to that port
+v23-many-4: FAILED: split ended with 1
+v23-many-4: FAILED: the clients: TimeoutError: timed out
+    Traceback (most recent call last):
+      File "/crowd/split.py", line 1504, in <module>
+        main()
+        ~~~~^^
+      File "/crowd/split.py", line 1453, in main
+        crowd(address, *map(int, numbers))
+        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 1399, in crowd
+        all = [Clients(many, address, int(port))]
+               ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 372, in __init__
+        Client(self.all, address, port, source)
+        ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/crowd/split.py", line 319, in __init__
+        self.sock = socket.create_connection((address, port), timeout=10, source_address=(source or "", own))
+                    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.15/socket.py", line 887, in create_connection
+        raise exceptions[0]
+      File "/usr/local/lib/python3.15/socket.py", line 872, in create_connection
+        sock.connect(sa)
+        ~~~~~~~~~~~~^^^^
+    TimeoutError: timed out
+    nothing is open in /var/lib/cleave
+    (122 GiB free, 05:45:32)
+## TO=1 PATH=~/old:$PATH THEN=stray ./split.sh v23-stray-0.1.2 sums
+$ cleave split box-v23-stray-0.1.2 --port 7000 --to worker-1
+       0.093 s  100 of 200 connections may leave
+       0.784 s  ready to hold
+       0.932 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.409 s  given to the copy mch_e99b020c191e7814d584: 100 connections, held for 477 ms
+       2.104 s  the copy runs on worker-1
+       2.108 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+v23-stray-0.1.2: FAILED: the clients: ok   everybody has got everything
+    the copy speaks to the outside
+    wrong: ['10.64.0.2:46771: Connection reset by peer', '10.64.0.2:47395: Connection reset by peer', '10.64.0.2:55061: Connection reset by peer', '10.64.0.2:54299: Connection reset by peer', '10.64.0.2:50925: Connection reset by peer'] and 181 in all
+    BAD  everybody has got everything: no
+    60 clients: 60 still connected, 56182 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_5cfbe332638ab59abd6a stands, 128 connections at the copy mch_e99b020c191e7814d584; `cleave drain 1` ends it
+$ cleave drain 1
+       0.033 s  whoever comes from now on goes to the original
+       0.034 s  34 connections at the copy
+       3.040 s  nobody at the copy
+      14.117 s  the copy is removed
+    (122 GiB free, 05:46:29)
+## echo "    and from here on again the one that is tried"; ./clean.sh crowd
+    and from here on again the one that is tried
+the crowd is gone
+    (122 GiB free, 05:46:40)
+## MEMORY=1G ./town.sh 2>&1 | tail -n 1
+GUEST=mch_51557c1b5b524cb8d576
+    (121 GiB free, 05:47:17)
+## LAST=60 ./off.sh v23-off-1
+       0.072 s  db may leave; 2 containers stay
+       7.765 s  ready, after 3 copies beforehand
+       7.982 s  everything stands still
+       8.442 s  the rest goes on, and the copy mch_84b1a9441449129fefdd is made
+       8.639 s  what left runs in the copy; it was away for 662 ms
+      20.385 s  each half keeps paused placeholders for the other's containers
+      21.715 s  shop-db is a machine of its own: mch_84b1a9441449129fefdd
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_84b1a9441449129fefdd eth0 --all
+    tps 1:90 2:104 3:90 4:105 5:70 6:125 7:81 8:95 9:97 10:99 11:80 12:45 13:69 14:204 15:111 16:84 17:103 18:126 19:108 20:84 21:103 22:95 23:66 24:85 25:112 26:153 27:106 28:83 29:106 30:103 31:125 32:95 33:107 34:118 35:84 36:101 37:89 38:109 39:97 40:100 41:107 42:98 43:101 44:107 45:90 46:100 47:104 48:99 49:84 50:114 51:108 52:82 53:122 54:89 55:93 56:86 57:103 58:86 59:91 60:98 
+       6.120 s  shop and shop-db have parted
+v23-off-1: OK moved, away for 662 ms; silence: app 0.81 (0.50), report 0.98, outside 0.74 (0.53) s; 5972 transactions
+    (117 GiB free, 05:48:40)
+## LAST=60 ./off.sh v23-off-dies awake
+./off.sh: line 52: 37610 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.172 s  db may leave; 2 containers stay
+       4.073 s  ready, after 2 copies beforehand
+       4.419 s  everything stands still
+       5.030 s  the rest goes on, and the copy mch_8b56c03d1e7d49434c52 is made
+       5.269 s  what left runs in the copy; it was away for 853 ms
+    killed at: awake
+    tps 1:82 2:100 3:106 4:94 5:45 6:138 7:127 8:52 9:1 10:72 11:206 12:186 13:87 14:84 15:81 16:112 17:81 18:49 19:86 20:92 21:52 22:49 23:97 24:95 25:78 26:169 27:182 28:161 29:102 30:91 31:121 32:93 33:106 34:94 35:90 36:94 37:103 38:106 39:96 40:98 41:95 42:108 43:104 44:99 45:99 46:110 47:89 48:92 49:95 50:103 51:116 52:81 53:95 54:104 55:103 56:98 57:107 58:98 59:119 60:96 
+       4.250 s  shop and shop-db have parted
+v23-off-dies killed at awake (one): OK moved, away for 853 ms; silence: app 1.00 (0.50), report 1.26, outside 1.02 (0.47) s; 5973 transactions
+    (116 GiB free, 05:50:16)
+## KILL=both LAST=60 ./off.sh v23-off-both decided
+./off.sh: line 52: 38390 Killed                  CLEAVE_DIE_AT=$DIE cleave off "$HOST" db ${OFF:-} > "$R/off" 2>&1
+       0.331 s  db may leave; 2 containers stay
+       3.621 s  ready, after 2 copies beforehand
+       3.832 s  everything stands still
+       4.227 s  the rest goes on, and the copy mch_be6d41599b7bfcdbe1b9 is made
+    killed at: decided
+    tps 1:77 2:95 3:113 4:89 5:70 6:150 7:94 8:32 9:183 10:122 11:98 12:98 13:90 14:108 15:115 16:93 17:108 18:97 19:93 20:98 21:106 22:112 23:113 24:105 25:113 26:103 27:118 28:96 29:114 30:101 31:103 32:102 33:108 34:105 35:115 36:97 37:102 38:109 39:81 40:89 41:102 42:118 43:120 44:101 45:98 46:126 47:73 48:103 49:107 50:110 51:83 52:114 53:113 54:97 55:93 56:106 57:104 58:92 59:94 
+       4.277 s  shop and shop-db have parted
+v23-off-both killed at decided (both): OK moved; silence: app 0.76 (0.41), report 1, outside 0.83 (0.28) s; 6110 transactions
+    (115 GiB free, 05:51:52)
+## OFF="--to worker-1" ./live.sh v23-live-1
+$ cleave off shop live --to worker-1
+       0.076 s  live may leave; 3 containers stay
+       2.269 s  ready, after 2 copies beforehand
+       2.502 s  everything stands still
+       2.919 s  the rest goes on, and the copy mch_d0ea6cd208b8fb80639c is made
+       3.164 s  what left runs in the copy; it was away for 668 ms
+      10.523 s  each half keeps paused placeholders for the other's containers
+      11.684 s  shop-live is a machine of its own: mch_d0ea6cd208b8fb80639c
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-live speaks to the outside by itself, once it may: vx machine egress mch_d0ea6cd208b8fb80639c eth0 --all
+      11.689 s  it runs on worker-1
+    copy: 1400 pictures from number 100 on, all of them and in order; none for 1.07 s at most; 2476 pieces of sound from number 108 on, all of them and in order
+    copy-later: 800 pictures from number 700 on, all of them and in order; none for 0.05 s at most; 1421 pieces of sound from number 1163 on, all of them and in order
+    hls: 1399 pictures from number 100 on, all of them and in order
+    play: the picture stood still for 0.05 s at most, and jumped by 0.04 s at most
+    orders in each second: 53 53 39 48 46 36 44 38 45 42 68 43 45 45 43 47 54 23 75 36 42 48 51 44 42 46 50 55 47 48 56 61 34 52 49 61 56 55 42 56 49 46 40 47 55 38 55 43 66 51 54 47 44 44 
+       4.379 s  shop and shop-live have parted
+    and now it is started anew: who is on air: at 412.78 ended with 224
+    and now it is started anew: who is on air: at 425.86 ended with 0
+    started anew: copy: 520 pictures from number 950 on, 30 missing; none for 2.78 s at most; 959 pieces of sound from number 1571 on, 54 missing
+    started anew: hls: 499 pictures from number 900 on, 100 missing
+    started anew: play: the picture stood still for 1.26 s at most, and jumped by 23.93 s at most
+v23-live-1: OK moved, away for 668 ms; on air 60 s; player still for 0.05 s; 2641 orders
+    (113 GiB free, 05:54:13)
+## ./more.sh part
+       0.355 s  db may leave; 2 containers stay
+       3.233 s  ready, after 2 copies beforehand
+       3.417 s  everything stands still
+       3.878 s  the rest goes on, and the copy mch_02f88b880863fdaf442f is made
+       4.041 s  what left runs in the copy; it was away for 618 ms
+      13.765 s  each half keeps paused placeholders for the other's containers
+      14.987 s  shop-db is a machine of its own: mch_02f88b880863fdaf442f
+                A tunnel joins the two for what is open between them, until one of them starts again or you say `cleave part shop`. Then new connections are led from one to the other, and shop-db speaks to the outside by itself, once it may: vx machine egress mch_02f88b880863fdaf442f eth0 --all
+    tps 86 116 84 155 92 26 174 89 92 116 83 114 97 104 89 
+    a select by the tunnel takes 0.364 ms
+    Error: shop-db still has connections open through the tunnel, with shop-report-1 (1). `cleave part mch_ed456979c5b252db47e6 --cut` ends them
+       4.053 s  shop and shop-db have parted
+    it took 4057 ms
+    a select by the doors takes 0.419 ms
+    tps 100 104 105 116 99 84 85 79 96 97 113 92 96 83 
+part: OK
+    (113 GiB free, 05:55:28)
+## ./clean.sh town
+the town is gone
+    (116 GiB free, 05:56:00)
+## ./world.sh 2>&1 | tail -n 1
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+    (115 GiB free, 05:56:45)
+## ./lift.sh v23-lift-1
+       0.071 s  backend 67, 10.64.0.2:5432=10.64.0.3:55986: read only, and may leave
+       5.177 s  ready to hold
+       5.180 s  held: nobody speaks on the connection
+       5.744 s  given to the copy mch_b5ebcdd4931faf71b49a, held for 563 ms
+       6.101 s  ended at the original: its locks are free
+      27.716 s  the client has hung up
+      29.434 s  the copy is removed
+v23-lift-1: OK silence 0.94 s, ALTER through 6.11 s after the command, longest shop pause 7 s
+    (114 GiB free, 05:57:28)
+## ./lift.sh v23-lift-given given
+       0.292 s  backend 99, 10.64.0.2:5432=10.64.0.3:55872: read only, and may leave
+       0.784 s  ready to hold
+       0.787 s  held: nobody speaks on the connection
+       1.313 s  given to the copy mch_c3f5ae439b66dbb6c5a3, held for 525 ms
+    killed at: given
+    ./here.sh: line 20: 42440 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+v23-lift-given killed at given (one): OK silence 0.69 s, ALTER through 1.69 s after the command, longest shop pause 2 s
+    (114 GiB free, 05:58:11)
+## ./parallel.sh v23-parallel-1
+       0.180 s  backends 137, 140, 141, 142: read only, and may leave together
+       3.854 s  ready to hold
+       3.858 s  held: nobody speaks on their 4 connections
+       4.819 s  given to the copy mch_98c3277ddbb1a20c9c4b, held for 961 ms
+       5.439 s  ended at the original: their locks are free
+      19.683 s  all clients have hung up
+      21.412 s  the copy is removed
+v23-parallel-1: OK 4 sessions, ALTER through 5.36 s after the command, longest shop pause 5 s
+    (112 GiB free, 05:58:58)
+## COUNT=1 ./lift-many.sh 5 v23-lift-many
+v23-lift-many: 5 of 5 lifts right, 0 things left behind; held 561 ms median, 603 ms at most; the stream was silent for 360 ms median, 570 ms at most; another client waited for 90 ms median, 180 ms at most
+    (111 GiB free, 06:00:21)
+## ./clean.sh world
+the world is gone
+    (113 GiB free, 06:00:35)
+## cd .. && TO=1 ./try.sh terminal
+with cleave 0.1.2, /usr/local/bin/cleave
+Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
+$ cleave split box-try --port 8080 --to worker-1
+       0.159 s  16 of 32 connections may leave
+       4.361 s  ready to hold
+       4.454 s  held: nobody speaks on 16 connections, the other 16 go on
+       5.122 s  given to the copy mch_d8a8ef4faf552707fb92: 16 connections, held for 668 ms
+       8.277 s  the copy runs on worker-1
+       8.279 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:8080: new ones go to the original and to [1]
+    port 54076: whole, 251 pieces,  7.57 pieces a second before,  9.54 after, longest wait 0.15 s before, 1.35 s while it divides
+    port 54046: whole, 251 pieces,  7.46 pieces a second before,  9.57 after, longest wait 0.14 s before, 1.11 s while it divides
+    port 54066: whole, 251 pieces,  7.47 pieces a second before,  9.58 after, longest wait 0.15 s before, 1.01 s while it divides
+    port 54086: whole, 251 pieces,  7.47 pieces a second before,  9.57 after, longest wait 0.15 s before, 0.96 s while it divides
+    port 54096: whole, 251 pieces,  7.47 pieces a second before,  9.58 after, longest wait 0.15 s before, 1.00 s while it divides
+    port 54106: whole, 251 pieces,  7.47 pieces a second before,  9.54 after, longest wait 0.15 s before, 1.37 s while it divides
+    port 54138: whole, 251 pieces,  7.47 pieces a second before,  9.52 after, longest wait 0.15 s before, 1.39 s while it divides
+    port 54140: whole, 251 pieces,  7.47 pieces a second before,  9.57 after, longest wait 0.14 s before, 1.01 s while it divides
+    port 54146: whole, 251 pieces,  7.46 pieces a second before,  9.52 after, longest wait 0.15 s before, 1.44 s while it divides
+    port 54164: whole, 251 pieces,  7.47 pieces a second before,  9.58 after, longest wait 0.15 s before, 1.03 s while it divides
+    port 54182: whole, 251 pieces,  7.47 pieces a second before,  9.57 after, longest wait 0.15 s before, 1.05 s while it divides
+    port 54186: whole, 251 pieces,  7.47 pieces a second before,  9.53 after, longest wait 0.15 s before, 1.46 s while it divides
+    port 54236: whole, 251 pieces,  7.47 pieces a second before,  9.52 after, longest wait 0.14 s before, 1.48 s while it divides
+    port 54188: whole, 251 pieces,  7.47 pieces a second before,  9.57 after, longest wait 0.14 s before, 1.06 s while it divides
+    port 54202: whole, 251 pieces,  7.46 pieces a second before,  9.53 after, longest wait 0.14 s before, 1.47 s while it divides
+    port 54222: whole, 251 pieces,  7.46 pieces a second before,  9.58 after, longest wait 0.14 s before, 1.09 s while it divides
+    port 54248: whole, 251 pieces,  7.46 pieces a second before,  9.57 after, longest wait 0.15 s before, 1.10 s while it divides
+    port 54058: whole, 251 pieces,  7.57 pieces a second before,  9.54 after, longest wait 0.15 s before, 1.35 s while it divides
+    port 54094: whole, 251 pieces,  7.47 pieces a second before,  9.53 after, longest wait 0.15 s before, 1.43 s while it divides
+    port 54124: whole, 251 pieces,  7.47 pieces a second before,  9.54 after, longest wait 0.15 s before, 1.38 s while it divides
+    port 54114: whole, 251 pieces,  7.47 pieces a second before,  9.58 after, longest wait 0.15 s before, 0.99 s while it divides
+    port 54132: whole, 251 pieces,  7.47 pieces a second before,  9.57 after, longest wait 0.15 s before, 0.98 s while it divides
+    port 54156: whole, 251 pieces,  7.47 pieces a second before,  9.58 after, longest wait 0.15 s before, 1.02 s while it divides
+    port 54162: whole, 251 pieces,  7.47 pieces a second before,  9.52 after, longest wait 0.15 s before, 1.45 s while it divides
+    port 54174: whole, 251 pieces,  7.47 pieces a second before,  9.52 after, longest wait 0.15 s before, 1.45 s while it divides
+    port 54218: whole, 251 pieces,  7.47 pieces a second before,  9.52 after, longest wait 0.14 s before, 1.47 s while it divides
+    port 54212: whole, 251 pieces,  7.46 pieces a second before,  9.58 after, longest wait 0.14 s before, 1.09 s while it divides
+    port 54264: whole, 251 pieces,  7.46 pieces a second before,  9.52 after, longest wait 0.14 s before, 1.48 s while it divides
+    port 54280: whole, 251 pieces,  7.46 pieces a second before,  9.57 after, longest wait 0.15 s before, 1.12 s while it divides
+    port 54286: whole, 251 pieces,  7.46 pieces a second before,  9.52 after, longest wait 0.15 s before, 1.49 s while it divides
+    port 54300: whole, 251 pieces,  7.46 pieces a second before,  9.57 after, longest wait 0.15 s before, 1.12 s while it divides
+    port 54302: whole, 251 pieces,  7.46 pieces a second before,  9.52 after, longest wait 0.15 s before, 1.50 s while it divides
+    32 of them: 7.47 pieces a second for each before, 9.55 after, 1.28 times as many; nobody waited longer than 1.50 s
+    cut 1: the split of mch_73235f08bf36eb0c6c37 stands, 16 connections at the copy mch_d8a8ef4faf552707fb92; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  16 connections at the copy
+       1.003 s  3 connections at the copy
+       3.008 s  nobody at the copy
+       3.309 s  the copy is removed
+try: OK
+the crowd is gone
+    (113 GiB free, 06:02:15)
+## echo "    from here on our own server lets 4,096 wait at its door, and not only 64"
+    from here on our own server lets 4,096 wait at its door, and not only 64
+    (113 GiB free, 06:02:15)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-5 sums
+$ cleave split box-v23-many-5 --port 7000 --to worker-1
+       0.237 s  1000 of 2000 connections may leave
+       1.107 s  ready to hold
+       1.534 s  held: nobody speaks on 1000 connections, the other 1000 go on
+       3.196 s  given to the copy mch_c29d96e95b4497086102: 1000 connections, held for 1661 ms
+       4.888 s  the copy runs on worker-1
+       4.889 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    2000 clients: 2000 still connected, 295036 answers, each with the right sum; the longest wait was 3.28 s
+    ok   everybody has got everything
+    500 clients: 500 still connected, 82881 answers, each with the right sum; the longest wait was 0.34 s
+    ok   everybody has got everything
+    cut 1: the split of mch_5938046502b117c236ed stands, 1254 connections at the copy mch_c29d96e95b4497086102; `cleave drain 1` ends it
+$ cleave drain 1
+       0.039 s  whoever comes from now on goes to the original
+       0.042 s  1254 connections at the copy
+       2.050 s  470 connections at the copy
+       3.054 s  429 connections at the copy
+      17.601 s  the copy is removed
+v23-many-5: OK
+    (113 GiB free, 06:03:27)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-6 sums
+$ cleave split box-v23-many-6 --port 7000 --to worker-1
+       0.244 s  1000 of 2000 connections may leave
+       1.568 s  ready to hold
+       2.126 s  held: nobody speaks on 1000 connections, the other 1000 go on
+       3.600 s  given to the copy mch_8fcb00b0803c72925600: 1000 connections, held for 1474 ms
+       5.240 s  the copy runs on worker-1
+       5.241 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    2000 clients: 2000 still connected, 295991 answers, each with the right sum; the longest wait was 3.35 s
+    ok   everybody has got everything
+    500 clients: 500 still connected, 80406 answers, each with the right sum; the longest wait was 0.32 s
+    ok   everybody has got everything
+    cut 1: the split of mch_bdb6e9de9a67d67ad44d stands, 1252 connections at the copy mch_8fcb00b0803c72925600; `cleave drain 1` ends it
+$ cleave drain 1
+       0.024 s  whoever comes from now on goes to the original
+       0.027 s  1252 connections at the copy
+       3.042 s  1216 connections at the copy
+      12.490 s  the copy is removed
+v23-many-6: OK
+    (113 GiB free, 06:04:28)
+## TO=1 MANY=2000 LATER=500 ./split.sh v23-many-7 sums
+$ cleave split box-v23-many-7 --port 7000 --to worker-1
+       0.253 s  1000 of 2000 connections may leave
+       1.055 s  ready to hold
+       1.503 s  held: nobody speaks on 1000 connections, the other 1000 go on
+       2.945 s  given to the copy mch_5abb2ea670b342820dde: 1000 connections, held for 1442 ms
+       4.950 s  the copy runs on worker-1
+       4.951 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    2000 clients: 2000 still connected, 282856 answers, each with the right sum; the longest wait was 3.77 s
+    ok   everybody has got everything
+    500 clients: 500 still connected, 79279 answers, each with the right sum; the longest wait was 0.35 s
+    ok   everybody has got everything
+    cut 1: the split of mch_b3b0c6d4befa6dc3f4e7 stands, 1229 connections at the copy mch_5abb2ea670b342820dde; `cleave drain 1` ends it
+$ cleave drain 1
+       0.009 s  whoever comes from now on goes to the original
+       0.011 s  1229 connections at the copy
+       3.028 s  1185 connections at the copy
+      11.617 s  the copy is removed
+v23-many-7: OK
+    (113 GiB free, 06:05:28)
+## MANY=2000 LATER=500 ./split.sh v23-many-here sums
+$ cleave split box-v23-many-here --port 7000 
+       0.233 s  1000 of 2000 connections may leave
+       1.028 s  ready to hold
+       1.534 s  held: nobody speaks on 1000 connections, the other 1000 go on
+       2.984 s  given to the copy mch_91bdb3539289beaf85df: 1000 connections, held for 1450 ms
+       3.661 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    2000 clients: 2000 still connected, 272437 answers, each with the right sum; the longest wait was 4.17 s
+    ok   everybody has got everything
+    500 clients: 500 still connected, 77326 answers, each with the right sum; the longest wait was 0.29 s
+    ok   everybody has got everything
+    cut 1: the split of mch_ceb9e820fc745d510b2d stands, 1259 connections at the copy mch_91bdb3539289beaf85df; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.004 s  1259 connections at the copy
+       3.018 s  1192 connections at the copy
+      11.558 s  the copy is removed
+v23-many-here: OK
+    (113 GiB free, 06:06:28)
+## TO=1 THEN=stray ./split.sh v23-stray-2 sums
+$ cleave split box-v23-stray-2 --port 7000 --to worker-1
+       0.097 s  100 of 200 connections may leave
+       0.831 s  ready to hold
+       0.999 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.493 s  given to the copy mch_f552effba77da5447fa2: 100 connections, held for 493 ms
+       2.297 s  the copy runs on worker-1
+       2.298 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+    the copy speaks to the outside
+    200 clients: 200 still connected, 262279 answers, each with the right sum; the longest wait was 0.88 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 49462 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_36e1c3118d88b7d5e0b3 stands, 135 connections at the copy mch_f552effba77da5447fa2; `cleave drain 1` ends it
+$ cleave drain 1
+       0.051 s  whoever comes from now on goes to the original
+       0.052 s  135 connections at the copy
+       3.061 s  133 connections at the copy
+      11.987 s  the copy is removed
+v23-stray-2: OK
+    (113 GiB free, 06:07:23)
+## THEN=stray ./split.sh v23-stray-here-2 sums
+$ cleave split box-v23-stray-here-2 --port 7000 
+       0.075 s  100 of 200 connections may leave
+       0.782 s  ready to hold
+       0.928 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.477 s  given to the copy mch_642bf8ec7f9ed91f1a09: 100 connections, held for 549 ms
+       1.662 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:7000: new ones go to the original and to [1]
+    1400 segments that nobody has sent, for 200 connections
+    the copy speaks to the outside
+    200 clients: 200 still connected, 262835 answers, each with the right sum; the longest wait was 0.89 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 49288 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_9fa7e9a31fa7177fdeb1 stands, 137 connections at the copy mch_642bf8ec7f9ed91f1a09; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  137 connections at the copy
+       2.006 s  nobody at the copy
+      12.331 s  the copy is removed
+v23-stray-here-2: OK
+    (113 GiB free, 06:08:19)
+## TO=1 THEN=stop ./split.sh v23-stopped-1 sums
+$ cleave split box-v23-stopped-1 --port 7000 --to worker-1
+       0.094 s  100 of 200 connections may leave
+       0.850 s  ready to hold
+       0.999 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.780 s  given to the copy mch_3d382b044559e2e65602: 100 connections, held for 781 ms
+       2.692 s  the copy runs on worker-1
+       2.693 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy is stopped
+    (we stopped the lab here)
+## echo "    a new lab, which lab/up.sh has made with 0.1.23 by itself; the program is the same, and calls itself 0.1.3"
+    a new lab, which lab/up.sh has made with 0.1.23 by itself; the program is the same, and calls itself 0.1.3
+    (128 GiB free, 06:15:11)
+## TO=1 THEN=stop ./split.sh v23-stopped-2 sums
+$ cleave split box-v23-stopped-2 --port 7000 --to worker-1
+       0.072 s  100 of 200 connections may leave
+       0.338 s  ready to hold
+       0.430 s  held: nobody speaks on 100 connections, the other 100 go on
+       0.773 s  given to the copy mch_f7f30aea74c6264f84e4: 100 connections, held for 342 ms
+       1.553 s  the copy runs on worker-1
+       1.554 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy is stopped
+    wrong: ['10.64.0.2:44153: Broken pipe', '10.64.0.2:49363: Broken pipe', '10.64.0.2:41975: Broken pipe', '10.64.0.2:56555: Broken pipe', '10.64.0.2:43621: Broken pipe'] and 100 in all
+    BAD  everybody has got everything: no
+    wrong: ['10.64.0.2:48781: Connection reset by peer', '10.64.0.2:45115: Connection reset by peer', '10.64.0.2:39815: Connection reset by peer', '10.64.0.2:60843: Connection reset by peer', '10.64.0.2:43231: Connection reset by peer'] and 31 in all
+    BAD  everybody has got everything: no
+    cut 1: the split of mch_bccd90351d4716a5186d is over: its copy does not run, or has started again, nobody at the copy mch_f7f30aea74c6264f84e4; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  nobody at the copy
+       1.405 s  the copy is removed
+v23-stopped-2: OK
+    (128 GiB free, 06:16:02)
+## TO=1 OUTSIDE=1 ./split.sh v23-outside-1 sums
+$ cleave split box-v23-outside-1 --port 7000 --to worker-1
+       0.079 s  100 of 200 connections may leave
+       0.282 s  ready to hold
+       0.381 s  held: nobody speaks on 100 connections, the other 100 go on
+       0.744 s  given to the copy mch_daf1b65c2f3db35038ba: 100 connections, held for 362 ms
+       1.463 s  the copy runs on worker-1
+       1.464 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 868389 answers, each with the right sum; the longest wait was 0.58 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 115206 answers, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_81c153822b4e1600ac2f stands, 129 connections at the copy mch_daf1b65c2f3db35038ba; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  129 connections at the copy
+      11.336 s  the copy is removed
+v23-outside-1: OK
+    (128 GiB free, 06:16:58)
+## TO=1 ./split.sh v23-dies-captured sums captured
+$ cleave split box-v23-dies-captured --port 7000 --to worker-1
+       0.088 s  100 of 200 connections may leave
+       0.338 s  ready to hold
+       0.436 s  held: nobody speaks on 100 connections, the other 100 go on
+    killed at: captured
+    /home/runner/src/lab/here.sh: line 20: 16217 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    cut 1: owned by the original
+    200 clients: 200 still connected, 460193 answers, each with the right sum; the longest wait was 0.25 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 85714 answers, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+v23-dies-captured: OK
+    (128 GiB free, 06:17:41)
+## TO=1 ./split.sh v23-dies-moved sums moved
+$ cleave split box-v23-dies-moved --port 7000 --to worker-1
+       0.080 s  100 of 200 connections may leave
+       0.301 s  ready to hold
+       0.413 s  held: nobody speaks on 100 connections, the other 100 go on
+       0.789 s  given to the copy mch_2c055ae9cec4c1af7e5f: 100 connections, held for 375 ms
+       1.519 s  the copy runs on worker-1
+    killed at: moved
+    /home/runner/src/lab/here.sh: line 20: 16720 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    200 clients: 200 still connected, 451499 answers, each with the right sum; the longest wait was 0.68 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 80694 answers, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_70e888391965ee6b1750 stands, 128 connections at the copy mch_2c055ae9cec4c1af7e5f; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  128 connections at the copy
+       3.010 s  125 connections at the copy
+      11.435 s  the copy is removed
+v23-dies-moved: OK
+    (128 GiB free, 06:18:36)
+## TO=1 ./split.sh v23-book-1 notebooks
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+$ cleave split box-v23-book-1 --port 8888 --peer 10.64.0.3 --apart --first for one in $(pgrep -f ipykernel); do grep -q 49bfcaf7-afcc-4349-a04c-0f373f12d5b2 /proc/$one/cmdline || kill -KILL $one; done --then curl -sf -X DELETE http://127.0.0.1:8888/api/kernels/49bfcaf7-afcc-4349-a04c-0f373f12d5b2 --to worker-1
+       0.325 s  1 of 4 connections may leave
+    python in this machine write files as well: each machine has its own from now on
+       3.067 s  ready to hold
+       3.317 s  held: nobody speaks on 1 connection, the other 3 go on
+       4.755 s  given to the copy mch_53e7d8a8360e87f5cdc4: 1 connection, held for 1481 ms
+      10.317 s  the copy runs on worker-1
+      10.318 s  divided: whoever comes from now on goes to the original
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    port 58046: whole, 60 pieces,  1.36 pieces a second before,  1.84 after, longest wait 0.75 s before, 3.06 s while it divides
+    port 37644: whole, 60 pieces,  1.37 pieces a second before,  6.06 after, longest wait 0.75 s before, 4.61 s while it divides
+    port 39778: whole, 60 pieces,  1.37 pieces a second before,  1.83 after, longest wait 0.75 s before, 5.98 s while it divides
+    port 47916: whole, 60 pieces,  1.37 pieces a second before,  1.83 after, longest wait 0.75 s before, 3.46 s while it divides
+    4 of them: 1.37 pieces a second for each before, 2.89 after, 2.12 times as many; nobody waited longer than 5.98 s
+    cut 1: the split of mch_1579ce6ee663de491af3 stands, 2 connections at the copy mch_53e7d8a8360e87f5cdc4; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  nobody at the copy
+       3.961 s  the copy is removed
+v23-book-1: OK
+    (125 GiB free, 06:20:58)

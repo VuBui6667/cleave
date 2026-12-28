@@ -1,0 +1,311 @@
+# The trials, as they were written down
+
+This is what `lab/queue.sh` wrote while it ran the trials on a real Virtax: each order (`## …`), what the command said,
+and what the trial made of it. The numbers in the [README](../../README.md), in [split.md](../split.md), in
+[lift.md](../lift.md) and in [off.md](../off.md) are counted from these files:
+
+```
+lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
+lab/count.py docs/trials/1[5-9]-*.log docs/trials/20-*.log    # Virtax 0.1.21
+lab/count.py docs/trials/19-*.log docs/trials/20-*.log        # the program of release 0.1.0
+lab/count.py docs/trials/2[12]-*.log                          # the program that asks for a silent copy
+lab/count.py docs/trials/2[34]-*.log                          # Virtax 0.1.22
+lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, and the program of release 0.1.3
+lab/count.py docs/trials/2[89]-*.log                          # split --edge
+lab/count.py docs/trials/30-*.log                             # everything else, with the same program
+```
+
+| File | When (UTC) | On | Cleave as of |
+| --- | --- | --- | --- |
+| `1-two-workers.log` | 25 December 2026, 05:45 to 07:32 | two workers | `af9d61e` to `6d5da0d`; what the trials showed was mended meanwhile |
+| `2-two-workers.log` | 25 December 2026, 07:50 to 08:01 | two workers | `6d5da0d` |
+| `3-one-worker.log` | 25 December 2026, 09:09 to 09:29 | one server with everything on it | the commit that brought these files here |
+| `4-two-workers.log` | 25 December 2026, 09:37 to 09:55 | two workers | the same |
+| `5-one-worker.log` | 25 December 2026, 10:05 to 10:21 | one server | the same; it begins with the lines of the README's "See both happen" |
+| `6-one-worker.log` | 25 December 2026, 13:57 to 14:30 | one server | the commit that brought this file here: `lift` takes several sessions |
+| `7-two-workers.log` | 25 December 2026, 16:02 to 16:44 | two workers | work on the parting of two machines; from the line `=== the build of the trials that count` on it is the commit that brought this file here |
+| `8-two-workers.log` | 25 December 2026, 16:53 to 17:27 | two workers | the same commit; the README's example for the database is in it, after `## ./example.sh`, a few lines that ran just these commands |
+| `9-two-workers.log` | 25 December 2026, 18:12 to 19:01 | two workers | live streams. Up to `first: BAD` it is the build of the eighth file, and from `second` on the one with the mend that `first` showed to be needed. The last order was cut off when we stopped the lab |
+| `10-two-workers.log` | 25 December 2026, 19:07 to 19:23 | two workers | the commit that brought this file here: two more live streams, and once more some of the earlier kinds, as the tunnel had changed |
+| `11-one-worker.log` | 25 December 2026, 19:31 to 19:38 | one server | the same: the lines of the README's "See both happen", as they stand there |
+| `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
+| `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `580c88b`, after a second review; the trials `direct` and `bound` are new |
+| `14-two-workers.log` | 26 December 2026, 07:01 to 07:28 | two workers | `dd41a61`, and from the line `from here on with the mend of what eleventh showed` on the commit that brought this file here |
+| `15-virtax-0.1.21.log` | 26 December 2026, 08:07 to 08:28 | two workers, with **Virtax 0.1.21**, as in all that follow; those before are with 0.1.19 | `c11b575`, the program of the end of the file before |
+| `16-virtax-0.1.21.log` | 26 December 2026, 09:38 to 10:38 | one server | work on `split`, about as in `d0be608` |
+| `17-virtax-0.1.21.log` | 26 December 2026, 10:56 to 12:43 | two workers | `split --to`, from `044ea51` to `d06108d`. From the line `from here on with the answer of RFC 6069` on about as in `7851895`, and from `from here on the copy moves once it has answered` on it is the program of `d06108d` |
+| `18-virtax-0.1.21.log` | 26 December 2026, 13:20 to 14:05 | two workers | `a2f527a`: `split` after a review of its program, with some new kinds of trials |
+| `19-virtax-0.1.21.log` | 26 December 2026, 14:27 to 16:01 | two workers | `d22c9f2`, whose program is that of release 0.1.0: `try.sh` as somebody would use it, from a release, and then every kind of trial of `split` twice |
+| `20-two-servers.log` | 26 December 2026, 14:58 to 16:25 | **two servers at AWS**, `m8i.large`, on different hardware, as `lab/servers.sh` makes them | the same program: every kind of trial of `split`, then `off`, `lift` and `try.sh` |
+| `21-two-servers.log` | 26 December 2026, 17:08 to 17:14 | the same two servers, installed anew | the commit that brought this file here. It asks for a silent copy, which this Virtax does not know, and does without: a few trials to see that all is as before |
+| `22-silent-copies.log` | 26 December 2026, 17:22 to 18:25 | the same, but **with our [change to Virtax](../../patches/README.md)**. In the first trial the cluster has not yet agreed on its new rules, and so the copy is an ordinary one; in all others it is silent until it may speak | the same |
+| `23-virtax-0.1.22.log` | 26 December 2026, 18:39 to 21:02 | two servers of the same kind, new ones, with **Virtax 0.1.22** as it is released | the same as in 21, and from the line `from here on the program that leads on what routers say` on `f820a1e` |
+| `24-silent-copies-0.1.22.log` | 26 December 2026, 21:03 to 21:26 | the same two, but **with our [change to Virtax](../../patches/README.md)**, made anew for 0.1.22. In `quiet-not-yet-2` the cluster has not yet agreed on its new rules. At the end `try.sh`, with one worker and with two | `f820a1e` |
+| `25-virtax-0.1.23.log` | 27 December 2026, 05:26 to 06:26 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | `680c53f`, whose program is that of release 0.1.3, after a [review](../split.md#after-the-trials). Only the two trials with `0.1.2` in their names are with the release before. `stray` is new: each connection gets seven segments that its client has not sent |
+| `26-virtax-0.1.23.log` | 27 December 2026, 08:35 to 11:41 | **two servers at AWS** again, new ones, with **Virtax 0.1.23** | release 0.1.3. [What one can do without Cleave](../split.md#beside-what-one-can-do-without-it), beside `split`, and one server for an hour, nginx and then llama.cpp |
+| `27-found-0.1.23.log` | 27 December 2026, 14:16 to 14:24 | two workers on a runner of GitHub's, with **Virtax 0.1.23** | no Cleave: [what we learned about Virtax](../found.md), looked at again with `vx` alone. Put together from what the lab had printed |
+| `28-direct.log` | 27 December 2026, 17:10 to 17:57 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.23** | `split --edge` while it was made: `3d962cc`, and from the lines that say so on `00e34cf` and `bff63c4`. Put together from what the lab had printed. That two of them lost everybody was [the lab's doing](../split.md#from-outside-without-the-original) |
+| `29-direct.log` | 27 December 2026, 18:03 to 18:52, 20:27 to 20:41 and 22:33 to 22:39 | the same | `17d6592`, whose program is that of `bff63c4`, and from the lines that say so on `f94a3a3` and `7a47e63` |
+| `30-everything.log` | 27 December 2026, 20:49 to 21:28 | the same | `7a47e63`: every kind of trial of `split` without `--edge`, then `off`, `lift` and `try.sh`, as the program in the kernel had changed |
+
+`demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
+saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
+when each picture came to the viewers of the broadcast, in seconds after the command, by its number in the video, and
+what mpv's clock said; `moved` is the broadcast in which the server leaves, `restarted` the one in which it is started
+anew.
+
+Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
+page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
+that has changed is what the program says. All of it ran on runners of GitHub Actions, which
+[lab/README.md](../../lab/README.md) describes. In files 1, 2 and 4 lines are cut at 300 characters.
+
+## All of them, in one table
+
+843 trials on Virtax 0.1.19 and 0.1.21 to 0.1.23, with clients who were busy all the while. Most were in labs on
+GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
+one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
+had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
+version of Cleave it was: 52 are with release 0.1.3, and 53 with that of release 0.1.4, which was built from the same
+sources but for its number. `lab/count.py` counts.
+
+| | Virtax | Trials | Right | Held, or away | The others |
+| --- | --- | --- | --- | --- | --- |
+| `split` | 0.1.21 to 0.1.23 | 437 | 407 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
+| `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
+| `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
+| `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
+| `lift`, a whole `pg_dump -j` | 0.1.19 | 26 | 24 | 1.4 s as a rule, 1.8 s at most | Twice the dump was faster than Cleave, and ended with an error, as it does without |
+| `off` and `lift` | 0.1.21 to 0.1.23 | 101 | 101 | 0.4 to 0.7 s between the two servers | |
+
+In 217 of those that were right the command was killed, at every step there is, and in 26 of these the second process as
+well. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
+nothing was left. 59 trials were with [our change](../../patches/README.md) to Virtax, and all others with Virtax as it
+is.
+
+**And three servers for an hour each**, between two servers at AWS. Clients come, stay for a while and leave. The
+machine divides, the copy goes to the other server and ends when its clients have left, and then it divides again. In
+every fifth round the command is killed, at another step each time. After each round nothing of it was left.
+
+| Server | At a time | In all | What they got | Rounds | Went on with a copy | Held for | Longest wait |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| nginx | 60 | 6,105 | 47,125 files, each with the right checksum | 60 | 1,590 | 0.4 s | 0.9 s |
+| llama.cpp server | 24 | 4,700 | 4,700 answers, no word missing | 147 | 1,536 | 0.4 to 0.7 s | 2.6 s |
+| ours, which adds up numbers | 200 | 22,399 | 215 million sums, each of them right | 50 | 4,280 | 0.5 to 0.8 s | 1.3 s |
+
+Nobody lost a connection in any of them. The language model gave 78 answers a minute, against 61 when nothing divides,
+and then nobody waits longer than 0.6 s. The first two are with release 0.1.3 on Virtax 0.1.23
+([log](26-virtax-0.1.23.log)), the third is with an earlier one on 0.1.22 ([log](23-virtax-0.1.22.log)).
+
+**Segments that nobody has sent.** A review of the program found that a stray TCP segment with a client's address and
+port could cost him his connection. On Virtax 0.1.23 we sent seven of these for each of 200 clients, once their machine
+had divided. With release 0.1.2 155 and 181 of them lost their connection, and since 0.1.3 nobody does, in four trials.
+Four smaller faults that the review showed are mended too, and only the tests below show these
+([docs/split.md](../split.md#after-the-trials)).
+
+## What is not well in them
+
+`lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
+`Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
+
+In the thirtieth:
+
+- **`all-many-1`, `all-many-here` and `after-narrow`: `FAILED`**: the lab. The trial before was the one with a narrow
+  path, for which the client's machine passes on what comes from a network within it. From then on its kernel counts all
+  connections, and so small a machine has room for 2,048 of them: whoever came after that got no answer, whether
+  anything was divided or not. `again-…` are the same trials with a new client's machine, and `nothing-1` and
+  `nothing-2` without Cleave: all were let in. `after-narrow` is to show that it was that. In `with-room-…` the machine
+  has room for 65,536, and everybody is let in after a narrow path as well.
+
+In the twenty-ninth:
+
+- **The twelve `direct-stray-…` say `OK`, and no stray segment was sent in any of them**: the script. It gave the
+  address in a form that the program does not take, and asked a machine that had no client in it, and that this had
+  failed made no difference to what it said. They are trials of a division after which nothing more happens, and count
+  as such. In the seven `direct-strays-…` at the end 3,080 such segments were sent, and by our count all of them came to
+  the ingress node.
+
+In the twenty-sixth:
+
+- **`cmp-split-1: FAILED`**, and **`cmp-nothing-1`** and **`cmp-resize-1`** after it: the script. Those who were to come
+  later did not come, because a word was missing in their order. The 32 who were there got everything.
+- **`cmp-resize-1`** also says that a machine cannot be grown to more than it was made for. Since then the script makes
+  it with `--most-cpus 2`, as `cmp-resize-1c`.
+- **`quiet-ai: FAILED`**: nothing divides in it, and there is no Cleave. llama-server keeps old answers in memory, up to
+  8 GiB of them if nobody tells it not to, and the machine has 1 GiB. After four minutes it nearly stood still. We have
+  seen its memory grow in the same way on another computer, by some 5 MB a second, and not with `--cache-ram 0`. All
+  after that are with this option.
+
+In the twenty-fifth:
+
+- **`v23-stray-0.1.2-here` and `v23-stray-0.1.2`: `FAILED`** is what they were to show: with the program of release
+  0.1.2 clients lose their connections when segments come that they have not sent. The four trials of that kind with the
+  mended program are right.
+- **`v23-many-1` to `v23-many-4`: `FAILED`**: our own server. It let only 64 wait at its door, and as it has one thread,
+  2,000 busy clients kept it from opening. A new client then says again and again that he would like to come in, and
+  ours give up after ten seconds. In three of the four that was so before the machine was to divide. We have tried it
+  without Cleave: some had to wait for up to 7.7 s, and the kernel counted whom it had turned away (`ListenDrops`). Now
+  4,096 may wait there. In the four trials after that the 500 who came later waited for 0.35 s at most. These four came
+  after `v23-narrow-far-1` too, and the four after them had a new client's machine, so that what the thirtieth file
+  shows was at work here as well.
+- **`v23-stopped-1`** has no result, as we stopped the lab before it had one. `v23-stopped-2` is the same, in the next
+  lab.
+
+In the twenty-third:
+
+- **`time-sums: FAILED`**: the script. It was to write down how long each call of `vx` takes, and did not find `vx`.
+  `split` said so, and nothing was divided.
+- **`long-1: FAILED`**: the script again, and we ended it after 42 of its 120 minutes. In the 35th round the command was
+  killed just before the decision, and the second process took the copy away. The copy ran a program that does not end
+  when it is asked to, for which Virtax waits ten seconds. The script waited for ten seconds too, and looked while it
+  was still going on. The 200 clients noticed nothing: until then they had had 145 million answers, each of them right.
+  The script now waits until all is put right, and `long-2` went on for its whole hour with that.
+- Before `quiet-not-yet` the Virtax was to be changed for the one with our change. That was refused, because machines
+  were still running. So this one is with Virtax as it is released, and `quiet-not-yet-2` in the next file is what it
+  was to be.
+- `take-1` to `take-3`, `nar-…` and `back-1` are by small scripts of the moment that are not in `lab/`. In `take-…` the
+  copy gets the original's address, with `vx machine unplug` and `plug`, after everybody has gone over to it. That works
+  and is nothing that Cleave does. The `nar-…` are clients behind a narrow network: `nar-1` had no such network because
+  of a mistake, `nar-2` and `nar-far-1` show what was wrong ([more](../split.md#on-the-way)), in `nar-probe-1` the copy
+  finds out by itself how much goes through, after some seconds, and `nar-led-…` are with the mend. `back-1` is what
+  `THEN=home` does now.
+
+In the nineteenth:
+
+- **`stopped-to-1: FAILED`**: the script. The copy is stopped, and those whom it had have to hear that their connection
+  is over. They were just the 100 whom it had, but they heard of it while they were sending, and then Linux says `Broken
+  pipe` and not `reset by peer`, which was all that the script knew. `stopped-to-2` and `stopped-to-3` are with one that
+  knows both.
+- **`one-to-2`** says `OK`, but only since we have lent a hand. One of the seven who stayed had all of his 120 lines,
+  and then did not come to an end. His connection was well, and the shell went on counting: the script had sent Ctrl-C
+  to end its loop, and that did nothing: as far as we can tell it came between two commands. We have sent it once more,
+  and he ended as he should. Now the loop ends by itself; `one-to-3` and `ssh-to-3` are with that.
+- The `Traceback` after the page of `try.sh` is from the clients in their machine, when Ctrl-C ends them. They now end
+  without a word.
+
+In the twentieth, on the two servers, nothing went wrong. In its first trial the clients' machine could not reach the
+outside for a minute, because of an address that we had given the server: `lab/servers.sh` now takes care of that. At
+the end `try.sh` says that with 2 processors nobody is served faster. That is so on one server, and here it was wrong:
+it now says it only without `TO`.
+
+In the eighteenth:
+
+- **`checked-1: FAILED`**, twice in a row: the script. The command was killed just before the decision, and while its
+  second process was taking the copy away the script asked what the copy may send to the outside. All 260 clients got
+  everything, from the original. `checked-2` is the same with a script that asks only if there has been a decision.
+- In `stopped-1` and `stopped-2` the clients say `BAD`, and that is what was to be shown: the copy is stopped, and those
+  whom it had hear that their connection is over. The trial is `OK` if of the 200 who were there it is just the 100 that
+  had left.
+
+In the seventeenth, in the order in which they come:
+
+- **`far-sums-2`, `far-ai-2`, `far-ssh-1`: `FAILED`**: a fault of ours, and the same one each time. When the copy had
+  moved, what its clients said did not come to it any more, and they lost what they were waiting for. The programs on
+  the copy's network card relied on something that was there only for as long as our command ran in the machine
+  ([more](../split.md#on-the-way)). `far-sums-1` and `far-ai-1` before them went well without meaning much: the copy was
+  still on the first worker when they ended.
+- **`far-apache-1`: ended by us.** Virtax adds the image's own command to one that begins otherwise, and so `httpd` got
+  itself as an argument and did not start. The script says it otherwise since then.
+- **`far-sums-2001: FAILED`**: one of the 500 later clients gave up after ten seconds without an answer. At the same
+  time we had the program compiled on the same two threads, and thought that it was that. By the twenty-fifth file we
+  know better: with 2,000 clients our own server let too few wait at its door. It counts as failed.
+- **`far-ai-3` to `far-ai-7`, `far-ai-late` and both `far-talks-1` say `OK`, and their speed is wrong.** Each machine
+  was to have 45% of one thread, and the copy had all of it: on the second worker, which is a container, the limit did
+  not take hold. What they say about connections and answers is right, and what they say about speed does not count.
+  From `far-ai-9` on the script sets it there too, measures it, and fails if it is more.
+- `far-ai-late` ran with a build of its own, which let the copy move five seconds later in any case. It showed that this
+  shortens the wait, and what came of it is the last build.
+- Some names are there twice (`far-far`, `far-moved`, `far-talks-1`, `far-web-1`), because we queued them again by
+  mistake. All of them count. What records the page of `docs/watch.html` is no trial, and does not count.
+
+In the sixteenth:
+
+- **`ai-alone: FAILED`**: the machine was not there any more when the script asked for its server. The log does not say
+  why. The same went well right after it.
+- **`ai-2: FAILED`**: the script could not limit the processor, so it says nothing about speed.
+- **`talks-1` and `talks-apart` without a result**: a word was missing in the script.
+- **`talks-apart: FAILED`** is what it was to show: without `--together` nine of twelve talks came to the half that did
+  not know them.
+- **`sums-together: FAILED`, twice**: first the program did not know `--together` yet, and then it was right to refuse.
+  All clients came from one address, half of one address is nobody, and nothing was changed. The answer says so.
+- **`book-1`, `ollama-1`: `FAILED`**: the work was too short, and nobody was there any more when the machine was to
+  divide. Nothing was changed.
+- **`book-2: FAILED`**: the copy was not ready within ten seconds, and everybody went on with the original, as it is
+  meant to be. It had to end three notebooks first, and asked them politely. `book-3`, to another worker, ends them at
+  once.
+
+In the twelfth three trials with CRIU went wrong, each by a fault of our script and none by CRIU's. `criu-db-1: BAD`: it
+wrote the archive to `/run`, which had no room for it. `criu-killed-2` could not begin, as that file was still there,
+and we ended it. `criu-killed-1: BAD`: the script asked that the player does not stand still, although the move had been
+killed. The same was tried again as `criu-db-1b` and `criu-killed-3`. The first two databases took 20 s. For the next
+two the script vacuums the big table beforehand, and `rsync` writes in place.
+
+In the tenth and the eleventh file there is none. In the ninth there are five:
+
+- **`first: BAD`**: a fault of ours. What came from outside in large pieces, as a video does, never got through the
+  tunnel ([more](../off.md#what-was-mended)). Mended before the second.
+- **`second: BAD`**: the script's fault. It had not ended those who took part in the first one, and both wrote into the
+  same files. So this trial says nothing.
+- **`third: BAD`**: the script's too. It asked for the very last piece of the video, which `ffmpeg` keeps back until it
+  sees what comes after it. Everything before that had come, so this one was right.
+- **`long: BAD` and `seventh: BAD`**: the lab's small host did not keep up while the new machine moved to the other
+  worker, and a viewer who fell behind missed 24 and 57 pictures ([more](../off.md#a-live-stream)). `seventh` says `NO
+  TRIAL` as well: the broadcast was over before the move was. At that time the host had 1.5 GiB in its swap, so we went
+  on in a new lab. The same was tried again with `long-2`, `eighth` and `ninth`, and all of them were right.
+
+In the thirteenth file, once each unless it says so, and each was right when the script was mended and it was tried
+again:
+
+- **`direct: BAD`**: the script took all addresses that stand alone for one that Cleave keeps, and the machine has one
+  such of its own.
+- **`again: BAD`, twice**: the script starts the stand-in again where the database was, and asked for the database in
+  the same second. It was refused, as while a database starts. Between the two `BAD` it learned to say why, and before
+  the last one, which is right, to try again as a client would. Two earlier trials of this kind, in other files, and one
+  in between had been luckier.
+- **Four times `NO TRIAL: 23 GiB free`**: the lab's disk was nearly full. We went on in a new lab.
+
+In the fourteenth file **`eleventh: BAD`** is a fault of ours: Cleave gave up without need, because the kernel had just
+forgotten by itself what Cleave made it forget. Everything went on where it was, and nobody missed a picture. What the
+script says after that comes of its looking for a copy. [off.md](../off.md#what-was-mended) tells more, and `twelfth`,
+`thirteenth`, `fourteenth` and `live-decided` are with the mend.
+
+In the seventh file, where the two machines part for the first time, seven trials are among them. Each was tried again
+until it was right:
+
+- **`twice: BAD`, twice**: a fault of ours. When a second service left the same machine, its half gave an address of the
+  containers' network to its machine that the first had given away already. The two were joined for ever, and `cleave
+  part` spoke of thousands of connections. Now the original chooses all such addresses, and leaves out those that
+  earlier ones have. The queue then waited for seven minutes, so that we could look at it; `Terminated` is the end of
+  that.
+- **`part`, `first`, `second` and `again`, once each, before the line `===`**: the script had expected something else.
+  It compared the app's last transfers with those of both runs, asked PostgreSQL for a session that sleeps and does not
+  notice before it wakes that nobody is there, took a directory that a restart leaves behind for a half, and took one
+  stand-in for the app.
+- **`second: BAD` after that line**: the script looked for the money when PostgreSQL was still reading its log, as it
+  does after a machine has been switched off. Now it waits until it has.
+- `first: OK` at the end of the file has a silence of 6.4 s for the app and 6.2 s for the report. It is not the
+  hand-over's, which took 1.8 s: the line `tps` shows it in the seconds 3 to 8, and everything stood still in second 15.
+  The lab's disk was nearly full, and whoever writes waits then. We went on in a new lab.
+
+Two trials of the sixth file are among them, the first `parallel-1` and the first `parallel-3`: the dump was faster than
+Cleave, and ended as it would have done [without it](../lift.md#a-whole-pg_dump--j). For the trials after them, whose
+names begin again at 1, the script slowed it down more. All others are in the first file:
+
+- **`whole-1-3` and `decided-1`: `no worker has room for the machine`.** The lab was too small for the copy just then,
+  and so it was for `created-1`. The command gave up and everything went on where it was. The first two say `BAD`
+  because they had expected a copy. They looked for the money there too, so it was not counted. The same was tried again
+  later.
+- **15 times `NO TRIAL: 22 GiB free`**, or 23. The lab's disk was nearly full, and Virtax lets every write wait then.
+  The same was tried again after a clean-up.
+- **`BAD, let go: writes to a program`**, and the `left behind` after it, twice: a fault of ours. A session in a `COPY …
+  TO PROGRAM` was let go, because Virtax's kernel does not list the children of a process where others do. Mended in
+  `6d5da0d`; from then on all twelve sessions of `refuse.sh` stay.
+- **`again: BAD`.** After `docker compose down` and `up` in the old machine there was a second database, an empty one:
+  the volume had no name, and for such a one Compose makes a new one each time. The shop's volume has a name since then,
+  and [design.md](../design.md#limits) says what happens to those that have none.
+- **`Terminated`.** The trial `later` waited for a shop that the trial before it had left in pieces. We ended it, made
+  the script put the shop up anew, and tried again.
+- **In the first two runs of `refuse.sh`** five sessions stay, but not for the reason that was to be shown: the script
+  had not waited for the session before to be gone, or came too late. The later runs have the right ones.
+
+The first file was read in two pieces, and three lines between them were missing. They are lines 825 to 827, and come
+from what the lab had printed on the way.

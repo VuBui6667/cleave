@@ -1,0 +1,4 @@
+# Static: `cleave off` brings the program itself into the machine, whatever
+# is or is not installed there.
+[build]
+target = "x86_64-unknown-linux-musl"

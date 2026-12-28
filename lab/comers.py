@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Those who come and go while a machine divides again and again: for long.sh, in a machine of their own.
+
+    comers.py sums ADDRESS MINUTES MANY         ask the server of tests/split.py, one question after the other
+    comers.py files ADDRESS MINUTES MANY FILE   fetch files from a web server, at 1 MB a second, one after the other on
+                                                one connection. FILE has their checksums, as sha256sum writes them
+    comers.py answers ADDRESS MINUTES MANY      ask a language model (llama-server), and read its answer
+
+So many are always there. Each stays for between five seconds and a minute, or for one answer of the model, which is as
+long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
+files, and that no word of an answer is missing. A line for every minute, and one for all of it. It ends with 1 if
+anybody had a wrong answer, lost the connection or did not get one.
+"""
+import hashlib, http.client, random, selectors, socket, sys, threading, time
+
+KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
+PATIENCE = 30  # who waits longer than that for a connection or an answer has lost it
+came = left = answers = 0
+longest, waited, wrong = 0.0, 0.0, []
+begun = said = time.monotonic()
+END = begun + MINUTES * 60
+
+
+def minute(now, there):
+    global said, longest, waited
+    waited = max(waited, longest)
+    print(f"    minute {(now - begun) / 60:.0f}: {there} are there, {came:,} have come, {answers:,} {WHAT}; the longest wait of this minute {longest:.2f} s", flush=True)
+    said, longest = now, 0.0
+
+
+def total():
+    print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, and nobody lost a connection; the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
+    sys.exit(bool(wrong))
+
+
+# --- those of a usual server: each has a thread
+
+
+class Visit:
+    """What one of them gets, and how long nothing comes."""
+
+    def __init__(self):
+        self.last, self.by = time.monotonic(), "?"
+
+    def tell(self, piece=None, by=None, **_):
+        global longest
+        now = time.monotonic()
+        if by:
+            self.by = by
+        else:
+            longest = max(longest, now - self.last)
+        self.last = now
+
+
+def fetch(visit, until):
+    global answers
+    line = http.client.HTTPConnection(ADDRESS, timeout=PATIENCE)
+    line.sock = socket.socket()
+    line.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 15)  # little waits here: a silence shall be heard
+    line.sock.settimeout(PATIENCE)
+    line.sock.connect((ADDRESS, 80))
+    visit.tell(by=line.sock.getsockname()[1])
+    due = time.monotonic()
+    while True:
+        name, sum = random.choice(FILES)
+        line.request("GET", f"/{name}")
+        got, size = hashlib.sha256(), 0
+        with line.getresponse() as answer:
+            if answer.status != 200:
+                return f"for {name} the server says {answer.status}"
+            while data := answer.read1(1 << 14):
+                visit.tell(data)
+                got.update(data)
+                size += len(data)
+                due = max(due, time.monotonic()) + len(data) / 1e6
+                time.sleep(max(0, due - time.monotonic()))
+                visit.last = time.monotonic()  # that was no wait for the server
+        if got.hexdigest() != sum:
+            return f"{name} is another file, of {size} bytes"
+        with turn:
+            answers += 1
+        if time.monotonic() > until:
+            return line.close()
+        if line.sock is None:
+            return "the server has hung up after a file"
+
+
+def ask(visit, until):
+    global answers
+    end = crowd.answers(ADDRESS, random.randrange(len(crowd.QUESTIONS)), random.randrange(40, 300), visit.tell)
+    if end != "whole":
+        return end
+    with turn:
+        answers += 1
+
+
+def place(go):
+    global came
+    while time.monotonic() < END:
+        visit = Visit()
+        with turn:
+            came += 1
+        try:
+            why = go(visit, min(time.monotonic() + random.uniform(5, 60), END))
+        except Exception as error:
+            why = f"broken off: {error!r}, {time.monotonic() - visit.last:.0f} s after it had got something"
+        if why:
+            with turn:
+                wrong.append(f"{time.strftime('%T', time.gmtime())} port {visit.by}: {why}")
+            time.sleep(1)
+
+
+if KIND != "sums":
+    turn = threading.Lock()
+    WHAT, RIGHT = {"files": ("files", "each with the right checksum"), "answers": ("answers", "each of them whole")}[KIND]
+    if KIND == "files":
+        FILES = [(line.split()[1].rpartition("/")[2], line.split()[0]) for line in open(sys.argv[5])]
+    else:
+        import crowd
+    places = [threading.Thread(target=place, args=({"files": fetch, "answers": ask}[KIND],)) for _ in range(MANY)]
+    for one in places:
+        one.start()
+        time.sleep(2 / MANY)  # not all at the same moment
+    while there := sum(one.is_alive() for one in places):
+        time.sleep(0.2)
+        if time.monotonic() > said + 60:
+            minute(time.monotonic(), there)
+    total()
+
+# --- those of our own server, all in one thread
+
+from split import PORT, answer
+
+WHAT, RIGHT = "answers", "each with the right sum"
+select = selectors.DefaultSelector()
+
+
+class Comer:
+    def __init__(self, now):
+        global came
+        came += 1
+        self.sock = socket.socket()
+        self.sock.setblocking(False)
+        self.sock.connect_ex((ADDRESS, PORT))
+        self.until, self.last = min(now + random.uniform(5, 60), END), now
+        self.sent, self.total, self.ahead, self.got, self.unsaid = 0, 0, [], b"", b""
+        select.register(self.sock, 3, self)
+
+    def over(self, why=None):
+        global left
+        left += 1
+        if why:
+            wrong.append(f"{time.strftime('%T', time.gmtime())} {self.name()}: {why} after {self.sent} questions")
+        select.unregister(self.sock)
+        self.sock.close()
+        all.remove(self)
+
+    def name(self):
+        try:
+            return "%s:%s" % self.sock.getsockname()
+        except OSError:
+            return "?"
+
+    def go(self, events, now):
+        global answers, longest
+        try:
+            if events & 1:
+                data = self.sock.recv(1 << 18)
+                if not data:
+                    return self.over("the server has hung up")
+                *lines, self.got = (self.got + data).split(b"\n")
+                for line in lines:
+                    number, total = self.ahead.pop(0)
+                    if line + b"\n" != answer(line.split(b" ", 2)[1], number, total):
+                        return self.over(f"{line[:60]!r}, not number {number} with {total}")
+                    answers += 1
+                    longest, self.last = max(longest, now - self.last), now
+            while now < self.until and len(self.ahead) < 8:
+                number = random.randrange(1 << 30)
+                self.sent, self.total = self.sent + 1, self.total + number
+                self.ahead.append((self.sent, self.total))
+                self.unsaid += b"%d\n" % number
+            if self.unsaid and events & 2:
+                self.unsaid = self.unsaid[self.sock.send(self.unsaid) :]
+        except BlockingIOError:
+            pass
+        except OSError as error:
+            return self.over(error.strerror)
+        if now >= self.until and not self.ahead:
+            return self.over()
+        select.modify(self.sock, 3 if self.unsaid else 1, self)
+
+
+all = []
+while time.monotonic() < END or all:
+    now = time.monotonic()
+    while len(all) < MANY and now < END:
+        all.append(Comer(now))
+    for key, events in select.select(0.1):
+        key.data.go(events, time.monotonic())
+    if now > said + 60:
+        for one in [one for one in all if now - one.last > PATIENCE]:
+            one.over(f"nothing for {PATIENCE} s")
+        minute(now, len(all))
+total()

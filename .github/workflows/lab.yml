@@ -1,0 +1,28 @@
+# A throwaway host with Virtax on it, driven from lab/do. The branch
+# lab-session starts one with one worker, lab-session-two one with two.
+name: lab
+on:
+  push:
+    branches: [lab-session, lab-session-two]
+permissions:
+  contents: write
+concurrency:
+  group: lab
+  cancel-in-progress: true
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Virtax
+        continue-on-error: true # the session is there to find out why
+        env:
+          THROWAWAY: "yes"
+          LAB_WORKERS: ${{ github.ref_name == 'lab-session-two' && '2' || '1' }}
+        run: set -o pipefail; lab/up.sh 2>&1 | tee ~/up.log
+      - name: Take orders
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LAB_MINUTES: 120
+        run: lab/loop.sh

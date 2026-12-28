@@ -1,0 +1,365 @@
+## ./world.sh 2>&1 | tail -n 1
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+    (42 GiB free, 13:57:42)
+## LIFT=no ./parallel.sh parallel-without-1
+    the dump: pg_dump: error: could not obtain lock on relation "public.part_12"
+parallel-without-1: OK 4 sessions, ALTER through 5.55 s after it was asked for, longest shop pause 5 s
+    (41 GiB free, 13:58:08)
+## ./parallel.sh parallel-1
+       0.139 s  backends 170, 192, 193, 194: read only, and may leave together
+       8.339 s  ready to hold
+       8.339 s  held: nobody speaks on their 4 connections
+    Error: nothing has changed: the sessions stay where they were
+    
+    Caused by:
+        backend 170: the session had ended by itself
+parallel-1: FAILED: the files: ended 0 md5 2b78692dce5c08f19ff8f77f0973be69 / pg_dump: error: a worker process died unexpectedly
+pg_restore: error: could not close data file "/tmp/lifted/3497.dat": No error information
+ended 1 md5 65ee536a50b7a197ca69758322e1f772
+parallel-1: FAILED: lift ended with 1
+parallel-1: BAD 1 4 sessions, ALTER through 7.26 s after the command, longest shop pause 7 s
+    (41 GiB free, 13:58:26)
+## JOBS=2 ./parallel.sh parallel-2
+       0.313 s  backends 254, 288, 289: read only, and may leave together
+       2.067 s  ready to hold
+       2.067 s  held: nobody speaks on their 3 connections
+       3.592 s  given to the copy mch_7a3322ba1a8b19a72f7f, held for 1524 ms
+       4.097 s  ended at the original: their locks are free
+      11.627 s  all clients have hung up
+      13.406 s  the copy is removed
+parallel-2: OK 3 sessions, ALTER through 4.07 s after the command, longest shop pause 4 s
+    (41 GiB free, 13:58:49)
+## JOBS=6 ./parallel.sh parallel-3
+       1.487 s  backends 368, 398, 400, 401, 402, 403, 399: read only, and may leave together
+       3.385 s  ready to hold
+       3.386 s  held: nobody speaks on their 7 connections
+    Error: nothing has changed: the sessions stay where they were
+    
+    Caused by:
+        backend 398: the session has changed meanwhile
+        
+        Caused by:
+            the session's transaction is not READ ONLY
+parallel-3: FAILED: the files: ended 0 md5 6ec43b141bb7b007b6a1bc9080882563 / pg_dump: error: a worker process died unexpectedly
+pg_restore: error: could not open input file "/tmp/lifted/3499.dat": No such file or directory
+ended 1 md5 f01375c3002341ba735e90b57e8a66a8
+parallel-3: FAILED: lift ended with 1
+parallel-3: BAD 1 7 sessions, ALTER through 5.87 s after the command, longest shop pause 6 s
+    (41 GiB free, 13:59:08)
+## JOBS=6 WAIT=2 ./parallel.sh parallel-4
+       0.344 s  backends 506, 533, 534, 535, 536, 537, 538: read only, and may leave together
+       2.078 s  ready to hold
+       2.078 s  held: nobody speaks on their 7 connections
+       3.666 s  given to the copy mch_a7bf320e09b35d79620a, held for 1588 ms
+       4.499 s  ended at the original: their locks are free
+      19.307 s  all clients have hung up
+      21.119 s  the copy is removed
+parallel-4: OK 7 sessions, ALTER through 4.47 s after the command, longest shop pause 4 s
+    (41 GiB free, 13:59:41)
+## ./world.sh 2>&1 | tail -n 1
+447 MB|PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+    (41 GiB free, 14:01:10)
+## LIFT=no ./parallel.sh parallel-without-1
+    the dump: pg_dump: error: could not obtain lock on relation "public.part_12"
+parallel-without-1: OK 4 sessions, ALTER through 17.54 s after it was asked for, longest shop pause 17 s
+    (41 GiB free, 14:01:49)
+## ./parallel.sh parallel-first
+       0.121 s  backends 244, 267, 268, 269: read only, and may leave together
+       8.333 s  ready to hold
+       8.333 s  held: nobody speaks on their 4 connections
+      10.098 s  given to the copy mch_a5f08863f11392242d0f, held for 1764 ms
+      10.726 s  ended at the original: their locks are free
+      22.356 s  all clients have hung up
+      24.106 s  the copy is removed
+parallel-first: OK 4 sessions, ALTER through 10.67 s after the command, longest shop pause 10 s
+    (41 GiB free, 14:02:20)
+## ./parallel.sh parallel-1
+       0.185 s  backends 481, 520, 521, 522: read only, and may leave together
+       1.663 s  ready to hold
+       1.664 s  held: nobody speaks on their 4 connections
+       2.825 s  given to the copy mch_2df0ead935134c007c6b, held for 1160 ms
+       3.447 s  ended at the original: their locks are free
+      23.886 s  all clients have hung up
+      25.634 s  the copy is removed
+parallel-1: OK 4 sessions, ALTER through 3.41 s after the command, longest shop pause 2 s
+    (40 GiB free, 14:02:58)
+## JOBS=2 ./parallel.sh parallel-2
+       0.320 s  backends 642, 666, 667: read only, and may leave together
+       2.058 s  ready to hold
+       2.059 s  held: nobody speaks on their 3 connections
+       3.251 s  given to the copy mch_ff8629bd6a50116e1531, held for 1192 ms
+       3.863 s  ended at the original: their locks are free
+      23.321 s  all clients have hung up
+      25.069 s  the copy is removed
+parallel-2: OK 3 sessions, ALTER through 3.81 s after the command, longest shop pause 3 s
+    (40 GiB free, 14:03:33)
+## JOBS=6 ./parallel.sh parallel-3
+       0.937 s  backends 786, 819, 820, 821, 822, 823, 824: read only, and may leave together
+       2.814 s  ready to hold
+       2.814 s  held: nobody speaks on their 7 connections
+       4.386 s  given to the copy mch_09d052640d469fa01de0, held for 1571 ms
+       5.358 s  ended at the original: their locks are free
+      18.791 s  all clients have hung up
+      20.867 s  the copy is removed
+parallel-3: OK 7 sessions, ALTER through 5.39 s after the command, longest shop pause 5 s
+    (40 GiB free, 14:04:05)
+## JOBS=6 WAIT=2 ./parallel.sh parallel-4
+       1.013 s  backends 1031, 1064, 1065, 1066, 1067, 1068, 1069: read only, and may leave together
+       2.806 s  ready to hold
+       2.806 s  held: nobody speaks on their 7 connections
+       4.510 s  given to the copy mch_44e163ff964fc4762865, held for 1703 ms
+       5.397 s  ended at the original: their locks are free
+      18.049 s  all clients have hung up
+      19.783 s  the copy is removed
+parallel-4: OK 7 sessions, ALTER through 5.34 s after the command, longest shop pause 5 s
+    (40 GiB free, 14:04:38)
+## WAIT=3 ./parallel.sh parallel-5
+       0.215 s  backends 1276, 1311, 1312, 1313: read only, and may leave together
+       1.801 s  ready to hold
+       1.802 s  held: nobody speaks on their 4 connections
+       3.194 s  given to the copy mch_8a3b3f53fd4571c4ac77, held for 1392 ms
+       3.860 s  ended at the original: their locks are free
+      20.327 s  all clients have hung up
+      22.128 s  the copy is removed
+parallel-5: OK 4 sessions, ALTER through 3.78 s after the command, longest shop pause 4 s
+    (40 GiB free, 14:05:15)
+## ./parallel.sh parallel-journal journal
+    killed at: journal
+    ./here.sh: line 19: 29557 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-journal killed at journal (one): OK 4 sessions, ALTER through 0.02 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:05:50)
+## ./parallel.sh parallel-ready ready
+       0.220 s  backends 1728, 1751, 1752, 1754: read only, and may leave together
+       2.161 s  ready to hold
+    killed at: ready
+    ./here.sh: line 19: 29890 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-ready killed at ready (one): OK 4 sessions, ALTER through 0.09 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:06:20)
+## ./parallel.sh parallel-held held
+       0.260 s  backends 1868, 1894, 1896, 1895: read only, and may leave together
+       2.120 s  ready to hold
+       2.120 s  held: nobody speaks on their 4 connections
+    killed at: held
+    ./here.sh: line 19: 30289 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-held killed at held (one): OK 4 sessions, ALTER through 0.09 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:06:50)
+## ./parallel.sh parallel-captured captured
+       0.336 s  backends 2093, 2119, 2120, 2121: read only, and may leave together
+       2.068 s  ready to hold
+       2.068 s  held: nobody speaks on their 4 connections
+    killed at: captured
+    ./here.sh: line 19: 30657 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-captured killed at captured (one): OK 4 sessions, ALTER through 0.08 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:07:20)
+## ./parallel.sh parallel-created created
+       0.256 s  backends 2308, 2334, 2335, 2336: read only, and may leave together
+       1.968 s  ready to hold
+       1.968 s  held: nobody speaks on their 4 connections
+    killed at: created
+    ./here.sh: line 19: 31046 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-created killed at created (one): OK 4 sessions, ALTER through 0.05 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:07:49)
+## ./parallel.sh parallel-fenced fenced
+       0.275 s  backends 2438, 2464, 2465, 2466: read only, and may leave together
+       2.011 s  ready to hold
+       2.011 s  held: nobody speaks on their 4 connections
+    killed at: fenced
+    ./here.sh: line 19: 31472 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-fenced killed at fenced (one): OK 4 sessions, ALTER through 0.05 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:08:20)
+## ./parallel.sh parallel-checked checked
+       0.252 s  backends 2651, 2674, 2675, 2676: read only, and may leave together
+       1.933 s  ready to hold
+       1.933 s  held: nobody speaks on their 4 connections
+    killed at: checked
+    ./here.sh: line 19: 31917 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-checked killed at checked (one): OK 4 sessions, ALTER through 0.07 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:08:51)
+## ./parallel.sh parallel-given given
+       0.250 s  backends 2873, 2900, 2901, 2902: read only, and may leave together
+       1.924 s  ready to hold
+       1.924 s  held: nobody speaks on their 4 connections
+       3.278 s  given to the copy mch_ab3d9a9fb0b8794fa005, held for 1353 ms
+    killed at: given
+    ./here.sh: line 19: 32426 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-given killed at given (one): OK 4 sessions, ALTER through 3.93 s after the command, longest shop pause 4 s
+    (40 GiB free, 14:09:23)
+## ./parallel.sh parallel-ended ended
+       0.172 s  backends 3097, 3136, 3137, 3138: read only, and may leave together
+       1.830 s  ready to hold
+       1.831 s  held: nobody speaks on their 4 connections
+       3.102 s  given to the copy mch_222bca5d454b5b967353, held for 1271 ms
+       3.703 s  ended at the original: their locks are free
+    killed at: ended
+    ./here.sh: line 19: 32958 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-ended killed at ended (one): OK 4 sessions, ALTER through 3.69 s after the command, longest shop pause 3 s
+    (40 GiB free, 14:10:01)
+## KILL=both ./parallel.sh parallel-nobody-held held
+       0.225 s  backends 3314, 3348, 3349, 3350: read only, and may leave together
+       1.797 s  ready to hold
+       1.797 s  held: nobody speaks on their 4 connections
+    killed at: held
+    ./here.sh: line 19: 33424 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-nobody-held killed at held (both): OK 4 sessions, ALTER through 0.08 s after the dump's end, longest shop pause 0 s
+    (40 GiB free, 14:10:39)
+## KILL=both ./parallel.sh parallel-nobody-given given
+       0.273 s  backends 3547, 3570, 3569, 3572: read only, and may leave together
+       1.948 s  ready to hold
+       1.948 s  held: nobody speaks on their 4 connections
+       3.215 s  given to the copy mch_45050132d5431e43041b, held for 1267 ms
+    killed at: given
+    ./here.sh: line 19: 33711 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-nobody-given killed at given (both): OK 4 sessions, ALTER through 8.81 s after the command, longest shop pause 9 s
+    (40 GiB free, 14:11:11)
+## JOBS=6 ./parallel.sh parallel-given-2 given
+       0.396 s  backends 3787, 3819, 3821, 3822, 3823, 3820, 3824: read only, and may leave together
+       2.163 s  ready to hold
+       2.163 s  held: nobody speaks on their 7 connections
+       3.859 s  given to the copy mch_1e25302ff13bd2e8dd4b, held for 1696 ms
+    killed at: given
+    ./here.sh: line 19: 34158 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+parallel-given-2 killed at given (one): OK 7 sessions, ALTER through 4.99 s after the command, longest shop pause 4 s
+    (40 GiB free, 14:11:42)
+## LIFT=no ./parallel.sh parallel-without-2
+    the dump: pg_dump: error: could not obtain lock on relation "public.part_12"
+parallel-without-2: OK 4 sessions, ALTER through 17.56 s after it was asked for, longest shop pause 17 s
+    (40 GiB free, 14:12:14)
+## ./lift.sh one-1
+       0.174 s  backend 4245, 10.64.0.2:5432=10.64.0.3:40906: read only, and may leave
+       3.504 s  ready to hold
+       3.504 s  held: nobody speaks on the connection
+       4.788 s  given to the copy mch_b7f21cf56e92d2819bf9, held for 1284 ms
+       5.286 s  ended at the original: its locks are free
+      27.376 s  the client has hung up
+      29.440 s  the copy is removed
+one-1: OK silence 1.25 s, ALTER through 5.29 s after the command, longest shop pause 6 s
+    (40 GiB free, 14:12:56)
+## ./lift.sh one-2
+       0.831 s  backend 4278, 10.64.0.2:5432=10.64.0.3:34744: read only, and may leave
+       2.443 s  ready to hold
+       2.443 s  held: nobody speaks on the connection
+       3.261 s  given to the copy mch_c8f82aa3f39d53a1d03e, held for 818 ms
+       3.739 s  ended at the original: its locks are free
+      26.838 s  the client has hung up
+      28.580 s  the copy is removed
+one-2: OK silence 0.87 s, ALTER through 3.86 s after the command, longest shop pause 4 s
+    (40 GiB free, 14:13:37)
+## ./lift.sh one-given given
+       0.855 s  backend 4310, 10.64.0.2:5432=10.64.0.3:38978: read only, and may leave
+       1.615 s  ready to hold
+       1.616 s  held: nobody speaks on the connection
+       2.494 s  given to the copy mch_8522eeb29a4efd11bb4b, held for 878 ms
+    killed at: given
+    ./here.sh: line 19: 35621 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+one-given killed at given (one): OK silence 0.89 s, ALTER through 3.17 s after the command, longest shop pause 3 s
+    (40 GiB free, 14:14:18)
+## ./lift.sh one-held held
+       0.368 s  backend 4343, 10.64.0.2:5432=10.64.0.3:35120: read only, and may leave
+       0.981 s  ready to hold
+       0.982 s  held: nobody speaks on the connection
+    killed at: held
+    ./here.sh: line 19: 36000 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+one-held killed at held (one): OK silence 0.26 s, ALTER through 25.17 s after the command, longest shop pause 25 s
+    (40 GiB free, 14:14:56)
+## ./lift-many.sh 10 again
+again: 10 of 10 lifts right, 0 things left behind; held 816 ms median, 901 ms at most; the stream was silent for 460 ms median, 740 ms at most; another client waited for 100 ms median, 130 ms at most
+    (39 GiB free, 14:17:41)
+## ./refuse.sh
+refused, not read only:     the session's transaction is not READ ONLY
+refused, has written: Error: the session has written: it has a transaction id
+refused, holds a stronger lock: Error: the session holds locks above ACCESS SHARE, 1 of them
+refused, no transaction block, but a statement that could write:     the session's transaction is not READ ONLY
+refused, from inside the machine:     the session comes from inside the machine, or by another way than its card
+refused, from inside the machine, by its own address:     the session comes from inside the machine, or by another way than its card
+refused, has not read anything yet:     the session's transaction has not read anything yet
+refused, within a savepoint:     the session is within a savepoint
+refused, writes a file:     the session writes /tmp/written
+refused, writes to a program:     the session has started a program
+refused, the first of a pg_dump -j without the others:     4652,4653 read at the same moment as backend 4648, as the sessions of a `pg_dump -j` do, and may rely on its locks: they can only leave together, with --pid 4648,4652,4653
+refused, one of the others without the first:     4648,4653 read at the same moment as backend 4652, as the sessions of a `pg_dump -j` do, and may rely on its locks: they can only leave together, with --pid 4652,4648,4653
+refused, no such session: Error: no such session
+nothing left
+    (39 GiB free, 14:19:06)
+## ./versions.sh 14 18 16
+│ Waiting for the machine mch_00aa527e89184564c697 to be stopped…
+│ Waiting for the machine mch_143a4fc78396efd9341d to be stopped…
+the world is gone
+447 MB|PostgreSQL 14.25 (Debian 14.25-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+       0.124 s  backend 77, 10.64.0.2:5432=10.64.0.3:41032: read only, and may leave
+       8.401 s  ready to hold
+       8.402 s  held: nobody speaks on the connection
+       9.190 s  given to the copy mch_663d7fc4744c60c7c751, held for 788 ms
+       9.468 s  ended at the original: its locks are free
+      26.489 s  the client has hung up
+      28.232 s  the copy is removed
+with-14: OK silence 0.87 s, ALTER through 9.57 s after the command, longest shop pause 9 s
+       0.211 s  backend 111, 10.64.0.2:5432=10.64.0.3:33178: read only, and may leave
+       0.778 s  ready to hold
+       0.779 s  held: nobody speaks on the connection
+       1.552 s  given to the copy mch_92abbd047d3282f6d815, held for 773 ms
+    killed at: given
+    ./here.sh: line 19: 40060 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+with-14-given killed at given (one): OK silence 0.84 s, ALTER through 1.96 s after the command, longest shop pause 2 s
+       0.172 s  backends 149, 170, 171, 172: read only, and may leave together
+       4.850 s  ready to hold
+       4.851 s  held: nobody speaks on their 4 connections
+       6.297 s  given to the copy mch_3127da691668cad9e706, held for 1446 ms
+       6.770 s  ended at the original: their locks are free
+      22.388 s  all clients have hung up
+      24.132 s  the copy is removed
+with-14-parallel: OK 4 sessions, ALTER through 6.93 s after the command, longest shop pause 6 s
+│ Waiting for the machine mch_81c101130ca315b973cc to be stopped…
+│ Waiting for the machine mch_84c313b1ad76157bc323 to be stopped…
+the world is gone
+447 MB|PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+       0.127 s  backend 87, 10.64.0.2:5432=10.64.0.3:52988: read only, and may leave
+       8.356 s  ready to hold
+       8.356 s  held: nobody speaks on the connection
+       9.234 s  given to the copy mch_d7c16f8f30b9c1074f68, held for 877 ms
+       9.669 s  ended at the original: its locks are free
+      25.655 s  the client has hung up
+      27.388 s  the copy is removed
+with-18: OK silence 0.84 s, ALTER through 9.65 s after the command, longest shop pause 10 s
+       0.218 s  backend 122, 10.64.0.2:5432=10.64.0.3:50060: read only, and may leave
+       0.842 s  ready to hold
+       0.842 s  held: nobody speaks on the connection
+       1.583 s  given to the copy mch_6612f37fef6b74140230, held for 741 ms
+    killed at: given
+    ./here.sh: line 19: 41573 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+with-18-given killed at given (one): OK silence 0.87 s, ALTER through 2.04 s after the command, longest shop pause 2 s
+       0.198 s  backends 160, 168, 169, 170: read only, and may leave together
+       4.998 s  ready to hold
+       4.998 s  held: nobody speaks on their 4 connections
+       6.491 s  given to the copy mch_125a48745c68ee0135c0, held for 1493 ms
+       7.127 s  ended at the original: their locks are free
+      22.916 s  all clients have hung up
+      24.982 s  the copy is removed
+with-18-parallel: OK 4 sessions, ALTER through 7.07 s after the command, longest shop pause 6 s
+│ Waiting for the machine mch_38f571ef06445107fb16 to be stopped…
+│ Waiting for the machine mch_e6476aced059417a03e7 to be stopped…
+the world is gone
+447 MB|PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+       0.128 s  backend 76, 10.64.0.2:5432=10.64.0.3:43824: read only, and may leave
+       8.419 s  ready to hold
+       8.419 s  held: nobody speaks on the connection
+       9.223 s  given to the copy mch_7211722eefab30741f11, held for 804 ms
+       9.585 s  ended at the original: its locks are free
+      26.488 s  the client has hung up
+      28.228 s  the copy is removed
+with-16: OK silence 0.83 s, ALTER through 9.59 s after the command, longest shop pause 9 s
+       0.225 s  backend 111, 10.64.0.2:5432=10.64.0.3:46844: read only, and may leave
+       0.804 s  ready to hold
+       0.804 s  held: nobody speaks on the connection
+       1.708 s  given to the copy mch_4a7fe1db21d524050e9d, held for 903 ms
+    killed at: given
+    ./here.sh: line 19: 43096 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT "$(command -v cleave)" "$@"
+with-16-given killed at given (one): OK silence 0.96 s, ALTER through 2.17 s after the command, longest shop pause 2 s
+       0.232 s  backends 149, 165, 166, 167: read only, and may leave together
+       5.189 s  ready to hold
+       5.189 s  held: nobody speaks on their 4 connections
+       6.569 s  given to the copy mch_d9ec70e6e206d8e8cea6, held for 1380 ms
+       7.036 s  ended at the original: their locks are free
+      22.824 s  all clients have hung up
+      24.562 s  the copy is removed
+with-16-parallel: OK 4 sessions, ALTER through 7.11 s after the command, longest shop pause 7 s
+    (39 GiB free, 14:30:39)
