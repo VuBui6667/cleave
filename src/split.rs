@@ -23,6 +23,7 @@ use crate::far;
 use crate::held::Held;
 use crate::lift::errand;
 use crate::pins;
+use crate::replace::{self, Goes, Next, Seen};
 use crate::valve::{self, Doors, Flow, Given, LAST_WORDS, Owner, ways};
 use crate::vx::{self, Machine};
 
@@ -77,6 +78,27 @@ pub struct Order {
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
     patience: u64,
+}
+
+impl Order {
+    /// Everybody leaves, for a while or for good, and comes directly.
+    pub fn to_replace(order: &replace::Order) -> Result<Self> {
+        Ok(Self {
+            machine: order.machine.clone(),
+            port: order.port.clone(),
+            who: Who {
+                take: "1/1".parse()?,
+                peer: vec![],
+                together: false,
+            },
+            apart: order.apart,
+            first: None,
+            then: None,
+            to: Some(order.to.clone()),
+            edge: order.edge.clone(),
+            patience: order.patience,
+        })
+    }
 }
 
 #[derive(Args)]
@@ -136,9 +158,12 @@ pub struct Away {
     sends: Vec<String>,
     #[serde(default)]
     direct: Option<Direct>,
+    /// The original is to start again, once nobody needs it.
+    #[serde(default)]
+    pub next: Option<Next>,
     /// The copy is to go when nobody needs it any more.
     #[serde(default)]
-    drains: bool,
+    pub drains: bool,
     /// When that is at the latest, in seconds since 1970.
     #[serde(default)]
     until: Option<u64>,
@@ -164,6 +189,31 @@ impl Away {
         self.ask(machine, patience, &[words, &doors].concat())
     }
 
+    /// Whether whoever comes now may get to the original, as far as it is about
+    /// what the original is.
+    fn is_for_all(&self) -> bool {
+        self.next.as_ref().is_none_or(Next::serves)
+    }
+
+    /// Whom the original still has.
+    pub fn still_at(&self, original: &str) -> Result<Vec<Flow>> {
+        let all = match self.ask_of(original, TO_SAY, &["still"]).flatten() {
+            // It has started again from another disk, and knows nobody of before.
+            Err(_) if vx::lacks(original, &self.place)? => return Ok(vec![]),
+            all => all?,
+        };
+        let all: Option<Vec<Flow>> = serde_json::from_str(&all)?;
+        Ok(all.unwrap_or_default())
+    }
+
+    /// How many of those who may come to the copy directly have not done so yet.
+    /// They are asked something, and nobody waits for the answer here.
+    pub fn are_late(&self) -> Result<usize> {
+        let copy = self.copy.as_deref().context("there is no copy")?;
+        let words = ["are-direct", &self.place, "--once"];
+        Ok(self.ask(copy, LONG, &words)??.parse()?)
+    }
+
     fn choose(&self, machine: &str, who: &Who) -> Result<Chosen> {
         let take = who.take.to_string();
         let peers: Vec<String> = who.peer.iter().map(ToString::to_string).collect();
@@ -186,22 +236,36 @@ fn some(all: usize) -> String {
     }
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     now.map(|now| now.as_secs()).unwrap_or_default()
 }
 
 pub fn split(order: &Order) -> Result<()> {
     let clock = Clock::start();
+    let number = divide(order, None, &clock)?;
+    clock.say(match order.who.peer.is_empty() {
+        true => "divided: whoever comes from now on goes to one of the two".to_owned(),
+        false => "divided: whoever comes from now on goes to the original".to_owned(),
+    });
+    say!(
+        "it stays so until `cleave drain {number}`, which removes the copy when nobody is connected to it"
+    );
+    Ok(())
+}
+
+/// Divides a machine, and gives the number of that. Somebody stays with it from
+/// then on, and goes on with what is to become of the original.
+pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
     // SAFETY: geteuid has no conditions.
     ensure!(
         unsafe { libc::geteuid() } == 0,
-        "split works on the worker's network, and has to run as root"
+        "this works on the worker's network, and has to run as root"
     );
     let machine = Machine::running(&order.machine)?;
     ensure!(
         valve::is_here(&valve::tap_name("virtax-x", &machine.id, &machine.net)),
-        "the machine runs on {}, and split has to run there",
+        "the machine runs on {}, and this has to run there",
         machine.worker
     );
     if let Some(worker) = &order.to {
@@ -237,6 +301,7 @@ pub fn split(order: &Order) -> Result<()> {
         to: order.to.clone(),
         sends: machine.sends()?,
         direct: None,
+        next,
         drains: false,
         until: None,
     };
@@ -260,7 +325,7 @@ pub fn split(order: &Order) -> Result<()> {
     }
     let (mut cut, _own) = Cut::begin(&machine.id, Work::Split(away))?;
     step("journal");
-    let crossed = cross(order, &clock, &mut cut, &machine);
+    let crossed = cross(order, clock, &mut cut, &machine);
     let away = what(&cut);
     if let Err(error) = crossed {
         return Err(match undo(&cut, away) {
@@ -270,18 +335,10 @@ pub fn split(order: &Order) -> Result<()> {
             Err(open) => error.context(cut.stays_open(&open)),
         });
     }
-    after(&cut, away, Some(&clock))
+    after(&cut, away, Some(clock))
         .map_err(|open| anyhow!("the machine is divided; {}", cut.stays_open(&open)))?;
     step("ended");
-    clock.say(match away.shared {
-        true => "divided: whoever comes from now on goes to one of the two".to_owned(),
-        false => "divided: whoever comes from now on goes to the original".to_owned(),
-    });
-    say!(
-        "it stays so until `cleave drain {}`, which removes the copy when nobody is connected to it",
-        cut.number
-    );
-    Ok(())
+    Ok(cut.number)
 }
 
 /// Whether a machine is the copy of this split.
@@ -303,7 +360,14 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     let tap = &valve::tap_name("virtax-x", id, &machine.net);
     vx::bring(id, &away.place, "")?;
     let chosen = away.choose(id, &order.who)?;
-    may_divide(order, clock, &chosen)?;
+    let is_whole = away.next.is_some();
+    may_divide(order, clock, &chosen, is_whole)?;
+    let ours = if is_whole {
+        vx::addresses()?
+    } else {
+        HashSet::new()
+    };
+    replace::may_all_leave(&chosen.leave, &ours)?;
     ensure!(
         away.direct.is_none() || chosen.anywhere,
         "the server listens on one address of the machine's only, and whoever is led to the copy \
@@ -331,18 +395,27 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     // Others may have come meanwhile, and some have gone.
     let chosen = away.choose(id, &order.who)?;
     let flows: &[Flow] = &chosen.leave;
-    ensure!(!flows.is_empty(), "nobody of them is connected any more");
+    ensure!(
+        is_whole || !flows.is_empty(),
+        "nobody of them is connected any more"
+    );
     may_have_its_own(order, &chosen)?;
     let patience = Duration::from_secs(order.patience);
     if !chosen.homes.is_empty() {
         valve::expect(cut.number, &away.doors, &chosen.homes)?;
     }
-    let held = Held::begin(cut.number, tap, flows, patience)?;
+    if is_whole {
+        valve::expect_all(cut.number, &away.doors)?;
+    }
+    let held = Held::begin(cut.number, tap, machine.address, flows, patience)?;
     let mut many = flows.len();
-    if !chosen.homes.is_empty() {
+    if is_whole || !chosen.homes.is_empty() {
         // From now on nobody comes from their addresses, but one may have.
-        let all = away.ask_of(id, held.left(), &["again", &away.place])??;
+        let mut again = vec!["again", &*away.place];
+        again.extend(is_whole.then_some("--all"));
+        let all = away.ask_of(id, held.left(), &again)??;
         let all: Vec<Flow> = serde_json::from_str(&all)?;
+        replace::may_all_leave(&all, &ours)?;
         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
         valve::hold_more(cut.number, &more)?;
         many += more.len();
@@ -370,8 +443,8 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
 }
 
 /// Says what follows from it that there are two of the servers, or refuses.
-fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen) -> Result<()> {
-    if chosen.leave.is_empty() {
+fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen, is_whole: bool) -> Result<()> {
+    if chosen.leave.is_empty() && !is_whole {
         match chosen.all {
             0 => bail!("nobody is connected to that port"),
             _ if !order.who.peer.is_empty() => bail!("that client is not connected"),
@@ -452,7 +525,10 @@ fn hand_over(
     })
     .context("the copy does not answer")??;
     let came: usize = came.parse()?;
-    ensure!(came > 0, "nobody of them is connected any more");
+    ensure!(
+        came > 0 || away.next.is_some(),
+        "nobody of them is connected any more"
+    );
     if let Some(first) = &order.first {
         vx::inside(&copy.id, first).context("what the copy does first")?;
     }
@@ -465,7 +541,7 @@ fn hand_over(
 }
 
 /// Writes into the journal that something is done which must not be done again.
-fn is_done(cut: &Cut, change: impl FnOnce(&mut Away)) -> Result<()> {
+pub fn is_done(cut: &Cut, change: impl FnOnce(&mut Away)) -> Result<()> {
     let done = Cut::change(cut.number, |cut| {
         if let Work::Split(away) = &mut cut.work {
             change(away);
@@ -512,6 +588,8 @@ impl Edge {
     fn of(away: &Away, has_original: bool, has_copy: bool) -> Self {
         // Who stays with his others is known at the original.
         let is_here = !away.doors.together || !has_original;
+        // What the original is to become gets everybody, or nobody.
+        let is_here = is_here && (away.next.is_none() || !has_original);
         Self {
             shared: away.shared && !away.drains && is_here && has_copy,
             alone: !has_original,
@@ -638,8 +716,12 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     {
         go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
     }
-    if away.shared && !away.drains && !away.is_alone() {
-        valve::share(cut.number, &away.doors)?;
+    if away.shared
+        && !away.drains
+        && !away.is_alone()
+        && !away.next.as_ref().is_some_and(Next::serves)
+    {
+        share(cut, away)?;
     }
     if let Some(copy) = &away.copy
         && let Err(error) = away.ask(copy, LONG, &["rest", &away.place]).flatten()
@@ -689,7 +771,7 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     if let (Some(clock), Some(_), Some(copy), false) =
         (clock, &away.direct, &away.copy, away.drains)
     {
-        let is = Edge::of(away, true, true);
+        let is = Edge::of(away, away.is_for_all(), true);
         let led = lead(cut, copy, is, &HashSet::new(), vec![]);
         let led = led.and_then(|with| match with.len() {
             0 => Ok((0, 0)),
@@ -712,6 +794,14 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         step("direct");
     }
     Ok(())
+}
+
+/// Whoever comes by the original's tap goes to the copy as well, or only there.
+fn share(cut: &Cut, away: &Away) -> Result<()> {
+    if away.next.is_some() {
+        valve::expect_all(cut.number, &away.doors)?;
+    }
+    valve::share(cut.number, &away.doors)
 }
 
 /// Before the decision: nothing has been.
@@ -818,16 +908,22 @@ fn state(cut: &Cut, away: &Away) -> State {
     }
 }
 
+/// Whether what the copy had is gone, and nobody new gets to it either.
+pub fn is_lost(cut: &Cut, away: &Away) -> bool {
+    matches!(state(cut, away), State::Lost)
+}
+
 /// Says how a split is.
 pub fn describe(cut: &Cut, away: &Away) -> Result<()> {
     let state = state(cut, away);
     let left = at_the_copy(cut, away, LAST_WORDS, &state)?;
     let copy = away.copy.as_deref().unwrap_or_default();
-    let how = match (state, away.drains) {
-        (State::Lost, _) => "is over: its copy does not run, or has started again",
-        (State::Rests, _) => "waits for its copy, which does not run now",
-        (_, true) => "ends when nobody is connected to its copy",
-        (_, false) => "stands",
+    let how = match (state, away.drains, &away.next) {
+        (State::Lost, ..) => "is over: its copy does not run, or has started again".to_owned(),
+        (State::Rests, ..) => "waits for its copy, which does not run now".to_owned(),
+        (_, true, _) => "ends when nobody is connected to its copy".to_owned(),
+        (_, false, Some(next)) => next.how(),
+        (_, false, None) => "stands".to_owned(),
     };
     say!(
         "cut {}: the split of {} {how}, {} at the copy {}; `cleave drain {}` ends it",
@@ -844,7 +940,7 @@ pub fn describe(cut: &Cut, away: &Away) -> Result<()> {
 /// and somebody serves there. Once it has been started again its tap is another
 /// one, and nobody is divided by that any more, but he gets in. Nothing: it does
 /// not say so.
-fn serves(cut: &Cut, away: &Away) -> Option<bool> {
+pub fn serves(cut: &Cut, away: &Away) -> Option<bool> {
     match vx::runs(&cut.machine) {
         Ok(true) => vx::serves(&cut.machine, &away.doors.ports).ok(),
         runs => runs.ok(),
@@ -874,7 +970,8 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
         return tend(cut);
     }
     if let (Some(_), Some(copy), false) = (&away.direct, &away.copy, away.drains) {
-        let has_original = valve::are_there(cut.number)?.0 || serves(cut, away).unwrap_or(true);
+        let has_original = away.is_for_all()
+            && (valve::are_there(cut.number)?.0 || serves(cut, away).unwrap_or(true));
         let is = Edge::of(away, has_original, true);
         // Whoever stays with it tries it again.
         if let Err(error) = lead(cut, copy, is, &HashSet::new(), vec![]) {
@@ -981,6 +1078,13 @@ impl Told {
         false
     }
 
+    /// Those who are led to the copy, if everybody new is as well, and since
+    /// before they were asked for.
+    fn all_led(&self) -> Option<&[Caller]> {
+        let (is, _) = self.last?;
+        (is.shared && is.alone && !self.is_deaf).then_some(&self.with)
+    }
+
     /// Whether the edge knows that nobody new is for the copy.
     fn is_closed(&self) -> bool {
         self.last.is_some_and(|(is, _)| !is.shared)
@@ -1008,6 +1112,7 @@ fn tend(cut: &Cut) -> Result<()> {
     let mut unknown = BTreeSet::new();
     let (mut told, mut is_served) = (Told::default(), true);
     let mut looked: Option<Instant> = None;
+    let mut goes = Goes::default();
     loop {
         // Whoever wants it to end writes that there.
         let now_is = Cut::read(cut.number)?.context("somebody else has ended it")?;
@@ -1021,7 +1126,8 @@ fn tend(cut: &Cut) -> Result<()> {
         let (has_original, has_copy) = valve::are_there(cut.number)?;
         let stands = has_original && has_copy;
         let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
-        let state = if away.drains || is_time || is_shared && !stands {
+        let is_urgent = away.next.as_ref().is_some_and(Next::is_about_to_stop);
+        let state = if away.drains || is_urgent || is_time || is_shared && !stands {
             asked = Some(Instant::now());
             state(cut, away)
         } else {
@@ -1050,7 +1156,7 @@ fn tend(cut: &Cut) -> Result<()> {
                         );
                     }
                 } else if !is_shared && stands && away.shared && !away.drains {
-                    valve::share(cut.number, &away.doors)?;
+                    share(cut, away)?;
                     is_shared = true;
                     note!("the copy is there again");
                 }
@@ -1063,7 +1169,9 @@ fn tend(cut: &Cut) -> Result<()> {
             _ => {}
         }
         if let Some(direct) = &away.direct {
-            if has_original {
+            if away.next.is_some() {
+                is_served = away.is_for_all();
+            } else if has_original {
                 (is_served, looked) = (true, None);
             } else if looked.is_none_or(|at| at.elapsed() >= TO_START) {
                 looked = Some(Instant::now());
@@ -1080,13 +1188,33 @@ fn tend(cut: &Cut) -> Result<()> {
                 })?;
             }
         }
+        if let Some(next) = &away.next {
+            let seen = Seen {
+                has: match &state {
+                    State::Has(all) => Some(all),
+                    _ => None,
+                },
+                is_lost,
+                led: told.all_led(),
+            };
+            goes.on(cut, away, next, &seen)?;
+        }
         let over = if away.drains {
             LAST_WORDS_NOW
         } else {
             LAST_WORDS
         };
         let left = at_the_copy(cut, away, over, &state)?;
-        if away.drains {
+        // The copy goes by itself if somebody serves instead.
+        if let Some(next) = &away.next
+            && !away.drains
+            && next.is_trusted()
+            && (is_lost || left == 0 && matches!(&state, State::Has(_)))
+        {
+            is_done(cut, |away| away.drains = true)?;
+            continue;
+        }
+        if away.drains && !away.next.as_ref().is_some_and(Next::is_between) {
             let is_late = |more| away.until.is_some_and(|until| until + more <= now());
             // Until the edge knew of it somebody may have come who was not there yet
             // when the copy was asked.
@@ -1128,7 +1256,7 @@ fn forget_unknown(
 }
 
 /// Whoever stayed with it may have ended with the worker, or been killed.
-fn look_after(number: u32) -> Result<()> {
+pub fn look_after(number: u32) -> Result<()> {
     if let Some(own) = cut::free(number)? {
         cut::settle_one(number, &own, false)?;
     }

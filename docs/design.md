@@ -160,6 +160,29 @@ what was known before still holds.
 as always, and in the end the port, the programs and their lists are gone from there. Only Cleave's own file stays, in
 `/var/lib/cleave`.
 
+### The original starts again
+
+When nobody needs the original any more it can be stopped. `cleave replace` makes use of that: all of the clients leave,
+not a part of them, and what comes back in the original's place may be something else.
+
+1. **Everybody goes to the copy**, and so does whoever comes from then on. The valve and the ingress nodes know that
+   before the connections are held. So there is no moment in which somebody could still begin one with the original, and
+   nothing has to be noticed when it stops.
+2. **Nobody needs the original.** That is looked at in three places: its own kernel has no client's connection, the
+   valve knows nobody whom the ingress nodes do not lead, and the copy says that the last word of each has come
+   directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. If one is left
+   after a minute the original is not stopped. All of this is looked at again when it has got what is new, just before
+   it is stopped: that may have taken a while.
+3. **It gets what is new, and starts again.** Virtax may start it on another worker. It keeps its address and its public
+   port, and the ingress nodes send them on to wherever it is. Nothing of the valve is needed there.
+4. **It has to serve** before anybody is sent there: its ports, and what `--ready` asks, twice in a row and two seconds
+   apart. From then on whoever comes is the original's. Who is connected to the copy stays there.
+5. **The copy goes** when it has nobody any more, and the original has served for a minute without a break.
+
+Each of these is written into the journal before it is begun, and is something that may be done twice. So whoever comes
+after one that was killed goes on at the same place. The command itself does only the first of them, and then looks on.
+There is one rule for new ones all through: the original's if it serves, and else the copy's.
+
 ## `lift`
 
 ```
@@ -438,6 +461,15 @@ There are other ways, and most of them are better where they fit.
 - *A proxy in front that knows the protocol*, and can ask another server for the rest. Right where there is one. It has
   to be there from the start.
 
+**Instead of `replace`**, when there is a new version:
+
+- *Start a new machine from the new image, and [switch the public port over][switch].* Right when the new version is an
+  image, as it mostly is, and when it does not matter how those end who are connected to the old one: the [ingress
+  node][ingress] sends everybody to the new machine from then on. `replace` is for a machine that has something that the
+  image does not, on its disk or in how it was set up, and for clients who are to go on.
+- *Tell the server to finish.* Many can: they take nobody new, and end when the last one has gone. Right where nobody
+  new has to be served meanwhile, or another one takes them.
+
 **Instead of `lift`**, when a long read holds a lock that somebody waits for:
 
 - *End the backup, or give up the `ALTER`.* Right, unless hours are lost by the one and the other is tonight's fix.
@@ -551,6 +583,21 @@ both silent, who decides, and who leads the packets.
   range of public ports whose answers the workers send out themselves (`answers = "from-worker"`), for those never pass
   the ingress node.
 - A public port that carries TCP, not one of Virtax's *hosts*: there a proxy on the ingress node ends the connection.
+
+**`replace`**:
+
+- All that is said of `split` with `--edge`.
+- What the copy writes, and what it has come to know, is lost when it goes. What the original's server had in its memory
+  is lost when that stops, as whenever it is started again.
+- Two versions serve at the same time, for as long as somebody stays with the copy. If both use a database elsewhere it
+  has to suit both.
+- Another machine of the cluster gets to the copy by the original's worker only. If it comes in the seconds in which the
+  original is being stopped it loses its connection, as whenever a machine starts again.
+- Nothing is taken back on the original's disk if the new version does not come up. A capture of the machine (`vx
+  machine capture`) before that is a way back.
+- `--new` runs while the original's server still does. It takes nobody new any more, but it may have work of its own.
+- If the original's worker stops before the original has started again, nobody goes on with it until that worker is
+  back. Everybody is served by the copy meanwhile.
 
 **`lift`**:
 
@@ -680,3 +727,5 @@ the machine; and one session that leaves a server while the others stay.
 [Remus]: https://www.usenix.org/conference/nsdi-08/remus-high-availability-asynchronous-virtual-machine-replication
 [CRIU]: https://criu.org/TCP_connection
 [Paguro]: https://www.picillo.de/en/blog/kubernetes-pod-live-migration/
+[switch]: https://docs.virtax.dev/build/switch-traffic.md
+[ingress]: https://docs.virtax.dev/internals/ingress.md

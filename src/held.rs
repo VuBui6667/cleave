@@ -2,6 +2,7 @@
 //! machine comes to be behind a fence, and then they are given to it, or go
 //! home.
 
+use std::net::Ipv4Addr;
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -45,10 +46,16 @@ pub struct Held {
 }
 
 impl Held {
-    pub fn begin(cut: u32, tap: &str, flows: &[Flow], patience: Duration) -> Result<Self> {
+    pub fn begin(
+        cut: u32,
+        tap: &str,
+        address: Ipv4Addr,
+        flows: &[Flow],
+        patience: Duration,
+    ) -> Result<Self> {
         let silent = vx::knows_silent();
         can_be_stopped(false);
-        valve::hold(cut, tap, flows)?;
+        valve::hold(cut, tap, address, flows)?;
         let since = Instant::now();
         let over = Arc::new(Mutex::new(false));
         let still = Arc::clone(&over);

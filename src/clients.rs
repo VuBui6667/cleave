@@ -61,6 +61,9 @@ pub enum Errand {
         place: PathBuf,
         #[command(flatten)]
         doors: At,
+        /// Nobody new comes from anywhere, and everybody leaves
+        #[arg(long)]
+        all: bool,
     },
     /// In the copy, once it has its address: everybody else's connections are
     /// over. Gives how many it has
@@ -435,10 +438,10 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     })
 }
 
-fn again(place: &Path, at: &At) -> Result<Vec<Flow>> {
+fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let homes = fs::read_to_string(place.join(HOMES)).context("nobody has been chosen")?;
     let homes: HashSet<Ipv4Addr> = homes.split_whitespace().flat_map(str::parse).collect();
-    let is_theirs = |flow: &Flow| at.leads(flow) && homes.contains(flow.peer.ip());
+    let is_theirs = |flow: &Flow| at.leads(flow) && (all || homes.contains(flow.peer.ip()));
     let until = Instant::now() + TO_TAKE;
     while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
         thread::sleep(TICK);
@@ -569,7 +572,9 @@ pub fn run(errand: &Errand) -> Result<String> {
         Errand::Choose { place, doors, who } => {
             Ok(serde_json::to_string(&choose(place, doors, who)?)?)
         }
-        Errand::Again { place, doors } => Ok(serde_json::to_string(&again(place, doors)?)?),
+        Errand::Again { place, doors, all } => {
+            Ok(serde_json::to_string(&again(place, doors, *all)?)?)
+        }
         Errand::Take {
             place,
             address,
