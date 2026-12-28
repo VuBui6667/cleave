@@ -15,7 +15,10 @@
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
-    crowd.py asks ADDRESS KIND SECONDS               one after the other asks what the server is, for replace.sh
+    crowd.py asks ADDRESS KIND SECONDS [FILE]        one after the other asks what the server is, for replace.sh. FILE gets
+                                                     when each of them came, how long it took, and what he heard
+    crowd.py told DIRECTORY FILE FROM                when each piece came, and each of those, in seconds after FROM: for the
+                                                     picture on our page
     crowd.py sum DIRECTORY FROM TO [OTHER]           how fast it came before FROM and after TO, and if it was all there;
                                                      and how long the same pieces took in another directory, where
                                                      nothing has divided
@@ -203,6 +206,8 @@ def rooms(address, number, lines, tell):
 
     def hear(seconds, enough):
         nonlocal topic
+        if enough():
+            return True
         for who, words in irc.hear(time.monotonic() + seconds):
             if words[0] == "PRIVMSG":
                 what = words[2].lstrip(":")
@@ -435,11 +440,12 @@ def wall(address, many, pieces):
         threading.Thread(target=ask, args=(number,)).start()
 
 
-def asks(address, kind, seconds):
+def asks(address, kind, seconds, file=os.devnull):
     """One after the other asks what the server is, each by a connection of his own."""
+    out = open(file, "w", buffering=1)
     said, refused, longest, begun = [], [], 0.0, time.monotonic()
     while time.monotonic() < begun + seconds:
-        since = time.monotonic()
+        since, came = time.monotonic(), now()
         try:
             with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667}.get(kind, 22)), 30) as line:
                 line.settimeout(30)
@@ -454,7 +460,9 @@ def asks(address, kind, seconds):
             if not said or said[-1][0] != is_:
                 said.append([is_, since - begun, 0])
             said[-1][2] += 1
+            print(came, round(now() - came, 3), is_, sep="\t", file=out)
         except (OSError, ValueError, LookupError) as error:
+            print(came, round(now() - came, 3), "refused", sep="\t", file=out)
             refused.append(f"{error!r} at {since - begun:.1f} s")
         longest = max(longest, time.monotonic() - since)
         time.sleep(0.2)
@@ -474,6 +482,16 @@ def read(place):
             facts = {name: what for line in lines if isinstance(line, dict) for name, what in line.items()}
             all[name] = facts | {"pieces": pieces}
     return all
+
+
+def told(place, file, begins):
+    for number, one in read(place).items():
+        for when, _ in one["pieces"]:
+            print("piece", round(when - begins, 2), number.removesuffix(".seen"), sep="\t")
+        print("end", round(one["pieces"][-1][0] - begins, 2) if one["pieces"] else "", number.removesuffix(".seen"), "whole" if one.get("end") == "whole" else "broken off", sep="\t")
+    for line in open(file):
+        came, took, heard = line.rstrip("\n").split("\t")
+        print("comer", round(float(came) - begins, 2), took, heard, sep="\t")
 
 
 def total(place, begins, ends, other=None):
@@ -528,8 +546,10 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case ["sum", place, begins, ends, *other]:
             total(place, float(begins), float(ends), *other)
-        case ["asks", address, kind, seconds]:
-            asks(address, kind, int(seconds))
+        case ["asks", address, kind, seconds, *file]:
+            asks(address, kind, int(seconds), *file)
+        case ["told", place, file, begins]:
+            told(place, file, float(begins))
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))
