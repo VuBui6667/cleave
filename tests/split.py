@@ -208,6 +208,7 @@ def start(id, address, *point):
     run("ip", "link", "add", name, "type", "veth", "peer", "name", "eth0", "netns", first)
     silent = json.load(open(f"{PLAY}/state"))["machine"][id].get("egress") == {"silent": True}
     plug(name, tap, address, silent=silent)
+    is_elsewhere_now()
     if point:
         early or wait(lambda: os.path.exists(f"/sys/fs/bpf/cleave/{tap}-copy_out"), 5)
         open(f"{PLAY}/runs-{id}", "w").close()
@@ -255,8 +256,15 @@ def move(id, back=False):
     run(*other * back, "ip", "link", "set", tap, "netns", os.getpid() if back else other[2])
     address = json.load(open(f"{PLAY}/state"))["machine"][id]["address"]
     plug(tap, tap, address, *other * (not back))
-    for who in ([], other):  # nobody goes on looking for it where it was
-        run(*who, "ip", "link", "set", "between", "type", "bridge_slave", "fdb_flush")
+    is_elsewhere_now()
+
+
+def is_elsewhere_now():
+    """Nobody goes on looking for a machine where it was, or where another one was that had its address. Virtax knows where
+    each of them is, and a bridge only where it has last heard somebody."""
+    if os.path.exists(f"{PLAY}/elsewhere"):
+        for who in ([], ["nsenter", "--target", open(f"{PLAY}/elsewhere").read(), "--net"]):
+            run(*who, "ip", "link", "set", "between", "type", "bridge_slave", "fdb_flush")
 
 
 def play(what, id, *words):
@@ -2253,25 +2261,15 @@ def world_replace_nobody():
     ended, said = replace(come, "first")
     same("with nobody there it is done as well", [ended, said[-900:] if ended else ""], [0, ""])
     ends_well(come)
+    # Whoever is not heard asks again every second: so he does it when the copy is reached as another machine is, has never
+    # said anything, and has the address of an earlier one, which was elsewhere.
+    open(f"{PLAY}/rests-slowly", "w").close()
     tell, clients, comers = witness(come), come(0), Comers(come)
     tell.watch(comers)
     ended, said = replace(come)
     is_replaced(ended, said, clients, comers, "first")
     if ended or comers.longest > nobody_there() + 3.2:
         tell(said + comers.slowest)
-    ends_well(come)
-
-
-def world_replace_first():
-    print("== nobody is connected, and the first one comes as soon as the copy is reached as another machine is")
-    world(0)
-    come = edge()
-    open(f"{PLAY}/rests-slowly", "w").close()  # whoever is not heard asks again every second, and so he does it then
-    tell, clients, comers = witness(come), come(0), Comers(come)
-    ended, said = replace(come)
-    is_replaced(ended, said, clients, comers, "original")
-    if comers.longest > nobody_there() + 3.2:
-        tell(comers.slowest)
     ends_well(come)
 
 
