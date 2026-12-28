@@ -1,163 +1,182 @@
-04:57:59
-7.0.0-1020-azure
-4
-/usr/sbin/bpftool
-   Compiling cleave v0.1.4 (/tmp/whose)
-    Finished `release` profile [optimized] target(s) in 15.90s
-27
-BAD  there it is: [True, [['mch_5', 'original'], ['mch_5', 'original'], ['mch_5', 'original'], 'original', 'original', 'original']], not [True, ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']]
-WHOSE last [('10.9.0.109:48833', 'mch_5', 21), ('10.9.0.103:59585', 'original', 21), ('10.9.0.104:36411', 'mch_5', 21), ('10.9.0.108:57841', 'original', 21), ('10.9.0.110:54165', 'original', 21), ('10.9.0.111:49945', 'mch_5', 21)]
-WHOSE 10.9.0.109 979 {'mch_5': 918, 'original': 61} [(309, '10.9.0.109:50499', 'original', 83), (310, '10.9.0.109:47737', 'original', 83), (311, '10.9.0.109:49485', 'original', 83), (312, '10.9.0.109:40075', 'original', 83), (313, '10.9.0.109:49129', 'original', 83), (314, '10.9.0.109:55457', 'original', 83), (315, '10.9.0.109:34777', 'original', 82), (316, '10.9.0.109:42061', 'original', 82), (317, '10.9.0.109:55459', 'original', 82), (318, '10.9.0.109:34767', 'original', 82), (319, '10.9.0.109:60351', 'original', 82), (320, '10.9.0.109:44137', 'original', 82)]
-WHOSE 10.9.0.103 1799 {'original': 1799} []
-WHOSE 10.9.0.104 982 {'mch_5': 921, 'original': 61} [(307, '10.9.0.104:53125', 'original', 83), (308, '10.9.0.104:46063', 'original', 83), (309, '10.9.0.104:47731', 'original', 83), (310, '10.9.0.104:47585', 'original', 83), (311, '10.9.0.104:54383', 'original', 83), (312, '10.9.0.104:51061', 'original', 83), (313, '10.9.0.104:42311', 'original', 83), (314, '10.9.0.104:46925', 'original', 83), (315, '10.9.0.104:34339', 'original', 82), (316, '10.9.0.104:59917', 'original', 82), (317, '10.9.0.104:42655', 'original', 82), (318, '10.9.0.104:45215', 'original', 82)]
-WHOSE 10.9.0.108 1792 {'original': 1792} []
-WHOSE 10.9.0.110 1787 {'original': 1787} []
-WHOSE 10.9.0.111 979 {'mch_5': 919, 'original': 60} [(304, '10.9.0.111:56187', 'original', 83), (305, '10.9.0.111:47051', 'original', 83), (306, '10.9.0.111:37033', 'original', 83), (307, '10.9.0.111:33567', 'original', 83), (308, '10.9.0.111:46085', 'original', 83), (309, '10.9.0.111:39517', 'original', 83), (310, '10.9.0.111:42989', 'original', 83), (311, '10.9.0.111:51149', 'original', 82), (312, '10.9.0.111:57447', 'original', 82), (313, '10.9.0.111:50405', 'original', 82), (314, '10.9.0.111:46925', 'original', 82), (315, '10.9.0.111:41967', 'original', 82)]
-         python3-37171   [001] b..5.  4245.788147: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37172   [001] b..5.  4245.789804: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.789912: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37170   [001] b..5.  4245.791614: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.796394: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37173   [001] b..5.  4245.796497: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37171   [001] b..5.  4245.798502: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37170   [001] b..5.  4245.806141: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37172   [001] b..5.  4245.806253: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.806353: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.806658: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37171   [001] b..5.  4245.808751: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37169   [001] b..5.  4245.808953: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37172   [001] b..5.  4245.816435: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.816548: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.816824: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37171   [001] b..5.  4245.818935: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37170   [001] b..5.  4245.819052: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.819214: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37172   [001] b..5.  4245.826591: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.826709: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.827010: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37171   [001] b..5.  4245.829158: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37170   [001] b..5.  4245.829270: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.829385: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37172   [001] b..5.  4245.836765: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.836916: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.837559: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37169   [001] b..5.  4245.839546: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37170   [001] b..5.  4245.839664: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37171   [001] b..5.  4245.845114: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37172   [001] b..5.  4245.847070: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.847171: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.847746: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37170   [001] b..5.  4245.850056: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.851509: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37171   [001] b..5.  4245.856916: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37172   [001] b..5.  4245.857238: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37168   [001] b..5.  4245.857353: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.857920: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37170   [001] b..5.  4245.861365: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.861787: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37168   [001] b..5.  4245.867531: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37171   [001] b..5.  4245.867664: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37172   [001] b..5.  4245.867766: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37173   [001] b..5.  4245.868131: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37170   [001] b..5.  4245.871539: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.871946: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37168   [001] b..5.  4245.877710: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.878293: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37172   [001] b..5.  4245.878398: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37171   [001] b..5.  4245.880343: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37170   [001] b..5.  4245.881973: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-         python3-37169   [001] b..5.  4245.882126: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37168   [001] b..5.  4245.889041: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-37173   [001] b..5.  4245.889137: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-37172   [001] b..5.  4245.889252: bpf_trace_printk: WHOSE no share peer 10.9.0.106
-         python3-37171   [001] b..5.  4245.890540: bpf_trace_printk: WHOSE no share peer 10.9.0.109
-         python3-37169   [001] b..5.  4245.892298: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-37170   [001] b..5.  4245.895313: bpf_trace_printk: WHOSE no share peer 10.9.0.111
-BAD  each still has one machine: [['mch_5', 'original'], ['mch_5', 'original'], ['mch_5', 'original'], 'original', 'original', 'original'], not ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']
-BAD  cannot_move*7 ended with 1: ok   nor in the machine
-BAD  whoever comes meanwhile gets in: timed out
-BAD  whoever comes meanwhile gets in: timed out
-BAD  whoever comes meanwhile gets in: timed out
-BAD  cannot_move*9 ended with 1: ok   nor in the machine
-WHOSE last [('10.9.0.103:41837', 'mch_5', 20), ('10.9.0.112:44711', 'mch_5', 20), ('10.9.0.109:50603', 'mch_5', 21), ('10.9.0.106:43531', 'original', 21), ('10.9.0.102:35597', 'original', 21), ('10.9.0.111:54067', 'original', 21)]
-WHOSE 10.9.0.103 1197 {'mch_5': 1197} []
-WHOSE 10.9.0.112 1186 {'mch_5': 1186} []
-WHOSE 10.9.0.109 1191 {'mch_5': 1191} []
-WHOSE 10.9.0.106 1988 {'original': 1988} []
-WHOSE 10.9.0.102 1992 {'original': 1992} []
-WHOSE 10.9.0.111 1990 {'original': 1990} []
-         python3-38338   [002] b..5.  4294.430823: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38336   [002] b..5.  4294.431011: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38334   [002] b..5.  4294.431560: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38335   [002] b..5.  4294.437851: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-38337   [002] b..5.  4294.440856: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-38338   [002] b..5.  4294.441013: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38333   [002] b..5.  4294.441116: bpf_trace_printk: WHOSE no share peer 10.9.0.112
-         python3-38336   [002] b..5.  4294.441205: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38334   [002] b..5.  4294.443849: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38335   [002] b..5.  4294.448014: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-38337   [002] b..5.  4294.451126: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-38338   [002] b..5.  4294.451287: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38336   [002] b..5.  4294.451396: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38333   [002] b..5.  4294.451483: bpf_trace_printk: WHOSE no share peer 10.9.0.112
-         python3-38334   [002] b..5.  4294.457261: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38335   [002] b..5.  4294.461413: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-38338   [002] b..5.  4294.461522: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38336   [002] b..5.  4294.461632: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38333   [002] b..5.  4294.461750: bpf_trace_printk: WHOSE no share peer 10.9.0.112
-         python3-38337   [002] b..5.  4294.461865: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-38334   [002] b..5.  4294.467439: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38338   [002] b..5.  4294.471753: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38335   [002] b..5.  4294.471898: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-38336   [002] b..5.  4294.472012: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38333   [002] b..5.  4294.472100: bpf_trace_printk: WHOSE no share peer 10.9.0.112
-         python3-38337   [002] b..5.  4294.472194: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-38334   [002] b..5.  4294.477611: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38338   [002] b..5.  4294.482021: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38335   [002] b..5.  4294.482152: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-38333   [002] b..5.  4294.482266: bpf_trace_printk: WHOSE no share peer 10.9.0.112
-         python3-38337   [002] b..5.  4294.482369: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-38336   [002] b..5.  4294.482465: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38334   [002] b..5.  4294.487837: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38333   [002] b..5.  4294.492441: bpf_trace_printk: WHOSE no share peer 10.9.0.112
-         python3-38337   [002] b..5.  4294.492572: bpf_trace_printk: WHOSE no share peer 10.9.0.103
-         python3-38336   [002] b..5.  4294.492670: bpf_trace_printk: WHOSE no share peer 10.9.0.104
-         python3-38338   [002] b..5.  4294.492764: bpf_trace_printk: WHOSE no share peer 10.9.0.107
-         python3-38335   [002] b..5.  4294.495844: bpf_trace_printk: WHOSE no share peer 10.9.0.105
-         python3-38334   [002] b..5.  4294.498009: bpf_trace_printk: WHOSE no share peer 10.9.0.110
-         python3-38336   [002] b..5.  4294.502905: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
-         python3-38338   [002] b..5.  4294.503028: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
-         python3-38337   [002] b..5.  4294.503136: bpf_trace_printk: WHOSE new home 0 done 0 peer 10.9.0.103
-         python3-38333   [002] b..5.  4294.503260: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
-         python3-38335   [002] b..5.  4294.506034: bpf_trace_printk: WHOSE new home 0 done 0 peer 10.9.0.105
-         python3-38334   [002] b..5.  4294.508194: bpf_trace_printk: WHOSE new home 0 done 0 peer 10.9.0.110
-         python3-38336   [002] b..5.  4294.513091: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
-         python3-38338   [002] b..5.  4294.513209: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
-         python3-38333   [002] b..5.  4294.513428: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
-         python3-38336   [002] b..5.  4294.523281: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
-         python3-38338   [002] b..5.  4294.523416: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
-         python3-38333   [002] b..5.  4294.523579: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
-         python3-38336   [002] b..5.  4294.533479: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
-         python3-38338   [002] b..5.  4294.533596: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
-         python3-38333   [002] b..5.  4294.533756: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
-         python3-38333   [002] b..5.  4294.552319: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
-         python3-38336   [002] b..5.  4294.552447: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
-         python3-38338   [002] b..5.  4294.552678: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
-         python3-38336   [002] b..5.  4294.562600: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
-         python3-38333   [002] b..5.  4294.562845: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
-         python3-38338   [002] b..5.  4294.562942: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
-BAD  each still has one machine: [['mch_5', 'nobody'], ['mch_5', 'nobody'], ['mch_5', 'nobody'], ['nobody', 'original'], ['nobody', 'original'], ['nobody', 'original']], not ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']
-BAD  cannot_move*10 ended with 1: ok   nor in the machine
-BAD  whoever comes meanwhile gets in: timed out
-BAD  whoever comes meanwhile gets in: timed out
-BAD  whoever comes meanwhile gets in: timed out
-BAD  there it is: [True, [['mch_5', 'nobody'], ['mch_5', 'nobody'], ['mch_5', 'nobody'], ['nobody', 'original'], ['nobody', 'original'], ['nobody', 'original']]], not [True, ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']]
-WHOSE last [('10.9.0.102:44399', 'mch_5', 19), ('10.9.0.104:49841', 'mch_5', 19), ('10.9.0.111:35369', 'mch_5', 19), ('10.9.0.101:54419', 'original', 19), ('10.9.0.103:36689', 'original', 19), ('10.9.0.108:46363', 'original', 19)]
-WHOSE 10.9.0.102 1221 {'mch_5': 1201, 'nobody': 20} [(14, '10.9.0.102:59869', 'nobody', 132), (65, '10.9.0.102:41561', 'nobody', 105), (114, '10.9.0.102:57747', 'nobody', 94), (551, '10.9.0.102:54193', 'nobody', 64), (574, '10.9.0.102:43327', 'nobody', 63), (660, '10.9.0.102:45611', 'nobody', 44), (663, '10.9.0.102:43609', 'nobody', 44), (668, '10.9.0.102:43077', 'nobody', 41), (731, '10.9.0.102:45615', 'nobody', 40), (842, '10.9.0.102:35811', 'nobody', 38), (859, '10.9.0.102:45595', 'nobody', 38), (865, '10.9.0.102:57661', 'nobody', 38)]
-WHOSE 10.9.0.104 1226 {'mch_5': 1204, 'nobody': 22} [(663, '10.9.0.104:44551', 'nobody', 44), (664, '10.9.0.104:58483', 'nobody', 44), (665, '10.9.0.104:36149', 'nobody', 44), (666, '10.9.0.104:50563', 'nobody', 44), (667, '10.9.0.104:44709', 'nobody', 44), (668, '10.9.0.104:38725', 'nobody', 44), (669, '10.9.0.104:45063', 'nobody', 44), (672, '10.9.0.104:47851', 'nobody', 44), (673, '10.9.0.104:41415', 'nobody', 44), (677, '10.9.0.104:47339', 'nobody', 41), (686, '10.9.0.104:33419', 'nobody', 41), (751, '10.9.0.104:34615', 'nobody', 40)]
-cut: write error: Broken pipe
-grep: write error: Broken pipe
-grep: write error: Broken pipe
-0
-    Finished `release` profile [optimized] target(s) in 0.03s
-05:05:17
+== whoever stays with it is killed at: left
+05:05:34
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_4df2ef064fea911e56eb…
+│ Creating machine mch_d1ea95c19655a75aa3c9
+$ cleave replace box-left --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.301 s  101 of 101 connections may leave
+       0.680 s  ready to hold
+       0.924 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.367 s  given to the copy mch_9738bf98d939da389bc8: 100 connections, held for 497 ms
+       2.380 s  the copy runs on worker-1
+       2.714 s  105 connections from outside need the original no more
+     106.439 s  nobody needs the original any more
+     107.441 s  it is stopped
+     117.655 s  it is started again
+     118.957 s  it runs, and is waited for
+     123.062 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1270 came one after the other, and were served by box-left
+    the longest that one of them waited was 1.11 s; more than half a second: 1.1 s at 12.8 s
+    ok   nobody was refused
+left: FAILED: not first the old one, and then what is new
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 715784 answers, 7133 or more each, each with the right sum; the longest wait was 0.97 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 145768 answers, 4853 or more each, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_d1ea95c19655a75aa3c9 ends when nobody is connected to its copy, nobody at the copy mch_9738bf98d939da389bc8; `cleave drain 1` ends it
+$ cleave drain 1
+       0.703 s  whoever comes from now on goes to the original
+       0.712 s  nobody at the copy
+      13.177 s  the copy is removed
+05:08:16
+--- .59304
+  45766   45756       0 vx machine create dsk_4df2ef064fea911e56eb --name box-left --label cleave-lab=crowd --on worker-0 --cpus 1 --memory 512M --net eth0=net_c4cb52cafb55c2780495 --wait --json --command sh -- -c until [ -e /read
+--- 1.6510
+
+--- 14.673
+  46262   45703       0 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       0 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+--- 15.232
+"stage":"leaves","known":false
+  46262   45703       0 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       0 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       0 /usr/local/bin/cleave settle --until-done 1
+  46360   46263       0 /home/runner/.local/bin/vx point wait pnt_bf4e38644fae953f3993
+--- 15.782
+"stage":"leaves","known":false
+  46262   45703       1 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       1 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       1 /usr/local/bin/cleave settle --until-done 1
+  46495   46263       0 /home/runner/.local/bin/vx machine exec --no-terminal --timeout 10s mch_9738bf98d939da389bc8 -- /var/lib/cleave/split-1798434348591/cleave clients take /var/lib/cleave/split-1798434348591 --address 10.64.0.
+--- 16.327
+"stage":"leaves","known":false
+  46262   45703       1 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       1 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       1 /usr/local/bin/cleave settle --until-done 1
+--- 16.901
+"stage":"leaves","known":false
+  46262   45703       2 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       2 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       2 /usr/local/bin/cleave settle --until-done 1
+  46541   46263       0 /home/runner/.local/bin/vx machine move mch_9738bf98d939da389bc8 --to worker-1 --wait
+--- 17.480
+"stage":"leaves","known":false
+  46262   45703       2 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       2 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       2 /usr/local/bin/cleave settle --until-done 1
+  46772   46346       0 timeout 30 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+  46774   46772       0 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+--- 18.030
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+"stage":"leaves","known":false
+  46262   45703       3 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       3 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       3 /usr/local/bin/cleave settle --until-done 1
+--- 20.216
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703       5 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       5 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       5 /usr/local/bin/cleave settle --until-done 1
+--- 22.968
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703       8 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       8 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       8 /usr/local/bin/cleave settle --until-done 1
+  47008   46346       0 timeout 30 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+  47010   47008       0 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+--- 23.520
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703       8 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262       8 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263       8 /usr/local/bin/cleave settle --until-done 1
+--- 28.483
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      13 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      13 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      13 /usr/local/bin/cleave settle --until-done 1
+  47223   46346       0 timeout 30 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+  47226   47223       0 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+--- 29.032
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      14 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      14 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      14 /usr/local/bin/cleave settle --until-done 1
+--- 31.750
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      17 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      17 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      16 /usr/local/bin/cleave settle --until-done 1
+  47386   46346       0 /home/runner/.local/bin/vx machine exec --no-terminal --timeout 11s mch_9738bf98d939da389bc8 -- /var/lib/cleave/split-1798434348591/cleave clients still --own 10.64.0.4 --address 10.64.0.3 --port 7000
+--- 32.295
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      17 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      17 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      17 /usr/local/bin/cleave settle --until-done 1
+--- 39.414
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      24 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      24 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      24 /usr/local/bin/cleave settle --until-done 1
+  47663   46346       0 timeout 30 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+  47665   47663       0 docker exec -i ingress-0 /var/lib/cleave/edge edge now
+--- 39.959
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      25 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      25 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      25 /usr/local/bin/cleave settle --until-done 1
+--- 55.852
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      41 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      41 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      41 /usr/local/bin/cleave settle --until-done 1
+  48350   46346       0 /home/runner/.local/bin/vx machine exec --no-terminal --input mch_9738bf98d939da389bc8 -- sh -c cat >"$0" /var/lib/cleave/split-1798434348591/direct
+--- 56.408
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      41 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      41 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  46346   46263      41 /usr/local/bin/cleave settle --until-done 1
+--- 78.367
+the original is not stopped yet: still at the original: 192.168.77.51:32819, 192.168.77.51:33739, 192.168.77.51:33919, 192.168.77.51:33931, 192.168.77.51:34157 and 96 more
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+killed at: left
+"stage":"leaves","known":false
+  46262   45703      63 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      63 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+--- 78.929
+"stage":"leaves","known":false
+  46262   45703      64 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      64 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  49345   46263       0 /usr/local/bin/cleave settle --until-done 1
+--- 79.492
+the original is not stopped yet: still at the original: 192.168.77.51:58222
+"stage":"leaves","known":false
+  46262   45703      64 sudo --preserve-env=VIRTAX_API VIRTAX_API_KEY CLEAVE_VX CLEAVE_DIE_AT CLEAVE_DIE_AFTER VX_TIMES VX_ITSELF /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec 
+  46263   46262      64 /usr/local/bin/cleave replace mch_d1ea95c19655a75aa3c9 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+  49345   46263       0 /usr/local/bin/cleave settle --until-done 1
