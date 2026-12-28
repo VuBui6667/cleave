@@ -3787,10 +3787,10 @@
 # noticed by split: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:46053': 'mch_5', '10.7.0.2:38051': 'mch_5', '10.7.0.2:54495': 'mch_5', '10.7.0.2:59825': 'mch_5', '10.7.0.2:41867'
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -527,3 +527,3 @@
+@@ -538,3 +538,3 @@
      // to the original.
--    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
-+    let _ = own;
+-    let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
++    let all = all.filter(|(_, begins)| !begins || !stands);
      let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
 
 # So is whoever only seems to begin by the original's worker
@@ -3836,11 +3836,31 @@
 # not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -334,3 +334,3 @@
-     }
--    Ok(match (known.len(), away.are_late()?) {
-+    Ok(match (known.len().min(0), away.are_late()?) {
-         (0, _) | (_, 0) => None,
+@@ -285,3 +285,3 @@
+         }
+-        Ok(match away.are_late()? {
++        Ok(match away.are_late()?.min(0) {
+             0 => None,
+
+# With nobody there it asks for those who have never come
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -282,3 +282,3 @@
+         }
+-        if known.is_empty() {
++        if false && known.is_empty() {
+             return Ok(None);
+
+# Whoever has only begun is waited for until the kernel gives him up
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -34,3 +34,3 @@
+ /// begun at all.
+-const TO_GO_ON: Duration = Duration::from_secs(5);
++const TO_GO_ON: Duration = Duration::from_secs(500);
+ /// How often it is looked whether somebody serves there.
 
 # What is new is put there though somebody is still connected to the original
 # not run yet

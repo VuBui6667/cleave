@@ -11,7 +11,7 @@
 //! with the split goes from stage to stage, and writes each one down before he
 //! begins it: whoever comes after him does it again.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::net::Ipv4Addr;
 use std::thread::{self, JoinHandle};
@@ -29,6 +29,10 @@ use crate::vx;
 
 /// How long everybody has to come to the copy without the original.
 const TO_LEAVE: Duration = Duration::from_secs(60);
+/// How long whoever has only begun may take to go on. In that time he is answered
+/// three times: one who still says nothing has come by another way, or nobody has
+/// begun at all.
+const TO_GO_ON: Duration = Duration::from_secs(5);
 /// How often it is looked whether somebody serves there.
 const NOW_AND_THEN: Duration = Duration::from_secs(2);
 /// How often in a row he has to.
@@ -170,6 +174,11 @@ impl Next {
 pub struct Goes {
     /// Since when he waits until nobody needs the original.
     since: Option<Instant>,
+    /// Those who have only begun a connection for which it is needed, and since
+    /// when that is known.
+    begun: HashMap<Flow, Instant>,
+    /// Why it was needed the last time.
+    why: String,
     /// Who gives the original what is new, and whether it has it.
     new: Option<JoinHandle<Result<String>>>,
     is_new: bool,
@@ -215,14 +224,71 @@ impl Goes {
     ) -> Option<Stage> {
         let since = *self.since.get_or_insert_with(Instant::now);
         let is_late = since.elapsed() > TO_LEAVE;
-        let stage = match why_not(cut, away, seen) {
-            Ok(None) => then,
-            Ok(Some(why)) if seen.is_lost || is_late => Stage::Waits(why),
-            Err(error) if is_late => Stage::Waits(format!("{error:#}")),
-            _ => return None,
+        let why = match self.why_not(cut, away, seen) {
+            Ok(None) => String::new(),
+            Ok(Some(why)) => why,
+            Err(error) => format!("{error:#}"),
+        };
+        if !why.is_empty() && self.why != why {
+            note!("the original is not stopped yet: {why}");
+        }
+        self.why.clone_from(&why);
+        let stage = match why.is_empty() {
+            true => then,
+            false if seen.is_lost || is_late => Stage::Waits(why),
+            false => return None,
         };
         self.since = None;
         Some(stage)
+    }
+
+    /// Why the original may not be stopped yet: somebody would notice.
+    fn why_not(&mut self, cut: &Cut, away: &Away, seen: &Seen) -> Result<Option<String>> {
+        if seen.is_lost {
+            return Ok(Some(
+                "the copy is gone, and who was there with it".to_owned(),
+            ));
+        }
+        let Some(has) = seen.has else {
+            return Ok(Some("the copy does not say whom it has".to_owned()));
+        };
+        let Some(led) = seen.led else {
+            return Ok(Some("the edge has not been told".to_owned()));
+        };
+        let (still, mut begun) = away.still_at(&cut.machine)?;
+        // Of those of whom the valve knows, whoever the copy does not is gone.
+        let mut open = valve::open(cut.number)?;
+        open.retain(|(flow, _)| has.contains(flow));
+        let standing: HashSet<Flow> = valve::standing(cut.number)?.into_iter().collect();
+        let is_led = |flow: &Flow| led.iter().any(|one| one.address == flow.peer);
+        let open = open.into_iter().map(|(flow, _)| flow);
+        let (known, others): (Vec<Flow>, Vec<Flow>) = open.partition(is_led);
+        let (others, only_begun): (Vec<Flow>, Vec<Flow>) =
+            others.into_iter().partition(|flow| standing.contains(flow));
+        begun.extend(only_begun);
+        self.begun.retain(|flow, _| begun.contains(flow));
+        for flow in &begun {
+            self.begun.entry(*flow).or_insert_with(Instant::now);
+        }
+        begun.retain(|flow| self.begun[flow].elapsed() < TO_GO_ON);
+        for (who, why) in [
+            (&still, "still at the original"),
+            (&others, "they come to the copy by way of the original"),
+            (&begun, "they begin by way of the original"),
+        ] {
+            if !who.is_empty() {
+                return Ok(Some(format!("{why}: {}", names(who))));
+            }
+        }
+        if known.is_empty() {
+            return Ok(None);
+        }
+        Ok(match away.are_late()? {
+            0 => None,
+            late => Some(format!(
+                "{late} have not come to the copy without the original yet"
+            )),
+        })
     }
 
     /// Does what is to be done now, if it is time for it.
@@ -340,44 +406,6 @@ pub fn may_all_leave(flows: &[Flow], ours: &HashSet<Ipv4Addr>) -> Result<()> {
         names(inner.iter().copied())
     );
     Ok(())
-}
-
-/// Why the original may not be stopped yet: somebody would notice.
-fn why_not(cut: &Cut, away: &Away, seen: &Seen) -> Result<Option<String>> {
-    if seen.is_lost {
-        return Ok(Some(
-            "the copy is gone, and who was there with it".to_owned(),
-        ));
-    }
-    let Some(has) = seen.has else {
-        return Ok(Some("the copy does not say whom it has".to_owned()));
-    };
-    let Some(led) = seen.led else {
-        return Ok(Some("the edge has not been told".to_owned()));
-    };
-    let still = away.still_at(&cut.machine)?;
-    if !still.is_empty() {
-        let names = names(&still);
-        return Ok(Some(format!("still at the original: {names}")));
-    }
-    // Of those of whom the valve knows, whoever the copy does not is gone.
-    let mut open = valve::open(cut.number)?;
-    open.retain(|(flow, _)| has.contains(flow));
-    let by_the_valve: Vec<Flow> = open.into_iter().map(|(flow, _)| flow).collect();
-    let is_led = |flow: &&Flow| led.iter().any(|one| one.address == flow.peer);
-    let (known, others): (Vec<&Flow>, Vec<&Flow>) = by_the_valve.iter().partition(is_led);
-    if !others.is_empty() {
-        let names = names(others);
-        return Ok(Some(format!(
-            "they come to the copy by way of the original: {names}"
-        )));
-    }
-    Ok(match (known.len(), away.are_late()?) {
-        (0, _) | (_, 0) => None,
-        (_, late) => Some(format!(
-            "{late} have not come to the copy without the original yet"
-        )),
-    })
 }
 
 /// One of this machine's that somebody has begun, and that may go on.

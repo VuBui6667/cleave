@@ -428,7 +428,8 @@ class Comers(threading.Thread):
 
     def __init__(self, come):
         super().__init__(daemon=True)
-        self.come, self.all, self.wrong, self.longest, self.is_over = come, [], [], 0.0, False
+        self.come, self.all, self.wrong, self.longest, self.slowest, self.is_over = come, [], [], 0.0, "", False
+        self.since = time.monotonic()
         self.start()
 
     def run(self):
@@ -447,7 +448,8 @@ class Comers(threading.Thread):
                 self.all.append(by.decode())
             except (OSError, IndexError) as error:
                 self.wrong.append(f"{error!r} after {len(self.all)}, by then {self.all[-1:]}")
-            self.longest = max(self.longest, time.monotonic() - begun)
+            if time.monotonic() - begun > self.longest:
+                self.longest, self.slowest = time.monotonic() - begun, f"{begun - self.since:.1f} s after the first, by {self.all[-1:]}"
             time.sleep(0.05)
 
     def end(self):
@@ -2125,7 +2127,7 @@ def is_replaced(ended, said, clients, comers, *before):
     time.sleep(1)
     same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(), "second"])
     same("nobody was refused", comers.wrong, [])
-    result("nor waited for long", comers.longest < 4, comers.longest)
+    result("nor waited for long", comers.longest < 4, f"{comers.longest}, {comers.slowest}: {said}")
     same("nobody has noticed", clients.wrong(), [])
 
 
@@ -2196,11 +2198,28 @@ def world_replace_ends():
 
 
 def world_replace_nobody():
-    print("== nobody is connected, but somebody may come at any time")
+    print("== nobody is connected, and then somebody may come at any time")
     world(0)
     come = edge()
+    ended, said = replace(come, "first")
+    same("with nobody there it is done as well", [ended, said[-900:] if ended else ""], [0, ""])
+    ends_well(come)
     clients, comers = come(0), Comers(come)
-    is_replaced(*replace(come), clients, comers, "original")
+    is_replaced(*replace(come), clients, comers, "first")
+    ends_well(come)
+
+
+def world_replace_begun():
+    print("== somebody has only begun, and is never heard of again")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    says(4001, SYN, by="10.9.0.77")  # where nobody is
+    end = replace_slowly(come)
+    says(4002, SYN, by="10.9.0.77")  # that one is the copy's
+    wait(lambda: "4002" in cleave("show")[1], 2)
+    has("the valve knows of him", cleave("show")[1], "10.9.0.77:4002")
+    is_replaced(*end(), clients, comers, "original")
     ends_well(come)
 
 

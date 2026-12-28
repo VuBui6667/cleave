@@ -121,6 +121,9 @@ pub enum Errand {
         /// say that were opened from here
         #[arg(long, value_name = "PLACE")]
         direct: Option<PathBuf>,
+        /// Not those that have only begun
+        #[arg(long)]
+        stands: bool,
     },
     /// In the copy: all the connections that it has are over
     Close {
@@ -518,7 +521,12 @@ fn rest(place: &Path) -> Result<()> {
 
 /// Everybody whom the kernel knows by these doors, unless the machine's address
 /// is not there any more: then it has started again, and knows nobody.
-fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option<Vec<Flow>>> {
+fn still(
+    at: &At,
+    own: Option<Ipv4Addr>,
+    direct: Option<&Path>,
+    stands: bool,
+) -> Result<Option<Vec<Flow>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
         return Ok(None);
@@ -528,7 +536,7 @@ fn still(at: &At, own: Option<Ipv4Addr>, direct: Option<&Path>) -> Result<Option
     // Whoever is said to be here by its own address is led here. A stray segment
     // begins a connection as well, and he whose address it bears may be connected
     // to the original.
-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
+    let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
@@ -594,10 +602,16 @@ pub fn run(errand: &Errand) -> Result<String> {
         Errand::AreDirect { place, once } => Ok(are_direct(place, *once)?.to_string()),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
-        Errand::Still { doors, own, direct } => Ok(serde_json::to_string(&still(
+        Errand::Still {
+            doors,
+            own,
+            direct,
+            stands,
+        } => Ok(serde_json::to_string(&still(
             doors,
             *own,
             direct.as_deref(),
+            *stands,
         )?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {

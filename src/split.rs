@@ -195,15 +195,25 @@ impl Away {
         self.next.as_deref().is_none_or(Next::serves)
     }
 
-    /// Whom the original still has.
-    pub fn still_at(&self, original: &str) -> Result<Vec<Flow>> {
-        let all = match self.ask_of(original, TO_SAY, &["still"]).flatten() {
-            // It has started again from another disk, and knows nobody of before.
-            Err(_) if vx::lacks(original, &self.place)? => return Ok(vec![]),
-            all => all?,
+    /// Whom the original still has, and who has only begun there.
+    pub fn still_at(&self, original: &str) -> Result<(Vec<Flow>, Vec<Flow>)> {
+        let ask = |words: &[&str]| {
+            let all = match self.ask_of(original, TO_SAY, words).flatten() {
+                // It has started again from another disk, and knows nobody of before.
+                Err(_) if vx::lacks(original, &self.place)? => return Ok(vec![]),
+                all => all?,
+            };
+            let all: Option<Vec<Flow>> = serde_json::from_str(&all)?;
+            anyhow::Ok(all.unwrap_or_default())
         };
-        let all: Option<Vec<Flow>> = serde_json::from_str(&all)?;
-        Ok(all.unwrap_or_default())
+        let mut begun = ask(&["still"])?;
+        if begun.is_empty() {
+            return Ok((vec![], vec![]));
+        }
+        // In this order: who goes on between the two is among both.
+        let stand = ask(&["still", "--stands"])?;
+        begun.retain(|flow| !stand.contains(flow));
+        Ok((stand, begun))
     }
 
     /// How many of those who may come to the copy directly have not done so yet.

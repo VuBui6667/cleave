@@ -170,9 +170,11 @@ not a part of them, and what comes back in the original's place may be something
    nothing has to be noticed when it stops.
 2. **Nobody needs the original.** That is looked at in three places: its own kernel has no client's connection, the
    valve knows nobody whom the ingress nodes do not lead, and the copy says that the last word of each has come
-   directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. If one is left
-   after a minute the original is not stopped. All of this is looked at again when it has got what is new, just before
-   it is stopped: that may have taken a while.
+   directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. Whoever has
+   only begun is waited for for five seconds: he has been answered three times by then, and if he still says nothing he
+   has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
+   stopped. All of this is looked at again when it has got what is new, just before it is stopped: that may have taken a
+   while.
 3. **It gets what is new, and starts again.** Virtax may start it on another worker. It keeps its address and its public
    port, and the ingress nodes send them on to wherever it is. Nothing of the valve is needed there.
 4. **It has to serve** before anybody is sent there: its ports, and what `--ready` asks, twice in a row and two seconds
