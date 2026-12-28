@@ -247,9 +247,9 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
 
 The whole list is in [docs/design.md](docs/design.md#limits).
 
-## And for databases and containers
+## Two experiments: containers and databases
 
-A database cannot be split. But something can leave it, and it can leave its machine:
+With the same hand-over other things can leave a machine too. `replace` and `split` do not need any of this:
 
 - **`cleave off shop live`** takes whole Docker containers out of a machine, with all that they have open, also between
   each other. A server for live video left in the middle of a broadcast: who was on air stayed on air, by the same

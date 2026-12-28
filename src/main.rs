@@ -58,6 +58,11 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Start a machine again with something new on it, such as a new version, and
+    /// nobody loses his connection: whoever is connected goes on with a copy, and
+    /// whoever comes once it serves again goes to it. Runs as root on the
+    /// machine's worker, with vx
+    Replace(replace::Order),
     /// Divide a machine: half of the clients that are connected go on with a copy
     /// of it, on their open connections, and new ones go to both. Any server.
     /// Runs as root on the machine's worker, with vx
@@ -65,20 +70,6 @@ enum Command {
     /// End a split: new clients go to the original, and the copy is removed when
     /// those that it has are gone
     Drain(split::Drain),
-    /// Start a machine again with something new on it, such as a new version, and
-    /// nobody loses his connection: whoever is connected goes on with a copy, and
-    /// whoever comes once it serves again goes to it. Runs as root on the
-    /// machine's worker, with vx
-    Replace(replace::Order),
-    /// Hand sessions of a PostgreSQL machine, on their open connections, to a
-    /// copy of the machine. Runs as root on the machine's worker, with vx
-    Lift(lift::Order),
-    /// Hand containers of a machine, with everything they have open, to a copy
-    /// of the machine. Runs anywhere, with vx
-    Off(off::Order),
-    /// End the tunnel that an off left between a machine and those that left it.
-    /// New connections are led to the other machine without it
-    Part(part::Order),
     /// Finish or undo what a killed command left, whichever way it was decided
     Settle {
         /// Only this one, as soon as nobody else is at it
@@ -87,6 +78,16 @@ enum Command {
         #[arg(long, hide = true, requires = "cut")]
         until_done: bool,
     },
+    /// An experiment: hand containers of a machine, with everything they have open,
+    /// to a copy of the machine. Runs anywhere, with vx
+    Off(off::Order),
+    /// End the tunnel that an off left between a machine and those that left it.
+    /// New connections are led to the other machine without it
+    Part(part::Order),
+    /// An experiment: hand sessions of a PostgreSQL machine, on their open
+    /// connections, to a copy of the machine. Runs as root on the machine's worker,
+    /// with vx
+    Lift(lift::Order),
     /// What runs inside the machine during an off
     #[command(hide = true)]
     Half { place: PathBuf, order: String },
