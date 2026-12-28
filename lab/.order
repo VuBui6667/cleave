@@ -1,19 +1,6 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -3
 cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-# Does what is asked of a busy machine come back empty although it says that all went well?
-. ./here.sh; LABEL=cleave-lab=crowd
-NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | jq -r .id)
-base=$(vx disk list --label $LABEL --json | jq -r '[.disks[] | select(.name == "of docker.io/library/python:3-alpine")][0].id // empty')
-disk=$(vx disk copy "$base" --name asked --label $LABEL --json | jq -r .id); vx disk wait "$disk" >/dev/null
-box=$(vx machine create "$disk" --name asked --label $LABEL --on worker-0 --cpus 1 --memory 512M --net "eth0=$NET" --wait --json --command python3 -- -c "
-import os, socket, time
-door = socket.create_server(('0.0.0.0', 7000))
-for _ in range(3): os.fork()
-while True: pass" | jq -r .id)
-sleep 2
-script='for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $all ] || { read -r _; while read -r _ at _ is _ && [ $is = 0A ]; do echo $at; done; } <$all; done'
-export box script; one() { said=$(vx machine exec --no-terminal --timeout 5s "$box" -- sh -c "$script" 2>/tmp/asked-$1); echo "exit $? $(echo $said) $(head -c 200 /tmp/asked-$1)"; }; export -f one
-echo "== a busy machine asked 400 times, four at a time"; seq 400 | xargs -P 4 -I{} bash -c 'one {}' | sort | uniq -c | sort -rn | head
-echo "== and its phase 200 times"; for _ in $(seq 200); do vx machine list --json | jq -r --arg box "$box" '.machines[] | select(.id == $box) | .phase // .status // .state'; done | sort | uniq -c
-vx machine stop "$box" >/dev/null 2>&1; vx machine wait "$box" stopped >/dev/null 2>&1; vx machine remove "$box" --disks all >/dev/null 2>&1
-for one in 1 2 3 4 5 6; do t "EACH=400 ./replace.sh order-$one answers"; done
+t "./clean.sh crowd"
+t "MEMORY=1G ./town.sh 2>&1 | tail -n 1"; t "LAST=60 ./off.sh now-off-1"; t "LAST=60 ./off.sh now-off-dies awake"; t "./clean.sh town"
+t "./world.sh 2>&1 | tail -n 1"; t "./lift.sh now-lift-1"; t "./lift.sh now-lift-given given"; t "./parallel.sh now-parallel-1"; t "./clean.sh world"
+t "cd .. && TO=1 ./try.sh terminal"
