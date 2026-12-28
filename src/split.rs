@@ -160,7 +160,7 @@ pub struct Away {
     direct: Option<Direct>,
     /// The original is to start again, once nobody needs it.
     #[serde(default)]
-    pub next: Option<Next>,
+    pub next: Option<Box<Next>>,
     /// The copy is to go when nobody needs it any more.
     #[serde(default)]
     pub drains: bool,
@@ -192,7 +192,7 @@ impl Away {
     /// Whether whoever comes now may get to the original, as far as it is about
     /// what the original is.
     fn is_for_all(&self) -> bool {
-        self.next.as_ref().is_none_or(Next::serves)
+        self.next.as_deref().is_none_or(Next::serves)
     }
 
     /// Whom the original still has.
@@ -301,7 +301,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         to: order.to.clone(),
         sends: machine.sends()?,
         direct: None,
-        next,
+        next: next.map(Box::new),
         drains: false,
         until: None,
     };
@@ -719,7 +719,7 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     if away.shared
         && !away.drains
         && !away.is_alone()
-        && !away.next.as_ref().is_some_and(Next::serves)
+        && !away.next.as_deref().is_some_and(Next::serves)
     {
         share(cut, away)?;
     }
@@ -1085,6 +1085,11 @@ impl Told {
         (is.shared && is.alone && !self.is_deaf).then_some(&self.with)
     }
 
+    /// Whether the edge knows that whoever comes is the original's.
+    fn is_for_the_original(&self) -> bool {
+        self.last.is_some_and(|(is, _)| !is.shared && !is.alone)
+    }
+
     /// Whether the edge knows that nobody new is for the copy.
     fn is_closed(&self) -> bool {
         self.last.is_some_and(|(is, _)| !is.shared)
@@ -1126,7 +1131,7 @@ fn tend(cut: &Cut) -> Result<()> {
         let (has_original, has_copy) = valve::are_there(cut.number)?;
         let stands = has_original && has_copy;
         let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
-        let is_urgent = away.next.as_ref().is_some_and(Next::is_about_to_stop);
+        let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
         let state = if away.drains || is_urgent || is_time || is_shared && !stands {
             asked = Some(Instant::now());
             state(cut, away)
@@ -1178,6 +1183,13 @@ fn tend(cut: &Cut) -> Result<()> {
                 is_served = serves(cut, away).unwrap_or(is_served);
             }
             told.again(cut, away, is_served, &state);
+            if away.next.as_deref().is_some_and(Next::is_news) && told.is_for_the_original() {
+                is_done(cut, |away| {
+                    if let Some(next) = &mut away.next {
+                        next.is_known();
+                    }
+                })?;
+            }
             if !away.drains {
                 told.ask(away);
             } else if !direct.closed && told.is_closed() {
@@ -1198,6 +1210,9 @@ fn tend(cut: &Cut) -> Result<()> {
                 led: told.all_led(),
             };
             goes.on(cut, away, next, &seen)?;
+            if goes.is_further {
+                continue;
+            }
         }
         let over = if away.drains {
             LAST_WORDS_NOW
@@ -1214,7 +1229,7 @@ fn tend(cut: &Cut) -> Result<()> {
             is_done(cut, |away| away.drains = true)?;
             continue;
         }
-        if away.drains && !away.next.as_ref().is_some_and(Next::is_between) {
+        if away.drains && !away.next.as_deref().is_some_and(Next::is_between) {
             let is_late = |more| away.until.is_some_and(|until| until + more <= now());
             // Until the edge knew of it somebody may have come who was not there yet
             // when the copy was asked.

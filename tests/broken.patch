@@ -2783,7 +2783,7 @@
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1208,3 +1208,3 @@
-         if away.drains && !away.next.as_ref().is_some_and(Next::is_between) {
+         if away.drains && !away.next.as_deref().is_some_and(Next::is_between) {
 -            let is_late = |more| away.until.is_some_and(|until| until + more <= now());
 +            let is_late = |more| away.until.is_some_and(|until| until + more <= now() / 2);
              // Until the edge knew of it somebody may have come who was not there yet
@@ -3055,7 +3055,7 @@
 @@ -1119,2 +1119,3 @@
          let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
 +        let is_time = is_time && !ways::are_far(cut.number)?;
-         let is_urgent = away.next.as_ref().is_some_and(Next::is_about_to_stop);
+         let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
 
 # A copy that has moved is sent there again
 # noticed by split: it does not go there again: 'worker-1', not None
@@ -3842,15 +3842,15 @@
 +    Ok(match (known.len().min(0), away.are_late()?) {
          (0, _) | (_, 0) => None,
 
-# The original is stopped though somebody is still connected to it
+# What is new is put there though somebody is still connected to the original
 # not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -107,3 +107,3 @@
+@@ -110,3 +110,3 @@
              ready: order.ready.clone(),
 -            stage: Stage::Leaves,
 +            stage: Stage::New,
-         }
+             known: false,
 
 # Whoever comes from another machine loses his connection when the original stops
 # not run yet
@@ -3879,10 +3879,20 @@
                      }
 -                    if let Err(error) = does.join().expect("no panic") {
 -                        let why = format!("what is new does not get there: {error:#}");
--                        return is_at(cut, next, Stage::Waits(why));
+-                        return self.is_at(cut, next, Stage::Waits(why));
 -                    }
 +                    let _ = does.join().expect("no panic");
                      self.is_new = true;
+
+# It says that new ones go to the original before the edge knows
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -462,3 +462,3 @@
+         ensure!(!away.drains || next.serves(), "somebody else ends it");
+-        if before.as_ref() != Some(&next.stage) && !next.is_news() {
++        if before.as_ref() != Some(&next.stage) {
+             match &next.stage {
 
 # Nobody looks again who needs the original once what is new is there
 # not run yet
@@ -3983,7 +3993,7 @@
 +++ b/src/split.rs
 @@ -1207,3 +1207,3 @@
          }
--        if away.drains && !away.next.as_ref().is_some_and(Next::is_between) {
+-        if away.drains && !away.next.as_deref().is_some_and(Next::is_between) {
 +        if away.drains {
              let is_late = |more| away.until.is_some_and(|until| until + more <= now());
 

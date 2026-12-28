@@ -159,7 +159,10 @@ def machine(id, address, point=None):
     run("ip", "route", "add", "default", "via", OUTSIDE)
     while not point and os.path.exists(f"{PLAY}/serves-late"):
         time.sleep(0.01)
-    server = Server(version().encode() if id == "mch_0" else id.encode(), come)
+    if not point:
+        with open(f"{PLAY}/runs", "w") as file:  # what is new is there before it runs
+            file.write(version())
+    server = Server(running().encode() if id == "mch_0" else id.encode(), come)
     if point:  # it wakes as the original, and then its init gives it its own address, as Virtax's does
 
         def renamed():
@@ -326,8 +329,12 @@ def version():
     return open(f"{PLAY}/version").read().strip() if os.path.exists(f"{PLAY}/version") else "original"
 
 
+def running():
+    return open(f"{PLAY}/runs").read()
+
+
 def order(id, what):
-    who = version() if id == "mch_0" else id
+    who = running() if id == "mch_0" else id
     name = f"{PLAY}/order-{who}-{what}"
     open(name, "w").close()
     while os.path.exists(name):
@@ -2114,7 +2121,7 @@ def replace(come, new="second", **more):
 def is_replaced(ended, said, clients, comers, *before):
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("and says so", said, "it serves: whoever comes from now on goes to it")
-    same("whoever was there is with the copy", count(clients.by()), {copy(): len(clients.all)})
+    same("whoever was there is with the copy", count(clients.by()), {copy(): len(clients.all)} if clients.all else {})
     time.sleep(1)
     same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(), "second"])
     same("nobody was refused", comers.wrong, [])

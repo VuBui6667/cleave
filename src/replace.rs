@@ -83,6 +83,9 @@ pub struct Next {
     #[serde(default)]
     ready: Option<String>,
     stage: Stage,
+    /// The original serves, and the edge has been told.
+    #[serde(default)]
+    known: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,6 +109,7 @@ impl Next {
             new: order.new.clone(),
             ready: order.ready.clone(),
             stage: Stage::Leaves,
+            known: false,
         }
     }
 
@@ -113,6 +117,16 @@ impl Next {
     /// there. Until then, and whenever it is not, they are the copy's.
     pub fn serves(&self) -> bool {
         matches!(self.stage, Stage::Started(Some(_)))
+    }
+
+    /// Whether the edge has not heard yet that it does.
+    pub fn is_news(&self) -> bool {
+        self.serves() && !self.known
+    }
+
+    /// The edge has heard of it.
+    pub fn is_known(&mut self) {
+        self.known = self.serves();
     }
 
     /// Whether it has to be known at any time who needs the original.
@@ -140,23 +154,15 @@ impl Next {
             Stage::Started(None) => {
                 "waits until the original serves, and whoever comes goes to the copy".to_owned()
             }
+            Stage::Started(Some(_)) if self.is_news() => {
+                "tells the edge that the original serves".to_owned()
+            }
             Stage::Started(Some(_)) => "ends when nobody is connected to its copy".to_owned(),
             Stage::Waits(why) => {
                 format!("has stopped halfway, and whoever comes goes to the copy: {why}")
             }
         }
     }
-}
-
-/// Writes down how far it is, unless somebody has begun anew meanwhile.
-fn is_at(cut: &Cut, before: &Next, stage: Stage) -> Result<()> {
-    split::is_done(cut, |away| {
-        if let Some(next) = &mut away.next
-            && next.stage == before.stage
-        {
-            next.stage = stage;
-        }
-    })
 }
 
 /// What the one who stays with it knows for as long as he does.
@@ -171,6 +177,8 @@ pub struct Goes {
     /// somebody did.
     looked: Option<Instant>,
     up: u32,
+    /// Whether there is something else to be done now.
+    pub is_further: bool,
 }
 
 /// Who is where, as far as that is known.
@@ -184,6 +192,18 @@ pub struct Seen<'a> {
 }
 
 impl Goes {
+    /// Writes down how far it is, unless somebody has begun anew meanwhile.
+    fn is_at(&mut self, cut: &Cut, before: &Next, stage: Stage) -> Result<()> {
+        self.is_further = true;
+        split::is_done(cut, |away| {
+            if let Some(next) = &mut away.next
+                && next.stage == before.stage
+            {
+                (next.stage, next.known) = (stage, false);
+            }
+        })
+    }
+
     /// What comes next: this, once nobody needs the original. Nothing: it is not
     /// time for it yet.
     fn once_it_may_stop(
@@ -207,6 +227,7 @@ impl Goes {
 
     /// Does what is to be done now, if it is time for it.
     pub fn on(&mut self, cut: &Cut, away: &Away, next: &Next, seen: &Seen) -> Result<()> {
+        self.is_further = false;
         match &next.stage {
             // Whoever wants it to end wants nothing new.
             _ if away.drains && !next.is_between() => {}
@@ -214,7 +235,7 @@ impl Goes {
                 self.is_new = false;
                 if let Some(stage) = self.once_it_may_stop(cut, away, seen, Stage::New) {
                     step("left");
-                    is_at(cut, next, stage)?;
+                    self.is_at(cut, next, stage)?;
                 }
             }
             Stage::New => {
@@ -229,7 +250,7 @@ impl Goes {
                     }
                     if let Err(error) = does.join().expect("no panic") {
                         let why = format!("what is new does not get there: {error:#}");
-                        return is_at(cut, next, Stage::Waits(why));
+                        return self.is_at(cut, next, Stage::Waits(why));
                     }
                     self.is_new = true;
                 }
@@ -237,20 +258,20 @@ impl Goes {
                 // the original, or the copy may be gone.
                 if let Some(stage) = self.once_it_may_stop(cut, away, seen, Stage::Stops) {
                     step("new");
-                    is_at(cut, next, stage)?;
+                    self.is_at(cut, next, stage)?;
                 }
             }
             Stage::Stops => {
                 self.is_new = false;
                 vx::halt(&cut.machine).context("stopping the original")?;
                 step("stopped");
-                is_at(cut, next, Stage::Starts)?;
+                self.is_at(cut, next, Stage::Starts)?;
             }
             Stage::Starts => {
                 vx::boot(&cut.machine).context("starting the original")?;
                 step("started");
                 (self.looked, self.up) = (None, 0);
-                is_at(cut, next, Stage::Started(None))?;
+                self.is_at(cut, next, Stage::Started(None))?;
             }
             Stage::Started(since) => {
                 if self.looked.is_some_and(|at| at.elapsed() < NOW_AND_THEN) {
@@ -267,7 +288,7 @@ impl Goes {
                             "the original does not serve any more: whoever comes goes to the copy"
                         );
                         self.up = 0;
-                        is_at(cut, next, Stage::Started(None))?;
+                        self.is_at(cut, next, Stage::Started(None))?;
                     }
                     Some(_) => {}
                     None => {
@@ -275,7 +296,7 @@ impl Goes {
                         self.up = if is_up { self.up + 1 } else { 0 };
                         if self.up >= TO_BE_UP {
                             step("up");
-                            is_at(cut, next, Stage::Started(Some(split::now())))?;
+                            self.is_at(cut, next, Stage::Started(Some(split::now())))?;
                         }
                     }
                 }
@@ -380,7 +401,7 @@ fn begun(order: &Order) -> Result<Option<u32>> {
     let changed = Cut::change(number, |cut| {
         let next = match &mut cut.work {
             Work::Split(away) if away.drains => bail!("cut {number} of this machine ends just now"),
-            Work::Split(away) => away.next.as_mut(),
+            Work::Split(away) => away.next.as_deref_mut(),
             _ => None,
         };
         let next = next.with_context(|| {
@@ -437,9 +458,9 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
         let Work::Split(away) = &cut.work else {
             bail!("another cut has its number");
         };
-        let next = away.next.as_ref().context("another cut has its number")?;
+        let next = away.next.as_deref().context("another cut has its number")?;
         ensure!(!away.drains || next.serves(), "somebody else ends it");
-        if before.as_ref() != Some(&next.stage) {
+        if before.as_ref() != Some(&next.stage) && !next.is_news() {
             match &next.stage {
                 Stage::Leaves => {}
                 Stage::New => clock.say("nobody needs the original any more"),
@@ -469,9 +490,16 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
             }
             before = Some(next.stage.clone());
         }
-        if next.stage == Stage::Started(None)
+        if matches!(next.stage, Stage::Started(_))
             && started.get_or_insert_with(Instant::now).elapsed() >= patience
         {
+            ensure!(
+                !next.serves(),
+                "it serves, but the edge does not hear of it after {} s. Everybody is served by the \
+                 copy, and whoever comes too, until it does: `cleave settle {number}` says how far \
+                 it is",
+                patience.as_secs()
+            );
             ensure!(
                 !split::is_lost(&cut, away),
                 "nobody serves there after {} s, and the copy is gone, and who was there with it: \
