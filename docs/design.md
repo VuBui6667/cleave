@@ -81,6 +81,28 @@ has worked in vain for a moment. If the request changes something elsewhere, say
 that may happen twice, as when somebody asks again who got no answer. There the same helps as against that: a number
 that each request has, and that counts once.
 
+**With `--finish` no request is in the middle of its work.** While the first capture is made, when everybody still
+speaks, the valve listens to who has the last word on each of the machine's connections. Then, before anything is held,
+it lets nobody ask anything new by these ports: what brings the machine something to read is answered "not now", as
+while a connection is held. Whoever only begins a connection gets in, and what the machine says goes out. So the server
+comes to the end of what it has. It has when it had the last word on each connection of a client's, and when nothing has
+come that nobody has read, which the machine's own kernel knows. For the connections that the server itself has open to
+somebody else it is the other way round: if it had the last word, it waits for an answer. When there is nobody who waits
+the machine is copied, and once it is, everybody may ask again. If somebody still waits when the time is over nothing is
+divided. All of it ends by the kernel's clock if nobody is there who could end it.
+
+It goes by who has spoken last, and knows nothing of what was said. So it is for servers whose clients ask, wait for the
+answer, and ask again: HTTP/1.1, or Redis and PostgreSQL as most use them. It is not for those where many questions are
+under way on one connection, as with HTTP/2: there the first answer counts for all of them. Nor for a server that owes
+somebody an answer all the time, as with a long poll, or that writes a log to somebody who never answers: there it gives
+up each time, and says whom it has waited for. An answer of which the beginning has come counts as one, so a model that
+writes for a minute is not waited for. And it does not see work that a server goes on with when it has answered
+everybody.
+
+If the server has a connection of its own open, say to a database, it is over in the copy, as always. But nobody has
+asked by it and waits. What the server makes of it is its own affair: some look before they use one again, and others
+tell the next client that it went wrong.
+
 **What a router says.** On the way to a client there may be a network that takes only smaller packets. The router before
 it then says so, about the packet that was too long and to the address that it came from, and TCP says the same again in
 smaller ones. But that address is the original's, which knows nothing of the connection any more, and the copy would go
@@ -519,7 +541,7 @@ both silent, who decides, and who leads the packets.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Three things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19 and 0.1.21 to 0.1.24, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
+  have used 0.1.19 and 0.1.21 to 0.1.25, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
   that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not
   there, or of another version, the original does not go on by its own clock when nobody asks for the containers, but
   only when it is told to. The command tells it, or its second process, or `cleave settle`. *The hardware address* of a
@@ -542,7 +564,8 @@ both silent, who decides, and who leads the packets.
   open. One that opens its SQLite file for each request, a program behind the one that has the connections, such as PHP
   behind nginx, and a database in the same machine are not refused. Of what other programs have open to write at that
   moment, `split` says it; the rest is known to whoever runs the server.
-- A request that changes something on another machine while the machine divides may do so twice ([above](#split)).
+- A request that changes something on another machine while the machine divides may do so twice, unless it is told to
+  let them come to their end first: `--finish` ([above](#split)).
 - In each half the clients of the other one have hung up, and the server does then what it always does. If that is felt
   elsewhere, it is wrong for those who are still connected to the other half: a seat that is given back in a database, a
   job that is called off at another machine, a line in a log that says who has left.
