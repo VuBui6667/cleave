@@ -1,228 +1,237 @@
-    Finished `release` profile [optimized] target(s) in 15.38s
-3448d8cc241b
-== a busy server has not accepted somebody when everybody is held
-05:23:41
+    Finished `release` profile [optimized] target(s) in 15.71s
+ee69f6198c9c
+== whoever stays with it is killed at: stopped
+05:31:06
 │ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_4bc444b0ac22d92983d5…
-│ Creating machine mch_73678ba50e70b7cbbcb9
-$ cleave replace box-asleep --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
-       0.295 s  60 of 60 connections may leave
-       0.682 s  ready to hold
-       0.877 s  held: nobody speaks on 66 connections, the other 0 go on
-       1.370 s  given to the copy mch_851ec78cc57c8a1602bf: 66 connections, held for 539 ms
-    Error: the machine is divided; cut 1 is not settled yet, and is tried again until it is: ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-    
-      tip: to pass '--address' as a value, use '-- --address'
-    
-    Usage: cleave clients rest <PLACE>
-    
-    For more information, try '--help'.
-asleep: FAILED: replace ended with 1
-    the copy is on worker-0
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
-asleep: FAILED: the copy may send false to the outside
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    import socket; socket.create_connection(("1.1.1.1", 443), 5)
-                   ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.15/socket.py", line 887, in create_connection
-    raise exceptions[0]
-  File "/usr/local/lib/python3.15/socket.py", line 872, in create_connection
-    sock.connect(sa)
-    ~~~~~~~~~~~~^^^^
-TimeoutError: timed out
-asleep: FAILED: the copy does not reach the outside
-    5 waited at the door for 4.4 s, and then were served by ['box-asleep']
-    ok   each of them was let in, and has the right answer
-    1106 came one after the other, and were served by box-asleep
-    the longest that one of them waited was 5.07 s; more than half a second: 5.1 s at 11.8 s
-    ok   nobody was refused
-asleep: FAILED: not first the old one, and then what is new
-    30 more came at once, and each was connected within 0.02 s
-    60 clients: 60 still connected, 537519 answers, 8934 or more each, each with the right sum; the longest wait was 0.95 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 131591 answers, 4385 or more each, each with the right sum; the longest wait was 0.03 s
-    ok   everybody has got everything
-    cut 1: ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-    
-      tip: to pass '--address' as a value, use '-- --address'
-    
-    Usage: cleave clients rest <PLACE>
-    
-    For more information, try '--help'.
-    Error: 1 not settled
-$ cleave drain 1
-    Error: ending at the original who has left, and was at its door
-    
-    Caused by:
-        vx machine exec --no-terminal: error: unexpected argument '--address' found
-        
-          tip: to pass '--address' as a value, use '-- --address'
-        
-        Usage: cleave clients rest <PLACE>
-        
-        For more information, try '--help'.
-asleep: FAILED: left behind: 4, ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-
-  tip: to pass '--address' as a value, use '-- --address'
-
-Usage: cleave clients rest <PLACE>
-
-For more information, try '--help'.
-asleep: FAILED: left behind in the machine: arp_announce
-split-1798435438274
-== whoever stays with it is killed at: left
-05:25:40
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_26c4e3e4c63404c48d03…
-│ Creating machine mch_ac62d443a4c9a69bc793
-$ cleave replace box-at-left2 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
-       0.322 s  101 of 101 connections may leave
-       0.714 s  ready to hold
-       0.906 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.387 s  given to the copy mch_94a77cb7de0c3a988e5f: 101 connections, held for 519 ms
-    Error: the machine is divided; cut 2 is not settled yet, and is tried again until it is: ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-    
-      tip: to pass '--address' as a value, use '-- --address'
-    
-    Usage: cleave clients rest <PLACE>
-    
-    For more information, try '--help'.
-at-left2: FAILED: replace ended with 1
-    the copy is on worker-0
-    the copy is on worker-0
-    cut 1: owned by the copy, by the far way
+│ Waiting for the disk dsk_739ae7e56dc55f0ba287…
+│ Creating machine mch_2455cd86c8763f4e4a3c
+$ cleave replace box-b-stopped --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.303 s  100 of 100 connections may leave
+       0.698 s  ready to hold
+       0.903 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.458 s  given to the copy mch_ec740c40a24b0df3066e: 101 connections, held for 595 ms
+       2.479 s  the copy runs on worker-1
+       2.839 s  102 connections from outside need the original no more
+       3.491 s  nobody needs the original any more
+       4.493 s  it is stopped
+      15.213 s  it is started again
+      17.322 s  it runs, and is waited for
+      21.431 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 2 --within SECONDS` does not wait longer
+    the copy is on worker-1
     cut 2: owned by the copy, by the far way
-    10.64.0.3:7000: new ones go to the copy of cut 2, all of them
-{"failure":"missing","machine":"mch_851ec78cc57c8a1602bf","reason":"no such machine"}
-{"failure":"missing","machine":"mch_851ec78cc57c8a1602bf","reason":"no such machine"}
-at-left2: FAILED: the copy may send  to the outside
-error: no such machine
-  machine: mch_851ec78cc57c8a1602bf
-at-left2: FAILED: the copy does not reach the outside
-    1216 came one after the other, and were served by box-at-left2
-    the longest that one of them waited was 1.03 s; more than half a second: 0.7 s at 12.6 s, 1.0 s at 13.4 s
+    the copy speaks to the outside
+    1167 came one after the other, and were served by box-b-stopped, then by second
+    the longest that one of them waited was 1.09 s; more than half a second: 0.7 s at 12.6 s, 1.1 s at 13.5 s
     ok   nobody was refused
-at-left2: FAILED: not first the old one, and then what is new
     30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 664834 answers, 6635 or more each, each with the right sum; the longest wait was 0.98 s
+    100 clients: 100 still connected, 610370 answers, 6039 or more each, each with the right sum; the longest wait was 1.40 s
     ok   everybody has got everything
-    30 clients: 30 still connected, 134191 answers, 4468 or more each, each with the right sum; the longest wait was 0.04 s
+    30 clients: 30 still connected, 89700 answers, 2989 or more each, each with the right sum; the longest wait was 0.04 s
     ok   everybody has got everything
-    cut 2: ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-    
-      tip: to pass '--address' as a value, use '-- --address'
-    
-    Usage: cleave clients rest <PLACE>
-    
-    For more information, try '--help'.
-    Error: 1 not settled
+    cut 2: the split of mch_2455cd86c8763f4e4a3c ends when nobody is connected to its copy, nobody at the copy mch_ec740c40a24b0df3066e; `cleave drain 2` ends it
 $ cleave drain 2
-    Error: ending at the original who has left, and was at its door
-    
-    Caused by:
-        vx machine exec --no-terminal: error: unexpected argument '--address' found
-        
-          tip: to pass '--address' as a value, use '-- --address'
-        
-        Usage: cleave clients rest <PLACE>
-        
-        For more information, try '--help'.
-at-left2: FAILED: left behind: 4, ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-
-  tip: to pass '--address' as a value, use '-- --address'
-
-Usage: cleave clients rest <PLACE>
-
-For more information, try '--help'.
-at-left2: FAILED: left behind in the machine: arp_announce
-split-1798435554983
-at-left2: FAILED: left behind at the edge: EDGE_BACK
-EDGE_FIRST
-EDGE_SHARES
-EDGE_WITH
-eth0-edge_in
-eth0-edge_out
-== twice, one after the other
-05:27:39
+       0.502 s  whoever comes from now on goes to the original
+       0.513 s  nobody at the copy
+      12.969 s  the copy is removed
+b-stopped: OK
+== whoever stays with it is killed at: up
+05:32:42
 │ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_3aea2e8505b00733e9de…
-│ Creating machine mch_4253fc19cf0e645bd9a5
-$ cleave replace box-again --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
-       0.344 s  101 of 101 connections may leave
-       0.730 s  ready to hold
-    Error: nothing has changed: everybody stays connected to the original
-    
-    Caused by:
-        10.64.0.3:7000=192.168.77.51:40325 belongs to cut 2 already
-again: FAILED: replace ended with 1
-    the copy is on worker-0
-    cut 2: owned by the copy, by the far way
-    1144 came one after the other, and were served by box-again
-    the longest that one of them waited was 0.32 s; more than half a second: nobody
+│ Waiting for the disk dsk_af0c4727a384a23eea02…
+│ Creating machine mch_1f801ef9f9f37ffcd3ea
+$ cleave replace box-b-up --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.307 s  101 of 101 connections may leave
+       0.686 s  ready to hold
+       0.905 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.353 s  given to the copy mch_f7406d6502f8777b334d: 101 connections, held for 503 ms
+       2.457 s  the copy runs on worker-1
+       2.823 s  102 connections from outside need the original no more
+       3.225 s  nobody needs the original any more
+       4.327 s  it is stopped
+      14.646 s  it is started again
+      16.552 s  it runs, and is waited for
+      23.550 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1151 came one after the other, and were served by box-b-up, then by second
+    the longest that one of them waited was 1.17 s; more than half a second: 0.8 s at 12.6 s, 1.2 s at 13.4 s
     ok   nobody was refused
-again: FAILED: not first the old one, and then what is new
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 659051 answers, 3760 or more each, each with the right sum; the longest wait was 26.34 s
+    30 more came at once, and each was connected within 0.03 s
+    100 clients: 100 still connected, 631647 answers, 6299 or more each, each with the right sum; the longest wait was 0.97 s
     ok   everybody has got everything
-    30 clients: 30 still connected, 129677 answers, 4317 or more each, each with the right sum; the longest wait was 0.03 s
+    30 clients: 30 still connected, 92176 answers, 3071 or more each, each with the right sum; the longest wait was 0.03 s
     ok   everybody has got everything
-    the copy has gone by itself, 58 s after it was begun
-$ cleave replace box-again ... --new echo third >/version
-again: FAILED: replace ended with 1
-       0.502 s  101 of 101 connections may leave
-       0.743 s  ready to hold
-       0.990 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.554 s  given to the copy mch_b221d50fafedef7b59d3: 101 connections, held for 631 ms
-    Error: the machine is divided; cut 1 is not settled yet, and is tried again until it is: ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-    
-      tip: to pass '--address' as a value, use '-- --address'
-    
-    Usage: cleave clients rest <PLACE>
-    
-    For more information, try '--help'.
-    1206 came one after the other, and were served by box-again
-    the longest that one of them waited was 1.05 s; more than half a second: 1.0 s at 12.5 s, 1.1 s at 13.6 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 692445 answers, 6892 or more each, each with the right sum; the longest wait was 1.29 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 135660 answers, 4520 or more each, each with the right sum; the longest wait was 0.02 s
-    ok   everybody has got everything
-again: FAILED: not first the second, and then the third
-    cut 1: ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-    
-      tip: to pass '--address' as a value, use '-- --address'
-    
-    Usage: cleave clients rest <PLACE>
-    
-    For more information, try '--help'.
-    Error: 1 not settled
+    cut 1: the split of mch_1f801ef9f9f37ffcd3ea ends when nobody is connected to its copy, nobody at the copy mch_f7406d6502f8777b334d; `cleave drain 1` ends it
 $ cleave drain 1
-    Error: ending at the original who has left, and was at its door
-    
-    Caused by:
-        vx machine exec --no-terminal: error: unexpected argument '--address' found
-        
-          tip: to pass '--address' as a value, use '-- --address'
-        
-        Usage: cleave clients rest <PLACE>
-        
-        For more information, try '--help'.
-again: FAILED: left behind: 4, ending at the original who has left, and was at its door: vx machine exec --no-terminal: error: unexpected argument '--address' found
-
-  tip: to pass '--address' as a value, use '-- --address'
-
-Usage: cleave clients rest <PLACE>
-
-For more information, try '--help'.
-again: FAILED: left behind in the machine: arp_announce
-split-1798435744578
-again: FAILED: left behind at the edge: EDGE_BACK
-EDGE_FIRST
-EDGE_SHARES
-EDGE_WITH
-eth0-edge_in
-eth0-edge_out
-05:30:48
+       0.653 s  whoever comes from now on goes to the original
+       0.665 s  nobody at the copy
+      13.128 s  the copy is removed
+b-up: OK
+== whoever stays with it is killed at: left
+05:34:19
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_eeb460086d4b078a5f48…
+│ Creating machine mch_367ea737656ad75b08e7
+$ cleave replace box-b-left --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.311 s  100 of 100 connections may leave
+       0.696 s  ready to hold
+       0.900 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.364 s  given to the copy mch_f518c03b7fc178285411: 101 connections, held for 502 ms
+       2.216 s  the copy runs on worker-1
+       2.594 s  102 connections from outside need the original no more
+       3.561 s  nobody needs the original any more
+       4.564 s  it is stopped
+      14.984 s  it is started again
+      16.690 s  it runs, and is waited for
+      20.797 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1166 came one after the other, and were served by box-b-left, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.7 s at 12.7 s, 1.0 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 629549 answers, 6280 or more each, each with the right sum; the longest wait was 0.96 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 94157 answers, 3137 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_367ea737656ad75b08e7 ends when nobody is connected to its copy, nobody at the copy mch_f518c03b7fc178285411; `cleave drain 1` ends it
+$ cleave drain 1
+       0.953 s  whoever comes from now on goes to the original
+       0.963 s  nobody at the copy
+      13.450 s  the copy is removed
+b-left: OK
+== a busy server has not accepted somebody when everybody is held
+05:35:56
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_1a80a53f9cd20fa4a9a2…
+│ Creating machine mch_a4f0ddf2b076c8c4055f
+$ cleave replace box-b-asleep --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.305 s  60 of 60 connections may leave
+       0.657 s  ready to hold
+       0.854 s  held: nobody speaks on 66 connections, the other 0 go on
+       1.301 s  given to the copy mch_55ee7bdf519d0bfa54a6: 66 connections, held for 491 ms
+       3.149 s  the copy runs on worker-1
+       3.494 s  76 connections from outside need the original no more
+       3.894 s  nobody needs the original any more
+       4.896 s  it is stopped
+      15.316 s  it is started again
+      17.221 s  it runs, and is waited for
+      21.328 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    5 waited at the door for 4.4 s, and then were served by ['box-b-asleep']
+    ok   each of them was let in, and has the right answer
+    1133 came one after the other, and were served by box-b-asleep, then by second
+    the longest that one of them waited was 5.07 s; more than half a second: 5.1 s at 11.9 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    60 clients: 60 still connected, 524750 answers, 8724 or more each, each with the right sum; the longest wait was 0.92 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 100164 answers, 3338 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_a4f0ddf2b076c8c4055f ends when nobody is connected to its copy, nobody at the copy mch_55ee7bdf519d0bfa54a6; `cleave drain 1` ends it
+$ cleave drain 1
+       0.904 s  whoever comes from now on goes to the original
+       0.913 s  nobody at the copy
+      13.391 s  the copy is removed
+b-asleep: OK
+== what is new does not serve at first
+05:37:33
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_9a34d6222f7cd0bb66d4…
+│ Creating machine mch_e04143a57f285dd1f99e
+$ cleave replace box-b-sick --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm -f /ready --within 20
+       0.317 s  101 of 101 connections may leave
+       0.649 s  ready to hold
+       0.858 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.349 s  given to the copy mch_ce075448c889f3d9451d: 101 connections, held for 535 ms
+       2.371 s  the copy runs on worker-1
+       2.727 s  102 connections from outside need the original no more
+       3.127 s  nobody needs the original any more
+       4.229 s  it is stopped
+      14.550 s  it is started again
+      16.455 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+    then somebody serves there: cut 1: the split of mch_e04143a57f285dd1f99e ends when nobody is connected to its copy, 100 connections at the copy mch_ce075448c889f3d9451d; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1821 came one after the other, and were served by box-b-sick, then by second
+    the longest that one of them waited was 1.09 s; more than half a second: 0.7 s at 12.6 s, 1.1 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 934369 answers, 9336 or more each, each with the right sum; the longest wait was 0.81 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 137017 answers, 4566 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_e04143a57f285dd1f99e ends when nobody is connected to its copy, nobody at the copy mch_ce075448c889f3d9451d; `cleave drain 1` ends it
+$ cleave drain 1
+       0.452 s  whoever comes from now on goes to the original
+       0.463 s  nobody at the copy
+      12.913 s  the copy is removed
+b-sick: OK
+== twice, one after the other
+05:39:44
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_e974dac0683a1ecffda2…
+│ Creating machine mch_01f54ee090546642e64f
+$ cleave replace box-b-again --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.297 s  100 of 100 connections may leave
+       0.701 s  ready to hold
+       0.966 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.393 s  given to the copy mch_4ac31d2b8de8dc830718: 101 connections, held for 483 ms
+       2.455 s  the copy runs on worker-1
+       2.795 s  101 connections from outside need the original no more
+       3.428 s  nobody needs the original any more
+       4.429 s  it is stopped
+      14.849 s  it is started again
+      16.753 s  it runs, and is waited for
+      20.960 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1175 came one after the other, and were served by box-b-again, then by second
+    the longest that one of them waited was 1.05 s; more than half a second: 0.8 s at 12.6 s, 1.0 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 618271 answers, 6160 or more each, each with the right sum; the longest wait was 0.97 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 92079 answers, 3067 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    the copy has gone by itself, 95 s after it was begun
+$ cleave replace box-b-again ... --new echo third >/version
+       0.299 s  101 of 101 connections may leave
+       0.681 s  ready to hold
+       0.882 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.350 s  given to the copy mch_2a8a7b1383f3cc30728a: 101 connections, held for 517 ms
+       2.180 s  the copy runs on worker-1
+       2.552 s  101 connections from outside need the original no more
+       3.201 s  nobody needs the original any more
+       4.203 s  it is stopped
+      14.623 s  it is started again
+      16.528 s  it runs, and is waited for
+      20.736 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    1271 came one after the other, and were served by second, then by third
+    the longest that one of them waited was 1.05 s; more than half a second: 0.7 s at 12.6 s, 1.1 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    100 clients: 100 still connected, 664317 answers, 6626 or more each, each with the right sum; the longest wait was 0.94 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 97228 answers, 3239 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_01f54ee090546642e64f ends when nobody is connected to its copy, nobody at the copy mch_2a8a7b1383f3cc30728a; `cleave drain 1` ends it
+$ cleave drain 1
+       1.053 s  whoever comes from now on goes to the original
+       1.063 s  nobody at the copy
+      13.526 s  the copy is removed
+b-again: OK
+05:43:13
