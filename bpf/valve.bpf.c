@@ -659,6 +659,12 @@ int original_in(struct __sk_buff *skb)
 			saw(skb, id, COPY_HEARD);
 			return by_the_far_way(skb, headers, &flow, cut, way->port);
 		}
+		// He begins, and is not remembered yet. If the copy heard of it now
+		// nobody would hear its answer.
+		if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
+			saw(skb, id, HELD_HEARD);
+			return TCX_DROP;
+		}
 		__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
 		saw(skb, id, COPY_HEARD);
 		return bpf_redirect(cut->copy_tap, 0);

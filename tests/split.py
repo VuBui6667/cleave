@@ -553,11 +553,15 @@ def edge():
     return clients
 
 
+SAID = []  # whatever a command has said
+
+
 def cleave(*words, die_at=None, die_after=None, timeout=40):
     """It may be killed at a step, or the one who stays with what it has done."""
     env = os.environ | ({"CLEAVE_DIE_AT": die_at} if die_at else {}) | ({"CLEAVE_DIE_AFTER": die_after} if die_after else {})
     done = subprocess.run([CLEAVE, *map(str, words)], capture_output=True, text=True, env=env, timeout=timeout)
-    return done.returncode, done.stdout + done.stderr
+    SAID.append(done.stdout + done.stderr)
+    return done.returncode, SAID[-1]
 
 
 def split(*words, **more):
@@ -1899,6 +1903,33 @@ def world_nobody_asks():
     same("all can ask", count({n: one.recv(100).split()[1].decode() for n, one in enumerate(idle)}), {"original": 2, copy(): 2})
 
 
+def world_told_slowly():
+    print("== somebody begins just while the copy is told of the ways")
+    clients = world(4)
+    open(f"{PLAY}/told-slowly", "w").close()
+    done, news, took = [], Clients(0), []
+    splits = threading.Thread(target=lambda: done.append(split("--to", "worker-1")), daemon=True)
+    splits.start()
+    wait(lambda: " go-far " in open(f"{PLAY}/calls").read(), 20)
+
+    def come():
+        begun = time.monotonic()
+        Client(news.all)
+        took.append(time.monotonic() - begun)
+
+    each = [threading.Thread(target=come, daemon=True) for _ in range(16)]
+    for one in each:
+        one.start()
+    time.sleep(0.2)
+    same("the copy hears nothing of them yet", [who for who, how in known(copy()).items() if how.startswith("03")], [])
+    for one in each + [splits]:
+        one.join(40)
+    result("some have to say it again, and that is enough", 0.9 < max(took) < 2.9, [sorted(took)[-3:], cleave("show")[1]])
+    same("it is done", done[0][0], 0)
+    same("they are with either of the two", set(count(news.by())), {"original", copy()})
+    same("nobody has noticed", clients.wrong() + news.wrong(), [])
+
+
 def far_killed(step):
     print(f"== the copy goes to another worker, and it is killed at: {step}")
     clients = world(6)
@@ -2127,7 +2158,9 @@ def is_replaced(ended, said, clients, comers, *before):
     time.sleep(1)
     same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(), "second"])
     same("nobody was refused", comers.wrong, [])
-    result("nor waited for long", comers.longest < 4, f"{comers.longest}, {comers.slowest}: {said}")
+    # Whoever comes just when it is held, too: he asks again every second.
+    held = max([1500, *(int(many) for one in SAID for many in re.findall(r"held for (\d+) ms", one))]) / 1000
+    result("nor waited for long", comers.longest < held + 2.5, f"{comers.longest}, {comers.slowest}, held for {held}: {said}")
     same("nobody has noticed", clients.wrong(), [])
 
 
@@ -2140,15 +2173,15 @@ def stage():
         return None
 
 
-def replace_slowly(come):
+def replace_slowly(come, *more):
     """The same, and it goes on for a while when the new version comes. Gives what waits for its end."""
-    words = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"sleep 3; echo second >{PLAY}/version"]
+    words = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"sleep 3; echo second >{PLAY}/version", *more]
     begun = subprocess.Popen([CLEAVE, "replace", "web", *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     result("what is new is on its way", wait(lambda: stage() == "new", 40), stage())
 
     def end():
-        said = begun.communicate(timeout=80)[0]
-        return begun.returncode, said
+        SAID.append(begun.communicate(timeout=80)[0])
+        return begun.returncode, SAID[-1]
 
     return end
 
@@ -2220,6 +2253,49 @@ def world_replace_begun():
     wait(lambda: "4002" in cleave("show")[1], 2)
     has("the valve knows of him", cleave("show")[1], "10.9.0.77:4002")
     is_replaced(*end(), clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_rush():
+    print("== one after the other comes, and stays, just when everybody leaves")
+    world(0)
+    come = edge()
+    clients, comers = come(4), Comers(come)
+
+    def rush():
+        took = 0
+        while took < 0.5:  # or else he has had to wait for the copy, and those before him have not
+            begun = time.monotonic()
+            Client(clients.all, *DOOR)
+            took = time.monotonic() - begun
+            time.sleep(0.03)
+
+    rushes = threading.Thread(target=lambda: come.out_there(rush), daemon=True)
+    rushes.start()
+    ended, said = replace(come, timeout=100)
+    rushes.join(5)
+    result("many have come", len(clients.all) > 14 and not rushes.is_alive(), len(clients.all))
+    is_replaced(ended, said, clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_unheard():
+    print("== what is new serves, and the edge does not hear of it")
+    world(0)
+    come = edge()
+    come.words = come.words.replace("nsenter", f"sh -c 'test ! -e {PLAY}/deaf && exec \"$@\"' sh nsenter", 1)
+    clients, comers = come(8), Comers(come)
+    end = replace_slowly(come, "--within", 12)
+    wait(lambda: stage() not in ("new", "stops"), 20)
+    open(f"{PLAY}/deaf", "w").close()
+    ended, said = end()
+    same("that is an error", ended, 1)
+    has("and it says why", said, "it serves, but the edge does not hear of it after 12 s")
+    same("and nothing else", "whoever comes from now on goes to it" in said, False)
+    same("everybody is served by the copy", [count(clients.by()), count(come(8).by())], [{copy(): 8}, {copy(): 8}])
+    os.unlink(f"{PLAY}/deaf")
+    same("then it hears of it", wait(lambda: count(come(4).by()) == {"second": 4}, 15), True)
+    is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
     ends_well(come)
 
 

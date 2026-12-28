@@ -2983,6 +2983,16 @@
 +        "",
      )?;
 
+# The copy hears whoever begins while it is told of the ways, and nobody hears its answer
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -663,3 +663,3 @@
+ 		// nobody would hear its answer.
+-		if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
++		if (0) {
+ 			saw(skb, id, HELD_HEARD);
+
 # Whoever begins while the copy is told of the ways gets none
 # noticed by split: cannot_move ended with 1
 --- a/bpf/valve.bpf.c
