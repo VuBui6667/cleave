@@ -122,8 +122,8 @@ pub fn first_word(name: &str, of: u32) -> Result<Option<(u32, usize)>> {
     let asks = Asks {
         list: u32::try_from(list.fd().as_fd().as_raw_fd())?,
         nothing: 0,
-        of: (&raw const of).addr() as u64,
-        into: says.as_mut_ptr().addr() as u64,
+        of: (&raw const of).expose_provenance() as u64,
+        into: says.as_mut_ptr().expose_provenance() as u64,
         flags: 0,
     };
     // SAFETY: the kernel reads a number there, and writes as much as it has said.

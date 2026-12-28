@@ -1034,8 +1034,13 @@ def world_finish_unheard():
     same("somebody is in the middle of asking when nobody may ask any more, and it divides", begun.returncode, 0)
     has("he is answered", slow.recv(100).decode(), " 7 ")
     slow.close()
+    same("nobody has noticed", clients.wrong(), [])
     same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
+    for one in clients.all:
+        one.leaves = True
+    time.sleep(0.2)
+    clients = Clients(6)
 
     begun = begins("--finish", 8, seconds=0.5)
     ended, said = cleave("split", "web", "--port", PORT + 1)
