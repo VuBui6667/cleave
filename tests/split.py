@@ -18,7 +18,7 @@ or from one that has lost or heard twice even one number, the answers do not fit
 Every world is one thing that may happen, and they run at the same time.
 """
 
-import concurrent.futures, ctypes, fcntl, glob, json, os, pickle, random, re, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import concurrent.futures, ctypes, fcntl, glob, json, os, pickle, random, re, resource, select, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
 import threading, time, types
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -65,7 +65,9 @@ class Server:
         """What the test wants of it."""
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
             what = order.rsplit("-", 1)[1]
-            if what == "point":  # everything as it is now
+            if what == "point":  # everything as it is now, and who waits at the door is in it as well
+                while not self.asleep and select.select([self.door], [], [], 0)[0]:
+                    self.keep(self.door.accept()[0], [0, 0, b"", b""])
                 state = [(take(sock), *state) for sock, state in self.all.items()]
                 with open(f"{PLAY}/point.new", "wb") as file:
                     pickle.dump(state, file)
@@ -80,6 +82,8 @@ class Server:
                 self.file = open(f"{PLAY}/file", "w")
             elif what == "add":
                 self.file = open(f"{PLAY}/file", "a")
+            elif what == "end":  # the connection of somebody who has never asked anything
+                self.over(next(sock for sock, state in self.all.items() if not state[0]), "it is told to")
             elif what == "map":  # it writes a file by way of its memory, and has closed it
                 libc = ctypes.CDLL(None, use_errno=True)
                 libc.mmap.restype, libc.mmap.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_size_t, *[ctypes.c_int] * 3, ctypes.c_long]
@@ -995,6 +999,8 @@ def world_one_address():
     come.join()
     same("all that is his is at the copy", set(own.by().values()), {copy()})
     same("nobody else, and nobody new", [count(clients.by()), count(Clients(12).by())], [{"original": 4}, {"original": 12}])
+    asked = re.search(r"exec .* mch_0 -- \S* clients rest ", open(f"{PLAY}/calls").read())
+    result("the original is to end those as well whom its server takes only now", asked, "it is not asked to")
     same("and nobody has noticed", clients.wrong() + own.wrong(), [])
     same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
     settled()
@@ -2099,11 +2105,16 @@ def world_just_come():
     same("he leaves", [chosen["all"], len(chosen["leave"]), chosen["homes"]], [3, 1, [his]])
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
-    again = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "again", here, *map(str, at)), stdout=subprocess.PIPE, text=True)
-    time.sleep(0.2)
+    name, said = "%s:%s" % waits.getsockname(), ask("again", here, *at)
+    same("and that one with him", [len(json.loads(said)), name in said], [2, True])
+    gone = lambda: [line.split()[1] for line in log("original").splitlines() if line.startswith("over")]
+    ask("leave", here, *at)
+    same("the original ends the other one, once they have left", [len(wait(gone)), name in gone()], [1, False])
+    rest = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "rest", here))
+    time.sleep(0.3)
     order("mch_0", "wake")
-    said = again.communicate(timeout=20)[0]
-    same("and that one with him", [len(json.loads(said)), "%s:%s" % waits.getsockname() in said], [2, True])
+    same("and this one when it takes him", [rest.wait(12), wait(lambda: name in gone())], [0, True])
+    own.all.clear()  # they have been ended here, and there is no copy that has them
     same("nobody has noticed", clients.wrong() + own.wrong(), [])
 
 
@@ -2146,15 +2157,17 @@ def crowd(address, many, seconds, later=0, left=None):
         same("each with the right sum", [one.wrong for one in all[0].all if one.wrong], [])
         del all[0]
     for clients in all:
-        clients.by()
-        is_there = [one for one in clients.all if not one.over]
+        deaf = [name for name, who in clients.by().items() if who == "nobody"]  # who gets nothing any more waits too
+        now, is_there = time.monotonic(), [one for one in clients.all if not one.over]
+        longest = max([one.longest for one in clients.all] + [now - one.last for one in is_there])
         print(
             f"{len(clients.all)} clients: {len(is_there)} still connected, {sum(one.answers for one in clients.all)} answers, "
-            f"each with the right sum; the longest wait was {max(one.longest for one in clients.all):.2f} s"
+            f"{min(one.answers for one in clients.all)} or more each, each with the right sum; the longest wait was {longest:.2f} s"
             if not clients.wrong()
             else f"wrong: {clients.wrong()[:5]} and {len(clients.wrong())} in all"
         )
-        result("everybody has got everything", not clients.wrong() and len(is_there) == len(clients.all), "no")
+        right = not clients.wrong() and len(is_there) == len(clients.all) and not deaf
+        result("everybody has got everything", right, f"no: {len(deaf)} get no answers any more, {deaf[:5]}")
 
 
 def one_after_the_other(address, seconds):
@@ -2321,6 +2334,31 @@ def world_replace_begun():
     is_replaced(*end(), clients, comers, "original")
     same("the copy still waits for him", "10.77.0.7:4002" in known(copy()), True)
     has("and nobody counts him", cleave("settle")[1], " 8 connections at the copy")
+    ends_well(come)
+
+
+def world_replace_hangs_up():
+    print("== the original's server ends a connection while everybody is held, and nobody hears that")
+    world(0)
+    come = edge()
+    clients, idle = come(8), []
+    come.out_there(lambda: idle.append(socket.create_connection(DOOR, timeout=10)))
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("1.5")
+    begun = subprocess.Popen(
+        [CLEAVE, "replace", "web", "--port", str(PORT), "--to", "worker-1", "--edge", come.words, "--new", f"echo second >{PLAY}/version"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    result("they are held", wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-create"), 30), "nothing comes of it")
+    order("mch_0", "end")
+    said = begun.communicate(timeout=100)[0]
+    same("it is done", [begun.returncode, said[-900:] if begun.returncode else ""], [0, ""])
+    idle[0].sendall(b"7\n")
+    same("he is with the copy, which knows nothing of that", idle[0].recv(100).split()[1].decode(), copy())
+    same("and so is everybody else", [count(clients.by()), clients.wrong()], [{copy(): 8}, []])
+    idle[0].close()
     ends_well(come)
 
 

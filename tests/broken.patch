@@ -2595,14 +2595,14 @@
          fs::rename(place.join(LEAVE), place.join(LEFT))?;
 
 # The copy goes on with everybody
-# noticed by split: and for the copy the others: [], not ['10.9.0.1:33917', '10.9.0.1:3927
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -447,3 +447,3 @@
-     write(place, REST, waiting.filter(|one| !leave.contains(one)))?;
+@@ -525,3 +525,3 @@
+     write(place, REST, &rest)?;
 -    end_all(others, || connections(address))?;
 +    let _ = &others;
-     Ok(came.len())
+     let came = came.into_iter().map(|one| one.flow).chain(waiting);
 
 # Who was not accepted yet stays in the copy
 # noticed by split: the one at the door as well, once it is let in: [0, False], not [0, Tr
@@ -2925,24 +2925,24 @@
          many += more.len();
 
 # Who has come from an address since it was chosen is not written down
-# noticed by split: all that is his is at the copy: {'mch_5', 'original'}, not {'mch_5'}
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -350,3 +350,3 @@
+@@ -477,3 +477,3 @@
      let clients = at.clients()?.into_iter().map(|one| one.flow);
--    leave.extend(clients.filter(is_theirs));
-+    let _ = clients;
+-    leave.extend(waiting.chain(clients).filter(is_theirs));
++    let _ = waiting.chain(clients).filter(is_theirs);
      write(place, LEAVE, &leave)?;
 
-# Nobody waits until the server has taken who has just come
-# noticed by split: and that one with him: [1, False], not [2, True]
+# Whom the server has not accepted yet stays with the original
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -345,3 +345,3 @@
-     let until = Instant::now() + TO_TAKE;
--    while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
-+    while false && sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
-         thread::sleep(TICK);
+@@ -477,3 +477,3 @@
+     let clients = at.clients()?.into_iter().map(|one| one.flow);
+-    leave.extend(waiting.chain(clients).filter(is_theirs));
++    leave.extend(waiting.take(0).chain(clients).filter(is_theirs));
+     write(place, LEAVE, &leave)?;
 
 # Where the connections of an address go is remembered for ever
 # noticed by split: cannot_move ended with 1
@@ -4076,7 +4076,7 @@
          Self {
 
 # Whoever has only begun is counted as connected to the copy
-# not run yet
+# noticed by split: and nobody counts him: no ' 8 connections at the copy' in 'cut 1: the split of mch_0 ends when nobody is connected to its copy, 9 connections at the copy mch_5; `cleave drain 1` ends it\n'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -895,3 +895,3 @@
@@ -4094,3 +4094,43 @@
 -        for path in mapped(&maps) {
 +        for path in mapped(&maps).take(0) {
              let is = fs::metadata(format!("/proc/{process}/root{path}"));
+
+# The original does not remember who has left and was at its door
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -489,3 +489,3 @@
+         waiting.retain(|one| leave.contains(one));
+-        write(place, REST, &waiting)?;
++        write(place, REST, &waiting[..0])?;
+         let find = || Ok(sockets::open(|_, _| true));
+
+# Of those who come with the copy whoever waits at its door is not counted
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -526,3 +526,3 @@
+     end_all(others, || connections(address))?;
+-    let came = came.into_iter().map(|one| one.flow).chain(waiting);
++    let came = came.into_iter().map(|one| one.flow).chain(waiting.into_iter().take(0));
+     Ok(came.collect::<HashSet<_>>().len())
+
+# Nobody tells the original to end whom its server takes only now
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -743,3 +743,3 @@
+     if let Err(error) = away
+-        .ask_of(&cut.machine, LONG, &["rest", &away.place])
++        .ask_of(&cut.machine, LONG, &["can-go-far"])
+         .flatten()
+
+# Whoever has left counts as still at the original while its kernel knows him
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -579,3 +579,3 @@
+         let left = read(place, LEFT)?;
+-        all.retain(|flow| !left.contains(flow));
++        let _ = left;
+     }

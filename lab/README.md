@@ -63,7 +63,7 @@ echo stop | lab/do       # the runner goes; without this after 25 silent minutes
 ```
 
 Both push the work tree to branches of `origin`, `lab-session` or `lab-session-two` and `lab-in`, with everything in it
-that git does not ignore, committed or not. The runner answers on `lab-out`. All of them are overwritten each time. It
+that git does not ignore, committed or not. The runner answers on `lab-out`. Each time one commit is added to them. It
 costs the runner's minutes, which are free for a public repository.
 
 **`lab/up.sh` is for the runner only.** Virtax has no uninstall, and to make room the script deletes what a runner has

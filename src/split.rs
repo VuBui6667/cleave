@@ -206,12 +206,13 @@ impl Away {
             let all: Option<Vec<Flow>> = serde_json::from_str(&all)?;
             anyhow::Ok(all.unwrap_or_default())
         };
-        let mut begun = ask(&["still"])?;
+        let still = ["still", "--but", &self.place];
+        let mut begun = ask(&still)?;
         if begun.is_empty() {
             return Ok((vec![], vec![]));
         }
         // In this order: who goes on between the two is among both.
-        let stand = ask(&["still", "--stands"])?;
+        let stand = ask(&[&still[..], &["--stands"]].concat())?;
         begun.retain(|flow| !stand.contains(flow));
         Ok((stand, begun))
     }
@@ -738,6 +739,15 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         && vx::runs(copy)?
     {
         return Err(error.context("ending in the copy who has not come"));
+    }
+    // Somebody may have left whom the original's server had not accepted yet.
+    if let Err(error) = away
+        .ask_of(&cut.machine, LONG, &["rest", &away.place])
+        .flatten()
+        && vx::runs(&cut.machine)?
+        && !vx::lacks(&cut.machine, &away.place)?
+    {
+        return Err(error.context("ending at the original who has left, and was at its door"));
     }
     // It is a machine as the original is, and may speak to the same.
     if let Some(copy) = &away.copy
