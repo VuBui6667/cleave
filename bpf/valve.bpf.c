@@ -41,7 +41,19 @@ struct cut {
 	__u8 copy_mac[ETH_ALEN];
 	__be32 copy_address;
 	__u32 how;
+	__u64 until; // nobody owns it for no longer than that, by the clock of this node, or 0
 };
+
+// What this program is asked from outside, as if it were a frame: who owns a cut
+// from now on that nobody owns.
+struct decision {
+	struct ethhdr none;
+	__u32 cut;
+	__u32 owner;
+	__u32 copy_tap;
+	__u8 copy_mac[ETH_ALEN];
+	__be32 copy_address;
+} __attribute__((packed));
 
 // The far way of a connection: the port of the original's that stands for the
 // client between the two machines.
@@ -237,6 +249,19 @@ static __always_inline void serves(struct has *has, struct __sk_buff *skb, struc
 	saw(skb, has->cut, COPY_SAID);
 }
 
+// A cut as it is just now. If nobody has decided in time the connections are the
+// original's again, whatever has become of those who were to decide. Whoever
+// changes the owner first has decided it: that is one instruction, here and in
+// decide().
+static __always_inline struct cut *cut_of(__u32 *id)
+{
+	struct cut *cut = bpf_map_lookup_elem(&CUTS, id);
+
+	if (cut && cut->owner == NOBODY && cut->until && bpf_ktime_get_ns() > cut->until)
+		__sync_val_compare_and_swap(&cut->owner, NOBODY, ORIGINAL);
+	return cut;
+}
+
 static __always_inline struct cut *said_on(struct headers *headers, __u32 *id, struct has **has)
 {
 	struct flow flow = {
@@ -251,7 +276,7 @@ static __always_inline struct cut *said_on(struct headers *headers, __u32 *id, s
 		return NULL;
 	__builtin_memcpy((*has)->hop, headers->ethernet.h_dest, ETH_ALEN);
 	*id = (*has)->cut;
-	return bpf_map_lookup_elem(&CUTS, id);
+	return cut_of(id);
 }
 
 // A way for a connection, or not nothing if there is none.
@@ -318,7 +343,7 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	}
 	if (!*id)
 		return NULL;
-	cut = bpf_map_lookup_elem(&CUTS, id);
+	cut = cut_of(id);
 	if (!cut || cut->owner == ORIGINAL)
 		return NULL;
 	// While it is not decided where his others go, he has to say it again.
@@ -354,7 +379,7 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 		return begins(headers) ? begun(headers, flow, id) : NULL;
 	__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
 	*id = has->cut;
-	cut = bpf_map_lookup_elem(&CUTS, id);
+	cut = cut_of(id);
 	// If it was said at the edge that he is new, his end was there as well.
 	if (cut && cut->owner == COPY &&
 	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
@@ -711,6 +736,28 @@ int copy_out(struct __sk_buff *skb)
 	}
 	saw(skb, id, FENCED);
 	return TCX_DROP;
+}
+
+// The decision. Nothing goes by here: this is run once, from outside, with what
+// is asked. Not nothing: somebody owns the cut already, or it is not there.
+SEC("classifier")
+int decide(struct __sk_buff *skb)
+{
+	struct decision *asked = start_of(skb, sizeof(*asked));
+	struct cut *cut;
+	__u32 id;
+
+	if (!asked)
+		return 1;
+	id = asked->cut;
+	cut = cut_of(&id);
+	if (!cut || cut->owner != NOBODY)
+		return 1;
+	// Nobody looks at these before the copy is the owner.
+	cut->copy_tap = asked->copy_tap;
+	__builtin_memcpy(cut->copy_mac, asked->copy_mac, ETH_ALEN);
+	cut->copy_address = asked->copy_address;
+	return __sync_val_compare_and_swap(&cut->owner, NOBODY, asked->owner) != NOBODY;
 }
 
 char LICENSE[] SEC("license") = "GPL";

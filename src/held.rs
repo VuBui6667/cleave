@@ -23,15 +23,10 @@ pub struct Fenced {
     opens: Option<JoinHandle<Result<()>>>,
 }
 
-/// Whether whoever sits at the terminal can stop this program, by Ctrl-Z. That
-/// would stop the clock by which the clients get back what is held.
-fn can_be_stopped(can: bool) {
-    let how = if can { libc::SIG_DFL } else { libc::SIG_IGN };
-    for signal in [libc::SIGTSTP, libc::SIGTTIN, libc::SIGTTOU] {
-        // SAFETY: neither runs anything.
-        unsafe { libc::signal(signal, how) };
-    }
-}
+/// How much longer than this program the kernel waits. It ends the hold when this
+/// program does not: if it was killed together with the one who comes after, or
+/// somebody has pressed Ctrl-Z.
+const BY_THE_KERNEL: Duration = Duration::from_secs(1);
 
 /// Connections on which nobody speaks, for no longer than the patience lasts:
 /// whatever Virtax does meanwhile, they go home in time.
@@ -54,8 +49,8 @@ impl Held {
         patience: Duration,
     ) -> Result<Self> {
         let silent = vx::knows_silent();
-        can_be_stopped(false);
-        valve::hold(cut, tap, address, flows)?;
+        let within = patience + BY_THE_KERNEL;
+        valve::hold(cut, tap, address, flows, Some(within))?;
         let since = Instant::now();
         let over = Arc::new(Mutex::new(false));
         let still = Arc::clone(&over);
@@ -134,7 +129,6 @@ impl Held {
         ensure!(!*over, "it is too late");
         valve::give(self.cut, &tap, Some(index), copy.address)?;
         *over = true;
-        can_be_stopped(true);
         Ok(copy.id)
     }
 }
