@@ -69,6 +69,11 @@ pub struct Order {
     /// from then on is lost when it is removed
     #[arg(long)]
     pub apart: bool,
+    /// The servers first answer whoever has asked them something, and nobody may ask
+    /// anything new meanwhile: so nothing is done twice. If that takes more than this
+    /// many seconds everything stays as it was
+    #[arg(long, value_name = "SECONDS")]
+    pub finish: Option<u64>,
     /// Give up, and leave everything as it was, when the connections have been
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
@@ -378,7 +383,7 @@ fn is_ready(cut: &Cut, next: &Next) -> bool {
 }
 
 /// Some of them by name.
-fn names<'a>(all: impl IntoIterator<Item = &'a Flow>) -> String {
+pub fn names<'a>(all: impl IntoIterator<Item = &'a Flow>) -> String {
     let mut all: Vec<_> = all.into_iter().map(|flow| flow.peer).collect();
     all.sort_unstable();
     let more = all.len().saturating_sub(TO_NAME);

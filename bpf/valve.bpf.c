@@ -170,6 +170,45 @@ struct {
 	__type(value, struct flow);
 } FARS SEC(".maps");
 
+// Until when, by the clock of this node, nobody may ask the machine anything by
+// this door: what it has been asked before comes to its end.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 1024);
+	__type(key, struct door);
+	__type(value, __u64);
+} LATER SEC(".maps");
+
+// The machines that are listened to, and until when: who speaks last on each of
+// their connections. The clock of a machine's own kernel is too coarse for that.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 1024);
+	__type(key, __be32);
+	__type(value, __u64);
+} LISTENS SEC(".maps");
+
+enum speaker {
+	MACHINE_SPOKE = 1,
+	PEER_SPOKE,
+};
+
+// How far each end is in what it says, and who was the last to say something
+// new. What is said again is nothing new. Whether an end has nothing more to say.
+struct spoken {
+	__u32 said;
+	__u32 heard;
+	__u32 last;
+	__u32 over;
+};
+
+struct {
+	__uint(type, BPF_MAP_TYPE_LRU_HASH);
+	__uint(max_entries, 65536);
+	__type(key, struct flow);
+	__type(value, struct spoken);
+} SPOKEN SEC(".maps");
+
 // The taps of copies that are machines of their own by now, and their addresses.
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
@@ -224,6 +263,62 @@ static __always_inline __u32 end_of(struct headers *headers)
 	__u32 around = headers->ip.ihl * 4 + headers->tcp.doff * 4, all = bpf_ntohs(headers->ip.tot_len);
 
 	return all > around ? bpf_ntohl(headers->tcp.seq) + all - around : 0;
+}
+
+// Somebody says something on a connection that is the machine's.
+static __always_inline void listen(struct headers *headers, struct flow *flow, __u32 who)
+{
+	__u64 *until = bpf_map_lookup_elem(&LISTENS, &flow->machine);
+	struct spoken *spoken, first = {.last = who};
+	__u32 end = end_of(headers);
+
+	if (!until || bpf_ktime_get_ns() > *until)
+		return;
+	if (headers->tcp.syn) {
+		bpf_map_delete_elem(&SPOKEN, flow);
+		return;
+	}
+	spoken = bpf_map_lookup_elem(&SPOKEN, flow);
+	if (spoken && (headers->tcp.fin || headers->tcp.rst))
+		spoken->over = 1;
+	if (!end)
+		return;
+	if (!spoken) {
+		first.over = headers->tcp.fin;
+		if (who == MACHINE_SPOKE)
+			first.said = end;
+		else
+			first.heard = end;
+		bpf_map_update_elem(&SPOKEN, flow, &first, BPF_ANY);
+	} else if (who == MACHINE_SPOKE && (!spoken->said || (__s32)(end - spoken->said) > 0)) {
+		spoken->said = end;
+		spoken->last = who;
+	} else if (who == PEER_SPOKE && (!spoken->heard || (__s32)(end - spoken->heard) > 0)) {
+		spoken->heard = end;
+		spoken->last = who;
+	}
+}
+
+static __always_inline void listen_out(struct headers *headers)
+{
+	struct flow flow = {
+		.machine = headers->ip.saddr,
+		.peer = headers->ip.daddr,
+		.machine_port = headers->tcp.source,
+		.peer_port = headers->tcp.dest,
+	};
+
+	listen(headers, &flow, MACHINE_SPOKE);
+}
+
+// Whether somebody asks the machine something, and has to wait with it. He may
+// begin a connection, hear what is said to him, and leave.
+static __always_inline int asks_too_early(struct headers *headers, struct flow *flow)
+{
+	struct door door = {.machine = flow->machine, .port = flow->machine_port};
+	__u64 *until = bpf_map_lookup_elem(&LATER, &door);
+
+	return until && bpf_ktime_get_ns() < *until && end_of(headers);
 }
 
 // The machine or its copy says something on a connection that nobody owns.
@@ -622,6 +717,8 @@ int original_out(struct __sk_buff *skb)
 	if (!headers)
 		return TCX_NEXT;
 	cut = said_on(headers, &id, &has);
+	if (!cut || cut->owner == ORIGINAL)
+		listen_out(headers);
 	if (!cut)
 		return TCX_NEXT;
 	switch (cut->owner) {
@@ -658,6 +755,13 @@ int original_in(struct __sk_buff *skb)
 	if (has)
 		return from_far(skb, headers, &flow, has);
 	cut = heard_on(headers, &flow, &id);
+	if (!cut || cut->owner == ORIGINAL) {
+		if (asks_too_early(headers, &flow)) {
+			id = skb->ifindex;
+			return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
+		}
+		listen(headers, &flow, PEER_SPOKE);
+	}
 	if (!cut) {
 		__be16 flags = flags_of(headers);
 

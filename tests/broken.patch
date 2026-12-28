@@ -1213,7 +1213,7 @@
                  Err(_) if !vx::runs(&copy)? => break,
 
 # Only the first of several connections is held
-# not run yet
+# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 3 frames 315 bytes, from 193.7 to 174.3 ms ago 10.9.0.2:5432=10.9.0.1:60404 cut 1: owned by the copy', not '10
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -52,3 +52,3 @@
@@ -1792,7 +1792,7 @@
              cuts.remove(&cut)?;
 
 # What is not held can be given, as it says
-# not run yet
+# noticed by valve: wrong: give 1762997 v3763co 10.8.0.3: it is done, and not: are not held
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -469,6 +469,3 @@
@@ -3266,10 +3266,12 @@
 # noticed by split: one that begins to write while everything is made ready: no 'writes /t
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -397,3 +397,2 @@
+@@ -432,4 +432,3 @@
      );
 -    may_have_its_own(order, &chosen)?;
-     let patience = Duration::from_secs(order.patience);
+-    if !chosen.homes.is_empty() {
++    if !chosen.homes.is_empty() {
+         valve::expect(cut.number, &away.doors, &chosen.homes)?;
 
 # A copy is asked for the clients of its own address
 # noticed by split: the copy itself is not divided: no 'mch_5 is the copy of mch_0 in cut
@@ -4132,8 +4134,8 @@
 # noticed by split: each is where he was, with what he begins now: {'10.9.0.161': ['original'], '10.9.0.117': ['mch_5'], '10.9.0.144': ['mch_5', 'original'], '10.9.0.142': ['original'], '10.9.0.109': ['mch_5'], '10.9.0.1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -830,3 +830,2 @@
-     }
+@@ -931,3 +931,2 @@
+     valve::ask_now(&away.doors)?;
 -    valve::stay_after_all(cut.number)?;
      clean(cut, away)
 
@@ -4178,7 +4180,7 @@
              _ => AT_THE_EDGE,
 
 # Nobody decides, and the kernel does not either
-# not run yet
+# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -63,3 +63,3 @@
@@ -4188,7 +4190,7 @@
          let since = Instant::now();
 
 # The copy is given what the original has again, as the time was over
-# not run yet
+# noticed by valve: 60 decided as the time runs out: 59 go on with the copy and 0 with the original, 1 wrong, such as: the client hears nothing of b'C', which has been given the connection
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -753,3 +753,3 @@
@@ -4202,3 +4204,110 @@
 +	cut->owner = asked->owner;
 +	return 0;
  }
+
+# Whoever is to ask later may ask now
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -320,3 +320,3 @@
+ 
+-	return until && bpf_ktime_get_ns() < *until && end_of(headers);
++	return until && !*until && end_of(headers);
+ }
+
+# Nobody may ask again when the machine has been copied
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -617,5 +617,5 @@
+     step("captured");
+-    if order.finish.is_some() {
+-        ensure!(
+-            valve::ask_now(&away.doors)?,
++    if order.finish.is_some() {
++        ensure!(
++            away.doors.ports.len() > 0,
+             "somebody may have asked before the machine was copied: that took too long"
+
+# Nobody may ask again when nothing has come of it
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -930,4 +930,3 @@
+     }
+-    valve::ask_now(&away.doors)?;
+-    valve::stay_after_all(cut.number)?;
++    valve::stay_after_all(cut.number)?;
+     clean(cut, away)
+
+# Nobody may ask again, and the kernel's clock does not end that
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -484,3 +484,3 @@
+     let begun = Instant::now();
+-    valve::ask_later(&away.doors, limit + A_WHILE + end)?;
++    valve::ask_later(&away.doors, (limit + A_WHILE + end) * 100)?;
+     step("asked");
+
+# It is not waited until the servers have answered
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -505,3 +505,3 @@
+             });
+-            if waits.is_empty() {
++            if waits.iter().all(|one| one.is_client) {
+                 break;
+
+# Nor until they have been answered themselves
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -505,3 +505,3 @@
+             });
+-            if waits.is_empty() {
++            if !waits.iter().any(|one| one.is_client) {
+                 break;
+
+# Who has asked at the door, and was not let in, is not known to wait
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -490,4 +490,4 @@
+     let mut talks: Vec<Talk> = unheard
+-        .filter(|flow| at.leads(flow))
+-        .map(|flow| Talk {
++        .filter(|flow| !at.leads(flow))
++        .map(|flow| Talk {
+             flow,
+
+# It divides as well if somebody has no answer in time
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -509,3 +509,3 @@
+             if is_late {
+-                return Err(have_no_answer(&waits, limit));
++                break;
+             }
+
+# Somebody who has gone is waited for until the time is over
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -282,3 +282,3 @@
+ 	if (spoken && (headers->tcp.fin || headers->tcp.rst))
+-		spoken->over = 1;
++		spoken->over = 0;
+ 	if (!end)
+
+# What the machine says is not listened to
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -720,3 +720,3 @@
+ 	if (!cut || cut->owner == ORIGINAL)
+-		listen_out(headers);
++		;
+ 	if (!cut)

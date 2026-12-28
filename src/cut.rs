@@ -250,6 +250,11 @@ impl Cut {
     }
 }
 
+/// Whether nothing is open but this one.
+pub fn is_alone(number: u32) -> bool {
+    numbers().iter().all(|one| *one == number)
+}
+
 /// The last that the one who stays with a cut has said.
 pub fn said(number: u32) -> String {
     let log = fs::read_to_string(path(number).with_extension("log"));

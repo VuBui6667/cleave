@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 use std::fs;
+use std::io;
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -19,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::backend::is_written;
 use crate::far;
 use crate::netlink::Netlink;
-use crate::sockets::{self, Open};
+use crate::sockets::{self, Last, Open};
 use crate::valve::Flow;
 
 const TICK: Duration = Duration::from_millis(2);
@@ -54,6 +55,12 @@ pub enum Errand {
         doors: At,
         #[command(flatten)]
         who: Who,
+    },
+    /// Who was the last to say something on each connection of the servers, as far
+    /// as this kernel can tell
+    Talks {
+        #[command(flatten)]
+        doors: At,
     },
     /// All that leave, once nobody new comes from their addresses: some may have
     /// come since they were chosen
@@ -468,6 +475,46 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     })
 }
 
+/// A connection of the servers, and who was the last to say something on it.
+#[derive(Serialize, Deserialize)]
+pub struct Talk {
+    pub flow: Flow,
+    /// Somebody is here who asks the servers. Or else they ask somebody.
+    pub is_client: bool,
+    pub last: Last,
+}
+
+fn talks(at: &At) -> Result<Vec<Talk>> {
+    // In this order: who is accepted between the two is among the second.
+    let unheard = sockets::not_heard(FIRST).into_iter();
+    let mut talks: Vec<Talk> = unheard
+        .filter(|flow| at.leads(flow))
+        .map(|flow| Talk {
+            flow,
+            is_client: true,
+            last: Last::Unread,
+        })
+        .collect();
+    let all = connections(at.address)?;
+    let clients = all.iter().filter(|one| at.leads(&one.flow));
+    let servers: BTreeSet<u32> = clients.flat_map(|one| &one.holders).copied().collect();
+    for one in all.iter().filter(|one| !one.holders.is_disjoint(&servers)) {
+        match one.last() {
+            Ok(last) => talks.push(Talk {
+                flow: one.flow,
+                is_client: at.leads(&one.flow),
+                last,
+            }),
+            // Its holder has let go of it, or has ended.
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    || matches!(error.raw_os_error(), Some(libc::EBADF | libc::ESRCH)) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(talks)
+}
+
 fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let homes = fs::read_to_string(place.join(HOMES)).context("nobody has been chosen")?;
     let homes: HashSet<Ipv4Addr> = homes.split_whitespace().flat_map(str::parse).collect();
@@ -630,6 +677,7 @@ pub fn run(errand: &Errand) -> Result<String> {
         Errand::Choose { place, doors, who } => {
             Ok(serde_json::to_string(&choose(place, doors, who)?)?)
         }
+        Errand::Talks { doors } => Ok(serde_json::to_string(&talks(doors)?)?),
         Errand::Again { place, doors, all } => {
             Ok(serde_json::to_string(&again(place, doors, *all)?)?)
         }

@@ -43,9 +43,10 @@ class Server:
     def __init__(self, who, come=()):
         self.who, self.all, self.asleep = who, {}, False
         self.select = selectors.DefaultSelector()
-        for state, number, total, heard, unsaid in come:
+        self.left = []
+        for state, number, total, heard, unsaid, work in come:
             sock, unsent = set_up(state)
-            self.keep(sock, [number, total, heard, unsent + unsaid])
+            self.keep(sock, [number, total, heard, unsent + unsaid, work])
         self.door = socket.create_server(("0.0.0.0", PORT), backlog=4096)  # or else 2,000 busy clients keep new ones out
         self.select.register(self.door, 1, "door")
         self.other = socket.create_server(("0.0.0.0", PORT + 1), backlog=64)  # who comes by this one is not divided
@@ -67,7 +68,7 @@ class Server:
             what = order.rsplit("-", 1)[1]
             if what == "point":  # everything as it is now, and who waits at the door is in it as well
                 while not self.asleep and select.select([self.door], [], [], 0)[0]:
-                    self.keep(self.door.accept()[0], [0, 0, b"", b""])
+                    self.keep(self.door.accept()[0], [0, 0, b"", b"", []])
                 state = [(take(sock), *state) for sock, state in self.all.items()]
                 with open(f"{PLAY}/point.new", "wb") as file:
                     pickle.dump(state, file)
@@ -78,6 +79,10 @@ class Server:
             elif what == "wake":
                 self.asleep = False
                 self.select.register(self.door, 1, "door")
+            elif what == "ask":  # it is a client itself, of somebody who takes his time
+                self.asks = socket.create_connection((OUTSIDE, 7500))
+                self.asks.sendall(b"what?")
+                self.select.register(self.asks, 1, "asks")
             elif what == "write":
                 self.file = open(f"{PLAY}/file", "w")
             elif what == "add":
@@ -106,9 +111,14 @@ class Server:
             self.log("awake", time.monotonic())
         while True:
             self.orders()
+            self.work()
             for key, events in self.select.select(0.005):
+                if key.data == "asks":
+                    self.log("heard", key.fileobj.recv(100))
+                    self.select.unregister(key.fileobj)
+                    continue
                 if key.data == "door":
-                    self.keep(key.fileobj.accept()[0], [0, 0, b"", b""])
+                    self.keep(key.fileobj.accept()[0], [0, 0, b"", b"", []])
                     continue
                 try:
                     self.serve(key.fileobj, self.all[key.fileobj], events)
@@ -124,13 +134,29 @@ class Server:
             for line in lines:
                 state[0] += 1
                 state[1] += int(line)
-                state[3] += answer(self.who, state[0], state[1])
+                if state[4] or os.path.exists(f"{PLAY}/works"):
+                    took = float(open(f"{PLAY}/works").read()) if os.path.exists(f"{PLAY}/works") else 0
+                    state[4].append((time.monotonic() + took, "%s:%s" % sock.getpeername(), state[0], state[1]))
+                else:
+                    state[3] += answer(self.who, state[0], state[1])
         if state[3]:
             try:
                 state[3] = state[3][sock.send(state[3]) :]
             except BlockingIOError:
                 pass
         self.select.modify(sock, 3 if state[3] else 1, "client")
+
+    def work(self):
+        """What takes a while changes something on another machine, and is answered then. If the client has gone meanwhile
+        it is done as well."""
+        for sock, work in [(None, self.left), *((sock, state[4]) for sock, state in self.all.items())]:
+            while work and work[0][0] <= time.monotonic():  # one after the other, as they were asked for
+                one = work.pop(0)
+                with open(f"{PLAY}/done", "a") as done:
+                    print(*one[1:], file=done)
+                if sock:
+                    self.all[sock][3] += answer(self.who, *one[2:])
+                    self.select.modify(sock, 3, "client")
 
     def over(self, sock, why):
         try:
@@ -139,6 +165,7 @@ class Server:
             peer = "?"
         self.log("over", peer, why)
         self.select.unregister(sock)
+        self.left += self.all[sock][4]
         del self.all[sock]
         sock.close()
 
@@ -372,6 +399,7 @@ def order(id, what):
 
 class Client:
     wide = b""  # as many zeros before each number, which make what they send longer
+    most = 8  # so many numbers are sent before the first is answered
 
     def __init__(self, all, address=ORIGINAL, port=PORT, source=None, own=0):
         # Asked again after 1, 3, 7 and 15 seconds: with many worlds at a time it takes ten until everybody is let go.
@@ -390,7 +418,7 @@ class Client:
             self.over = "it left"
             return
         try:
-            while len(self.ahead) < 8 and not self.unsaid:
+            while len(self.ahead) < self.most and not self.unsaid:
                 number = random.randrange(1 << 30)
                 self.sent, self.total = self.sent + 1, self.total + number
                 self.ahead.append((self.sent, self.total))
@@ -891,6 +919,144 @@ def world_nobody_decides():
     same("all are the original's", count(clients.by()), {"original": 6})
     same("nobody has noticed", clients.wrong(), [])
     result("nor waited for long", max(one.longest for one in clients.all) < 5, [one.longest for one in clients.all])
+
+
+def world_finish():
+    print("== the server answers everybody first, and nothing is done twice")
+    Client.most = 1  # who asks waits for the answer
+    clients = world(6)
+    keepers = lambda: [int(one) for one in run("pgrep", "-f", "settle --until-done", check=False).split()]
+
+    def works(seconds):
+        """From now on each request takes so long."""
+        with open(f"{PLAY}/works.new", "w") as file:
+            file.write(str(seconds))
+        os.rename(f"{PLAY}/works.new", f"{PLAY}/works")
+        time.sleep(0.5)
+
+    def twice():
+        """What has been done twice since the last time, once everything is done."""
+        longest = float(open(f"{PLAY}/works").read())
+        os.unlink(f"{PLAY}/works")
+        time.sleep(longest + 0.5)
+        done = open(f"{PLAY}/done").read().splitlines()
+        os.unlink(f"{PLAY}/done")
+        same("everything is done", len(done) > 5, True)
+        return len(done) - len(set(done))
+
+    def others(before):
+        """Those leave, and others come."""
+        for one in before:
+            for client in one.all:
+                client.leaves = True
+        time.sleep(0.2)
+        return Clients(6)
+
+    works(0.3)
+    same("without that it divides", split()[0], 0)
+    result("and what was under way is done twice", twice() > 2, "less")
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    clients = others([clients])
+
+    works(0.3)
+    more, begun = [], subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT), "--finish", "3"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    while begun.poll() is None:  # others come meanwhile, and ask as well, or have asked for half of something and leave
+        more.append(Clients(1))
+        with socket.create_connection((ORIGINAL, PORT)) as half:
+            half.sendall(b"1")
+        time.sleep(0.05)
+    said = begun.communicate()[0]
+    same("with it it divides as well", begun.returncode, 0)
+    has("and says how long that took", said, "everybody has his answer, and may ask again in a moment: that took ")
+    took = int(re.search(r"that took (\d+) ms", said + "that took 9999 ms")[1])
+    result("which is no longer than a request, and nobody who has gone is waited for", took < 2000, f"{took} ms")
+    same("nothing is done twice", twice(), 0)
+    same("everybody is served", {who for one in (clients, *more) for who in one.by().values()}, {"original", copy()})
+    same("nobody has noticed", [wrong for one in (clients, *more) for wrong in one.wrong()], [])
+    longest = max(one.longest for all in (clients, *more) for one in all.all)
+    result("nor waited for long", longest < 8, longest)
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    clients = others([clients, *more])
+
+    works(8)
+    ended, said = split("--finish", 1)
+    same("if that takes too long it does not divide", ended, 1)
+    has("and says who waits", said, "after 1 s these have no answer yet: 10.9.0.1:")
+    has("and that nothing is different", said, "nothing has changed: everybody stays connected to the original")
+    settled()
+    same("nothing is done twice", twice(), 0)
+
+    first = socket.create_server((OUTSIDE, 7500))
+    order("mch_0", "ask")
+    asks = first.accept()[0]
+    ended, said = split("--finish", 1)
+    same("nor if the server itself waits for somebody", ended, 1)
+    has("and it says for whom", said, "after 1 s the server itself has none from 10.9.0.1:7500")
+    asks.sendall(b"that")
+    settled()
+
+    order("mch_0", "sleep")
+    waits = Clients(1)
+    ended, said = split("--finish", 1)
+    same("nor if somebody has asked at the door", ended, 1)
+    has("who is named", said, f"after 1 s these have no answer yet: {waits.all[0].name}")
+    order("mch_0", "wake")
+    settled()
+    same("then he is served", waits.by(), {waits.all[0].name: "original"})
+    clients = others([clients, waits])
+
+    for step in ("asked", "finished"):
+        has("it is killed", split("--finish", 3, die_at=step)[1], f"killed at: {step}")
+        settled()
+        same("everybody goes on with the original", count(clients.by()), {"original": 6})
+    result("at once", max(one.longest for one in clients.all) < 3, [one.longest for one in clients.all])
+
+    with open(f"{PLAY}/slow-machine-capture", "w") as file:
+        file.write("1")
+    words = [CLEAVE, "split", "web", "--port", str(PORT), "--finish", "1", "--patience", "2"]
+    begun = subprocess.Popen(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=os.environ | {"CLEAVE_DIE_AT": "asked"})
+    wait(keepers)
+    for one in keepers():
+        os.kill(one, signal.SIGKILL)
+    has("both are killed", begun.communicate(timeout=30)[0], "killed at: asked")
+    time.sleep(1)
+    same("nobody may ask anything", set(clients.by().values()), {"original"})
+    longest = max(one.longest for one in clients.all)
+    result("until the kernel's own clock says so", 3 < longest < 7, longest)
+    same("what is left is cleared away", cleave("settle")[0], 0)
+    settled()
+    same("nobody has noticed", clients.wrong(), [])
+
+
+def of_another_version():
+    """A list of the valve's is pinned already, and what it says of each is shorter than now."""
+    ask = lambda what, *words: ctypes.CDLL(None, use_errno=True).syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
+    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/CUTS")
+    os.makedirs("/sys/fs/bpf/cleave", exist_ok=True)
+    made = ask(0, "=IIII", 1, 4, 32, 16)  # BPF_MAP_CREATE: a hash
+    assert made > 0 and not ask(6, "=QI", ctypes.addressof(path), made)  # BPF_OBJ_PIN
+    os.close(made)
+
+
+def world_other_version():
+    print("== another version was here before")
+    clients = world(6)
+    of_another_version()
+    with open(f"{JOURNALS}/7.json", "w") as journal:
+        journal.write("written by another version")
+    ended, said = split()
+    same("while something of it is open it does not divide", ended, 1)
+    has("and says what to do", said, "where another version was before: remove /sys/fs/bpf/cleave once nothing is open")
+    same("everybody goes on with the original", count(clients.by()), {"original": 6})
+    os.unlink(f"{JOURNALS}/7.json")
+    settled()
+    same("then it makes its own lists", split()[0], 0)
+    same("and divides", count(clients.by()), {"original": 3, copy(): 3})
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    same("nobody has noticed", [one for one in clients.wrong() if not one.endswith(("end", "reset by peer"))], [])
 
 
 def world_careful():

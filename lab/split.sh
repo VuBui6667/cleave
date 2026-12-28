@@ -289,7 +289,7 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
         export CLEAVE_DIE_AFTER=$DIE; DIE=
         (while sleep 0.1; do sudo sh -c 'cat /var/lib/cleave/*.log' 2>/dev/null | grep "^killed at: " && break; done) >"$R/killed" & KILLED=$!
     fi
-    [ -z "${BOTH:-}" ] || { (until sudo pkill -KILL -f 'cleave settle --until-done'; do sleep 0.02; done) & KILLED=$!; }
+    [ -z "${BOTH:-}" ] || { (until sudo pkill -KILL -f 'cleave settle --until-don[e]'; do sleep 0.02; done) & KILLED=$!; }
     CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
     [ -z "${AFTER:-}" ] || {
@@ -338,7 +338,7 @@ home)
         echo "    the copy is on $(vx machine get "$COPY" --json | jq -r .on), after $(bc <<<"$(date +%s.%N) - $BEGAN" | cut -c1-4) s"
     done ;;
 off)
-    vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settle'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
+    vx machine stop "$SERVER" >/dev/null; sudo pkill -KILL -f 'cleave settl[e]'; sudo sh -c 'rm /sys/fs/bpf/cleave/*'
     echo "    the original is stopped, and nothing of Cleave is left on its worker: $(sudo ls /sys/fs/bpf/cleave | wc -l) pins"
     docker exec ingress-0 /var/lib/cleave/edge edge show | sed 's/^/    /' ;;
 ingress)

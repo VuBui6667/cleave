@@ -1,2 +1,4 @@
+cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; sha256sum /usr/local/bin/cleave | cut -c1-12
 cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-t "./replace.sh room-1 rooms"; t "WITHOUT=1 ./replace.sh room-without rooms"; t "MANY=30 ./replace.sh room-2 rooms"
+t "./replace.sh room-1 rooms"; t "FINISH=3 ./replace.sh rows-2 rows"; t "./replace.sh rows-1 rows"
+t "cd .. && ./try.sh replace"

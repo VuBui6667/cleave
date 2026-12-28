@@ -12,6 +12,8 @@
     crowd.py shells ADDRESS DIRECTORY MANY LINES     work in a terminal over SSH, and leave when that many lines are done
     crowd.py rooms ADDRESS DIRECTORY MANY LINES      talk with each other in one room of an IRC server: everybody has to hear
                                                      every line of all others, and to find all of them there at the end
+    crowd.py rows ADDRESS DIRECTORY MANY ROWS        have one row after the other written into a database, by a server that is
+                                                     before it (PostgREST). Whoever is told that it went wrong asks again
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
@@ -254,6 +256,29 @@ def rooms(address, number, lines, tell):
     return "whole"
 
 
+def rows(address, number, many, tell):
+    """Each row is told apart by who wants it and by its number: so one can see later which has been written twice."""
+    line = http.client.HTTPConnection(*door(address, 3000), timeout=30)
+    line.connect()
+    line.auto_open = 0  # who is cut off does not come again
+    tell(by=line.sock.getsockname()[1], asks="rows")
+    wrong = 0
+    for one in range(1, int(many) + 1):
+        while True:
+            line.request("POST", "/rpc/put", json.dumps({"who": number, "number": one}), {"Content-Type": "application/json"})
+            with line.getresponse() as answer:
+                said = answer.read()
+            if answer.status == 200:
+                break
+            wrong += 1
+            tell(wrong=wrong, said=f"{answer.status} {said[:200]!r}")
+            time.sleep(0.5)
+        if json.loads(said) != one:
+            return f"for row {one} it says {said[:80]!r}"
+        tell(one)
+    return "whole"
+
+
 def files(address, number, sha256, tell):
     # 5 MB a second, and little that waits here: a silence shall be heard.
     line = http.client.HTTPConnection(address, timeout=60)
@@ -447,7 +472,7 @@ def asks(address, kind, seconds, file=os.devnull):
     while time.monotonic() < begun + seconds:
         since, came = time.monotonic(), now()
         try:
-            with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667}.get(kind, 22)), 30) as line:
+            with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667, "rows": 3000}.get(kind, 22)), 30) as line:
                 line.settimeout(30)
                 if kind == "rooms":
                     line.sendall(b"NICK a%d\r\nUSER asks 0 * :asks\r\n" % (time.monotonic_ns() // 1000 % 10**8))
@@ -455,6 +480,9 @@ def asks(address, kind, seconds, file=os.devnull):
                 elif kind == "answers":
                     line.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
+                elif kind == "rows":
+                    line.sendall(b"GET / HTTP/1.0\r\n\r\n")
+                    is_ = json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["info"]["version"]
                 else:
                     is_ = line.makefile("rb").readline().decode().strip()
             if not said or said[-1][0] != is_:
@@ -505,7 +533,7 @@ def total(place, begins, ends, other=None):
 
         def speed(which):
             some = [(when, piece / 1e6 if is_file else piece if is_film else 1) for when, piece in one["pieces"] if which(when)]
-            return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 else None
+            return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 and some[-1][0] > some[0][0] else None
 
         # The first seconds are not like the others: all have only just come.
         was, is_now = speed(lambda when: times[0] + 2 < when < begins), speed(lambda when: when > ends)
@@ -528,6 +556,8 @@ def total(place, begins, ends, other=None):
         after += [is_now] * (is_now is not None)
         show = lambda speed: "   - " if speed is None else f"{speed:5.2f}"
         print(f"port {one.get('by')}: {end}, {len(times)} pieces, {show(was)} {unit} a second before, {show(is_now)} after, longest wait {usual:.2f} s before, {waits[-1]:.2f} s while it divides")
+    if wrong := [one for one in all.values() if one.get("wrong")]:
+        print(f"{len(wrong)} of them were told {sum(one['wrong'] for one in wrong)} times that it went wrong, and asked again: {wrong[0]['said']}")
     if before and after:
         was, is_now = sum(before) / len(before), sum(after) / len(after)
         print(f"{len(all)} of them: {was:.2f} {unit} a second for each before, {is_now:.2f} after, {is_now / was:.2f} times as many; nobody waited longer than {max(waits):.2f} s")
@@ -553,7 +583,7 @@ if __name__ == "__main__":
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))
-        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "rooms" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
+        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "rooms" | "rows" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
             os.makedirs(place, exist_ok=True)
             begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
             AGAIN = f"{place}/again"
