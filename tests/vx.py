@@ -10,7 +10,7 @@ whatever becomes of the one who asked for it, who is not told, and not before so
 as `disk list`.
 
 With `cut-short` the next `vx machine exec` that has in it what the file says does nothing, and says that all went well.
-With `mute` the machine that the file names does not answer whoever asks something in it, and runs.
+With `mute` the machine that the file names runs, and does not answer whoever asks the word there that follows its name.
 
 With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
 `old-node` beside it the cluster has a node that can not.
@@ -133,7 +133,7 @@ match kind, what:
         with State() as state:
             if state["machine"].get(id, {}).get("phase") != "running":
                 sys.exit("error: the machine does not run")
-        if os.path.exists(here("mute")) and open(here("mute")).read() == id:
+        if os.path.exists(here("mute")) and open(here("mute")).read().split() in [[id, word] for word in rest[at:]]:
             time.sleep(0.5)
             print("error: the machine's worker, or init in the machine, does not answer", file=sys.stderr)
             sys.exit(125)
