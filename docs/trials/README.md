@@ -15,7 +15,8 @@ lab/count.py docs/trials/2[89]-*.log                          # split --edge
 lab/count.py docs/trials/30-*.log                             # everything else, with the same program
 lab/count.py docs/trials/31-*.log                             # cleave replace, while it was made
 lab/count.py docs/trials/3[2-4]-*.log                         # Virtax 0.1.24
-lab/count.py docs/trials/35-*.log                             # Virtax 0.1.25
+lab/count.py docs/trials/3[56]-*.log                          # Virtax 0.1.25
+lab/count.py docs/trials/37-*.log                             # the same, with release 0.1.6
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -54,7 +55,9 @@ lab/count.py docs/trials/35-*.log                             # Virtax 0.1.25
 | `32-virtax-0.1.24.log` | 28 December 2026, 06:38 to 08:43 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.24** | `814049f`: `replace`, every kind of trial of `split`, `off`, `lift` and `try.sh`, and then the search for what was wrong in `model-2` |
 | `33-virtax-0.1.24.log` | 28 December 2026, 08:49 to 09:26 | the same, in a new lab | `187ad41`, whose program is that of release 0.1.5: every kind of trial of `replace` |
 | `34-release-0.1.5.log` | 28 December 2026, 16:40 to 16:56 | the same, in a new lab | **release 0.1.5**, as anybody gets it: `try.sh`, one trial of `replace` with each of two servers, and then the search for what was wrong, with somebody who comes every 0.04 s |
-| `35-virtax-0.1.25.log` | 28 December 2026, from 17:07 on | the same, in a new lab, with **Virtax 0.1.25** | `258245f`: `replace`, with that mended |
+| `35-virtax-0.1.25.log` | 28 December 2026, 17:07 to 17:50 | the same, in a new lab, with **Virtax 0.1.25** | `258245f`: every kind of trial of `replace`, with that mended |
+| `36-virtax-0.1.25.log` | 28 December 2026, 17:51 to 18:59 | the same lab | what became release 0.1.6, from commit to commit, as it says: with `--finish`, with a clock in the kernel for when nobody is left, and with two more servers, a chat room and one before a database. `36-replace.tsv` and `36-restart.tsv` are what the clients of two of them have written down: `lab/draw.py` made [the picture](../replace.svg) of them |
+| `37-release-0.1.6.log` | {{WHEN37}} | the same, in new labs, with Virtax 0.1.25 | **release 0.1.6**: {{WHAT37}} |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -115,6 +118,23 @@ Four smaller faults that the review showed are mended too, and only the tests be
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
+
+In the thirty-sixth:
+
+- **`try`, `room-1`, `room-2` and `nobody-held`, before the line that says `3923ce6`: `FAILED`**: nothing was divided.
+  An earlier version of Cleave had been in this lab, and what that keeps in the kernel had grown since. Cleave said so,
+  and everybody stayed connected to the original, but whoever takes a newer version should not have to clear away
+  anything. Now it is made anew, if nothing is open ([commands.md](../commands.md#install)). The tests had only known a
+  kernel in which no other version had been, and one of them does now. In the two chat rooms the script then waited for
+  those who came last to be in a room of their own, and they were in the same.
+- **`rows-2` and `rows-3`: `FAILED`**, and wrongly: two of those who came were told by the server that it has lost its
+  database (503), and the script took that for the door being closed. No row was there twice, and everybody got
+  everything.
+- **`nobody-held`, `nobody-captured` and `nobody-replaces`, after that line: `FAILED`**, and wrongly: the script, which
+  looks for a second process of Cleave's by its name, had found itself. All 300 were still connected, with every answer
+  right.
+- **`room-2`, after that line: no trial**. The server for the chat room lets ten wait at its door, 30 came at once, and
+  one of them had been sent away before `replace` was asked for. Now they come one after the other.
 
 In the thirty-fourth:
 

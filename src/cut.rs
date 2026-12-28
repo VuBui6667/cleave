@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Error, Result, anyhow, ensure};
+use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::{lift, off, split, valve, vx};
@@ -107,13 +107,23 @@ fn hold(number: u32) -> Result<Hold> {
     Ok(door)
 }
 
+/// The first number that is nobody's. What root has begun may be known to the valve
+/// without a journal. Nobody else has anything there, or may look.
+fn unused() -> Result<u32> {
+    let is_root = journals() == Path::new(ROOTS);
+    for number in 1..u32::MAX {
+        if !path(number).exists() && !(is_root && valve::knows(number)?) {
+            return Ok(number);
+        }
+    }
+    bail!("no number left")
+}
+
 impl Cut {
     pub fn begin(machine: &str, work: Work) -> Result<(Self, Hold)> {
         fs::create_dir_all(journals())?;
         let gate = hold(0)?; // for choosing a number
-        let number = (1..)
-            .find(|number| !path(*number).exists() && valve::owner(*number).is_none())
-            .context("no number left")?;
+        let number = unused()?;
         let own = hold(number)?;
         let cut = Self {
             number,
@@ -285,7 +295,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
     if let Some(number) = only {
         match Cut::read(number)? {
             // Somebody stays with it as long as it stands.
-            Some(cut) if split::stands(&cut) && free(number)?.is_none() => {
+            Some(cut) if split::stands(&cut)? && free(number)?.is_none() => {
                 return describe(&cut);
             }
             _ => return settle_and_say(number, &hold(number)?),
@@ -305,8 +315,12 @@ pub fn settle(only: Option<u32>) -> Result<()> {
         // nor is one that is still going on.
         let done = match (free(number)?, Cut::read(number)?) {
             (Some(own), _) => settle_and_say(number, &own),
-            (None, Some(cut)) if split::stands(&cut) => describe(&cut),
-            (None, _) => Err(anyhow!("somebody is at it")),
+            (None, Some(cut)) => match split::stands(&cut) {
+                Ok(true) => describe(&cut),
+                Ok(false) => Err(anyhow!("somebody is at it")),
+                Err(error) => Err(error),
+            },
+            (None, None) => Err(anyhow!("somebody is at it")),
         };
         if let Err(error) = done {
             note!("cut {number}: {error:#}");
@@ -349,7 +363,7 @@ fn describe(cut: &Cut) -> Result<()> {
 fn settle_and_say(number: u32, own: &Hold) -> Result<()> {
     settle_one(number, own, false)?;
     match Cut::read(number)? {
-        Some(cut) if split::stands(&cut) => describe(&cut),
+        Some(cut) if split::stands(&cut)? => describe(&cut),
         _ => Ok(()),
     }
 }

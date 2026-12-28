@@ -84,20 +84,29 @@ that each request has, and that counts once.
 **With `--finish` no request is in the middle of its work.** While the first capture is made, when everybody still
 speaks, the valve listens to who has the last word on each of the machine's connections. Then, before anything is held,
 it lets nobody ask anything new by these ports: what brings the machine something to read is answered "not now", as
-while a connection is held. Whoever only begins a connection gets in, and what the machine says goes out. So the server
-comes to the end of what it has. It has when it had the last word on each connection of a client's, and when nothing has
-come that nobody has read, which the machine's own kernel knows. For the connections that the server itself has open to
-somebody else it is the other way round: if it had the last word, it waits for an answer. When there is nobody who waits
-the machine is copied, and once it is, everybody may ask again. If somebody still waits when the time is over nothing is
-divided. All of it ends by the kernel's clock if nobody is there who could end it.
+while a connection is held. Whoever only begins a connection gets in, what the machine says goes out, and whoever is in
+the middle of asking may say the rest, as he is waited for. So the server comes to the end of what it has. It has when
+it had the last word on each connection of a client's, and when nothing has come that nobody has read, which the
+machine's own kernel knows. For the connections that the server itself has open to somebody else it is the other way
+round: if it had the last word, it waits for an answer. When there is nobody who waits the machine is copied, and once
+it is, everybody may ask again. If somebody still waits when the time is over nothing is divided. Nor if nobody has
+listened for a while, because another command has been at the same machine: then it could not be known. All of it ends
+by the kernel's clock if nobody is there who could end it.
 
 It goes by who has spoken last, and knows nothing of what was said. So it is for servers whose clients ask, wait for the
 answer, and ask again: HTTP/1.1, or Redis and PostgreSQL as most use them. It is not for those where many questions are
 under way on one connection, as with HTTP/2: there the first answer counts for all of them. Nor for a server that owes
 somebody an answer all the time, as with a long poll, or that writes a log to somebody who never answers: there it gives
 up each time, and says whom it has waited for. An answer of which the beginning has come counts as one, so a model that
-writes for a minute is not waited for. And it does not see work that a server goes on with when it has answered
-everybody.
+writes for a minute is not waited for. With TLS 1.3 what the server says when a connection has just begun, that one may
+come back to it later, counts as one too, although the first question has come already. And it does not see work that a
+server goes on with when it has answered everybody.
+
+Those who have said nothing since the command began are known only from the machine's kernel, which says for how long
+each side has been silent, by a clock that ticks a hundred to a thousand times a second. Whoever is near, was answered
+within one tick and asked again within the same one looks like somebody who has his answer. So the command names those
+of whom it cannot be told. What they may have asked has taken longer by then than anybody is waited for, and if the
+server still works on it both will do it.
 
 If the server has a connection of its own open, say to a database, it is over in the copy, as always. But nobody has
 asked by it and waits. What the server makes of it is its own affair: some look before they use one again, and others
@@ -494,10 +503,13 @@ There are other ways, and most of them are better where they fit.
 
 - *Start a new machine from the new image, and [switch the public port over][switch].* Right when the new version is an
   image, as it mostly is, and when it does not matter how those end who are connected to the old one: the [ingress
-  node][ingress] sends everybody to the new machine from then on. `replace` is for a machine that has something that the
-  image does not, on its disk or in how it was set up, and for clients who are to go on.
-- *Tell the server to finish.* Many can: they take nobody new, and end when the last one has gone. Right where nobody
-  new has to be served meanwhile, or another one takes them.
+  node][ingress] sends everybody to the new machine from then on, and every connection that is open breaks. `replace` is
+  for a machine that has something that the image does not, on its disk or in how it was set up, and for clients who are
+  to go on.
+- *Tell the server to finish.* Many can: they take nobody new, and end when the last one has gone, or when a time is
+  over, and then they cut off whoever is left. Right where all are done within that time, and nobody new has to be
+  served meanwhile, or another one takes them. How long that is with others is [below](#earlier-work): 20 minutes in one
+  place.
 
 **Instead of `lift`**, when a long read holds a lock that somebody waits for:
 
@@ -541,7 +553,7 @@ both silent, who decides, and who leads the packets.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Three things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19 and 0.1.21 to 0.1.24, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
+  have used 0.1.19 and 0.1.21 to 0.1.25, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
   that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not
   there, or of another version, the original does not go on by its own clock when nobody asks for the containers, but
   only when it is told to. The command tells it, or its second process, or `cleave settle`. *The hardware address* of a
@@ -743,11 +755,24 @@ to even out the load, with a TCP in a library and a switch of its own, and [Spli
 been ported to it. Whoever serves language models moves single answers between servers from inside of the serving
 program ([Llumnix][], 2024), and the clients talk to a front that knows of it.
 
+**A server gets a new version.** As a rule the new process takes over the door, and the old one gets some time to come
+to its end. nginx, HAProxy and Envoy do that by themselves. [Facebook][zdr] (2020) does it with its proxies, and gives
+them 20 minutes. Whoever is connected still is cut off then, because to wait for the last one could take for ever, but
+for those who speak a protocol by which another server can go on for them. [Chang and others][chang] (2007) keep the
+connections: the servers are in virtual machines of one host, on a changed Xen and a changed Linux, which write down
+what comes by each connection, so that another server can take it over. [Mvedsua][] (2019) gives a running program its
+new code and lets the old one run beside it, to see whether both say the same. That program has to be prepared for it.
+With `replace` nothing is taken over, and nothing is prepared: the old version goes on as it is, in a copy of its
+machine, for as long as its clients like.
+
 What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends; a
 server that divides together with those who are connected to it, without knowing anything of it; two halves of a machine
 that settle by themselves which of them has a service, whoever dies on the way; a way for connections that never leave
 the machine; and one session that leaves a server while the others stay.
 
+[zdr]: https://doi.org/10.1145/3387514.3405885
+[chang]: https://doi.org/10.1002/spe.808
+[Mvedsua]: https://doi.org/10.1145/3297858.3304063
 [SnowFlock]: https://doi.org/10.1145/1519065.1519067
 [FlurryDB]: https://doi.org/10.1145/1987816.1987818
 [HyPer]: https://doi.org/10.1109/ICDE.2011.5767867

@@ -1287,11 +1287,11 @@
 # noticed by lift: one at a time chooses its number: '/var/lib/cleave/1.json', not ''
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -89,3 +89,3 @@
+@@ -124,3 +124,3 @@
          fs::create_dir_all(journals())?;
 -        let gate = hold(0)?; // for choosing a number
 +        let gate = ();
-         let number = (1..)
+         let number = unused()?;
 
 # Who comes after goes with the terminal
 # noticed by lift: somebody comes after it all the same: '60', not ''
@@ -2707,10 +2707,10 @@
 # noticed by split: new ones go to both: {'original': 40}
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -856,3 +856,3 @@
+@@ -1118,3 +1118,3 @@
  pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
--    if valve::owner(cut.number) != Some(Owner::Copy) {
-+    if valve::owner(cut.number).is_some() {
+-    if valve::owner(cut.number)? != Some(Owner::Copy) {
++    if valve::owner(cut.number)?.is_some() {
          let given = away.direct.as_ref().and_then(|direct| direct.given);
 
 # Who comes after a crash does not finish the split
@@ -2814,11 +2814,13 @@
 # noticed by split: who asks hears of it: no 'stands, 5 connections at the copy mch_5' in
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -291,3 +291,3 @@
-             (Some(own), _) => settle_and_say(number, &own),
--            (None, Some(cut)) if split::stands(&cut) => describe(&cut),
-+            (None, Some(cut)) if split::stands(&cut) && number == 0 => describe(&cut),
-             (None, _) => Err(anyhow!("somebody is at it")),
+@@ -308,4 +308,4 @@
+             (None, Some(cut)) => match split::stands(&cut) {
+-                Ok(true) => describe(&cut),
+-                Ok(false) => Err(anyhow!("somebody is at it")),
++                Ok(true) if number == 0 => describe(&cut),
++                Ok(_) => Err(anyhow!("somebody is at it")),
+                 Err(error) => Err(error),
 
 # One split that ends takes the sharing of the others with it
 # noticed by split: and shares with the original: no 'to the original and to [2]' in 'cut
@@ -4134,9 +4136,11 @@
 # noticed by split: each is where he was, with what he begins now: {'10.9.0.161': ['original'], '10.9.0.117': ['mch_5'], '10.9.0.144': ['mch_5', 'original'], '10.9.0.142': ['original'], '10.9.0.109': ['mch_5'], '10.9.0.1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -931,3 +931,2 @@
-     valve::ask_now(&away.doors)?;
+@@ -960,4 +960,3 @@
+     }
+-    valve::ask_now(&away.doors, 0, 0)?;
 -    valve::stay_after_all(cut.number)?;
++    valve::ask_now(&away.doors, 0, 0)?;
      clean(cut, away)
 
 # An answer of which a part is missing says that nobody serves there
@@ -4209,33 +4213,29 @@
 # noticed by split: with it it divides as well: 1, not 0
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -320,3 +320,3 @@
+@@ -322,3 +322,3 @@
  
--	return until && bpf_ktime_get_ns() < *until && end_of(headers);
-+	return until && !*until && end_of(headers);
- }
+-	if (!until || bpf_ktime_get_ns() >= *until || !end_of(headers))
++	if (!until || *until || !end_of(headers))
+ 		return 0;
 
 # Nobody may ask again when the machine has been copied
 # noticed by split: everybody is served: {'mch_10', 'nobody', 'original'}, not {'mch_10', 'original'}
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -617,5 +617,5 @@
-     step("captured");
--    if order.finish.is_some() {
--        ensure!(
--            valve::ask_now(&away.doors)?,
-+    if order.finish.is_some() {
-+        ensure!(
-+            away.doors.ports.len() > 0,
-             "somebody may have asked before the machine was copied: that took too long"
+@@ -648,3 +648,3 @@
+         ensure!(
+-            valve::ask_now(&away.doors, listens, shut)?,
++            !away.doors.ports.is_empty() && listens > 0 && shut > 0,
+             "somebody may have asked something unheard before the machine was copied: another \
 
 # Nobody may ask again when nothing has come of it
 # noticed by split: nor if somebody has asked at the door: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -930,4 +930,3 @@
+@@ -960,4 +960,3 @@
      }
--    valve::ask_now(&away.doors)?;
+-    valve::ask_now(&away.doors, 0, 0)?;
 -    valve::stay_after_all(cut.number)?;
 +    valve::stay_after_all(cut.number)?;
      clean(cut, away)
@@ -4244,31 +4244,35 @@
 # noticed by split: nobody may ask anything: {'nobody'}, not {'original'}
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -484,3 +484,3 @@
+@@ -497,3 +497,3 @@
      let begun = Instant::now();
--    valve::ask_later(&away.doors, limit + A_WHILE + end)?;
-+    valve::ask_later(&away.doors, (limit + A_WHILE + end) * 100)?;
+-    let shut = valve::ask_later(&away.doors, limit + A_WHILE + end)?;
++    let shut = valve::ask_later(&away.doors, (limit + A_WHILE + end) * 100)?;
      step("asked");
 
 # It is not waited until the servers have answered
 # noticed by split: if that takes too long it does not divide: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -505,3 +505,3 @@
+@@ -525,4 +525,4 @@
              });
 -            if waits.is_empty() {
+-                if !unsure.is_empty() {
 +            if waits.iter().all(|one| one.is_client) {
-                 break;
++                if !unsure.is_empty() {
+                     note!(
 
 # Nor until they have been answered themselves
 # noticed by split: nor if the server itself waits for somebody: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -505,3 +505,3 @@
+@@ -525,4 +525,4 @@
              });
 -            if waits.is_empty() {
+-                if !unsure.is_empty() {
 +            if !waits.iter().any(|one| one.is_client) {
-                 break;
++                if !unsure.is_empty() {
+                     note!(
 
 # Who has asked at the door, and was not let in, is not known to wait
 # noticed by split: nor if somebody has asked at the door: 0, not 1
@@ -4303,7 +4307,7 @@
  	if (!end)
 
 # What the machine says is not listened to
-# not run yet
+# noticed by split: with it it divides as well: 1, not 0
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -719,4 +719,4 @@
@@ -4315,7 +4319,7 @@
  	if (!cut)
 
 # Lists of another version are taken away while something is open
-# not run yet
+# noticed by split: while something of it is open it does not divide: 0, not 1
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -254,3 +254,3 @@
@@ -4325,10 +4329,87 @@
  }
 
 # Lists of another version stay for ever
-# not run yet
+# noticed by split: then it makes its own lists: 1, not 0
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -359,3 +359,2 @@
          Err(_) if cut.is_some_and(cut::is_alone) => {
 -            pins::clear(&turn)?;
              pins::load(&turn, OBJECT, &MAPS)?
+
+# Whoever is in the middle of asking has to wait as well
+# noticed by split: somebody is in the middle of asking when nobody may ask any more, and it divides: 1, not 0
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -325,3 +325,3 @@
+ 	spoken = bpf_map_lookup_elem(&SPOKEN, flow);
+-	return !spoken || spoken->last != PEER_SPOKE;
++	return !spoken || spoken->last;
+ }
+
+# That nobody has listened for a while is not noticed
+# noticed by split: since then nobody has listened, and it does not divide: 0, not 1
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -460,3 +460,3 @@
+     ensure!(
+-        listens.is_ok_and(|is| is_still(is, until)),
++        listens.is_ok_and(|is| is_still(is, until)) || until > 0,
+         "something may have been said unheard: another command has been at the same machine, or \
+@@ -512,3 +512,4 @@
+             .get(&machine, 0)
+-            .is_ok_and(|until| is_still(until, heard));
++            .is_ok_and(|until| is_still(until, heard))
++            || heard > 0;
+         let _ = listens.remove(&machine);
+
+# What somebody has said before he left is waited for until the server looks
+# noticed by split: one who has said goodbye to the server, unread, is not waited for: 1, not 0
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -514,3 +514,3 @@
+                 // The server gets no more from there, and has not looked.
+-                (Last::Left, _) => one.is_client,
++                (Last::Left, _) => true,
+                 (_, Some(heard)) => heard.is_ours != one.is_client,
+
+# Of whom it is not known whether he has an answer is not said
+# noticed by split: and who has been silent since he was answered at once is named: no 'who has spoken last cannot be told of these, who have been silent since before that: 10.9.0.1:' in '   0.685 s  13 of 26 connections
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -526,3 +526,3 @@
+             if waits.is_empty() {
+-                if !unsure.is_empty() {
++                if unsure.len() > 1_000_000 {
+                     note!(
+
+# What stands with another version of Cleave is taken for one of ours
+# noticed by split: which says why: no 'cut 1 is open with another version of Cleave, and only that one can end it' in 'cut 1: invalid value size 40, expected 32\nError: 1 not settled\n'
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -427,3 +427,3 @@
+     ensure!(
+-        long == size_of::<CutValue>(),
++        long > 0,
+         "cut {cut} is open with another version of Cleave, and only that one can end it"
+
+# What cannot be read stands for nothing at all
+# noticed by split: what stands since then is not ended by settle: 0, not 1
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -423,9 +423,8 @@
+ pub fn owner(cut: u32) -> Result<Option<Owner>> {
+-    let Some((owner, long)) = pins::first_word(CUTS, cut)? else {
+-        return Ok(None);
+-    };
+-    ensure!(
+-        long == size_of::<CutValue>(),
+-        "cut {cut} is open with another version of Cleave, and only that one can end it"
+-    );
++    let Some((owner, long)) = pins::first_word(CUTS, cut)? else {
++        return Ok(None);
++    };
++    if long != size_of::<CutValue>() {
++        return Ok(None);
++    }
+     Ok(Some(match owner {

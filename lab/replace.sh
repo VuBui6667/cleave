@@ -16,14 +16,15 @@
 #             gets a newer version. Each row takes 0.2 s. At the end it is counted what was written twice
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
-# FINISH=3: with --finish 3. EDGE is what runs something on the ingress node, as root.
+# FINISH=3: with --finish 3.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
-LABEL=cleave-lab=crowd BAD= EDGE=${EDGE:-docker exec -i ingress-0} R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
+LABEL=cleave-lab=crowd BAD= R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 id() { jq -r .id; }
-now() { cut -d' ' -f1 /proc/uptime; }
+# By the clock of those who write it down, wherever they are.
+now() { ${DOCKER_HOST:+docker exec crowd} cut -d' ' -f1 /proc/uptime; }
 there() { docker exec crowd python3 /crowd.py "$@"; }
 WORKER=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][0]')
 OTHER=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][1] // empty')
@@ -96,10 +97,10 @@ if [ -n "${WITHOUT:-}" ]; then
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
-    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$EDGE\" --new \"$NEW\" --ready \"$READY\"${FINISH:+ --finish $FINISH}"
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$INGRESS\" --new \"$NEW\" --ready \"$READY\"${FINISH:+ --finish $FINISH}"
     # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
     (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$EDGE" --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$INGRESS" --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)
@@ -119,7 +120,7 @@ if [ -z "${WITHOUT:-}" ]; then
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
-    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $EDGE ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
+    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $INGRESS ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
 [ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
