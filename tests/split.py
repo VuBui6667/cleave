@@ -1029,6 +1029,35 @@ def world_finish():
     same("nobody has noticed", clients.wrong(), [])
 
 
+def of_another_version():
+    """A list of the valve's is pinned already, and what it says of each is shorter than now."""
+    ask = lambda what, *words: ctypes.CDLL(None, use_errno=True).syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
+    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/CUTS")
+    os.makedirs("/sys/fs/bpf/cleave", exist_ok=True)
+    made = ask(0, "=IIII", 1, 4, 32, 16)  # BPF_MAP_CREATE: a hash
+    assert made > 0 and not ask(6, "=QI", ctypes.addressof(path), made)  # BPF_OBJ_PIN
+    os.close(made)
+
+
+def world_other_version():
+    print("== another version was here before")
+    clients = world(6)
+    of_another_version()
+    with open(f"{JOURNALS}/7.json", "w") as journal:
+        journal.write("written by another version")
+    ended, said = split()
+    same("while something of it is open it does not divide", ended, 1)
+    has("and says what to do", said, "where another version was before: remove /sys/fs/bpf/cleave once nothing is open")
+    same("everybody goes on with the original", count(clients.by()), {"original": 6})
+    os.unlink(f"{JOURNALS}/7.json")
+    settled()
+    same("then it makes its own lists", split()[0], 0)
+    same("and divides", count(clients.by()), {"original": 3, copy(): 3})
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    same("nobody has noticed", [one for one in clients.wrong() if not one.endswith(("end", "reset by peer"))], [])
+
+
 def world_careful():
     print("== a child of the server has the clients too, and somebody else writes in the journal")
     clients = world(4)

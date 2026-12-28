@@ -205,7 +205,7 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, away: &Away
         ),
     });
     pins::sweep();
-    valve::guard_original(tap)?;
+    valve::guard_original(tap, Some(cut.number))?;
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connections with it.
     let keep = ["keep", &machine.address.to_string(), &away.place];

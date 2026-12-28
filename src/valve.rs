@@ -19,6 +19,7 @@ use aya::programs::tc::{TcAttach, TcAttachType};
 use aya::{TestRun, TestRunOptions};
 use serde::{Deserialize, Serialize};
 
+use crate::cut;
 use crate::pins::{self, attach, device, index, number, table, turn};
 
 pub mod ways;
@@ -350,10 +351,17 @@ pub fn is_here(tap: &str) -> bool {
 }
 
 /// Puts the valve on the tap of a machine whose connections may leave. Open
-/// until a connection is held.
-pub fn guard_original(tap: &str) -> Result<()> {
+/// until a connection is held. If this is not for a cut that is the only one,
+/// it is for what is there already: lists of another version stay.
+pub fn guard_original(tap: &str, cut: Option<u32>) -> Result<()> {
     let turn = turn()?;
-    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
+    let mut ebpf = match pins::load(&turn, OBJECT, &MAPS) {
+        Err(_) if cut.is_some_and(cut::is_alone) => {
+            pins::clear(&turn)?;
+            pins::load(&turn, OBJECT, &MAPS)?
+        }
+        done => done?,
+    };
     attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
     attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
 }

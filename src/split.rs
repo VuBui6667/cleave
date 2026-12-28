@@ -402,7 +402,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
             .context("no way leads to the copy on another worker")?;
     }
     pins::sweep();
-    valve::guard_original(tap)?;
+    valve::guard_original(tap, Some(cut.number))?;
     let since = Instant::now();
     if order.finish.is_some() {
         valve::listen(away.doors.address, LISTEN)?;

@@ -198,7 +198,7 @@ fn main() -> Result<()> {
             net,
             prefix,
         } => answer(&valve::tap_name(&prefix, &machine, &net))?,
-        Command::Guard { tap } => valve::guard_original(&tap)?,
+        Command::Guard { tap } => valve::guard_original(&tap, None)?,
         Command::Fence { tap, patience } => {
             let fence = valve::fence(&tap, Duration::from_millis(patience))?;
             say!(
