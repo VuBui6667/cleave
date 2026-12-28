@@ -303,7 +303,7 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     }
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
     [ -z "${BOTH:-}" ] || {
-        SINCE=$(date +%s.%N); wait $KILLED; ! sudo pgrep -f 'cleave settle' >/dev/null || fail "somebody still stays with it"
+        SINCE=$(date +%s.%N); wait $KILLED; ! sudo pgrep -f 'cleave settl[e]' >/dev/null || fail "somebody still stays with it"
         for _ in $(seq 150); do OWNER=$(as_root show 2>/dev/null | grep -o "owned by .*"); [ "$OWNER" != "owned by nobody" ] && break; sleep 0.1; done
         echo "    both are killed, and $(bc <<<"$(date +%s.%N) - $SINCE" | cut -c1-4) s later the connections are $OWNER"
         [ "$OWNER" = "owned by the original" ] || fail "they do not go home"

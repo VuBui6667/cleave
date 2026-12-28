@@ -200,6 +200,7 @@ class Irc:
 def rooms(address, number, lines, tell):
     """What the server knows of one of them the others get: so these cannot be divided, and have to leave together."""
     lines, name, others = int(lines), f"p{number}", {f"p{one}" for one in TOGETHER if one != number}
+    time.sleep(TOGETHER.index(number) * 0.1)  # ngircd lets ten wait at its door, and no more
     irc = Irc(address, name)
     tell(by=irc.sock.getsockname()[1], asks="a room")
     there, heard, stage, said, topic = set(), dict.fromkeys(others, 0), {"done": set(), "bye": set()}, 0, None

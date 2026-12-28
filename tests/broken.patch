@@ -4206,7 +4206,7 @@
  }
 
 # Whoever is to ask later may ask now
-# not run yet
+# noticed by split: with it it divides as well: 1, not 0
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -320,3 +320,3 @@
@@ -4216,7 +4216,7 @@
  }
 
 # Nobody may ask again when the machine has been copied
-# not run yet
+# noticed by split: everybody is served: {'mch_10', 'nobody', 'original'}, not {'mch_10', 'original'}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -617,5 +617,5 @@
@@ -4230,7 +4230,7 @@
              "somebody may have asked before the machine was copied: that took too long"
 
 # Nobody may ask again when nothing has come of it
-# not run yet
+# noticed by split: nor if somebody has asked at the door: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -930,4 +930,3 @@
@@ -4241,7 +4241,7 @@
      clean(cut, away)
 
 # Nobody may ask again, and the kernel's clock does not end that
-# not run yet
+# noticed by split: nobody may ask anything: {'nobody'}, not {'original'}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -484,3 +484,3 @@
@@ -4251,7 +4251,7 @@
      step("asked");
 
 # It is not waited until the servers have answered
-# not run yet
+# noticed by split: if that takes too long it does not divide: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -505,3 +505,3 @@
@@ -4261,7 +4261,7 @@
                  break;
 
 # Nor until they have been answered themselves
-# not run yet
+# noticed by split: nor if the server itself waits for somebody: 0, not 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -505,3 +505,3 @@
@@ -4271,7 +4271,7 @@
                  break;
 
 # Who has asked at the door, and was not let in, is not known to wait
-# not run yet
+# noticed by split: nor if somebody has asked at the door: 0, not 1
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -490,4 +490,4 @@
@@ -4283,7 +4283,7 @@
              flow,
 
 # It divides as well if somebody has no answer in time
-# not run yet
+# noticed by split: and says who waits: no 'after 1 s these have no answer yet: 10.9.0.1:' in '   1.660 s  3 of 6 connections may leave\n   2.839 s  ready to hold\npython3 (process 1) adds to /tmp/cleave-split.22nlx9vj/f
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -509,3 +509,3 @@
@@ -4293,7 +4293,7 @@
              }
 
 # Somebody who has gone is waited for until the time is over
-# not run yet
+# noticed by split: which is no longer than a request, and nobody who has gone is waited for: 3467 ms
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -282,3 +282,3 @@
