@@ -238,9 +238,17 @@ pub enum Last {
     Other,
     /// The other end has, and its holder has not read all of it.
     Unread,
+    /// The same, but the other end has gone since, and its holder has not looked
+    /// for a while: he wants nothing from there.
+    Left,
     /// Both, in the same tick of the kernel's clock.
     Both,
 }
+
+/// The other end has said that it says no more: the kernel's own number for it.
+const LEFT: u8 = 8;
+/// So many milliseconds are a while.
+const A_WHILE: u32 = 1000;
 
 impl Open {
     pub fn last(&self) -> io::Result<Last> {
@@ -259,12 +267,19 @@ impl Open {
         }
         // Since when, in milliseconds, and in how many segments.
         let (said, heard) = (info[11], info[13]);
+        // How long it has taken to the other end and back, at least.
+        let way = Duration::from_micros(info[37].into());
+        let is_far = way > tick() && info[37] < u32::MAX;
         let (has_heard, has_said) = (info[38] > 0, info[39] > 0);
+        let [state, ..] = info[0].to_ne_bytes();
         Ok(match (has_heard, has_said) {
+            _ if unread > 0 && state == LEFT && heard >= A_WHILE => Last::Left,
             _ if unread > 0 => Last::Unread,
             (false, false) => Last::Nobody,
             (true, false) => Last::Other,
             (false, true) => Last::Own,
+            // The other end cannot have heard that yet when it said its own.
+            _ if said == heard && is_far => Last::Own,
             _ if said == heard => Last::Both,
             _ if said < heard => Last::Own,
             _ => Last::Other,
@@ -343,6 +358,17 @@ type Info = [u32; 40];
 /// How long a socket has to want something for the kernel to do it: its clock
 /// ticks a hundred times a second, or more often.
 const TO_ASK: Duration = Duration::from_millis(30);
+
+/// How long the kernel says that it is the same moment.
+fn tick() -> Duration {
+    let mut tick = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 10_000_000,
+    };
+    // SAFETY: there is room for the time.
+    unsafe { libc::clock_getres(libc::CLOCK_MONOTONIC_COARSE, &raw mut tick) };
+    Duration::from_nanos(tick.tv_nsec.unsigned_abs())
+}
 
 const LONG: libc::socklen_t = 4;
 
@@ -481,11 +507,24 @@ mod tests {
         thread::sleep(tick);
         io::Write::write_all(&mut one, b"more?").unwrap();
         assert_eq!(last(), Last::Own);
+        io::Read::read_exact(&mut other, &mut [0; 5]).unwrap();
         let another = TcpStream::connect(at.local_addr().unwrap()).unwrap();
         let name = another.local_addr().unwrap().port();
         let found = open(|_, remote| remote == to);
         let found = found.iter().find(|one| one.flow.machine.port() == name);
         assert_eq!(found.unwrap().last().unwrap(), Last::Nobody);
+        io::Write::write_all(&mut other, b"bye").unwrap();
+        drop(other);
+        assert_eq!(last_of_one(to, &one), Last::Unread, "it may be read yet");
+        thread::sleep(Duration::from_millis(1100));
+        assert_eq!(last_of_one(to, &one), Last::Left);
+    }
+
+    fn last_of_one(to: Ipv4Addr, one: &TcpStream) -> Last {
+        let port = one.local_addr().unwrap().port();
+        let found = open(|_, remote| remote == to);
+        let found = found.iter().find(|one| one.flow.machine.port() == port);
+        found.unwrap().last().unwrap()
     }
 
     #[test]

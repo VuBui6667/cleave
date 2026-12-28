@@ -374,7 +374,7 @@ fn finish(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
 
 fn clean(cut: &Cut, away: &Away) -> Result<()> {
     cut.clean()?;
-    if valve::owner(cut.number).is_some() {
+    if valve::owner(cut.number)?.is_some() {
         valve::forget(cut.number)?;
     }
     pins::sweep();
@@ -384,7 +384,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
 
 /// Finishes or undoes what a killed lift left.
 pub fn settle(cut: &Cut, away: &Away) -> Result<()> {
-    match valve::owner(cut.number) {
+    match valve::owner(cut.number)? {
         Some(Owner::Copy) => finish(cut, away, None),
         Some(Owner::Nobody) => {
             valve::home(cut.number)?;

@@ -312,13 +312,18 @@ static __always_inline void listen_out(struct headers *headers)
 }
 
 // Whether somebody asks the machine something, and has to wait with it. He may
-// begin a connection, hear what is said to him, and leave.
+// begin a connection, hear what is said to him, and leave. If he has the last word
+// already he is waited for, and may say the rest: without it there is no answer.
 static __always_inline int asks_too_early(struct headers *headers, struct flow *flow)
 {
 	struct door door = {.machine = flow->machine, .port = flow->machine_port};
 	__u64 *until = bpf_map_lookup_elem(&LATER, &door);
+	struct spoken *spoken;
 
-	return until && bpf_ktime_get_ns() < *until && end_of(headers);
+	if (!until || bpf_ktime_get_ns() >= *until || !end_of(headers))
+		return 0;
+	spoken = bpf_map_lookup_elem(&SPOKEN, flow);
+	return !spoken || spoken->last != PEER_SPOKE;
 }
 
 // The machine or its copy says something on a connection that nobody owns.

@@ -3,6 +3,7 @@
 
 use std::fs::{self, File};
 use std::io;
+use std::os::fd::{AsFd, AsRawFd};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -96,6 +97,50 @@ pub fn table<K: Pod, V: Pod>(name: &str) -> Result<HashMap<MapData, K, V>> {
     let pin = pin(name);
     let data = MapData::from_pin(&pin).with_context(|| format!("opening {}", pin.display()))?;
     Ok(HashMap::try_from(Map::HashMap(data))?)
+}
+
+/// The first word of what a list says of something, if it says anything, and how
+/// long all of it is. The list may be another version's.
+pub fn first_word(name: &str, of: u32) -> Result<Option<(u32, usize)>> {
+    /// How the kernel wants to be asked: a part of its `union bpf_attr`.
+    #[repr(C)]
+    struct Asks {
+        list: u32,
+        nothing: u32,
+        of: u64,
+        into: u64,
+        flags: u64,
+    }
+    const LOOKUP: libc::c_int = 1;
+    let pin = pin(name);
+    if !pin.exists() {
+        return Ok(None);
+    }
+    let list = MapData::from_pin(&pin).with_context(|| format!("opening {}", pin.display()))?;
+    let long = usize::try_from(list.info()?.value_size())?;
+    let mut says = vec![0_u64; long.div_ceil(size_of::<u64>()).max(1)];
+    let asks = Asks {
+        list: u32::try_from(list.fd().as_fd().as_raw_fd())?,
+        nothing: 0,
+        of: (&raw const of).expose_provenance() as u64,
+        into: says.as_mut_ptr().expose_provenance() as u64,
+        flags: 0,
+    };
+    // SAFETY: the kernel reads a number there, and writes as much as it has said.
+    let done = unsafe {
+        let size = size_of::<Asks>();
+        libc::syscall(libc::SYS_bpf, LOOKUP, &raw const asks, size)
+    };
+    if done == 0 {
+        let first = says[0].to_ne_bytes();
+        let first = u32::from_ne_bytes([first[0], first[1], first[2], first[3]]);
+        return Ok(Some((first, long)));
+    }
+    let error = io::Error::last_os_error();
+    match error.kind() {
+        io::ErrorKind::NotFound => Ok(None),
+        _ => Err(error).with_context(|| format!("asking {}", pin.display())),
+    }
 }
 
 /// Unpins the programs of taps that are gone.

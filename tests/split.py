@@ -1006,6 +1006,77 @@ def world_finish():
     same("then he is served", waits.by(), {waits.all[0].name: "original"})
 
 
+def world_finish_unheard():
+    print("== who has begun to ask may end, and silence is not taken for an answer")
+    Client.most = 1  # who asks waits for the answer
+    clients = world(6)
+
+    def begins(*words, seconds):
+        """It listens by now: the first capture has begun, and takes a while."""
+        with open(f"{PLAY}/slow-machine-capture", "w") as file:
+            file.write(str(seconds))
+        begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT), *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-capture"))
+        return begun
+
+    begun = begins("--finish", 4, seconds=0.5)
+    slow = socket.create_connection((ORIGINAL, PORT), timeout=30)
+    count_all = lambda: sum(one.answers for one in clients.all)
+    before, since = -1, time.monotonic()
+    while before != count_all() and time.monotonic() < since + 20:  # nobody else may ask any more
+        before = count_all()
+        slow.sendall(b"0")
+        time.sleep(0.4)
+    slow.sendall(b"00")
+    time.sleep(0.2)
+    slow.sendall(b"7\n")
+    said = begun.communicate()[0]
+    same("somebody is in the middle of asking when nobody may ask any more, and it divides", begun.returncode, 0)
+    has("he is answered", slow.recv(100).decode(), " 7 ")
+    slow.close()
+    same("nobody has noticed", clients.wrong(), [])
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    for one in clients.all:
+        one.leaves = True
+    time.sleep(0.2)
+    clients = Clients(6)
+
+    begun = begins("--finish", 8, seconds=0.5)
+    ended, said = cleave("split", "web", "--port", PORT + 1)
+    has("another command is at the same machine, and does nothing", said if ended else "it is done", "nobody is connected to that port")
+    said = begun.communicate()[0]
+    same("since then nobody has listened, and it does not divide", begun.returncode, 1)
+    has("and says so", said, "unheard")
+    settled()
+    same("everybody goes on with the original", count(clients.by()), {"original": 6})
+
+    first = socket.create_server((OUTSIDE, 7500))
+    order("mch_0", "ask")
+    asks = first.accept()[0]
+    asks.sendall(b"that")
+    wait(lambda: "heard b'that'" in open(f"{PLAY}/log-original").read())
+    asks.sendall(b"bye")  # the server does not look there any more
+    asks.close()
+
+    def asks_once(one):
+        one.sendall(b"5\n")
+        return one.recv(100).split()[1].decode()
+
+    clients.pause.set()  # so that the server has an answer at once, as far as the kernel's clock can tell
+    idle = [socket.create_connection((ORIGINAL, PORT), timeout=30) for _ in range(20)]
+    for one in idle:
+        asks_once(one)
+    clients.pause.clear()
+    ended, said = split("--finish", 2)
+    same("one who has said goodbye to the server, unread, is not waited for", ended, 0)
+    has("and who has been silent since he was answered at once is named", said, "who has spoken last cannot be told of these, who have been silent since before that: 10.9.0.1:")
+    same("everybody is served", set(clients.by().values()) | {asks_once(one) for one in idle}, {"original", copy()})
+    same("nobody has noticed", clients.wrong(), [])
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+
+
 def world_finish_killed():
     print("== the command is killed while the server answers everybody")
     clients = world(6)
@@ -1033,13 +1104,16 @@ def world_finish_killed():
     same("nobody has noticed", clients.wrong(), [])
 
 
-def of_another_version():
-    """A list of the valve's is pinned already, and what it says of each is shorter than now."""
+def of_another_version(cut=None):
+    """A list of the valve's is pinned already, and what it says of each is shorter than now: of this one that the copy has it."""
     ask = lambda what, *words: ctypes.CDLL(None, use_errno=True).syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
     path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/CUTS")
     os.makedirs("/sys/fs/bpf/cleave", exist_ok=True)
     made = ask(0, "=IIII", 1, 4, 32, 16)  # BPF_MAP_CREATE: a hash
     assert made > 0 and not ask(6, "=QI", ctypes.addressof(path), made)  # BPF_OBJ_PIN
+    if cut:
+        number, value = ctypes.create_string_buffer(struct.pack("=I", cut), 4), ctypes.create_string_buffer(struct.pack("=I", 2), 32)
+        assert not ask(2, "=IIQQQ", made, 0, ctypes.addressof(number), ctypes.addressof(value), 0)  # BPF_MAP_UPDATE_ELEM
     os.close(made)
 
 
@@ -1057,6 +1131,21 @@ def world_other_version():
     settled()
     same("then it makes its own lists", split()[0], 0)
     same("and divides", count(clients.by()), {"original": 3, copy(): 3})
+
+    for one in run("pgrep", "-f", "settle --until-done", check=False).split():
+        os.kill(int(one), signal.SIGKILL)
+    lists = "/sys/fs/bpf/cleave"
+    os.rename(f"{lists}/CUTS", f"{lists}/WAS")
+    of_another_version(cut=1)
+    before = made("machine")
+    for words in (["settle"], ["settle", 1], ["drain", 1]):
+        ended, said = cleave(*words)
+        same(f"what stands since then is not ended by {words[0]}", ended, 1)
+        has("which says why", said, "cut 1 is open with another version of Cleave, and only that one can end it")
+    same("the copy is there", made("machine"), before)
+    os.unlink(f"{lists}/CUTS")
+    os.rename(f"{lists}/WAS", f"{lists}/CUTS")
+    same("and so are those who are with it", count(clients.by()), {"original": 3, copy(): 3})
     same("nobody has noticed", clients.wrong(), [])
     same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
     settled()

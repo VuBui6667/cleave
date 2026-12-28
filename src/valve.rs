@@ -418,19 +418,34 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
     })
 }
 
-/// Who owns the connections of a cut, if the cut is there.
-pub fn owner(cut: u32) -> Option<Owner> {
-    let value = table::<u32, CutValue>(CUTS).ok()?.get(&cut, 0).ok()?;
-    Some(match value.owner {
+/// Whether there is a cut with this number, of whatever version of Cleave.
+pub fn knows(cut: u32) -> Result<bool> {
+    Ok(pins::first_word(CUTS, cut)?.is_some())
+}
+
+/// Who owns the connections of a cut, if the cut is there. Whatever is in the way
+/// of knowing it is not taken for a no: a copy would be removed that has some.
+pub fn owner(cut: u32) -> Result<Option<Owner>> {
+    let Some((owner, long)) = pins::first_word(CUTS, cut)? else {
+        return Ok(None);
+    };
+    ensure!(
+        long == size_of::<CutValue>(),
+        "cut {cut} is open with another version of Cleave, and only that one can end it"
+    );
+    Ok(Some(match owner {
         0 => Owner::Original,
         1 => Owner::Nobody,
         _ => Owner::Copy,
-    })
+    }))
 }
+
+/// Until when the kernel does something for somebody, by its own clock.
+pub type Until = u64;
 
 /// From now on it is known who was the last to say something on a connection of
 /// this machine's: of those on which anything is said.
-pub fn listen(machine: Ipv4Addr, within: Duration) -> Result<()> {
+pub fn listen(machine: Ipv4Addr, within: Duration) -> Result<Until> {
     let _turn = turn()?;
     // What was heard another time says nothing any more.
     let mut spoken = spoken_by_all()?;
@@ -439,12 +454,19 @@ pub fn listen(machine: Ipv4Addr, within: Duration) -> Result<()> {
         let _ = spoken.remove(flow);
     }
     let until = pins::now() + u64::try_from(within.as_nanos()).expect("some minutes");
-    table::<[u8; 4], u64>(LISTENS)?.insert(&machine.octets(), &until, 0)?;
-    Ok(())
+    table::<[u8; 4], Until>(LISTENS)?.insert(&machine.octets(), &until, 0)?;
+    Ok(until)
 }
 
-/// What has been heard on each connection on which anything was said.
-pub fn heard(machine: Ipv4Addr) -> Result<BTreeMap<Flow, Heard>> {
+/// What has been heard on each connection on which anything was said, if somebody
+/// still listens, until then.
+pub fn heard(machine: Ipv4Addr, until: Until) -> Result<BTreeMap<Flow, Heard>> {
+    let listens = table::<[u8; 4], Until>(LISTENS)?.get(&machine.octets(), 0);
+    ensure!(
+        listens.is_ok_and(|is| is_still(is, until)),
+        "something may have been said unheard: another command has been at the same machine, or \
+         that took too long"
+    );
     let spoken = spoken_by_all()?;
     let all = spoken.iter().filter_map(Result::ok);
     let all = all.filter(|(flow, _)| flow.machine == machine.octets());
@@ -459,6 +481,11 @@ pub fn heard(machine: Ipv4Addr) -> Result<BTreeMap<Flow, Heard>> {
         .collect())
 }
 
+/// Whether something is as somebody has begun it, and not over.
+fn is_still(is: Until, begun: Until) -> bool {
+    is == begun && pins::now() < is
+}
+
 fn spoken_by_all() -> Result<HashMap<MapData, FlowKey, Spoken>> {
     let data = pins::pin(SPOKEN);
     let data = MapData::from_pin(&data).with_context(|| format!("opening {}", data.display()))?;
@@ -466,30 +493,36 @@ fn spoken_by_all() -> Result<HashMap<MapData, FlowKey, Spoken>> {
 }
 
 /// For this time nobody may ask the machine anything by these doors, by the
-/// kernel's own clock: whoever does has to say it again. What it says is heard.
-pub fn ask_later(doors: &Doors, within: Duration) -> Result<()> {
+/// kernel's own clock: whoever does has to say it again. What it says is heard, and
+/// whoever has begun to ask may say the rest.
+pub fn ask_later(doors: &Doors, within: Duration) -> Result<Until> {
     let _turn = turn()?;
     let until = pins::now() + u64::try_from(within.as_nanos()).expect("some seconds");
-    let mut later = table::<Door, u64>(LATER)?;
+    let mut later = table::<Door, Until>(LATER)?;
     for door in doors.all() {
         later.insert(&door, &until, 0)?;
     }
-    Ok(())
+    Ok(until)
 }
 
-/// Everybody may ask again, and nobody listens any more. Says whether nobody
-/// could until now.
-pub fn ask_now(doors: &Doors) -> Result<bool> {
+/// Everybody may ask again, and nobody listens any more. Says whether until now
+/// somebody has listened all the while, and nobody could ask: until then, as it
+/// was said. Another command may have ended it, and begun it anew.
+pub fn ask_now(doors: &Doors, heard: Until, shut: Until) -> Result<bool> {
     let _turn = turn()?;
-    if let Ok(mut listens) = table::<[u8; 4], u64>(LISTENS) {
-        let _ = listens.remove(&doors.address.octets());
+    let mut was_quiet = false;
+    if let Ok(mut listens) = table::<[u8; 4], Until>(LISTENS) {
+        let machine = doors.address.octets();
+        was_quiet = listens
+            .get(&machine, 0)
+            .is_ok_and(|until| is_still(until, heard));
+        let _ = listens.remove(&machine);
     }
-    let Ok(mut later) = table::<Door, u64>(LATER) else {
+    let Ok(mut later) = table::<Door, Until>(LATER) else {
         return Ok(false); // this node has started again, or never had to wait
     };
-    let now = pins::now();
-    let is_shut = |door| later.get(&door, 0).is_ok_and(|until| now < until);
-    let was_shut = doors.all().all(is_shut);
+    let is_shut = |door| later.get(&door, 0).is_ok_and(|until| is_still(until, shut));
+    was_quiet &= doors.all().all(is_shut);
     for door in doors.all() {
         if let Err(error) = later.remove(&door)
             && later.get(&door, 0).is_ok()
@@ -497,7 +530,7 @@ pub fn ask_now(doors: &Doors) -> Result<bool> {
             return Err(error.into());
         }
     }
-    Ok(was_shut)
+    Ok(was_quiet)
 }
 
 /// Holds connections: from now on nobody speaks on them. If there is no decision
@@ -547,7 +580,7 @@ pub fn hold(
 /// Holds more connections with those that a cut holds.
 pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
     let _turn = turn()?;
-    ensure!(owner(cut) == Some(Owner::Nobody), "nothing is held");
+    ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
     let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
@@ -589,7 +622,7 @@ fn decide(cut: u32, owner: Owner, tap: u32, mac: [u8; 6], copy: Ipv4Addr) -> Res
 /// `fenced` is the tap the fence went up on, if the caller knows: a tap of the
 /// same name made since would stand open.
 pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<()> {
-    owner(cut).with_context(|| format!("there is no cut {cut}"))?;
+    owner(cut)?.with_context(|| format!("there is no cut {cut}"))?;
     let copy_tap = index(tap)?;
     if fenced.is_some_and(|fenced| fenced != copy_tap) {
         bail!("{tap} is another device than the one the fence is on");
@@ -619,9 +652,9 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
 /// The other decision: nothing has happened. It may have been made already, when
 /// the time was over.
 pub fn home(cut: u32) -> Result<()> {
-    owner(cut).with_context(|| format!("there is no cut {cut}"))?;
+    owner(cut)?.with_context(|| format!("there is no cut {cut}"))?;
     let decided = decide(cut, Owner::Original, 0, [0; 6], Ipv4Addr::UNSPECIFIED);
-    match owner(cut) {
+    match owner(cut)? {
         Some(Owner::Original) => Ok(()),
         _ => decided,
     }
