@@ -1,212 +1,163 @@
-== whoever stays with it is killed at: left
-04:45:21
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_542d69d6af3312dbc986…
-│ Creating machine mch_3ade8b62f74492ae9607
-$ cleave replace box-at-left --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
-       0.292 s  101 of 101 connections may leave
-       0.615 s  ready to hold
-       0.854 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.297 s  given to the copy mch_e80fb4749c7b3d2942e3: 100 connections, held for 501 ms
-       2.131 s  the copy runs on worker-1
-       2.719 s  103 connections from outside need the original no more
-     106.130 s  nobody needs the original any more
-     107.232 s  it is stopped
-     117.444 s  it is started again
-     118.745 s  it runs, and is waited for
-    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
-at-left: FAILED: replace ended with 1
-    then somebody serves there: cut 1: the split of mch_3ade8b62f74492ae9607 ends when nobody is connected to its copy, nobody at the copy mch_e80fb4749c7b3d2942e3; `cleave drain 1` ends it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    the copy speaks to the outside
-    1274 came one after the other, and were served by box-at-left
-    the longest that one of them waited was 1.11 s; more than half a second: 1.1 s at 12.8 s
-    ok   nobody was refused
-at-left: FAILED: not first the old one, and then what is new
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 755705 answers, each with the right sum; the longest wait was 0.95 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 151918 answers, each with the right sum; the longest wait was 0.03 s
-    ok   everybody has got everything
-    cut 1: the split of mch_3ade8b62f74492ae9607 ends when nobody is connected to its copy, nobody at the copy mch_e80fb4749c7b3d2942e3; `cleave drain 1` ends it
-$ cleave drain 1
-       0.352 s  whoever comes from now on goes to the original
-       0.361 s  nobody at the copy
-      12.811 s  the copy is removed
-== whoever stays with it is killed at: new
-04:48:31
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_6295b6ee04f709622c34…
-│ Creating machine mch_0f72bacf3a095f3ebafe
-$ cleave replace box-at-new --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
-       0.279 s  101 of 101 connections may leave
-       0.654 s  ready to hold
-       0.859 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.255 s  given to the copy mch_7a510396d064b7b9e431: 101 connections, held for 434 ms
-       2.029 s  the copy runs on worker-1
-       2.351 s  101 connections from outside need the original no more
-       5.858 s  nobody needs the original any more
-    Error: what is new does not get there: vx machine exec --no-terminal: rm: can't remove '/ready': No such file or directory. Everybody is served by the copy, and whoever comes too: the same command again goes on from here, and `cleave drain 1` gives it up
-at-new: FAILED: replace ended with 1
-at-new: FAILED: it does not say that nobody serves
-    then somebody serves there: cut 1: the split of mch_0f72bacf3a095f3ebafe has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: rm: can't remove '/ready': No such file or directory, 131 connections at the copy mch_7a510396d064b7b9e431; `cleave drain 1` ends it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
-    the copy speaks to the outside
-    1252 came one after the other, and were served by box-at-new
-    the longest that one of them waited was 1.07 s; more than half a second: 0.7 s at 12.6 s, 1.1 s at 13.3 s
-    ok   nobody was refused
-at-new: FAILED: not first the old one, and then what is new
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 797749 answers, each with the right sum; the longest wait was 0.74 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 154105 answers, each with the right sum; the longest wait was 0.03 s
-    ok   everybody has got everything
-    cut 1: the split of mch_0f72bacf3a095f3ebafe has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: rm: can't remove '/ready': No such file or directory, nobody at the copy mch_7a510396d064b7b9e431; `cleave drain 1` ends it
-$ cleave drain 1
-       0.803 s  whoever comes from now on goes to the original
-       0.813 s  nobody at the copy
-      13.260 s  the copy is removed
-== whoever stays with it is killed at: stopped
-04:50:18
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_be0c4952e6e0a1f883a2…
-│ Creating machine mch_c5412cd4a386c220c986
-$ cleave replace box-at-stopped --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
-       0.298 s  100 of 100 connections may leave
-       0.685 s  ready to hold
-       0.904 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.316 s  given to the copy mch_2295a3e0a6b3d922e35c: 101 connections, held for 464 ms
-       2.106 s  the copy runs on worker-1
-       2.451 s  101 connections from outside need the original no more
-       5.195 s  nobody needs the original any more
-       6.197 s  it is stopped
-      16.817 s  it is started again
-      18.723 s  it runs, and is waited for
-    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
-at-stopped: FAILED: replace ended with 1
-    then somebody serves there: cut 1: the split of mch_c5412cd4a386c220c986 ends when nobody is connected to its copy, 130 connections at the copy mch_2295a3e0a6b3d922e35c; `cleave drain 1` ends it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    the copy speaks to the outside
-    1284 came one after the other, and were served by box-at-stopped, then by second
-    the longest that one of them waited was 1.09 s; more than half a second: 0.8 s at 12.6 s, 1.1 s at 13.4 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 802415 answers, each with the right sum; the longest wait was 0.95 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 154242 answers, each with the right sum; the longest wait was 0.06 s
-    ok   everybody has got everything
-    cut 1: the split of mch_c5412cd4a386c220c986 ends when nobody is connected to its copy, nobody at the copy mch_2295a3e0a6b3d922e35c; `cleave drain 1` ends it
-$ cleave drain 1
-       0.101 s  whoever comes from now on goes to the original
-       0.111 s  nobody at the copy
-      12.559 s  the copy is removed
-== whoever stays with it is killed at: started
-04:52:04
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_a985a7f8b22c08f8c895…
-│ Creating machine mch_b2bf3341583e8dede537
-$ cleave replace box-at-started --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
-       0.302 s  101 of 101 connections may leave
-       0.628 s  ready to hold
-       0.837 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.253 s  given to the copy mch_7d5dcff8feec6b602b20: 101 connections, held for 454 ms
-       1.986 s  the copy runs on worker-1
-       2.308 s  103 connections from outside need the original no more
-       5.054 s  nobody needs the original any more
-       6.057 s  it is stopped
-      16.475 s  it is started again
-      18.678 s  it runs, and is waited for
-    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
-at-started: FAILED: replace ended with 1
-    then somebody serves there: cut 1: the split of mch_b2bf3341583e8dede537 ends when nobody is connected to its copy, 130 connections at the copy mch_7d5dcff8feec6b602b20; `cleave drain 1` ends it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    the copy speaks to the outside
-    1282 came one after the other, and were served by box-at-started, then by second
-    the longest that one of them waited was 1.05 s; more than half a second: 0.9 s at 12.3 s, 1.1 s at 13.3 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 781783 answers, each with the right sum; the longest wait was 0.76 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 152376 answers, each with the right sum; the longest wait was 0.04 s
-    ok   everybody has got everything
-    cut 1: the split of mch_b2bf3341583e8dede537 ends when nobody is connected to its copy, nobody at the copy mch_7d5dcff8feec6b602b20; `cleave drain 1` ends it
-$ cleave drain 1
-       1.003 s  whoever comes from now on goes to the original
-       1.012 s  nobody at the copy
-      13.472 s  the copy is removed
-== whoever stays with it is killed at: up
-04:53:51
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_3864473945bc17882d3c…
-│ Creating machine mch_6f76853ec03d0451bf64
-$ cleave replace box-at-up --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
-       0.306 s  101 of 101 connections may leave
-       0.685 s  ready to hold
-       0.907 s  held: nobody speaks on 101 connections, the other 0 go on
-       1.357 s  given to the copy mch_0f672779bc6c481a85eb: 100 connections, held for 503 ms
-       7.135 s  the copy runs on worker-1
-       7.419 s  192 connections from outside need the original no more
-       8.076 s  nobody needs the original any more
-       9.078 s  it is stopped
-      19.498 s  it is started again
-      21.404 s  it runs, and is waited for
-    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
-at-up: FAILED: replace ended with 1
-    then somebody serves there: cut 1: the split of mch_6f76853ec03d0451bf64 ends when nobody is connected to its copy, 130 connections at the copy mch_0f672779bc6c481a85eb; `cleave drain 1` ends it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    the copy speaks to the outside
-    1281 came one after the other, and were served by box-at-up, then by second
-    the longest that one of them waited was 1.06 s; more than half a second: 1.1 s at 12.8 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 782205 answers, each with the right sum; the longest wait was 0.95 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 152899 answers, each with the right sum; the longest wait was 0.04 s
-    ok   everybody has got everything
-    cut 1: the split of mch_6f76853ec03d0451bf64 ends when nobody is connected to its copy, nobody at the copy mch_0f672779bc6c481a85eb; `cleave drain 1` ends it
-$ cleave drain 1
-       1.003 s  whoever comes from now on goes to the original
-       1.012 s  nobody at the copy
-      13.459 s  the copy is removed
-== what is new does not serve at first
-04:55:38
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_9b9dfa07151b8510b5bb…
-│ Creating machine mch_dfd6fb620d30cdf887af
-$ cleave replace box-late --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
-       0.323 s  101 of 101 connections may leave
-       0.702 s  ready to hold
-       0.943 s  held: nobody speaks on 100 connections, the other 0 go on
-       1.417 s  given to the copy mch_d5635c57b5ea30e51052: 100 connections, held for 549 ms
-       2.187 s  the copy runs on worker-1
-       2.523 s  102 connections from outside need the original no more
-       5.028 s  nobody needs the original any more
-       6.130 s  it is stopped
-      16.446 s  it is started again
-      18.351 s  it runs, and is waited for
-    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
-late: FAILED: replace ended with 1
-    then somebody serves there: cut 1: the split of mch_dfd6fb620d30cdf887af ends when nobody is connected to its copy, 100 connections at the copy mch_d5635c57b5ea30e51052; `cleave drain 1` ends it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    the copy speaks to the outside
-    1693 came one after the other, and were served by box-late, then by second
-    the longest that one of them waited was 1.13 s; more than half a second: 1.1 s at 12.8 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 912661 answers, each with the right sum; the longest wait was 0.98 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 130518 answers, each with the right sum; the longest wait was 0.03 s
-    ok   everybody has got everything
-    cut 1: the split of mch_dfd6fb620d30cdf887af ends when nobody is connected to its copy, nobody at the copy mch_d5635c57b5ea30e51052; `cleave drain 1` ends it
-$ cleave drain 1
-       0.302 s  whoever comes from now on goes to the original
-       0.311 s  nobody at the copy
-      12.798 s  the copy is removed
-04:57:44
+04:57:59
+7.0.0-1020-azure
+4
+/usr/sbin/bpftool
+   Compiling cleave v0.1.4 (/tmp/whose)
+    Finished `release` profile [optimized] target(s) in 15.90s
+27
+BAD  there it is: [True, [['mch_5', 'original'], ['mch_5', 'original'], ['mch_5', 'original'], 'original', 'original', 'original']], not [True, ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']]
+WHOSE last [('10.9.0.109:48833', 'mch_5', 21), ('10.9.0.103:59585', 'original', 21), ('10.9.0.104:36411', 'mch_5', 21), ('10.9.0.108:57841', 'original', 21), ('10.9.0.110:54165', 'original', 21), ('10.9.0.111:49945', 'mch_5', 21)]
+WHOSE 10.9.0.109 979 {'mch_5': 918, 'original': 61} [(309, '10.9.0.109:50499', 'original', 83), (310, '10.9.0.109:47737', 'original', 83), (311, '10.9.0.109:49485', 'original', 83), (312, '10.9.0.109:40075', 'original', 83), (313, '10.9.0.109:49129', 'original', 83), (314, '10.9.0.109:55457', 'original', 83), (315, '10.9.0.109:34777', 'original', 82), (316, '10.9.0.109:42061', 'original', 82), (317, '10.9.0.109:55459', 'original', 82), (318, '10.9.0.109:34767', 'original', 82), (319, '10.9.0.109:60351', 'original', 82), (320, '10.9.0.109:44137', 'original', 82)]
+WHOSE 10.9.0.103 1799 {'original': 1799} []
+WHOSE 10.9.0.104 982 {'mch_5': 921, 'original': 61} [(307, '10.9.0.104:53125', 'original', 83), (308, '10.9.0.104:46063', 'original', 83), (309, '10.9.0.104:47731', 'original', 83), (310, '10.9.0.104:47585', 'original', 83), (311, '10.9.0.104:54383', 'original', 83), (312, '10.9.0.104:51061', 'original', 83), (313, '10.9.0.104:42311', 'original', 83), (314, '10.9.0.104:46925', 'original', 83), (315, '10.9.0.104:34339', 'original', 82), (316, '10.9.0.104:59917', 'original', 82), (317, '10.9.0.104:42655', 'original', 82), (318, '10.9.0.104:45215', 'original', 82)]
+WHOSE 10.9.0.108 1792 {'original': 1792} []
+WHOSE 10.9.0.110 1787 {'original': 1787} []
+WHOSE 10.9.0.111 979 {'mch_5': 919, 'original': 60} [(304, '10.9.0.111:56187', 'original', 83), (305, '10.9.0.111:47051', 'original', 83), (306, '10.9.0.111:37033', 'original', 83), (307, '10.9.0.111:33567', 'original', 83), (308, '10.9.0.111:46085', 'original', 83), (309, '10.9.0.111:39517', 'original', 83), (310, '10.9.0.111:42989', 'original', 83), (311, '10.9.0.111:51149', 'original', 82), (312, '10.9.0.111:57447', 'original', 82), (313, '10.9.0.111:50405', 'original', 82), (314, '10.9.0.111:46925', 'original', 82), (315, '10.9.0.111:41967', 'original', 82)]
+         python3-37171   [001] b..5.  4245.788147: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37172   [001] b..5.  4245.789804: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.789912: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37170   [001] b..5.  4245.791614: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.796394: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37173   [001] b..5.  4245.796497: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37171   [001] b..5.  4245.798502: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37170   [001] b..5.  4245.806141: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37172   [001] b..5.  4245.806253: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.806353: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.806658: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37171   [001] b..5.  4245.808751: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37169   [001] b..5.  4245.808953: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37172   [001] b..5.  4245.816435: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.816548: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.816824: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37171   [001] b..5.  4245.818935: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37170   [001] b..5.  4245.819052: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.819214: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37172   [001] b..5.  4245.826591: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.826709: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.827010: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37171   [001] b..5.  4245.829158: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37170   [001] b..5.  4245.829270: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.829385: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37172   [001] b..5.  4245.836765: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.836916: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.837559: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37169   [001] b..5.  4245.839546: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37170   [001] b..5.  4245.839664: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37171   [001] b..5.  4245.845114: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37172   [001] b..5.  4245.847070: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.847171: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.847746: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37170   [001] b..5.  4245.850056: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.851509: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37171   [001] b..5.  4245.856916: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37172   [001] b..5.  4245.857238: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37168   [001] b..5.  4245.857353: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.857920: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37170   [001] b..5.  4245.861365: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.861787: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37168   [001] b..5.  4245.867531: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37171   [001] b..5.  4245.867664: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37172   [001] b..5.  4245.867766: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37173   [001] b..5.  4245.868131: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37170   [001] b..5.  4245.871539: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.871946: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37168   [001] b..5.  4245.877710: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.878293: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37172   [001] b..5.  4245.878398: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37171   [001] b..5.  4245.880343: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37170   [001] b..5.  4245.881973: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+         python3-37169   [001] b..5.  4245.882126: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37168   [001] b..5.  4245.889041: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-37173   [001] b..5.  4245.889137: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-37172   [001] b..5.  4245.889252: bpf_trace_printk: WHOSE no share peer 10.9.0.106
+         python3-37171   [001] b..5.  4245.890540: bpf_trace_printk: WHOSE no share peer 10.9.0.109
+         python3-37169   [001] b..5.  4245.892298: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-37170   [001] b..5.  4245.895313: bpf_trace_printk: WHOSE no share peer 10.9.0.111
+BAD  each still has one machine: [['mch_5', 'original'], ['mch_5', 'original'], ['mch_5', 'original'], 'original', 'original', 'original'], not ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']
+BAD  cannot_move*7 ended with 1: ok   nor in the machine
+BAD  whoever comes meanwhile gets in: timed out
+BAD  whoever comes meanwhile gets in: timed out
+BAD  whoever comes meanwhile gets in: timed out
+BAD  cannot_move*9 ended with 1: ok   nor in the machine
+WHOSE last [('10.9.0.103:41837', 'mch_5', 20), ('10.9.0.112:44711', 'mch_5', 20), ('10.9.0.109:50603', 'mch_5', 21), ('10.9.0.106:43531', 'original', 21), ('10.9.0.102:35597', 'original', 21), ('10.9.0.111:54067', 'original', 21)]
+WHOSE 10.9.0.103 1197 {'mch_5': 1197} []
+WHOSE 10.9.0.112 1186 {'mch_5': 1186} []
+WHOSE 10.9.0.109 1191 {'mch_5': 1191} []
+WHOSE 10.9.0.106 1988 {'original': 1988} []
+WHOSE 10.9.0.102 1992 {'original': 1992} []
+WHOSE 10.9.0.111 1990 {'original': 1990} []
+         python3-38338   [002] b..5.  4294.430823: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38336   [002] b..5.  4294.431011: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38334   [002] b..5.  4294.431560: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38335   [002] b..5.  4294.437851: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-38337   [002] b..5.  4294.440856: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-38338   [002] b..5.  4294.441013: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38333   [002] b..5.  4294.441116: bpf_trace_printk: WHOSE no share peer 10.9.0.112
+         python3-38336   [002] b..5.  4294.441205: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38334   [002] b..5.  4294.443849: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38335   [002] b..5.  4294.448014: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-38337   [002] b..5.  4294.451126: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-38338   [002] b..5.  4294.451287: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38336   [002] b..5.  4294.451396: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38333   [002] b..5.  4294.451483: bpf_trace_printk: WHOSE no share peer 10.9.0.112
+         python3-38334   [002] b..5.  4294.457261: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38335   [002] b..5.  4294.461413: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-38338   [002] b..5.  4294.461522: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38336   [002] b..5.  4294.461632: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38333   [002] b..5.  4294.461750: bpf_trace_printk: WHOSE no share peer 10.9.0.112
+         python3-38337   [002] b..5.  4294.461865: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-38334   [002] b..5.  4294.467439: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38338   [002] b..5.  4294.471753: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38335   [002] b..5.  4294.471898: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-38336   [002] b..5.  4294.472012: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38333   [002] b..5.  4294.472100: bpf_trace_printk: WHOSE no share peer 10.9.0.112
+         python3-38337   [002] b..5.  4294.472194: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-38334   [002] b..5.  4294.477611: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38338   [002] b..5.  4294.482021: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38335   [002] b..5.  4294.482152: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-38333   [002] b..5.  4294.482266: bpf_trace_printk: WHOSE no share peer 10.9.0.112
+         python3-38337   [002] b..5.  4294.482369: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-38336   [002] b..5.  4294.482465: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38334   [002] b..5.  4294.487837: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38333   [002] b..5.  4294.492441: bpf_trace_printk: WHOSE no share peer 10.9.0.112
+         python3-38337   [002] b..5.  4294.492572: bpf_trace_printk: WHOSE no share peer 10.9.0.103
+         python3-38336   [002] b..5.  4294.492670: bpf_trace_printk: WHOSE no share peer 10.9.0.104
+         python3-38338   [002] b..5.  4294.492764: bpf_trace_printk: WHOSE no share peer 10.9.0.107
+         python3-38335   [002] b..5.  4294.495844: bpf_trace_printk: WHOSE no share peer 10.9.0.105
+         python3-38334   [002] b..5.  4294.498009: bpf_trace_printk: WHOSE no share peer 10.9.0.110
+         python3-38336   [002] b..5.  4294.502905: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
+         python3-38338   [002] b..5.  4294.503028: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
+         python3-38337   [002] b..5.  4294.503136: bpf_trace_printk: WHOSE new home 0 done 0 peer 10.9.0.103
+         python3-38333   [002] b..5.  4294.503260: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
+         python3-38335   [002] b..5.  4294.506034: bpf_trace_printk: WHOSE new home 0 done 0 peer 10.9.0.105
+         python3-38334   [002] b..5.  4294.508194: bpf_trace_printk: WHOSE new home 0 done 0 peer 10.9.0.110
+         python3-38336   [002] b..5.  4294.513091: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
+         python3-38338   [002] b..5.  4294.513209: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
+         python3-38333   [002] b..5.  4294.513428: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
+         python3-38336   [002] b..5.  4294.523281: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
+         python3-38338   [002] b..5.  4294.523416: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
+         python3-38333   [002] b..5.  4294.523579: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
+         python3-38336   [002] b..5.  4294.533479: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
+         python3-38338   [002] b..5.  4294.533596: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
+         python3-38333   [002] b..5.  4294.533756: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
+         python3-38333   [002] b..5.  4294.552319: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
+         python3-38336   [002] b..5.  4294.552447: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
+         python3-38338   [002] b..5.  4294.552678: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
+         python3-38336   [002] b..5.  4294.562600: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.104
+         python3-38333   [002] b..5.  4294.562845: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.112
+         python3-38338   [002] b..5.  4294.562942: bpf_trace_printk: WHOSE no cut 1 peer 10.9.0.107
+BAD  each still has one machine: [['mch_5', 'nobody'], ['mch_5', 'nobody'], ['mch_5', 'nobody'], ['nobody', 'original'], ['nobody', 'original'], ['nobody', 'original']], not ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']
+BAD  cannot_move*10 ended with 1: ok   nor in the machine
+BAD  whoever comes meanwhile gets in: timed out
+BAD  whoever comes meanwhile gets in: timed out
+BAD  whoever comes meanwhile gets in: timed out
+BAD  there it is: [True, [['mch_5', 'nobody'], ['mch_5', 'nobody'], ['mch_5', 'nobody'], ['nobody', 'original'], ['nobody', 'original'], ['nobody', 'original']]], not [True, ['mch_5', 'mch_5', 'mch_5', 'original', 'original', 'original']]
+WHOSE last [('10.9.0.102:44399', 'mch_5', 19), ('10.9.0.104:49841', 'mch_5', 19), ('10.9.0.111:35369', 'mch_5', 19), ('10.9.0.101:54419', 'original', 19), ('10.9.0.103:36689', 'original', 19), ('10.9.0.108:46363', 'original', 19)]
+WHOSE 10.9.0.102 1221 {'mch_5': 1201, 'nobody': 20} [(14, '10.9.0.102:59869', 'nobody', 132), (65, '10.9.0.102:41561', 'nobody', 105), (114, '10.9.0.102:57747', 'nobody', 94), (551, '10.9.0.102:54193', 'nobody', 64), (574, '10.9.0.102:43327', 'nobody', 63), (660, '10.9.0.102:45611', 'nobody', 44), (663, '10.9.0.102:43609', 'nobody', 44), (668, '10.9.0.102:43077', 'nobody', 41), (731, '10.9.0.102:45615', 'nobody', 40), (842, '10.9.0.102:35811', 'nobody', 38), (859, '10.9.0.102:45595', 'nobody', 38), (865, '10.9.0.102:57661', 'nobody', 38)]
+WHOSE 10.9.0.104 1226 {'mch_5': 1204, 'nobody': 22} [(663, '10.9.0.104:44551', 'nobody', 44), (664, '10.9.0.104:58483', 'nobody', 44), (665, '10.9.0.104:36149', 'nobody', 44), (666, '10.9.0.104:50563', 'nobody', 44), (667, '10.9.0.104:44709', 'nobody', 44), (668, '10.9.0.104:38725', 'nobody', 44), (669, '10.9.0.104:45063', 'nobody', 44), (672, '10.9.0.104:47851', 'nobody', 44), (673, '10.9.0.104:41415', 'nobody', 44), (677, '10.9.0.104:47339', 'nobody', 41), (686, '10.9.0.104:33419', 'nobody', 41), (751, '10.9.0.104:34615', 'nobody', 40)]
+cut: write error: Broken pipe
+grep: write error: Broken pipe
+grep: write error: Broken pipe
+0
+    Finished `release` profile [optimized] target(s) in 0.03s
+05:05:17
