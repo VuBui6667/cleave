@@ -1,11 +1,45 @@
+    10.64.0.3:8080: new ones go to the original and to [1]
+    port 55410: whole, 251 pieces,  5.69 pieces a second before,  7.45 after, longest wait 0.27 s before, 1.41 s while it divides
+    port 55430: whole, 251 pieces,  5.69 pieces a second before,  7.45 after, longest wait 0.27 s before, 1.40 s while it divides
+    port 55458: whole, 251 pieces,  5.69 pieces a second before,  7.45 after, longest wait 0.27 s before, 1.41 s while it divides
+    port 55472: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 0.96 s while it divides
+    port 55490: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 0.98 s while it divides
+    port 55506: whole, 251 pieces,  5.66 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.44 s while it divides
+    port 55512: whole, 251 pieces,  5.66 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.45 s while it divides
+    port 55522: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.04 s while it divides
+    port 55548: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.06 s while it divides
+    port 55584: whole, 251 pieces,  5.65 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.47 s while it divides
+    port 55556: whole, 251 pieces,  5.65 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.46 s while it divides
+    port 55570: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.06 s while it divides
+    port 55618: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.09 s while it divides
+    port 55406: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 0.95 s while it divides
+    port 55416: whole, 251 pieces,  5.69 pieces a second before,  7.28 after, longest wait 0.27 s before, 0.94 s while it divides
+    port 55440: whole, 251 pieces,  5.69 pieces a second before,  7.45 after, longest wait 0.26 s before, 1.42 s while it divides
+    port 55438: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 0.97 s while it divides
+    port 55448: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 0.98 s while it divides
+    port 55474: whole, 251 pieces,  5.66 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.44 s while it divides
+    port 55500: whole, 251 pieces,  5.66 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.43 s while it divides
+    port 55504: whole, 251 pieces,  5.66 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.03 s while it divides
+    port 55510: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.02 s while it divides
+    port 55534: whole, 251 pieces,  5.65 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.47 s while it divides
+    port 55590: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.08 s while it divides
+    port 55604: whole, 251 pieces,  5.65 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.47 s while it divides
+    port 55620: whole, 251 pieces,  5.65 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.48 s while it divides
+    port 55634: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.11 s while it divides
+    port 55648: whole, 251 pieces,  5.65 pieces a second before,  7.44 after, longest wait 0.19 s before, 1.49 s while it divides
+    port 55664: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.12 s while it divides
+    port 55674: whole, 251 pieces,  5.65 pieces a second before,  7.44 after, longest wait 0.19 s before, 1.50 s while it divides
+    port 55684: whole, 251 pieces,  5.65 pieces a second before,  7.27 after, longest wait 0.19 s before, 1.13 s while it divides
+    port 55690: whole, 251 pieces,  5.65 pieces a second before,  7.45 after, longest wait 0.19 s before, 1.51 s while it divides
+    32 of them: 5.66 pieces a second for each before, 7.36 after, 1.30 times as many; nobody waited longer than 1.51 s
+    32 were there when it began, and had everything 29.7 s after that, the last one 29.8 s
+    cut 1: the split of mch_a0780d05a3d72899ba10 stands, 16 connections at the copy mch_00df5a8524946b2906b4; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.001 s  16 connections at the copy
+       2.758 s  the copy is removed
+try: OK
+the crowd is gone
+== 0
 with cleave 0.1.4, /home/runner/.cleave-lab/bin/cleave
 Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
-$ cleave split box-try --port 8080 
-       0.149 s  16 of 32 connections may leave
-       2.234 s  ready to hold
-       2.364 s  held: nobody speaks on 16 connections, the other 16 go on
-       2.833 s  given to the copy mch_00df5a8524946b2906b4: 16 connections, held for 468 ms
-       3.071 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
-    cut 1: owned by the copy
-    10.64.0.3:8080: new ones go to the original and to [1]
