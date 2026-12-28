@@ -1,4 +1,4 @@
-{ sudo apt-get install -qq clang libbpf-dev >/dev/null; cargo build --release; } 2>&1 | tail -n 3
-sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
-vx version; vx node list; free -g | sed -n 2p; df -h / | tail -1
-date +%T; REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 lab/split.sh new sums 2>&1; date +%T
+echo "== without Cleave: does Virtax pass on what a router says?"; date +%T
+WITHOUT=1 OUTSIDE=1 NARROW=1 MANY=20 LATER=10 EACH=20 lab/split.sh narrow-without sums 2>&1
+echo "== divided, by the direct way"; date +%T
+OUTSIDE=1 TO=1 EDGE=1 NARROW=1 MANY=20 LATER=20 EACH=60 lab/split.sh narrow-direct sums 2>&1; date +%T

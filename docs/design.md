@@ -33,10 +33,11 @@ the other. It uses the valve and the fence of `lift` (below), and takes nothing 
 machine's kernel says which connections there are, and nobody asks the program.
 
 1. **Choose.** Who is connected to the port, and every second one of them, or whoever `--peer` names. If the program
-   that holds their connections has a file open to write anywhere in it, `split` refuses: from then on each half would
-   have its own, and neither would know of the other's. `--apart` says that this is as it should be. Files that a server
-   only adds to, such as its log, are named, and no reason to refuse. So are other programs of the machine that write
-   files. This is a look at what is open at that moment, and no proof: see [Limits](#limits).
+   that holds their connections has a file open to write anywhere in it, or writes one by way of its memory (`mmap`), as
+   it may long after it has closed it, `split` refuses: from then on each half would have its own, and neither would
+   know of the other's. `--apart` says that this is as it should be. Files that a server only adds to, such as its log,
+   are named, and no reason to refuse. So are other programs of the machine that write files. This is a look at what is
+   open at that moment, and no proof: see [Limits](#limits).
 2. **The address a second time, and a first capture** while everything runs, as with `lift`.
 3. **Choose again**, for some have come meanwhile and some have gone, or a server may have begun to write, and **hold**
    those who leave. All others go on and notice nothing.

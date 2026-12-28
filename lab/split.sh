@@ -211,7 +211,19 @@ away() {
 ADDRESS=$(address "$SERVER"); W=/crowd/$NAME CROWD=()
 if [ -n "${OUTSIDE:-}" ]; then
     ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
-    for file in split.py repair.py; do docker cp -q "$HERE/../tests/$file" crowd:/; done
+    WHO=crowd; if [ -n "${NARROW:-}" ]; then # they are behind that one, which is their router and says what is too long
+        WHO=narrow; docker inspect $WHO >/dev/null 2>&1 || {
+            docker run -d --name $WHO --network none docker.io/library/python:3-alpine sleep 1000000 >/dev/null
+            pid() { docker inspect -f '{{.State.Pid}}' "$1"; }
+            within() { sudo nsenter -t "$(pid "$1")" -n "${@:2}"; }
+            within crowd ip link add narrow mtu 1300 type veth peer name eth0 netns "$(pid $WHO)"
+            within crowd ip addr add 192.168.78.1/24 dev narrow; within crowd ip link set narrow up
+            within $WHO ip addr add 192.168.78.2/24 dev eth0; within $WHO ip link set eth0 up; within $WHO ip route add default via 192.168.78.1
+            within crowd sh -c 'echo 1 >/proc/sys/net/ipv4/ip_forward'
+            within crowd iptables -t nat -A POSTROUTING -s 192.168.78.0/24 -j MASQUERADE
+        } || { fail "no narrow way"; exit 1; }
+    fi
+    for one in crowd $WHO; do for file in split.py repair.py; do docker cp -q "$HERE/../tests/$file" $one:/; done; done
 fi
 [ -z "${EGRESS:-}" ] || vx machine egress "$SERVER" eth0 --rule "$EGRESS" >/dev/null || fail "no such rule: $EGRESS"
 copy() { vx machine list --json | jq -r '[.machines[] | select(.name | startswith("cleave-"))][0].id // empty'; }
@@ -236,7 +248,7 @@ for number in "${!CLIENTS[@]}"; do
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
     sums)
-        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec crowd python3 /split.py)
+        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec "$WHO" python3 /split.py)
         "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" $([ "${THEN:-}" != off ] || echo $((MANY / 2))) >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac

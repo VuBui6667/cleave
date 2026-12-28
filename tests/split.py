@@ -80,6 +80,15 @@ class Server:
                 self.file = open(f"{PLAY}/file", "w")
             elif what == "add":
                 self.file = open(f"{PLAY}/file", "a")
+            elif what == "map":  # it writes a file by way of its memory, and has closed it
+                libc = ctypes.CDLL(None, use_errno=True)
+                libc.mmap.restype, libc.mmap.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_size_t, *[ctypes.c_int] * 3, ctypes.c_long]
+                with open(f"{PLAY}/store", "w+b") as file:
+                    file.truncate(4096)
+                    self.store = libc.mmap(None, 4096, 3, 1, file.fileno(), 0)
+                self.unmap = lambda: libc.munmap(ctypes.c_void_p(self.store), ctypes.c_size_t(4096))
+            elif what == "unmap":
+                self.unmap()
             elif what == "child" and not os.fork():  # it has all clients as well, and a file that only it writes
                 with open(f"{PLAY}/of-the-child", "w"):
                     while os.path.exists(order) or os.path.exists(f"{PLAY}/of-the-child"):
@@ -808,6 +817,11 @@ def world_refused():
     has("one that begins to write while everything is made ready", said if ended else "it is done", f"writes {PLAY}/file: from then on each of the two")
     settled()
     order("mch_0", "add")
+    order("mch_0", "map")
+    ended, said = split()
+    has("one that writes a file by way of its memory", said if ended else "it is done", f"writes {PLAY}/store: from then on each of the two")
+    order("mch_0", "unmap")
+    settled()
     another = subprocess.Popen(inside("mch_0", "sh", "-c", f"exec 5<>{PLAY}/database; exec sleep 1000"))
     open(f"{PLAY}/does-not-take", "w").close()
     ended, said = split("--patience", 2)

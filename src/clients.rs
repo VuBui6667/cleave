@@ -365,12 +365,36 @@ impl Server {
                 of.push(path);
             }
         }
+        let maps = fs::read_to_string(format!("/proc/{process}/maps")).unwrap_or_default();
+        for path in mapped(&maps) {
+            let is = fs::metadata(format!("/proc/{process}/root{path}"));
+            if is.map_or(true, |is| is.is_file()) {
+                server.writes.push(path.to_owned());
+            }
+        }
         for all in [&mut server.writes, &mut server.adds, &mut server.asks] {
             all.sort_unstable();
             all.dedup();
         }
         server
     }
+}
+
+/// The files that a program writes by writing to its memory: it may have closed
+/// them long ago. Not what is only memory itself, nor what a Java machine counts
+/// there about itself.
+fn mapped(maps: &str) -> impl Iterator<Item = &str> {
+    maps.lines().filter_map(|line| {
+        // From where to where, how, the offset, the device, the file's number and
+        // its name.
+        let mut words = line.splitn(6, ' ');
+        let how = words.nth(1)?;
+        let path = words.nth(3)?.trim_start();
+        let is_written = how.starts_with("rw") && how.ends_with('s');
+        let is_memory = ["/dev/", "/memfd:"].iter().any(|of| path.starts_with(of));
+        let is_file = path.starts_with('/') && !path.ends_with(" (deleted)") && !is_memory;
+        (is_written && is_file && !path.contains("/hsperfdata_")).then_some(path)
+    })
 }
 
 fn only_adds(info: &str) -> bool {
@@ -645,6 +669,22 @@ mod tests {
         for wrong in ["0/2", "3/2", "1", "a/b"] {
             assert!(wrong.parse::<Part>().is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn a_file_is_written_by_way_of_the_memory() {
+        let maps = "\
+7f0000000000-7f0000001000 rw-s 00000000 fe:00 131      /srv/a store.db
+7f0000001000-7f0000002000 r--s 00000000 fe:00 132      /usr/lib/locale/C.utf8
+7f0000002000-7f0000003000 rw-p 00001000 fe:00 133      /usr/lib/libc.so.6
+7f0000003000-7f0000004000 rw-s 00000000 00:01 1024     /dev/zero (deleted)
+7f0000004000-7f0000005000 rw-s 00000000 00:01 1025     /memfd:pool (deleted)
+7f0000005000-7f0000006000 rw-s 00000000 00:1a 2        /dev/shm/PostgreSQL.1234
+7f0000006000-7f0000007000 rw-s 00000000 fe:00 134      /tmp/hsperfdata_root/1
+7f0000007000-7f0000008000 rw-p 00000000 00:00 0
+7ffc00000000-7ffc00001000 rw-p 00000000 00:00 0        [stack]
+";
+        assert_eq!(mapped(maps).collect::<Vec<_>>(), ["/srv/a store.db"]);
     }
 
     #[test]
