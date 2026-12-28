@@ -359,14 +359,18 @@ def asks(address, kind, seconds):
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
                 else:
                     is_ = line.makefile("rb").readline().decode().strip()
-            said.append(is_)
+            if not said or said[-1][0] != is_:
+                said.append([is_, since - begun, 0])
+            said[-1][2] += 1
         except (OSError, ValueError, LookupError) as error:
             refused.append(f"{error!r} at {since - begun:.1f} s")
         longest = max(longest, time.monotonic() - since)
         time.sleep(0.2)
-    print(f"{len(said) + len(refused)} came one after the other, and heard that it is", ", then ".join(one for at, one in enumerate(said) if at == 0 or said[at - 1] != one))
+    print(f"{sum(many for *_, many in said) + len(refused)} came one after the other, and heard that it is", ", then ".join(is_ for is_, *_ in said))
     print(f"the longest that one of them waited was {longest:.2f} s;", f"{len(refused)} were refused: {refused[0]}, ... {refused[-1]}" if refused else "nobody was refused")
-    sys.exit(bool(refused) or len(set(said)) != 2)
+    if len(said) != 2:
+        print("not first the old one, and then what is new:", ", ".join(f"{many} from {at:.1f} s on {is_!r}" for is_, at, many in said))
+    sys.exit(bool(refused) or len(said) != 2)
 
 
 def read(place):
