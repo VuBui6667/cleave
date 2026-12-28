@@ -216,12 +216,12 @@ impl Away {
         Ok((stand, begun))
     }
 
-    /// How many of those who may come to the copy directly have not done so yet.
-    /// They are asked something, and nobody waits for the answer here.
-    pub fn are_late(&self) -> Result<usize> {
+    /// Those who may come to the copy directly, and have not done so yet. They are
+    /// asked something, and nobody waits for the answer here.
+    pub fn are_late(&self) -> Result<Vec<Flow>> {
         let copy = self.copy.as_deref().context("there is no copy")?;
-        let words = ["are-direct", &self.place, "--once"];
-        Ok(self.ask(copy, LONG, &words)??.parse()?)
+        let late = self.ask(copy, LONG, &["are-direct", &self.place, "--once"])??;
+        Ok(serde_json::from_str(&late)?)
     }
 
     fn choose(&self, machine: &str, who: &Who) -> Result<Chosen> {
@@ -674,7 +674,7 @@ fn lead(
 /// and have had some time.
 fn are_late(away: &Away, copy: &str) -> Result<usize> {
     let late = away.ask(copy, LONG, &["are-direct", &away.place])??;
-    Ok(late.parse()?)
+    Ok(serde_json::from_str::<Vec<Flow>>(&late)?.len())
 }
 
 /// Gets the copy public ports of its own, beside those of the original.
@@ -995,6 +995,8 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
 const TO_START: Duration = Duration::from_secs(2);
 /// How often it is looked who else could come to the copy directly.
 const AT_THE_EDGE: Duration = Duration::from_secs(30);
+/// The same while the original waits for them, to be stopped.
+const SOON: Duration = Duration::from_secs(5);
 /// How often, each time, those are asked something who have not come so yet.
 const TO_ASK: u32 = 4;
 
@@ -1023,7 +1025,11 @@ impl Told {
         };
         let is = Edge::of(away, has_original, self.has_copy);
         let is_new = self.last.is_none_or(|(before, _)| before != is);
-        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= AT_THE_EDGE);
+        let often = match away.next.as_deref().is_some_and(Next::is_about_to_stop) {
+            true => SOON,
+            false => AT_THE_EDGE,
+        };
+        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
         if is_new && !is_time && !matches!(state, State::Lost) {
             // At once, and everything else when it is time.
             if self.has_heard(say(away, is)) {
@@ -1109,14 +1115,12 @@ impl Told {
     /// something: again and again, as one question may be lost, but nobody waits
     /// for the answer here.
     fn ask(&mut self, away: &Away) {
-        let Some(copy) = away.copy.as_deref().filter(|_| self.asks > 0) else {
-            return;
-        };
-        let late = away.ask(copy, LONG, &["are-direct", &away.place, "--once"]);
-        self.asks = match late.flatten().as_deref() {
-            Ok("0") => 0,
-            _ => self.asks - 1,
-        };
+        if self.asks > 0 {
+            self.asks = match away.are_late() {
+                Ok(late) if late.is_empty() => 0,
+                _ => self.asks - 1,
+            };
+        }
     }
 }
 

@@ -319,9 +319,11 @@ def stop(id):
 def leads(id, port=None, to=None):
     there = ["nsenter", "--target", open(f"{PLAY}/edge").read(), "--net", "--"]
     run(*there, "nft", f"add table ip {id}; delete table ip {id}")
-    if to:
-        comes = f"chain comes {{ type nat hook prerouting priority -100; ip daddr {DOOR[0]} tcp dport {port} dnat to {to}; }}"
-        run(*there, "nft", f"table ip {id} {{ {comes}; }}")
+    if to:  # Virtax looks at each packet alone, whatever has come before it
+        address, own = to.split(":")
+        comes = f"chain comes {{ type filter hook prerouting priority -300; ip daddr {DOOR[0]} tcp dport {port} ip daddr set {address} tcp dport set {own}; }}"
+        goes = f"chain goes {{ type filter hook postrouting priority 300; ip saddr {address} tcp sport {own} ip saddr set {DOOR[0]} tcp sport set {port}; }}"
+        run(*there, "nft", f"table ip {id} {{ {comes}; {goes}; }}")
 
 
 def version():
@@ -527,8 +529,6 @@ def edge():
     run(*outside, "ip", "link", "set", "eth0", "up")
     for who in ([], there):
         run(*who, "sh", "-c", "echo 1 >/proc/sys/net/ipv4/ip_forward")
-    # Virtax looks at each packet alone, whatever has come before it.
-    run(*there, "sh", "-c", "echo 1 >/proc/sys/net/netfilter/nf_conntrack_tcp_be_liberal")
     with open(f"{PLAY}/edge", "w") as file:
         file.write(str(node.pid))
     leads("prt_0", DOOR[1], f"{ORIGINAL}:{PORT}")
@@ -2260,12 +2260,12 @@ def world_replace_begun():
     world(0)
     come = edge()
     clients, comers = come(8), Comers(come)
-    run("ip", "route", "add", "blackhole", "10.9.0.77")  # nobody is there, and nobody says so
-    says(4001, SYN, by="10.9.0.77")
+    run("ip", "route", "add", "blackhole", "10.77.0.7")  # nobody is there, and nobody says so
+    says(4001, SYN, by="10.77.0.7")
     end = replace_slowly(come)
-    says(4002, SYN, by="10.9.0.77")  # that one is the copy's
+    says(4002, SYN, by="10.77.0.7")  # that one is the copy's
     wait(lambda: "4002" in cleave("show")[1], 2)
-    has("the valve knows of him", cleave("show")[1], "10.9.0.77:4002")
+    has("the valve knows of him", cleave("show")[1], "10.77.0.7:4002")
     is_replaced(*end(), clients, comers, "original")
     ends_well(come)
 
@@ -2463,7 +2463,7 @@ def world_replace_waits():
     speak = hush(come, clients.all[:1])
     ended, said = replace(come, timeout=100)
     same("that is an error", ended, 1)
-    has("and it says why", said, "1 have not come to the copy without the original yet")
+    has("and it says why, and who", said, f"they have not come to the copy without the original yet: {clients.all[0].name}")
     same("the original has not been stopped", [os.path.exists(f"{PLAY}/done"), vx("machine", "list").count("running")], [False, 2])
     speak()
     is_replaced(*replace(come), clients, comers, "original")

@@ -283,12 +283,11 @@ impl Goes {
         if known.is_empty() {
             return Ok(None);
         }
-        Ok(match away.are_late()? {
-            0 => None,
-            late => Some(format!(
-                "{late} have not come to the copy without the original yet"
-            )),
-        })
+        let late = away.are_late()?;
+        Ok((!late.is_empty()).then(|| {
+            let names = names(&late);
+            format!("they have not come to the copy without the original yet: {names}")
+        }))
     }
 
     /// Does what is to be done now, if it is time for it.

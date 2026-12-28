@@ -93,7 +93,7 @@ pub enum Errand {
     /// address
     MayBeDirect { place: PathBuf },
     /// In the copy: whoever of them says nothing is asked something, so that he
-    /// comes. Gives how many have not come directly yet
+    /// comes. Gives those who have not come directly yet
     AreDirect {
         place: PathBuf,
         /// They are asked, and nobody is waited for
@@ -555,7 +555,7 @@ fn may_be_direct(place: &Path) -> Result<()> {
     all.iter().try_for_each(|flow| ways.may_be_direct(flow))
 }
 
-fn are_direct(place: &Path, once: bool) -> Result<usize> {
+fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     let ways = far::Ways::of(place)?;
     let mut left = read(place, DIRECT)?;
     let until = Instant::now() + TO_COME;
@@ -563,16 +563,17 @@ fn are_direct(place: &Path, once: bool) -> Result<usize> {
         let known: HashSet<Flow> = sockets::known(FIRST).map(|(flow, _)| flow).collect();
         left.retain(|flow| known.contains(flow) && !ways.is_direct(flow));
         if left.is_empty() || Instant::now() > until {
-            return Ok(left.len());
+            break;
         }
         let mut silent = sockets::open(|_, _| true);
         silent.retain(|one| left.contains(&one.flow));
         sockets::ask(&silent);
         if once {
-            return Ok(left.len());
+            break;
         }
         thread::sleep(TO_ANSWER);
     }
+    Ok(left.into_iter().collect())
 }
 
 pub fn run(errand: &Errand) -> Result<String> {
@@ -599,7 +600,7 @@ pub fn run(errand: &Errand) -> Result<String> {
             own,
         } => far::open(place, *address, *own).map(|()| String::new()),
         Errand::MayBeDirect { place } => may_be_direct(place).map(|()| String::new()),
-        Errand::AreDirect { place, once } => Ok(are_direct(place, *once)?.to_string()),
+        Errand::AreDirect { place, once } => Ok(serde_json::to_string(&are_direct(place, *once)?)?),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
         Errand::Leave { place, doors } => Ok(serde_json::to_string(&leave(place, doors)?)?),
         Errand::Still {

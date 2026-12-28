@@ -2984,7 +2984,7 @@
      )?;
 
 # The copy hears whoever begins while it is told of the ways, and nobody hears its answer
-# not run yet
+# noticed by split: the copy hears nothing of them yet: ['10.9.0.103:34433', '10.9.0.107:39341', '10.9.0.103:34823', '10.9.0.107:34837', '10.9.0.107:38165', '10.9.0.103:38151'], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -663,3 +663,3 @@
@@ -3848,9 +3848,9 @@
 +++ b/src/replace.rs
 @@ -285,3 +285,3 @@
          }
--        Ok(match away.are_late()? {
-+        Ok(match away.are_late()?.min(0) {
-             0 => None,
+-        let late = away.are_late()?;
++        let late: Vec<Flow> = vec![];
+         Ok((!late.is_empty()).then(|| {
 
 # With nobody there it asks for those who have never come
 # noticed by replace: replace_nobody ended with 1: `cleave replace` had not ended after 40 s
@@ -3915,7 +3915,7 @@
                      self.is_new = true;
 
 # It says that new ones go to the original before the edge knows
-# not run yet
+# noticed by replace: that is an error: 0, not 1
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -462,3 +462,3 @@
@@ -4048,7 +4048,7 @@
  		if (share->together)
 
 # Everybody who is connected leaves, but not who comes just then
-# not run yet
+# noticed by split: all of them are with the copy: {'mch_5': 52, 'original': 2}, not {'mch_5': 54}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -410,3 +410,2 @@
