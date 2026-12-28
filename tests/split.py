@@ -434,7 +434,7 @@ class Comers(threading.Thread):
     def __init__(self, come):
         super().__init__(daemon=True)
         self.come, self.all, self.wrong, self.longest, self.slowest, self.is_over = come, [], [], 0.0, "", False
-        self.since = time.monotonic()
+        self.since = self.begun = time.monotonic()
         self.start()
 
     def run(self):
@@ -442,7 +442,7 @@ class Comers(threading.Thread):
 
     def go(self):
         while not self.is_over:
-            begun = time.monotonic()
+            self.begun = begun = time.monotonic()
             try:
                 name = "nobody"
                 with socket.create_connection(DOOR, timeout=10) as sock:
@@ -2253,8 +2253,12 @@ def world_replace_nobody():
     ended, said = replace(come, "first")
     same("with nobody there it is done as well", [ended, said[-900:] if ended else ""], [0, ""])
     ends_well(come)
-    clients, comers = come(0), Comers(come)
-    is_replaced(*replace(come), clients, comers, "first")
+    tell, clients, comers = witness(come), come(0), Comers(come)
+    tell.watch(comers)
+    ended, said = replace(come)
+    is_replaced(ended, said, clients, comers, "first")
+    if ended or comers.longest > nobody_there() + 3.2:
+        tell(said + comers.slowest)
     ends_well(come)
 
 
@@ -2303,8 +2307,35 @@ def witness(come):
     hear("inside", "inside", *come.there)
     hear("worker", "any")
     threading.Thread(target=hear_the_copy, daemon=True).start()
+    seen = []
+
+    def watch(comers):
+        """What there is while somebody waits, and not only afterwards."""
+        while not comers.is_over and time.monotonic() - comers.begun < 3.6:
+            time.sleep(0.05)
+        if comers.is_over:
+            return
+        copy()
+        elsewhere = f"{PLAY}/elsewhere"
+        there = ["nsenter", "--target", open(elsewhere).read(), "--net"] if os.path.exists(elsewhere) else ["true"]
+        for where, words in (
+            ("the valve", [CLEAVE, "show"]),
+            ("whom the bridge knows", ["bridge", "fdb", "show"]),
+            ("and the one elsewhere", [*there, "bridge", "fdb", "show"]),
+            ("the worker's neighbours", ["ip", "neigh"]),
+            ("the copy's", inside(copy.last, "ip", "neigh")),
+            ("its addresses", inside(copy.last, "ip", "-o", "-4", "addr")),
+            ("its ways out", inside(copy.last, "ip", "route")),
+            ("its connections", inside(copy.last, "ss", "-tan")),
+            ("what it has dropped", inside(copy.last, "nstat", "-asz")),
+            ("the tables", ["bpftool", "map", "dump", "pinned", "/sys/fs/bpf/cleave/FLOWS"]),
+            ("the cuts", ["bpftool", "map", "dump", "pinned", "/sys/fs/bpf/cleave/CUTS"]),
+            ("the ways", ["bpftool", "map", "dump", "pinned", "/sys/fs/bpf/cleave/WAYS"]),
+        ):
+            seen.append(f"-- {where}\n" + run(*words, check=False)[-5000:])
 
     def tell(said):
+        print(*seen, sep="\n")
         print(*(open(one).read() for one in glob.glob(f"{JOURNALS}/*.log")), sep="\n")
         steps = ("go-far", "machine move", "port ", "may-be-direct", "clients rest", "clients leave")
         print("".join(line[:200].rstrip() + "\n" for line in open(f"{PLAY}/calls") if any(step in line for step in steps))[-4000:])
@@ -2317,6 +2348,7 @@ def witness(come):
                 heard = lambda *more: run("tcpdump", "-ettnnr", f"{PLAY}/{where}.pcap", f"(port {port} or ip proto 4 or arp)", *more, check=False)
                 print(where, heard(), sep="\n") if len(heard()) < 9000 else print(where, heard()[:5000], "...", heard("and tcp[13] & 7 != 0")[-4000:], "...", heard()[-2000:], sep="\n")
 
+    tell.watch = lambda comers: threading.Thread(target=watch, args=(comers,), daemon=True).start()
     return tell
 
 
