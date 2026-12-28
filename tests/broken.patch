@@ -1257,11 +1257,11 @@
 # noticed by lift: then it has ended in the original: '65', not ''
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -265,3 +265,3 @@
-     let mut before = String::new();
+@@ -319,3 +319,3 @@
+     let mut since = Instant::now();
 -    while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
 +    if let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
-         let error = format!("{error:#}");
+         // It stays for as long as the copy does, which may be weeks.
 
 # Who comes after tidies up only once
 # noticed by lift: nor does anything come later: 'cleave-1-1798197208360 db', not 'db'
@@ -4086,7 +4086,7 @@
  }
 
 # A file that a server writes by way of its memory is not seen
-# not run yet
+# noticed by split: one that writes a file by way of its memory: no 'writes /tmp/cleave-split.r3_i9_2b/refused/store: from then on each of the two' in 'it is done'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -368,3 +368,3 @@

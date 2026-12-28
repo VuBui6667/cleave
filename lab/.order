@@ -1,9 +1,3 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; sha256sum /usr/local/bin/cleave | cut -c1-12
-for step in stopped up left; do echo "== whoever stays with it is killed at: $step"; date +%T
-AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=70 MANY=100 LATER=30 lab/split.sh "b-$step" sums $step 2>&1; done
-echo "== a busy server has not accepted somebody when everybody is held"; date +%T
-ASLEEP=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=70 MANY=60 LATER=30 lab/split.sh b-asleep sums 2>&1
-echo "== what is new does not serve at first"; date +%T
-SICK=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=105 MANY=100 LATER=30 lab/split.sh b-sick sums 2>&1
-echo "== twice, one after the other"; date +%T
-AGAIN=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=70 MANY=100 LATER=30 lab/split.sh b-again sums 2>&1; date +%T
+for kind in answers shells; do echo "== $kind"; date +%T; lab/replace.sh new-$kind $kind 2>&1; done
+echo "== answers, without Cleave"; WITHOUT=1 lab/replace.sh without-answers answers 2>&1; date +%T

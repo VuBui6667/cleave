@@ -320,7 +320,7 @@ pub fn come_after(number: u32) {
     while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
         // It stays for as long as the copy does, which may be weeks.
         if since.elapsed() > Duration::from_mins(2) {
-            pause = Duration::from_secs(1);
+            (pause, before) = (Duration::from_secs(1), String::new());
         }
         let error = format!("{error:#}");
         if error != before {
