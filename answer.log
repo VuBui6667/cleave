@@ -1,165 +1,161 @@
-## BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-held sums held
-$ cleave split box-nobody-held --port 7000 --patience 3 --to worker-1
-       0.097 s  50 of 100 connections may leave
-       1.017 s  ready to hold
-       1.149 s  held: nobody speaks on 50 connections, the other 50 go on
-    killed at: held
-    /home/runner/work/_temp/in/lab/here.sh: line 20: 201189 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-nobody-held: FAILED: somebody still stays with it
-    both are killed, and 4.03 s later the connections are owned by the original
-    30 more came at once, and each was connected within 0.03 s
-    100 clients: 100 still connected, 303341 answers, 2708 or more each, each with the right sum; the longest wait was 4.25 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 59843 answers, 1976 or more each, each with the right sum; the longest wait was 0.18 s
-    ok   everybody has got everything
-    nothing is open in /var/lib/cleave
-    (121 GiB free, 18:32:53)
-## BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-captured sums captured
-$ cleave split box-nobody-captured --port 7000 --patience 3 --to worker-1
-       0.097 s  50 of 100 connections may leave
-       0.987 s  ready to hold
-       1.123 s  held: nobody speaks on 50 connections, the other 50 go on
-    killed at: captured
-    /home/runner/work/_temp/in/lab/here.sh: line 20: 201746 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-nobody-captured: FAILED: somebody still stays with it
-    both are killed, and 3.91 s later the connections are owned by the original
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 307675 answers, 2756 or more each, each with the right sum; the longest wait was 4.28 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 61812 answers, 2043 or more each, each with the right sum; the longest wait was 0.20 s
-    ok   everybody has got everything
-    nothing is open in /var/lib/cleave
-    (121 GiB free, 18:33:36)
-## BOTH=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 MANY=100 LATER=30 ./split.sh nobody-replaces sums held
-$ cleave replace box-nobody-replaces --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
-       0.290 s  101 of 101 connections may leave
-       1.222 s  ready to hold
-       1.430 s  held: nobody speaks on 101 connections, the other 0 go on
-    killed at: held
-    /home/runner/work/_temp/in/lab/here.sh: line 20: 202454 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-nobody-replaces: FAILED: somebody still stays with it
-    both are killed, and 11.0 s later the connections are owned by the original
-    1612 came one after the other, and were served by box-nobody-replaces
-    the longest that one of them waited was 11.18 s; more than half a second: 11.2 s at 13.0 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.03 s
-    100 clients: 100 still connected, 1703250 answers, 16525 or more each, each with the right sum; the longest wait was 14.59 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 292560 answers, 9734 or more each, each with the right sum; the longest wait was 0.11 s
-    ok   everybody has got everything
-    nothing is open in /var/lib/cleave
-    (121 GiB free, 18:35:49)
-## FINISH=3 ./replace.sh rows-3 rows
-$ cleave replace box-rows-3 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --finish 3
-       0.196 s  8 of 8 connections may leave
-    server (process 1) is itself connected to 10.64.0.3:5432: the copy has to connect again
-       1.165 s  ready to hold
-       3.465 s  everybody has his answer, and may ask again in a moment: that took 227 ms
-       3.553 s  held: nobody speaks on 9 connections, the other 0 go on
-       3.941 s  given to the copy mch_7af612f48f57ac95d331: 9 connections, held for 429 ms
-       4.606 s  the copy runs on worker-1
-       5.291 s  9 connections from outside need the original no more
-       5.591 s  nobody needs the original any more
-       6.593 s  it is stopped
-       7.093 s  it is started again
-       8.495 s  it runs, and is waited for
-      10.699 s  it serves: whoever comes from now on goes to it
+## ./replace.sh picture answers
+$ cleave replace box-picture --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.260 s  8 of 8 connections may leave
+       5.999 s  ready to hold
+       6.161 s  held: nobody speaks on 8 connections, the other 0 go on
+       6.768 s  given to the copy mch_1032c687c8f059b50396: 8 connections, held for 647 ms
+       9.425 s  the copy runs on worker-1
+       9.938 s  8 connections from outside need the original no more
+      10.238 s  nobody needs the original any more
+      11.240 s  it is stopped
+      13.144 s  it is started again
+      15.347 s  it runs, and is waited for
+      23.762 s  it serves: whoever comes from now on goes to it
     those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-rows-3: FAILED: the clients: 261 came one after the other, and heard that it is 16.8, then 18.0 the longest that one of them waited was 0.83 s; 2 were refused: KeyError('info') at 15.2 s, ... KeyError('info') at 16.3 s
-    261 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 0.83 s; 2 were refused: KeyError('info') at 15.2 s, ... KeyError('info') at 16.3 s
-    port 33190: whole, 250 pieces,  4.78 pieces a second before,  4.77 after, longest wait 0.21 s before, 1.95 s while it divides
-    port 33154: whole, 250 pieces,  4.81 pieces a second before,  4.74 after, longest wait 0.21 s before, 1.93 s while it divides
-    port 33144: whole, 250 pieces,  4.78 pieces a second before,  4.74 after, longest wait 0.22 s before, 1.94 s while it divides
-    port 33176: whole, 250 pieces,  4.78 pieces a second before,  4.75 after, longest wait 0.21 s before, 1.95 s while it divides
-    port 33178: whole, 250 pieces,  4.78 pieces a second before,  4.74 after, longest wait 0.22 s before, 1.93 s while it divides
-    port 33164: whole, 250 pieces,  4.78 pieces a second before,  4.75 after, longest wait 0.22 s before, 1.93 s while it divides
-    port 33188: whole, 250 pieces,  4.78 pieces a second before,  4.75 after, longest wait 0.22 s before, 1.93 s while it divides
-    port 33180: whole, 250 pieces,  4.78 pieces a second before,  4.75 after, longest wait 0.22 s before, 1.94 s while it divides
-    port 34674: whole, 62 pieces,    -  pieces a second before,  4.70 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 34684: whole, 62 pieces,    -  pieces a second before,  4.70 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 34676: whole, 62 pieces,    -  pieces a second before,  4.70 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 34690: whole, 62 pieces,    -  pieces a second before,  4.70 after, longest wait 0.00 s before, 0.00 s while it divides
-    8 of them were told 16 times that it went wrong, and asked again: 503 b'{"code":"PGRST001","details":"no connection to the server\\n","hint":null,"message":"Database client error. Retrying the connection."}'
-    12 of them: 4.79 pieces a second for each before, 4.73 after, 0.99 times as many; nobody waited longer than 1.95 s
-    8 were there when it began, and had everything 42.7 s after that, the last one 42.8 s
-    4 came later: the first piece after 0.2 s, then 4.70 a second for each
-    the database has 2248 rows, and 0 of them for the second time
-sed: can't read /home/runner/.cleave-lab/replace/rows-3/said: No such file or directory
-    (121 GiB free, 18:37:38)
-## WITHOUT=1 ./replace.sh rows-without rows
-    it is started again without Cleave, and serves after 1.99 s
-    266 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.04 s; 4 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.0 s, ... ConnectionRefusedError(111, 'Connection refused') at 13.6 s
-    port 46964: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
-    port 47004: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
-    port 46980: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
-    port 46978: broken off: NotConnected(), 57 pieces,  4.72 pieces a second before,    -  after, longest wait 0.27 s before, 0.22 s while it divides
-    port 47006: broken off: NotConnected(), 57 pieces,  4.73 pieces a second before,    -  after, longest wait 0.25 s before, 0.22 s while it divides
-    port 46994: broken off: NotConnected(), 57 pieces,  4.72 pieces a second before,    -  after, longest wait 0.27 s before, 0.22 s while it divides
-    port 47014: broken off: NotConnected(), 57 pieces,  4.73 pieces a second before,    -  after, longest wait 0.25 s before, 0.22 s while it divides
-    port 47010: broken off: NotConnected(), 57 pieces,  4.74 pieces a second before,    -  after, longest wait 0.25 s before, 0.22 s while it divides
-    port 60380: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 60404: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 60366: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 60392: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.74 pieces a second for each before, 4.75 after, 1.00 times as many; nobody waited longer than 0.22 s
-    8 were there when it began, and had everything 0.2 s after that, the last one 0.2 s
-    4 came later: the first piece after 0.2 s, then 4.75 a second for each
-    the database has 704 rows, and 0 of them for the second time
-rows-without: OK
-    (121 GiB free, 18:38:45)
-## MANY=30 ./replace.sh room-2 rooms
-$ cleave replace box-room-2 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
-       0.159 s  29 of 29 connections may leave
-       1.117 s  ready to hold
-       1.221 s  held: nobody speaks on 29 connections, the other 0 go on
-       1.564 s  given to the copy mch_56022b6562da6db1fe32: 29 connections, held for 369 ms
-       7.084 s  the copy runs on worker-1
-       7.523 s  29 connections from outside need the original no more
-       7.723 s  nobody needs the original any more
-       8.825 s  it is stopped
-       9.226 s  it is started again
-      10.527 s  it runs, and is waited for
-      12.530 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    291 came one after the other, and heard that it is first.lab, then second.lab
-    the longest that one of them waited was 1.08 s; nobody was refused
-room-2: FAILED: somebody has not got everything
-    port 38186: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38226: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38170: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38194: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38182: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38210: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38190: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38188: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38206: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38270: broken off: ConnectionResetError(104, 'Connection reset by peer'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38260: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38224: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38236: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38242: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38274: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38340: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38286: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38262: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38246: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38312: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38318: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38294: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38374: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38330: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38352: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38366: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38304: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38386: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38380: broken off: ValueError('p1 is not in the room any more'), 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38398: only 29 have come into the room, 0 pieces,    -  pieces a second before,    -  after, longest wait 0.00 s before, 0.00 s while it divides
-    port 37340: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 37324: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 37356: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 37368: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    4 came later: the first piece after 0.0 s, then 15.09 a second for each
-sed: can't read /home/runner/.cleave-lab/replace/room-2/said: No such file or directory
-    (121 GiB free, 18:40:18)
+    286 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.06 s; nobody was refused
+    port 59974: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.09 s while it divides
+    port 59984: whole, 901 pieces, 16.25 pieces a second before,  9.21 after, longest wait 0.08 s before, 1.14 s while it divides
+    port 60000: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.10 s while it divides
+    port 59994: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.10 s while it divides
+    port 60014: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.11 s while it divides
+    port 60020: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.12 s while it divides
+    port 60024: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.12 s while it divides
+    port 60032: whole, 901 pieces, 16.23 pieces a second before,  9.20 after, longest wait 0.08 s before, 1.13 s while it divides
+    port 53806: whole, 226 pieces,    -  pieces a second before, 10.59 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53786: whole, 226 pieces,    -  pieces a second before, 10.68 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53772: whole, 226 pieces,    -  pieces a second before, 10.58 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53788: whole, 226 pieces,    -  pieces a second before, 10.59 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.23 pieces a second for each before, 9.67 after, 0.60 times as many; nobody waited longer than 1.14 s
+    8 were there when it began, and had everything 75.4 s after that, the last one 75.4 s
+    4 came later: the first piece after 0.7 s, then 10.61 a second for each
+    the copy has gone by itself, 13 s after the last one
+picture: OK
+    (121 GiB free, 18:43:04)
+## WITHOUT=1 ./replace.sh picture-without answers
+    it is started again without Cleave, and serves after 7.36 s
+    286 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 2.09 s; 23 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... KeyError('data') at 18.9 s
+    port 52372: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.12 s before, 0.00 s while it divides
+    port 52352: broken off: KeyError('stop'), 187 pieces, 16.17 pieces a second before,    -  after, longest wait 0.12 s before, 0.00 s while it divides
+    port 52412: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.12 s before, 0.00 s while it divides
+    port 52398: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.08 s before, 0.00 s while it divides
+    port 52390: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.08 s before, 0.00 s while it divides
+    port 52376: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.08 s before, 0.00 s while it divides
+    port 52418: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.09 s before, 0.00 s while it divides
+    port 52362: broken off: KeyError('stop'), 188 pieces, 16.20 pieces a second before,    -  after, longest wait 0.08 s before, 0.00 s while it divides
+    port 57160: whole, 226 pieces,    -  pieces a second before, 10.92 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 57158: whole, 226 pieces,    -  pieces a second before, 10.92 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 57148: whole, 226 pieces,    -  pieces a second before, 11.03 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 57162: whole, 226 pieces,    -  pieces a second before, 10.92 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.19 pieces a second for each before, 10.95 after, 0.68 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.6 s, then 10.95 a second for each
+picture-without: OK
+    (121 GiB free, 18:44:14)
+  2705 picture-without/told
+  8410 picture/told
+ 26847 room-1/told
+  1669 room-2/told
+  5003 room-without/told
+  2517 rows-1/told
+  2517 rows-2/told
+  2521 rows-3/told
+   982 rows-without/told
+  8411 try/told
+ 61582 total
+TAR H4sIAAAAAAAAA+293Y4uu5FYqVv5KfQCqkkGf/MRDLgvDD+A4VGr243plgy1BL/+ZDLqZ61d56gqARsDD/a+0VliMoJMBoNBMqO+//Evf/jr3/7yx//rr3/+13/8zf+mf8f1b7R2/2+ZvfB/j6POo83jN6XX0nqM0etvjlKPq/h3x/+uBvHf3/79r//tL7/73W/+8rc//emPf/n1574q/z/03//4lz/+4Y+//X0pL3X+9vgPHxhNWE5jFR7LyNLj5ZzGEK5hLMLp0unS0Y2i7sJ2GpuwurS6B7GM7kFx/4pLD7fqQA/Ol7OLCKuR5hJV0piiIPUhkvIm5VJXRSEhISFFQlR0QMh6OZcoSKuT5imSlCEpo5L6FElDG6JCqtIukSHlRcqLnjyk/IDy
+TAR +XIOUSGx61Ndn+r6VNenhnlqmKeGeWqYpwx9ys6nzHzKyudLkQYpOKBgvJynqJLWFBXSlBQ9OCSkL1GQOMyDJj1k0kNdHerqUFfHixpJk+4y6S6T7nJrFxGmhAyVDQnpEtIJTUKqhFQJCQlRUZGQQ0Jowk0m3F7WKaqkOUWFRH/dXrqkdElp0lcls0pmSGbRk0VPcvCqBq9q8KomZZXvvUhPjiEisEP1pU0RoYpC2kLaitp1nCKoC41XcGEJLSyh4QoNV2i4QvMuNO9CwxXyMSEfEy8hfRJS1LBDD3LZLFo2y8taIi6/8irlZZwiPcm5VhwtvDSGAy9VT6ooRAoMXtQD2qIjpEMLxKHhOjRcDoeu8EdPdj3ZCU0PVj1YCaEHix6UanTnoCUenIIH
+TAR XZHe1TUWhbAA6HHhxCxcW4LuKtC2YKuDziI474LvJLiAyu7jhcImYbE+WnZNTP73AmA2V76NSg9X6dsrF3N5GPqeyhdYOQUqm1lpaPKHjUFr47xsjP7kidsLn2oU1ils8DH40vbCKggUrrXno0qncXUaV2d01jnQnQPdGft1trNzw9DZzs52dsZonQ3tdEuDUdHkK5wctolhU4Q3aV2T0YSCy8XxWFz4ryCX0AmIpxRfL5rHYndOWsTJCOmExzhpUUXu495TidC6Qvd0wyJhhb03gJW0pG6pHlZAb0nv7WsRLVKI4Bwvwuy7qEvmkEysNMU+zE5MXqxonSv0YzcsEl1pqJlajS+CWV80VIbBvwhL50UIiUql0V3EF1hpgzedJLZM7qvIf100JGVI
+TAR ypSUJSl8gU0vsDFEKgoOL+IbbLLOxtXgoi6ZqjakYEoBm6kIuijWvogN64z5LoKPvekkNdXr0gAHVuTBLloiTtqhFzi4yb1pkjjQQxNam7SLhp6cksK3NBgJlSmj46bzgqoH269DJ3WVwQ9eNCV/CU4S27joGC+Co7+II7k0kksjuRhvXsS3tzRlF5fzi7D3uuiUBuzEy8l4usiDX0RHfXIVKTwXukEiu0QOiZyqx2ZqlQidiN10kuDzQuFjaD25CCH6RV0yu2TiuCx0wBgKti9igFnUTkbzoRXkImxxQruFixhmFq7KoRXkIgmZUrAkEst0BBe6i3AWGdxt3bBImE4XNYnEpLloSAEmzUUSuUSYNFEZHF2ESROKhEOhcHDffMMidSkYIg5y1eur
+TAR en06I7iIr0+h70VVcJLglkPhb+gI5KIpdUsyOUs6dhE3nCRaX5f1dVlf17h2jWvXuGq9uGipKUvasW+IQS8TOkm7iJsvncddxOmrQ72LOC+0llw0RUttoclN+umLsPe6CP4vdCh6Eda10JIROq69CLA4XkvjpWPkizheS+O1NF6LgdxFQ0RDUhh/Ed3YqY3yyUDuIhVheb+oijj1tA6E1oGLsFyFLjUuwsau6tjgoiLCQnoRt8cHN3SVO4kqx38Rd8UHXepF2MdVncfUQsu5iLv2Qpu+CDZd5eurdgsXDRFm20WYbRdxkx48TOD2oNK5X1AFJ6mJEGlcNERTxDckd14rZ/1FsO+LQmVVhI3KRV0E+64+xJAHr/LgtXFpqTq7uChEVdREXTREU7RE
+TAR PPnRYcVFRRSiKoLPuaiLhmiKaDmK66vi+ouKKERV1ERdNERTtEQwukkjZlR/QRCqipqoE4aKpmiJ+EqWXsnSK9G5SlXoXnV9eFEXDdEULRH211Vu+aIiChFN5ZSpnHIyp8xWEXmVJ67yxO3gFLqoiEKE5eqiprIuGnpyipYIG+VW6FqaTtSbAu2LcE56URNhIWg6nLloigD0to3e9oIQVRGGpOmipCl6bjp+aTpCvgherSlgbjo5vgjboouqCKFoU4zcdErcdMt1ESKppqj4IkR1F3EQmgahca1puu+7SNVUC5O06R7yoiKCD2065m2KdZvORi4aIpxHXMSed+6h22Acd1EQaAI6DGkKZ5tusy+iCegwpCmAbZNHRhfhg5yLKqER4J2avhq4aIqW
+TAR hNAjLBnAkvktmZ8C2ItofjrWuIizcL2oiBZw0k03ucaLaAH6bKXp+5amL2GagtSLaAGnLOCkBXTeel0QoiqCBVyEcKLrs6UuX9gViF6EzVUvNL+LglBF2E1dROVFyouUFykvUh5Szmizy/11ub+LsCJdxFuVYFB3EVaBrgCz66r7oiKi9irtOmG+iNoVUnaFlBdRe+PMuygIVcT3rhiya+N/Ed97o8VdRIvzHZfOhrsvtuTxujxe11cm3VdYHUteV5jYdfx7EcLni/DZ1EWY6V3Hv50f83TFhV3fB3V9SdT1ydFF2I52+rgL4F8vGiqbEsIXPfWiFf91Hd1exBetj8m6vNpFk7Akkn091Vedx3ZtvS/ijaVCvIuGpExJYWflx4au5S+CF70IA3sR
+TAR BnZoRz30/cFFS1KwgAztoYfOSwe/oLgA83fIdV00JARO+yIcSg1do10EKx76BmDo4HNoc3zRkJQpKUtSELMO3fIP3Y5dhOh96D5sKDwbugG7aEkK9g5D4dnQLddFMKWLmurBlC7i29VV1tAHX6Pr7WpbO3TxPvRd2kVNUhCLXDRVDwvRUBA2tHUd8kkXIfq4qKneUD2O5qD3vwgL3+AG9QLOlKmZMjVTpmaKNqUXIdIf+jx06KxwaBs65IaG3NCQGxraeA6dB15Efaf06ePeoXhq6NDvIgnh2zw1N06+zckAauoDgakPkaa+174IxnIRjGXq3n8W7NmmvlO/CJHq1H7xIsTJU8dzU0HSlKeZ8jRTn7BNfet2kYr4DYg+tJs6d7sIsfCsnOoXYapP
+TAR XbxPBUIXYTM+dTty0SJgkZr6DugiuO2p0GfqzuMizLWpA7Opb3sm7zWmXMnUh6tTrmS+3oP/8U//+Pbfv/2f//3P//rH1/LX/IUCvJourMLDpdeW8wP3abDQpZfrEBbhdKklXcMuFPUmvKaD0KV1GaswXBruQHGjijtwuFUHSnf6AomwGmkuUZDGFElBHyKVNSmXuioKCZHuIhmHenBAyE5fIAVpddI8RZIyJGVUUp8iaWhDRKhSHlIeerJIeZHyQ8o5Afb6RCKw51M9n/eaAGLP9zkEqEuBRDZRlYIqBTFFUlCkoBA4yjt5gVRJa4oKaXbSkJQhKV1SuqRwlIc6O9TZoc7u43tQkRQVsbNdJt1l0l1e7U5fAEwJGSobEtIlpBOahFQJqRISEqKi
+TAR IiE04S5H1eSodjRLqqQ5RZIyJKVLSpeUpierZFbJDD1Z9KQe5NhVjd3+kBfESVnleqtc785eALFDVR3a58gkQhWF1IUaVtSwQ+rockIuJ+hyQsMVGq7QcO3DJlBfIqnjcIUmXmjihawxXiSkSN2hhtEay701Bq0l0pP0K0V+pWiuFc214mjhPpYCVT2pohAVPah20RgdIB0yxkNxwKHhUjR0aLQOucmDruNQbw7NreNFRSEqelBtRG/2ZwgfUAKAsS+088KgpdAjFs6+QqdauLgElQbaFmy1jC847YLuNLioBCd1vFDYJMBlBFt2Zy/gvxcAk7ky0Kh0cJWuvXKeVQa4lW+w8g1WToFKa5LXk0NsDFob52VjXNC40LQXPoXp02iKjVbaGOG0F+pf
+TAR BKw9nabWGWp3Rmda9DpHeqcvAFins85gHTj9ziCtM6bpbOhOX3iDfdn0AVgYJsdt0j9N2tekHkWXiwOyOCA7f+EDOgERlQJsReKL/TlpEidn1QmfcTIIyvwFEALtIi9UDk65cnDOZQIDaKreUj2YTSYwvFOhh8gEBtJJChH8YyYwgLpkDskckjIlZallcBdFK12hK8sEBhC9aaiZwUA4ExhAQ2UY/UxgAHEwFWBkAgMoTCeJLZMHK4qRinxYJjCApqQsSeELbHqBjUFSUXiYCQwgmmfjgnAnMARpSMOQhikNSxpokJ2LQWYwgDCpM4OBdJKapHRpgA8rcmKZwQDiSA+9QW2HblqkSmgizmHt6DKBAcTBHIyFMoEBVAghan+POgnLZqYwgKbULcFJ
+TAR YisXfX2mMIA4lEtDyXOIzGAAIdrODAbQlDrE85nB8E4ngo8bFonDespTn1xGyqmXeaqZp5p5qpmnmnmqmVonQodimcEAgsGFQsjMYADB/kIrSmhFiYPxUeiIMRRvZwbDOxW1kwF9aAnJDAYQNgyZwQCCZwktITuDgbBIS2VYqMOxcDACD264bjhJ8NOhFSS0gmQGA2hK5hKIMGcygwGEOZMZDCDMmeDWOTMYQF0KhoiDXOmXM4PhnXROcGcwVBIm885gIJwkNkwRcOgUJDMYQEsyOUt0IpMpDCDOki7z6zK/TmeYKQwgDqwWjExhAEk5Dv3uDIZF4v5raPoOTV8tH5nBAOK8GC8SOaV8STktbjKCzQQGEPxf6GA0ExhAQ2WLgJYsuN7MXwBxsJYG
+TAR a2mwdGyd+QugIZoiOrElJ3ZySc38BVCIVI32fcq+T9m3VoHQKhCn9sknz3GqThEyfwGEiXfnL4iwPlUedVS5/Tt/QQSHWrV1qDqQyfwFUBHh+DHzF0BNhFg38xdAmGq1MDbL/IV30vagcntQ6dt3AgPhJDVRF/HkIPSKgmtOlTfPBAYQDLzqRLNqO1B1LJoJDKAh4jGGHPidwABqXFnuBAYRz1mahkshfyYwgIZoipaIhz+da3EmMIBCVEVN1EU4t6zy0lVhfSYwvNPgxL8TGEQhqqImKV1lQ2VTtEQws8lDsUkXVBXWZwoDqIm6aIimaIn4VpYm1FJbltqi2D1zGEBdNERTtERY4atcc+YwgEJEazllLacs95TlnrJc3TFXXUZnDgOoiEKEJevO
+TAR YRB10RBN0RLBu2QOA6iI4F0yhwHEY8hCT9d0PnORqqEkYKp3CkMhhYiHocGgoQUncFP83HQC03SQnDkM76SQ+c5hGKQQwck2OdmmKLnpqLjpruvOYcCLUFzcdJKSOQwgDoLPgnXpt3MYAJgZmcTwTp0zI5MYQPDpTYe9TdFu0/FIJjGAcCaRSQwgBLiNN8I7hwFQRU3URTSBIRMYmgmKYTOHAYRN585hADQCvFPTtwNNRx6ZwwBCfJY5DCB6hCXzUxCbOQwgGsDSLFychTrJaHKNTa4xcxhANAB95NL0OUzThzOZwwCiAZw0gM67r8xhAMECuk4kuj5I6vp2qcsXZg4DCDczmcMACkIVUXmR8iLlRcp1tJA5DO8UUs6AM3MYQE1lcH9d18qZwwCC
+TAR 7XfFmF333RcFgcqrlOuMOVMYQFSuoDJTGN5J58g7hQFQRXztiiK7dv5dR8VdV169Y9XpvuZS2Nh9tyV3132hpQ9Num+xuJ3vihMzgwEEX5sZDCDM88xgAKloSQEC5sxgAGGVyQwGUCPAu2YGA4jmPfWeuUvvCv7uBIZK4nvWvrzrrHYnMACWRLKrp7qqK7XOrXfXAWzmL4CGhLCr8mHjQFeHPlIcuugfuqfL9AUQvHemL4CWpPAyVBHc0Mekg19QZPoCCNMn0xdAU0IQqwztkjN9AYTg9U5fWKQmKUNSpqQsSYGvGHJUQ3djmb4AwnwdisyG7r8yfQEEQxra8A5FZoNnlJm9AOLLbXq5TS+3wT0MhWJDn5ANXbsPfZU2+Pna0B42cxdAWICGYq+h
+TAR XeuQN7pzFyapqR6HUvHWULyVuQvvpL1pJi+AOE+m5snUPFGMlckLIJxdDB0UDu0/h1zQkAsaiqru5IUgLdWjqeqL3aE95p280Ek48Rv6yjizF0B8nyff55Tfmfo+YOpLpMlzvDt7oZLg5aZO7nb2AgATP7MXQFXVECFPHc5NhUdTjmbK0Ux9wZbZCyAV8RMQ3cjf2QtSgCg4sxdAmOkXVQJmeiYvgBAI7OQFAPzK1FdAd/LCSULQk8kLoKEyTO5MXngnhjlTp2NTrmTqq52pMOeNXlMZ7v/+lMpwGVYAL6sjXv0SVuG14RKydB9TCEN4TQRhEU6XTpde67pQ1F3YTmMT1mV0D8Kl4R4U96+4jYdbdaB0nyaRCKuR5hJV0piiIPUhkvIm5VJXRSEh
+TAR ISFFQlR0QMhObSAFaXXSPEWSMiRlVFKfImloQ1RIVdolMqS8SHnRk4eUH1C+Vy8SgT2f6vlUz6d6PjXKU6M8NcpTo7xzG0iVFNIQ0lCkQQoOKNi5DaRKWlNUSFNShqQMSemSwmEeGuZBkx4y6aG+DvV1qK/jRa2kSXeZdJdJd7m1O7UBMCVkqGxISJeQTmgSUiWkSkhIiIqKhBwSQhNuMuGd2kCqpDlFhUR/vU85SZLSpK9KZpXMkMyiJ4ue5OBVDd7+yhfEWVnle3duA2gMEYEd2sfLJEIVhbSF2lXUruMUQV1ovIIuJ7SwhIYrNFyh4dqpDaQgNamr0lfVsJA+CSlq2KEHuWwWLZs7tYHExVlupcitFM21orlWHC3cx1WgqidVFCIFBi/qAW3R
+TAR EdIhWzw0XIeGy+HQzm0AdT3ZCU0PVj1YCaEHix6UanTnoCUqGjroihRh7m+6AAuAHhdOzMLFJag00LZgq4POIjjvgu8kuILK7u/cBvw3YbE+WnbnNuC/FwCzufJtVHq4St9euZrLw1S+wco3WDkHKtspryeH2Bi1Nk7MRo/UuNK0Fz7VKAym2GiljYFse2GVxSrnR5XOge60rs7wrHOkO0e6M/jrbGfnjqGznZ1OvzNK62xop18ajIsmx3py3CbHbdJBTdrXpJ5Fb7gYvCwOyM5t+IBOQESlCHvRPhb7c9IkTsZIJ3zGySioyIHkbzOAmp7sgkXCGpupDSAEkZnaAMIa6E1ppjaQFilOEtxjpjaAumQOyRySMiVlSQq8RdFKV+jJMrUBRGcaaqbW
+TAR 40xtAA2VYfAztQHEsawMCDO1ARSmk8SWyYEVebAiF5apDaApKUtS+AKbXmBjkFQUHmZqA4jW2bge5G8zgFRtSMGUAjZTMXRRtJ2ZDSBM6cxsIJ2kpnpdGuDBilxYZjaAsA5kZgMIMz0zG0CVwPk8GNwX7ecyswHElzQYCmVmA6gQqh5s5e9QJ/VGgiPMH2cALcFJYisXPX1mNoA4lEtDuTSUiyFnpjaAOGcXF/RMbQCd0oDdeOY2gDiwpzz1yWWk8GgoUxtAWNoztQE0VY/NPNnM0KFYpjaAYHGhCDK0oGRqA6hLZpfMIZlTMpdkMsYsaicD+tASkqkNIGwYMrUBhGU5tITs1AaCFCyJxDodDoV3agPIsEiYUKEVJH+cATSkAJNmpzYQRJg0mdoA
+TAR wqTJ1AYQJk1w65ypDaAuBUPEQa56fVWvT8cEmdoAwjq3UxsIJwl+OX+cATSkbkrdkkzOki7r65olin0ztQFE8+v0hpnaAOLAasXI1AaStGPrkLkNILiZ/HUGEOfv0PzVwV7mNoCm4CQtKafJTUawoZA8cxtAOLPI3AbQUNkioCUL+77MbQBxtJZGa2m0dG6duQ2gIaIdKYzP3IZ3OrmoZm4DSEWI4zK3AcSZp2UgtAxkbgNoibCzqzo4yNwGENbR/G0GUBN1wUkaInjUqr1D1YlM5jaAiggWnbkNoCbidr3QjDK3AbRE3KUHjxO4Paj07Tu1gXCSmgiBRqY2gKYIW9Aqb56pDSDYd9WJZtV2oOpYNFMbQLDv6lMMOfAqB56pDaAi4jGLQv6qkD9T
+TAR G0BDNEVLxLMfnVZkagMoRFUEl5O/zQAaoimCl66K66vi+kxtAIWo6skm6npyqGyKlghGN2nEDOv3bzMAqoqaqIuGaIqWiO9EJymZ2AAKURU1URcN0RQtETbYVX45ExtAIaKtnFw388cZQLRbReRVN8xVV9GZ2AAqohBhvcofZwB10dCTU7RE8C2Z2AAqIviWTGwANRFWgqbTmfxxBhCA7jYzG0AhqiLM36bLkqbwuekApukYOTMb3kkRc9PpcWY2gKoIPrYpSG46KG666crMhndSWJy/zgBCBJOZDaAmKV2kaqqFWdp0F5mJDSB40aaT3qZYt+l0JBMbQDiSyMQGEDbRjffBO7EBUFXUVNZFtIAhC9BxSFMAm4kNIHyTsxMbAI0A79T05UAmNoCW
+TAR hCA4y8QGEK1vyfoUwWZiAwjRRiY2gFREAzjppptcYyY2gGgA+sSl6WOYps9mMrEBRAM4aQCdF1+Z2ADCsUnXAXcmNoAQ23T5wkxsAGFvlYkNoCBUERaFTGwAUXmR8iLlRcpDyhludnm/Lu+XiQ0g3qsEo7pMbADB9rtuu/PHGUDUXqVdR8yZ2QCidsWUmdnwTo0zb2c2AKqI711BZNfGv+uoODMbQLQ433LpcLj7aksOr8vhdX1o0n2J1bHkZWoDCDFrpjaA8OVUpjaAMNM7d+xdgWHXN0JdXxN1fXaUqQ2gRoB/zdQG0JQQvuipF634r+voNnMbQNiXd3m1ndsAWBLJvp7q68nApmvvnckNoC4pQ1LYWfmxndwAQF8zuQGEcc3kBhBW8KEvEDK5
+TAR AcTbUO2hh45LB7+hyOQGEGZQJjeAMIMyueGddI2WyQ0gBLBD555Dm+NMbgBNSVmSgsudoXv+oduxTG4AYcYOBWdDN2CZ3ACCJQ1teYduuQZPKTO5AcSX2/Ry5Z52csM76CByaFM7dO8+9F1a/jIDCIFIZjeAsAoNBWD5ywwgOKT8ZQZQU72helP1luph1RvcnmZyA4jzZGqeTM0TxVmZ3ACi6eikcGgPOuSDhnxQJjeApuot1aO+U/r0ce9QMDV05Ld/mQHAmaEzvsxteKPJ6Gnq84CpD5GmvtfOX2YAwVimTu52bgMAtpm5DaCqagiSpw7npiKkKT8z5WemPmGb+tZt5zYA+AmIPrSbOnXL3IZ3qozCM7cBhCVjKgrK5AbQUL1FgF+Z+gwokxtA
+TAR iHumLjwyuQGEuTb1ac9ObgBwuPTh6tS9953CcMFbNsNv45eSGSrwsjPi1Q9hFV6+W8jSfTQhDOHlR4RFOF06XXoZgVDUXdhOYxPWZXQPwqXhHhT3r7j0cKsO9GCfIJEIq5HmElXSmKIg9SGS8iblUldFISEhIUVCVHRAyE5mIAVpddI8RZIyJGVUUp8iaWhDVEhV2iUypLxIedGTh5QfUL5XKxKBPZ/q+VTPp3o+NcpTozw1ylOjvJMZSJUU0hDSUKRBCg4o2MkMpEpaU1RIU1KGpAxJ6UsUJA7zoEkPmfRQX4f6OtTX8aJW0qS7TLrLpLvc2p3MAJgSMlQ2JKRLSCc0CakSUiUkJERFRUIOCaEJN5nwTmYgVdKcokKiv94HmyRJadJXJbNKZkhm
+TAR 0ZNFT3LwqgZvf9YL4qys8r07mQE0hojADu0TZRKhikLaQtqK2nWcIqgLjVfQ5YQWltBwhYYrNFyheRead6HhCjmZkJPZAR6JUNSwQw9y2SxaNncyA4nLr9xKkVspmmtFc604WrhPqEBVT6ooRAoMXtQD2qIjpEO2eGi4Dg2Xw6GdzADqerITmh6serASQg8WPSjV6M5BSzw4BQ+6Ir2r/RUX4ASgx4UTs3BxCbqrQNuCrQ46i+C8C76T4Aoqu7+TGfDfhMX6aNmdzID/XgDM5spXXenhKn175WouD0PfU7mmVE6BymbK6ckfNgatjfOyMfprXGjaC59qFAZLbDTSxji2vbDKYpXzo0qncXUaV2d01jnQnQPdGft1trNzw9DZzk6f3xmkdTa00y0N
+TAR hkWTQz05bJOGrxhv0rwm9Si6XByQxQHZuQwf0AkIqBRgL9rHYn9OmsTJEOmEyzhpUkX+I3MZQGhdoX/KXAYQltjMZQAtqVuqhyXQe9LMZSAtUojgHTOXAdQlc0gmfZidmL2Y3FjRQlfoyDKXAURfGmqmluPMZQANlWHwM5cBhIA2cxlAfIGVNpi5DCC2TP6ryIFlLgNJUqakLEnhC2x6gY0xUlF0mLkMIFpn43KQuQwgVRtSMKWAzVQIfecydBIb1hn0ZS4D6SQ11evSAA9W5MIylwHESTv0ArUZKkPtHJj4mcsAQmxftJ3LXAYQX9JgJJS5DKBCqPO7RJPbuQwgOMLMZQAtwUliK5eGcnG1zFwGEIdyaSgXI87MZQBxzi4u6JnLADqlAZvxO5dh
+TAR kjiwpzz1yWWk8GQocxlAXSKHRE7VYzO1TITOxDKXAQSnFwogQwtK5jKAumR2ycSBWeiIMRRuZy7DOxW1k/F8aAnJXAYQ9guZywDCshxaQnYuA0EKlkRinc5cBhBOI4P7rcxlAGHShFaQzGUADSnApNm5DAQRJk3mMoAwaTKXAYRJE9w5Zy4DqEvBEHGQq15f1evTKUHmMoCwzu1cBsJJgl/OXAbQkLopdUsyOUu6rK9rlij2zVwGEM2v0xtmLgOIA6sVI3MZSNKOrcOdyzBJcDOZywDi/B2avzrXy1wG0kmaoqW20OYmQ9hQTJ7JDCCcWWQyA2iojNp5truzGQgq4ngtjdfSeC2N12Iol9kMIFqSAvnMZninU3vlk6HczmYgnKQq4tzTQhBaCDKb
+TAR AcSGndzbVZ0cZDYDCCtpZjOAmqgLThI3xgd9atXuoepIJrMZQNy4F9p0ZjOAmoj79UI7ymwGEGZbZjO8U/A8gRuESu++sxkIJ6mJEGpkNgNoirAJrfLnmc0Agn3f2QwqqyIsNJnNAIJ9V59jyIVXufDMZgAVEc9ZFPRXBf2ZzQAaoilaIh7+6LwisxlAIaoi+JzMZgAN0RTRchTZV0X2mc0AClHVk03URUM0RUsEo5s0Ygb2O5sBUFXURJ0wVDRFS8RXsvRKFl1h1clKVexedYOYyQygIZqiJcIOu8otZzIDKEQ0lVOmcsrJnDJbheRVnrjKE2cyA6iIQoTlKpMZQF009OQULRFcSyYzgIoIMWwmM4CaCAtB0/FMJjOAAPS2jd42cxlAVYQhabor
+TAR aQqfmw5gmk6RM5fhnRQxNx0eZy4DqIoQizYFyU0HxU0XXXcuA0hhceYygODfM5cBhLWm6cpv5zIAVAuTtOkqMnMZQPChTSe9TbFu0+lI5jKAcCSRuQwgbKIbr4N3LgOgqqiprItoAUMWoOOQpvg1cxlA+CRn5zIAGgHOqenDgcxlAC0JoUNYGv8l61uyPsWvmcsAQqyRuQwgFdEATnrpJs+YuQwgGoC+cGn6Fqbpq5nMZQDRAE4aQOe9V+YygKoIFpC5DCBENl2uMHMZQNhbZS4DKAhVhM1U5jKAqLxIeZHyIuUh5Qw2u7xfl/fLXAYQ71WCMV3mMoBg+12X3ZnLAKL2Ku06Ys5cBhC1K6LMXIZ3apx5O5cBUEV87wohuzb+dy7DIC0poMX5lkuH
+TAR w91XW3J4XQ6v6zuT7kusjhWvK0rMXAYQoufMZQBhpnd9pbNzGQBLChAud31M1PXVUeYygBoB/jVzGUBTQviip160wr+uo9vMZQBh19Ll1XYuA2BJJPt6qq86j+3aeWcuA6hLypCUKSnsrPzY0MV8JjOAMLCZzADqkjIlZUkKr0O1hR46Lx38hiKTGUCYQpnMAILTzmSGd9I9WiYzgBDADh18Du2NM5kBNCVlSQpud4bu+YeuxzKZAYQpOxSdDV2BZTIDCKY0FJ0NXXNdBFPKbAZQVz2+Xd1lDX3yNXQWObSrHbp6H/oyLdMZQIhFMp0BhIVoKAbLdAYQfFKmM4Ca6g3V42gOev9MZ3gn7k8znQHEmTI1U6ZmikKtTGcA0Xh0VDi0Cx1yQ0NuKNMZ
+TAR QFP1lupR3yl9+rx3KJ4aOvPb6QwAvs1Tc+Pk25wMoKa+EJj6FGnqi+1MZwDBWKaO7nY6AwC2mekMoKpqiJOnTuemgqQpTzPlaaY+Ypv62m2nMwD4FYg+tZs6dst0hneqnOqZzgDCVJ8KhDKdATRUbxHgWaa+BMp0BhBCn6k7jzudoZCwx5n6umenMwA4XPp0derq+41e8xnu//6lhIYGvCyNeC1Awio8XHptQD9wH08IXXp5EmERTpda0mUFQlF34TU7hE1Yl7EKw6XhDhQ3qrgDh1t1oHTnM5AIq5HmEgVpTJHK+hBJeZNyqauikJCQkCIhKjogZOczkIK0OmmeIkkZkjIqqU+RNLQhKqQq7SHtIe1F2ou0H9LOGbDXKxKBXZ/q+lTXp7o+NcxT
+TAR wzw1zFPDvBMaSJUUUyQNRRqkgOO8ExpIlbSmqJBmJw1JGZLSJYXjPDTO40UNqyJO6aG+DvV1vKiV7GuXTXfZdJdbuxMaAFNChsqGhHQJ6YQmIVVCqoSEhKioSMghIfRUTZ5qR7ekSppTJClDUrqkdEnhQDatTTuhARSSWfRk0ZMcvKrB29/2gjgrq5xvlfPdCQ0kAju0j5VJhCoKaQu1q6hdxymCupDLCbqc0MoSGq7QcIWGa198koLUpK5KX1XDQvokpKhhhx6kNRZZ405oIHF1llspcitFc61orhWHC/cxFajqSRWFSJHBi3pAW3SEdMgWDw3XoeFSOLTzGUBdZZ3Q9GDVg5UQerDoQbURvTloiIqGDnqiwnm7v+QCnAB0uHBeFq4tQaWBtgVb
+TAR HdQZnHbBdxJcQINeKl4obBIW66Nldz4D/nsBMJkrX3Wlg6t07ZWLuRxM5RusXFMqp0BlO+X05A8bo9bGednokBoXmvbCpxqFwRQbrXQnNHwAqyxWOT+qdA50p3V1RmedI9050p3BX2c7O3cMne3s9PmdQVpnQzvd0k5oeAOFT5PjNjluk5Y/aV+TehRdLsYuiwOyExo+oBMQUCnCXrSPxf6cNImT/TnhM04GQUUOJBMaQPCphQ4qExpAWGIzoQGEGDITGkBYAjOhAQTDyWx9UIjgHjOhAdQlc0jmkJQpKUtS4C2KFrpCT5YJDSA601AztRxnQgNoqAyDnwkNII5lpdFlQgMoTCeJLZMDK/JgRS4sExpAU1KWpPAFNr3AxhjpTmhYJL7Bxm1gJjSA
+TAR umSq2pACNrOpmU32qGA7ExpAmNKZ0EA6SU1SujTAgxW5sExoAGEdyIQGEGZ6/jgDqBLgbTKhATREfElDL2kwEsqEBlAhhKjOXyea3E5oAMERZkIDaAlOElu56BkzoQHEoVwayqWhXIw4M6EBNKQBC3omNIBOacBmPH+cAcSBPeWpTy4jhUdDmdAA6hI5JHKqHpupZSJ0KJYJDSBYXCiCDC0ooQUlExpIkjkkc0rmkkzGmEXtZDwfOh/NhAYQ9guZ0ADCshxaQnZCA0EKlkRinQ6HwjuhAWRYJEya0AqSCQ2gIQWYNDuhgSDCpMmEBhAmTSY0gDBpgjvnTGgAdSkYIg5y1euren06JciEBhCczk5oIJwkNqzRL4cOQTKhAbQkk7NEBzKZ0ACi+XWZ
+TAR X5f5dXrDTGgAcWC1YmRCA0nasXXIH2cAwc1kQgOI83do/upcLxMaQFNwkpaU0+Qm/XTmM4Dg/0LnopnPABoqWwS0ZGHfl+kMII7W0mgtjZbOrTOdATREtCOF8ZnO8E4nF9VMZwCpSLVo36fs+9TE0yqQ2QygJcLGrurcILMZQFhGM5sB1ERdcJKGCA61autQdR6T2QygIoJBZzYDqIm4Wy+0osxmAC0RN+nB0wTuDipd+85mIJykJsICntkMoCnCDrTKmWc2AwjmXXWeWbUbqDoUzWwG0BDxEEP+u8p/ZzYDqIh4ytI0Wor4M5sBNERTtEQ8+tFhRWYzgEJURU0EV1h1Q1DlpKucdFVYXxXWZzYDKERV1FSvq2yobIqWCEY3acSM6qui+kxnADVR
+TAR Fw3RFC0RX8rSS1n0hZnPAKqiJuqiIZqiJcL6XuWXM58BFCIayyljOeVmThmuIvKqG+aqq+jMZwAVUYiwXmU+A6iLhp6coiWCc8l8BlARwblkPgOoibAUNJ3OZD4DCEB/mz/OAApRFSFkaLoraQqfmw5gmo6RM6HhnRQxN50eZ0IDqIrgZJuC5KaD4qaLrvxxhndSWJwJDSBEMJnQAGqS0kWqplqYpZnQACoiuNGmk96mWLfpdCQTGkA4ksiEBhA20Y3XwTuhAVBV1FTWRbSAIQsYmgkKYDOhAYRTy53QAGgEeKemDwcyoQG0JATRWSY0gGh9S9anCDYTGkAINzKhAaQiGsBJN93kGjOhAUQD0CcuTR/DNH02kwkNIBrASQPovPjKhAYQFs5MaAAh
+TAR oOj6cqnLF2ZCAwh7q0xoAAWhirAoZEIDiMqLlBcpL1IeUs54s8v7dXm/TGgA8V4lGNZlQgMItt912Z0JDSBqr9KuI+ZMaABRu4LKTGh4p8aZtxMaAFXE964osmvj33VUnAkNIFqcb7l0ONx9tSWH1+Xwur4z6b7E6ljy8scZQAhaM6EBhCPzTGgAYaZ37ti7IsOuT4QyoQGEZSYTGkCNAP+aCQ2gKSF80VMvWvFf19FtJjSAsC/v8mo7oQGwJJJ9PdXXk4FNJjSAeGepEC8TGkDsrPzY/nEGAPqa+QwgjGvmM4Cwgmc+A2hJCm9DtYkeOi4d/IQi8xlAmEGZzwDCDMp8hnfSNVrmM4AQwA6dew7tjjOfATQlZUkKLneGnNXQ7VjmM4AwY4eCs6Eb
+TAR sMxnAMGShva8Q99ADZ5SZjoDiC+36eU2xoL7xxneQQeRQ7vaoXv3oc/SBr9fG9rGZjIDCIvQUPyVyQwg+KNMZgA11RuqN1VvqR4WvcHtaSYzgDhNpqbJ1DRRmJXJDCBajg4Kh7agQy5oyAVlMgOI+nQYmMkM73RKn77tvZMZOgnbqZ3MAODEOPU2T77NKa8z9XnA1IdIU99r39kMlQRrmTq629kMANhmZjOAqqohSJ46nZuKkKb8zJSfmfqCbepTt53NAOAnIPrOburYLbMZ3qkyCs9sBhCWjKkoKLMZQAgFdjYDAH5l6jOgzGYAIe7JbAbQUBkm29SnPTubAcDh0ner+zcYfoD332Zon1MZxm878DIz4rX2CKvwcOkVDH3gPpkQunQNYxFOl1rS
+TAR ZQJCUW/Ca2oIXVqXsQrDpeEOFDequAOHW3WgdJ8fkQirkeYSBWlMkcr6EEl5k3Kpq6KQkJCQIiGHunBAys5lIAVpddI8RZIyJGVUUp8iaWhDRKhSHlIeerJIeZHyQ8o5A/ZqRSKw51M9n+r5VM+nhnlqmKeGeWqYdyoDqZJiiqShSIMUcJh3KgOpktYUFdLspCEpQ1K6pHCYh4Z5qLNDRj00p4c6O9TZ8aJmsrNdNt1l011+7c5lAEwJGSobEtIlpBOahFQJqRISEqKiIiGHhNBVNbmqnctAqqQ5RZIyJKVLSpcUjuTOZSBJZkhm0ZNFT3LwqgZvf9YL4rSs8r5V3nffuJEI7NA+USYRqiikLdSuonbR3e5chncK+ZygzwktLaHhCg1XaLj2tScp
+TAR SE3qqvRVNSykT0KKGnboQVpjuY9ZQWuJuDzLrxT5laK5VjTXiuOF+4QKpFDpRUUhUmjwoh7QFh0iHbLFQ8N1aLgUD+1cBlBXWSc0PVj1YCWEHix6UG1Ebw4aosKhg56ocN7uj7gAJwAdLpyXhYtLUGmgbcFWBxsQnHbBdxJcQYNeKl4obBIW66Nldy4D/nsBMJkrX3Wlg6t07ZWreWWIW/kGK9eUyilQ2U45PfnDxrC1cV42LpWNC0174VOYPo2m2GilO5fhA6h/sQpme+dAd1pXZ3imRa9zpHcuA4B1egcM1oHP74zSOhvauUjuXIY3mLTCyYVhctwmLX/Svib1KLxcHJDFAdm5DB/QCYioFGEv2sdif06axMn+nPAZJ4OgIgeSuQwg+NRCB5W5
+TAR DCAssZnLAEIQmbkMICyBmcsAguFkLgMoRHCPmcsA6pI5JHNIypSUJSnwFkULXaEny1wGEJ1pqJlajjOXATRUhsHPXAYQx7LS6DKXARSmk8SWyYEVhUhFLixzGUBTUpak8AU2vcDGGClzGUB8g437wMxlAGHy7FwGghSwmU3NbLLHTveQuQwgTOnMZSCdJPivou1CkQcrcmGZywDCOpC5DCBsczOXAaQieJvMZQANEV/S0EsajIQylwFUCHV+l2hyk4tm5jKApjQswUliKxc9Y+YygDiUS0O5NJSLS2bmMoCGNGBBz1wG0CkN2I1nLgMIu9zMZQBhGSknV8xMZgB1yRySOSWT7dQ6EToWy2QGEEwuFEKGVpTQipLJDCTJHJI5JXNJJoPMonYyoA+t
+TAR IZnMAMKGIZMZQHAtoTVkJzMQFmmpDAt1OBbeyQwgw0nCrAktIZnMABpSMCVzCUSYNZnMAMKsyWQGEGZNcOucyQygLgVDxEGuPJ3JZIZ30jFBJjOAsNDtZAbCSWLDGh1z6BQkkxlASzI5S3Qik8kMIM6SLvPrMr9Od5jJDCAOrJaMTGYgSTv8TCYzgOBnMpkBxPk7NH91spfJDKApkPIl5TS5SUedyQwgOMDQyWgmM4CGyhYBLVnY+GUyA4ijtTRaS6Olg+tMZgANEe1IcXwmM7zTyVU1kxlAKlIt2vcp+z418bQKZDIDaImws6s6OMhkBhDW0UxmADVRF5ykIYJDrdo7VB3IZDIDqIhg0JnMAGoiBLuZzADCVKs6wspkhncKHidwe1Dp2ncyA+Ek
+TAR NREW8ExmAE0RlpwqZ57JDCCYd9WBZtV2oOpUNJMZQEPEUwz57yr/nckMoCLiMUvTaCnkz2QG0BBN0RLx7EenFZnMAApRFTURXGHVFUGVk66K66vi+qq4PpMZQCGqoqZ6XWVDZVO0RDC6SSNmWJ/JDKAqaqIuGqIpWiK+lKWXsugLM5kBVEVN1EVDNEVLhPW9yi9nMgMoRDSWU8Zyys2cMlxF5FV3zFWX0ZnMACqiEGG9upMZRF1PDpVN0RLBuWQyA6iI4FwymQHURFgKmo5nMpkBBKC/zWQGUIh4FhoMGZouS5rC56YTmKZz5ExmeCdFzHcywyCFqIrgZJuC5KaT4qabrkxmeCeFxZnMAEIEk8kMoCYpXaRqqoVZmskMoCKCG2066m2KdZuORzKZ
+TAR AYQziUxmACG6bbwP3skMgKqiprIuogUMWcDQTFAAm8kMIGw5dzIDoBHgnZo+HchkBtCSEERnmcwAokdYsj5FsJnMAEK4kckMIBXRAE666SbXmMkMIBqAPnJp+hym6cOZTGYA0QBOGkDnzVcmM4DgAzKZAYSAouvbpS5fmMkMINzLZDIDKAhVhEUhkxlAVF6kXAcLmczwTiHljDczmQHUVIYVKZMZQAjrMpkBBNvvuu2+KAhUXqVcR8yZywCicsWUmcvwTo0Tb+cyAKqIr11BZNe+v+uoOHMZQDQ433LpcLj7akv+rsvfdX1n0n2J1bHiZS4DCDFr5jKAcGSeuQwgTPTODXtXYNj1jVDmMoCwymQuA6gR4F4zlwE0JYQvmnv0rujvTmWoJL5n7cq7
+TAR fNpOZQAsiWRXT3VVN2qZygDilaUCvExlALGv8mI7lQGAvmYqAwjDmqkMIKzfmcoAWpLCy1BtoYc+Jx38giJTGUCYQJnKAMIEylSGd9ItWqYygBC+Dp16Du2NM5UBNCVlSQq8xZCrGrocy1QGECbsUGg2dAGWqQwgWNLQjnfoE6jBM8pMZQDx5Ta93MZIcKcyvIOCsaFPyDKVAYRAcPDztaFNbKYygLAEDUVfQ9vWIXeUqQygpnocSkVcQxFXpjK8EzenmcoA4jSZmiZT00RBVqYygHArOHRMOLQBHXJBQy4oUxlA1KejwExleCd9sTv0be9QJDV04LdTGQCcGKfe5sm3OeV1pr4OmPoOaep77UxlAMFapg7udioDAPM+UxlAVdUQIk+dzU3FR1N+
+TAR ZsrPTH3ANvWl205lAPALEN3ITx26ZSrDO1XG4JnKAMKSMRUEZSoDCJHATmUAwK9MfQWUqQwghD2ZygAaKsNkm/qyZ6cyADhc+oJnpyz8AO+pDP2XUhkG8DIz4rX2CKvwcOnl6z5wn0sIXbqGsQinSy3pWsWFot6E19QQurQuYxWGS8MdKG5UcQcOt+pA6T49IhFWI80lCtKYIinoQ6SyJuVSV0UhISEhRUIOdeGAlJ3KQArS6qR5iiRlSMqopD5F0tCGiFClPKQ89GSR8iLlh5RzBuzVikRgz6d6PtXzqZ7v8whQlwKJbKIqBTTznclAkoIiBYXAUd6ZDKRKWlNUSLOThqQMSemS0iWFozzU2SGbHprSQ50d6ux4kQJ2tsuku0y6y63dmQyAKSFD
+TAR ZUNCuoR0QpOQKiFVQkJCVFQk5JAQeqomT7UzGUiVNKdIUoakdEnpksKR3JkMJMkMySx6Ug9y7KrGbn/TC+KkrPK9Vb5337aB2KGqDu3jZBKhikLqQg0ratghdQfUhVxO0OWEhis0XKHh2odOoL5EQWpSV6WvSl/oSQkpUneoYbTGnckAWkvE1Vl+pcivFM21orlWHC7c51MgRUovKgqRIoMX9YDG6AjpkDEeCgQODZfCoUOjdchNHnQdh3pzaG4dLyoKSSx6UG1Ebw4aoqKhg2NfDIhaNEqFs69wYhYuLkGlgbYFWy3jC067oDsNLirBSR0vFDYJi/XRsjuTAf+9AJjMla+60sFVuvbK1bwywq18g5VrSuUUqGynvJ4cYmPU2jgvG5fKxoWmvfAp
+TAR TJ9GU2y00p3J8AHUv1gFa0/nQHdaV2d0pkWvc6R3JgOAdTr1DNaB0+8M0job2tnQncnwBpNtm1wYJsdt0vIn7WtSj6LLxQFZHJCdyfABnYCISgG2IvHF/pw0iZOz6oTPOBkEFTmQcjDQLvJC5eCUKwfnXKYygKbqLdXDSpCpDO9UaDiZykA6SSGCf8xUBlCXzCGZQ1KmpCxJgbsoWukKXVmmMoDoQEPN1HqcqQygoTKMfqYygDiYlVaXqQygMJ0ktkwerChGKvJhmcoAmpKyJIUvsOkFNgZJmcoA4htsMs/GBSFTGUCqNqSAzWxqZpM9KtrOVAYQ5nSmMpBOUpOULg1wYUU+LFMZQFgIMpUBhG1upjKAVAR3k6kMoCHiSxp6SYOhUKYygAqhzu8S
+TAR TW5y1cxUBtCUhiU4SWzloqvPVAYQh3JpKJeGcnHNzFQGEOfs4oqeqQwgDuWJ4CMzGUDY5WYmAwjLSGYykE5Sl8whmVMy2UytE6FTscxkAMHiQiFkZjKAsKKEVpTQipKZDKApmUsyGWQWtZMBfWgJyUwGEDYMmckAgmcJLSE7k4GwSEtlWKjDsfDOZAAZThImTWgFCa0gmckAmpK5BCJMmsxkAGHSZCYDCJMmuHXOTAZQl4Ih4iBXns5kJsM76ZwgMxlAWOd2JgPhJLFhjX45dAqSmQygJZmcJTqRyUwGEGdJl/l1mV+nN8xMBhAHVitGZjKQpB2nfpnJAIKfyUwGEOfv0PwdmhhDE2NwYgzG45nJAKLJTYawmckAggMMnYxmJgNoqGwR0JIF35uZ
+TAR DCCO1tJoLY2Wzq0zkwE0RLSjJS+25MVOLqqZyQBSkWrRvk/Z96mJp1UgMxlAS4RznKpThMxkAGEZrQfXp8xkAHXBSRoiONSqrUPVgUxmMoCKCAadmQygJkKsm5kMIEy1qiOszGR4J20PKrcHlb59pzIQTlITYQXPVAbQFGHNqfLmmcoAgn1XnWhWbQeqjkUzlQE0RDzGkAO/UxlAjStLpjKAeM7SNFwK+TOVATREU7REPPzRcUWmMoBCVEVNBF9YdUdQ5aWr4vqquL4qrs9UBlCIqqipXlfZUNkULRGMbvJQjGF9pjKAqqiJumiIpmiJ+FKWXsqiM8xUBlAVNVEXDdEULREW+CrHnKkMoBDRWE4ZyynDPWW4Csmr7pirLqMzlQFURCHCgpWpDKAu
+TAR GqIpWiI4l0xlABURnEumMoB4Clm4FjQdz2QqAwgQMNVMZQCFiIehwZih6bakKX5uOoFpOkjOVIZ3UsicqQygEMHJNjnZpii56ai46a4rUxneSXFxpjKAEMJkKgOoSUoXqZpqYZZmKgOoiOBGm856m4LdpuORTGUA4UwiUxlACG8bL4R3KgOgqqiprItoAUMWMDQTFMFmKgMIe86dygBoBHinpk8HMpUBtCQE4VmmMoDoEZasTyFspjKAEG5kKgNIRTSAk266yTVmKgOIBqCPXJo+h2n6cCZTGUA0gJMG0Hn1lakMIPiArgOJrg+Sur5d6vKFmcoAwsVMpjKAglBFVF6kvEh5kXKdLGQqwzuFlDPezFQGUFMZIt+uW+VMZQDB9rtCzK7r7p3KAKDy
+TAR KuU6Ys5UBhCVK6bMVIZ3apx4O5UBUEV87Qoiuzb+XUfFmcrwTh2LTvctl86Gu6+25O663F3Xdybdl1gdC15mMoAQsmYmAwgn5pnJAMI879ywd8WFXd8IZSYDCItMZjKAGgHeNTMZQFNC+J65R+8K/jKTAcT3rF15l0vbmQyAJZHs6qmu6kYtMxlAvLI8ZdCnbOpUX+XEdiYDAH3NTAYQhjUzGUBYvjOTAbQkhZeh2kIPfU06+AVFZjKAMH8ykwGE+ZOZDO+kXXJmMoAQvQ6deg5tjTOTATQlZUkKnMWQpxq6G8tMBhAm7FBkNnT/lZkMIFjS0IZ36BOowTPKzGQA8eU2vdzGQHBnMryDYrGhT8iGrt2Hvkob/HxtaA+bmQwgrEBDwdfQrnXIHd2Z
+TAR DJPUVI9DqYBrKODKTIZ3mponU/Nkap5MzZOpeaIgK1MZQDi7GDonHNqADvmgIR+UqQwg6tNZYKYyvJO+2B36tncokho68dupDADOjFOv8+TrnHI7U58HTH2INHmMl5kMoKkyOLmdyQDAvJ/64Ghqp5iZDKChelP14Gem/MzUB2yZyQBSEb8A0YX8nckgBYiCM5MBhIk+dek+FQNlJgMIkcDOZADAr0x9BZSZDCBEPZnJABoqw2Sb+rJnMs6ZOh2bciU7Y4Fwv5S3VIbrv38pl2ECLzsjXquPsAoPl17e7gP3wYTQpWsYi3C61JKudVwo6k14uTahS+syVmG4NNyB4kYVd+Bwqw6U7uMjEmE10lyiII0pkoI+RCprUi51VRQSIt1FMg714ICQncpA
+TAR CtLqpHmKJGVIyqikPkXS0IaIUKU8pDz0ZJHyIuWHlHMC7NWKRGDPp3o+7xUCxJ7v8whQlwKJbKIqBVUKYoqkoEhBIXCUdyoDqZLWFBXS7KQhKUNSuqR0SeEoD3V2qLNDM3qos0OdHS9SwM52mXSXSXd5tTuVATAlZKhsSEiXkE5oElIlpEpISIiKioQcEkJH1eSodioDqZLmFEnKkJQuKV1SOJI7lYEkmSGZRU/qQY5d1djtj3pBnJRVrrfK9e7bNhA7VNWhfZxMIlRRSF2oYUUNO6SOLifkcoIuJzRcoeEKDdc+dAL1JZK6JnVV+qr0hZ6UkCJ1hxpGa9ypDKC1RHqSfqXIrxTNtaK5Vhwt3OdTIAVKLyoKkQKDF7WLxugA6ZAxHooDDg2XoqFD
+TAR o3XITR50HYd6c2huHS8qCkkselBtRG92KsMHlABg7AuXm8KgRaNUOPsKJ2bh4hJUGmhbsNUyvuC0C7rT4KISnNTxQmGTgJYFW3anMuC/FwCTufJVVzq4StdeuZpXBriVb7ByTamcApXWJK8nh9gYtDbOy8alsnGhaS98CtOn0RQbrbQxwmkv1L8IWHs6B7oz1O6MzrTodY703vsAWKezzmAdOP3OIK0zpuls6E5leIN96fQBWBgmx23S8ifta1KPosvFAVkckJ3K8AGdgIhKAbYi8cX+nDSJk7PqhM84GQQVOZBMZQDBC2UqA+kkYZHNVAbQUj2YTaYyvFOh4WQqA+kkhQj+MVMZQF0yh2QOSZmSsiQF7qJopSt0ZZnKAKI3DTVT63GmMoCGyjD6
+TAR mcoA4mAqwMhUBlCYThJbJg9WFCMV+bBMZQBNSVmSwhfY9AIbg6RMZQDxDTaZZ+OCkKkMoCENQxrYzsZdQOYyvFOngygKxTOXAYT1IHMZQPBgRS6syIcVObHMZQBxpIfe4OA+N3MZQCpqEsI5rB1d5jKAOJiDsVDmMoAKoc7vEm1uctnMXAbQlLolOEls5dJQLg2l/HPmMoD0INbMTGUAcc4uruiZygDCmr5TGQiLhF1upjKAsIxkKgPpJHXJHJLJZp5qptaJ0KFYpjKAYHChEDJTGUBYUUIrSmhFyVQG0JTMJZkMMovayYA+tISEgtvQhiFTGUDwLKElZKcyEBZpqQwLdTgWDkbgwQ1XpjKAMGdCK0hoBclUBtCUzCUQYc5kKgMIcyZTGUCYM8Gt
+TAR c6YygLoUDBEHudIvZyrDO+mcIFMZQFjndioD4SSxYY1uOXQKkqkMoCWZnCU6kclUBhBnSZf5dZlfpzPMVAYQB1YLRqYykKQdp36ZygDiBmzwtCZTGUCcv0MTY2hijBeJnFK+pJwmNxnCZioDCA4wdDKaqQygobJFQEsWfG+mMoA4WkujtTRaOrfOVAbQEE0RvdiSFzu5pmYqA0hFqkX7PmXfpyaeVoHQKpCpDCCc41SdImQqAwiraKYygLA+VR51VLn9TGUAwaFWbR2qDmQylQFURDDoTGUANRFi3UxlAGGqZSoDiLt0bQ8qtweVvn2nMhBOUhNhBc9UBtAUYc2p8uaZygCCfVedaFZtB6qORTOVATREPMaQA89UhndqXFkylQHEc5am4VLIn6kM
+TAR oCGaoiXi4Y+OKzKVARSiKmqiLsK5ZZWXrgrrM5XhnQbnfaYygEJURU1SusqGyqZoiWB0k4dikx4ocxlAVdREXTREU7REfCtLE2qpLUttUeyeuQygLhqiKVoirPBVnjlzGUAhorWcspZTlnvKck9Zru6Yqy6jM5cBVEQhwoqVuQygLhqiKVoieJfMZQAVEbxL5jKAeAxZuBg0nc9cpGooCZhqpjKAQsTD0GDM0IITuCl+bjqBaTpIzlSGd1LInKkMoBDByTY52aYouemouOmuK1MZ3klxcaYygBDCZCoDqElKF6maamGSZioDqIjgRpvOepuC3abTkUxlAOFIIlMZQAhvGy+EdyoDoIqaqItoAUMWMDQRFMFmKgMIe86dygBoBDinpk8Hmk48MpUB
+TAR hPAsUxlAdAhL1qcQNlMZQAg3MpUBpCIagDxjk2fMVAYQDUDfuDR9DdP03UymMoBoACcNoPPqK1MZQLCArgOJru+Ruj5d6nKFmcoAwsVMpjKAglBFVF6kvEh5kXKdLGQqwzuFlDPezFQGUFMZvF/XrXKmMoBg+10hZtd1905lAFB5lXIdMWcqA4jKFVNmKsM7NU68ncoAqCK+dgWRXRv/rpPirhuvncoA4C2X3F331ZbcXfd9lr4z6b7E6ljwusLErtPfTGUA4cQ8UxlAmOedG/auuLDrG6FMZQBhpc9UBlAjwLtmKgOI5j31nrlH74r9MpUBxPesXXmXS9upDIAlkezqqa7qRi1TGUC8sjxl0Kds6lRf5cR2KgMAfc1UBhCGNVMZQFi+M5UBtCSF
+TAR l6HaQg99TDr4BUWmMoAwfzKVAYT5k6kM76RdcqYygBC83qkMi9QkZUjKlJQlKXAWQ55q6G4sUxlAmLBDkdnQ/VemMoBgSUMb3qFPoAbPKDOVAcSX2/RyGwPBncrwDorFhu6thq7dh75KG/x8bWgPm6kMIKxAQ8HX0K51yB1lKgOoqR6HUgHXUMCVqQzvpL1ppjKAOE+m5snUPFGQlakMIJxdDJ0TDu0/h3zQkA/KVAYQ9eks8E5lQDv1xe7QHnMokho68Rv6yjhzGUB8nyff55Tfmfo+YOpLpMlzvMxlAMHLTZ3c7VwGACZ+5jKAqqohRJ46nJuKj6YczZSjmfqCLXMZQCriJyC6kc9cBhDC4MxlAGGmT926TwVBmcsAQiiwcxkAcCxTnwFlLgMI
+TAR YU/mMoCGyjC7M5fhnRjoTB2PTfmSqc923ugjmWEqmeG+cPnt+oDLOkErSKcA1O9DB1DppMtwQbWSWpBUrUvBkIIpuuYQ6IS6cZ8pgkqQDCfpMnhQG6TeSUPqpmRe6xBICvj6pl7f/oAcFJ1UG4mvbwd2oFFJU1KWNJzQvm47BnEol4ZyaSiX2rLP+EBDJHXzJK1FYsN2DAgqjRSVVIPUCklCaGOnbOyUjZ16Y/v0743yLgZUKimCVAtJ1dpJ6pM0BmlK+ZKUE8p3ahGoFJKKYPy10Pjvi5lJ6oME478vZqR8iU7o2ysByHCSYpHqIDURZmUNNSzUsKBTq3vNeKeqhtUXQQhOEl9Y1QuremFVI1k1kvs7LRDc2H1NU0lFRBNrtP3aOCnva5pCGqIp
+TAR OElLdKKzOw8CVCYpRFXEwet6Sf3epoGmaIn4kobm4aCDuO9sKqmK+JIGvWje2YCmaBHwju4rG4KKioj2PWVH8w4iQfQIk66q7l07aKnsRJmce5Vzvy9wRFho7gscUa+kIZoizrUlJ3DKO53yTjtPGFRFjdAJgzAFJ8nwQe3gYN03OaIQYbDumxxRFw3RFGGw8ibnnQqjgrzJAYWoijC3mjx2K3RArXButcK51QrXuPtmR1REIYLhtKDh3Fc7IhhOXu2AlgjLWqt0hvfVjgjO8L7aETVRFw3RFC0RjDgvekB8L03vZX8yC2qiLhqiKVoijlHXGCkIb11t6WpLV1u62iJf3OSL3+jeWLz+948bi2tEzw+63iLoFID2XgJ0BcOgaKTLjYNakLpACoYU
+TAR TNGSuhPq9l4CVIJkOEmXowC1QeqdNKRuSua1lwBJAV/f1Ouben17LwGqjcTXt/cSoFFJU1KWNJzQvpcbUOkkDuXSUC61Ze8lQEMkdfMkrUViw/ZeAlQaKSqpBqkVkoTQxk7Z2CkbO/XG9l7ijXIvASqVFEGqhaRq7ST1SRqDNKV8ScoJ5XsvASqFpCIYf+4lQG2S+iCNTppSvkQn9O29BMhwkmKR6iRhVuZeAoRZmXsJ0FJTTmivalh9EYTgJPGFVb2wqhdWNZJVI7n3EiC4sdxLgIqIJtZo+7mXAGFS5l4CNAlLcJJOlO2tBKhMUoiqiGPX9Y66jKrrHXW9I7n63EqAigj+IbcSIL6jQSeaWwnQFC0C3tG9lSCoqIho3lNmtLcSIDqESU9VJz1V
+TAR biVAJ16tfHuVb8+tBAjrTG4lQL2ShmiKONWWfMAp53TKOe2tBKiKGqETBmEKTpLhg3IrASqiEGGwcisB6qIhmiIMVm4l3qkwKMitBChEVdREmFu5lQBhbuVWAoQlLrcSoCIKEQwntxKgLoLh5FYCtERY1XIrASqiEMEX5lYC1EVDNEVLBCPOrQSI76XpveytBKiJumiIpmiJOEZdY9TVlq62dLWlqy1dbZEvbvLFrTO6faPXjcX9359vLMrxQZebIF6vmHiaiHurQSxdeEWoxFqFLYSu2q1nWM80Ltc9qXbvOoiXcyOG6RRefoV4LZTE3oXDeqYlL6u1Hr3V6be6tyDE6MLahHqrextCVBv3RoS4rOhkM/Z6RdRYL4/18lgvt2pvSIjDaLXzFK4l
+TAR VBv3toRYmjCqsIawFeMp7Es4rHca9SL3DuUdc4tCLFUYIaxF6KpsY25UiGMIp1uxLOpkK/ZuhchJs/crolPISZNbFiInTV6AEKdbsYwn9e6NC/EHOoWxhHUIm1FtDLcx3MaQu8wtzAdWt7G+/ECnMIx6j9XvcW9liMOosa4e6yoHmfsZYjHKHpsmTe5piJzYuashTtMpXMaTvd97G2KZwjBqdLtHt/vN7VWVOI3LqDc3PJOH3E3uc4jVqDc35Khzr0OcxiU6TcS94yEWo6bFtMntXQ9R7mXKBeYdCnG59GSp15LqtSR3P0SucLn/IfYqHMZp1GRddiinnd5pp7f3QcRqbKIuGqJpOoU/EDA3RMRiDCPHMjdFxG4cxmnkWObO6AOLopXcGxHDWI2c
+TAR mrk/Ig4jp2ZukYhcZHOTRCxGRiu5TyI2YzfSwnKvRFxGLqu5XSIWI11t7piIzdiNwziNjD5z3/SBXgBy50QMYzU2YzcO4zQuo0awewS9t8hNFLEam7Ebh3H+En5cy5TjF7ZP5YNuFwO8XQzwNBFz+wQsXXgbKbBWYQuhq3brGdYzjXe0CjypNrdPwBLCH+gU3i4I2Iawd+Gw2mnJtwEDrUdvdfqt5vYJGF1Ym1BvNbdPwFGF06KWFZ1sRi55QI318lgvj/Vyq3L7BBxGq52ncC2h2ni6jbl9AkYV1hC2YjyFfQmH9U7jcjNOvKrX7ROwVGGEsBahq7KNr9sn4BjC6VYsizrZitw+AUsRupCT5nX7BGxTyEnzun0CTrdiGU/qze0T8Ac6hbGEdQib
+TAR UW0MtzHcxpC7fN0+vWN1G+vLD3QKw6j3WP0ec/sEHEaN9b4MItJBvm6fgMUoe2yaNK/bJyAn9uv2CThNp3AZT/Y+t0/AMoVhrEaNbveby7UUOI3LqDc3PJOH3M3r9glYjXpzQ476dfsEnMYl4ou7r4tELixGzYppi8vdE1DeZcoDvu6egMulJ0u9lFQvJa+7JyAXuNfdE7BX4TBOo+bqsj857fNOBQqvuydgNTZRFw3RNJ3CHwj4unsCFmMYOZavuydgNw7jNHIsX3dP71gUrLzunoBhrEbOzNfdE3AYOTNfd09ArrGvuydgMYaRFva6ewJ2Iy3sdfcEXEauqq+7J2Ax0tO+7p6AzdiNwziNy0i7z2snot5V87vK3ROwGbtxGKdxGTWC3SPorcXr
+TAR 7glYjc3YjcM4fwmxeyqvu6c//Pnf/viX/YMd11J1zcZrOv6Xf/vzv/6nf4jfl9r/4ff/8U///te//O0Pf/39f17/9Xj553/+2z+hyjXD7irlQZX2vEo8r3I8rbJTyJ5Wedz943n3j9vZPK1yPKxy3t7wYY2RNeL7NdpjHa9dr9+v8bTn697VPOrH/kOcD3W0xzXicY3jYY351vMHNZ72fL71/Ntvdx8EPNRxPKyx/9rswxrjcY32uMZrz7/9rsbjnvfHPe+Pe75/luRhjXhc42jP3tX+C22PdOy/9/awRnvcqqc9b289/3aNep83PKwxHtdoj2vE4xrHwxrxuOdxR5wPa7THNeJxjSOe2dX+85HPgobHPS+Pe14e97y89fzbNfavATysMcqzt7v/
+TAR 2uhDHfG4xvGsxt45PwmW7lPXa8vcvxvvl3uzspv13edrxmLz2xV6VhjfrjDXwwpnVujfrBCvL7V8t9OxX+pxefXvPv/qar9rfO8+7bsV3t3m9yvE0wrtaYXxbJ2sb4v3dyu0p/HB+0L8/QoP1/r2NJBqT2O1/jQc7E9j7f40qH0cPb4HqN+dQONt3/PdcRj31upaV77t9/Zt4xM/tn+08clJyv4ji7eX+W4f1qsrruvbFer5xHdfe9yHDcpV97vyz7d1/buL1fkWOnzXLs5XpzS/uzbcR9jPFJzPwob8VdgnnS77nvRhjV4edeP+MaVnQ5E/3vtkUt8/rvS4Rn0W8uYPMT3UMZ+tW/kzTY907L879+jt7t9KfDSC+yz/oY75bBN5/w7Us+Wu7J/z
+TAR eBJr3b8S9ewApOy/afWo5/sO+WGN89mh1/0LU49r1Mc1+uMa89nR6P1bVc+OeO/frHpa4aEd9peH3e5v+8Fvt2k83XndP4E1nu1DxttW59uTfDwevvF4+ObT/XmZb/14oONpP+ZbP75dYz09SS3r7W7i225hPb38KevthunbrTqfXmPdv+H1uEZ73KpxPtWxntXI3/96WCMe12iPazzs+f1LYuez7f39i2IPKzwLSe6fG3uq4dn8u3+L7FmFeHnmce8fKntaoT9WMR/XOB/WqG87gm+PRX3bETzQ8bTn9a3nH86wjuPv1/i0I/iiRnvbEcT3a9THOvrjGvNxqz7tCL6o0d92BN/W0d92BA9q9Mc15uN+PO35eNsRPKhRH9foP+5TvqzxaS/0ZY3z
+TAR YY35uOfzcc/n513glzU+7YW+rHE+rPF2UvX9fqy3XeCDGv3HI8Ava8wftxFf1jgf6jg/7wK/rPFpF/hljU+7wC9rfAq/v6zxKfz++zXub/8f16g/biO+rNEf63jY8/wFwEc19o8aPKxRfwy/v6zRH+uYj3WcD3XE457H65H0kxr9x2D6yxrzsY7zYY36du/67VbVxz2vbz1/UGM+bFV7OZ5WeBZd3WkVTzU887n7j3I9alJ/7fSDCp8u8r+s8eljgS9rjMc1Pn308EWN90Oub7/b8dbzBzU+fSDyZY1PH6F8WePThy5f1JifPyn5ssanY7Evazzt+Xzc8/m45+vzB1Rf1vj0kdaXNT59CPZljU8fm31Z49NnXV/UOB/3/Hzr+Xcj3TtZ5lnEnj/L
+TAR +WhGnZ8/Yvz7Ne70msc1Pn2S+GWNhz2/U3Oe9fxO13m2K7hTeH485/qyxqfPIb6s0R7rGI9rPO15fP4U/Msanz43/7LGp0/av6zx6ePxL2t8+kD9ixr1cc/r457Xz5+0f1njU6rElzXWwxrtLfHhQY1PeSVf1miPdXy6JPmyxqc0nC9q9LdLkm+3qn++JPmyxqdLki9rPO15f+v5d1ecNj5fknxZI57tCtp4uyR5UOP1kqR9v8bDbsyXZ+fT+3dxH2p46HPnpzuSLyt8+nzo12r85v8n//7Hv/zhr3/7yx9//z//5a///c9/++v/9dc//+s//q/WcVz/Rmv3/5bZC//3+q/a+1F/U3otrceYs//muP6r19/87vhf3ZBf+ve3f//rf/vL7373m7/8
+TAR 7U9/+uNffv25r8r/D/2Xuah3duZ92vcfPvAOOIH3SRKxCg/XvTdz75gndsQivOMJokvv03CiaDThfR5DrMK2jC6tllzdg3Abw20sbqMLDxTuNHtSIy2VrUqaSxSkMUWF1IdIZU0tq9Je1bJQWahlRdqLNBzSfqBs7UsLEGE1Eru+9i3oBw0J6ZLSg9SmSFKqpFRCqClFCoqePKSAM2Cqr5N9nerr3OeDoEriME8N89Qw72XyA5oU1CWSgpCCkIIimSo6oGD/SCspSJzp9x8WAXCaZ7ACqqQ+RYXUJKVKSpWUkJSQlCIph6QckNLl2Lr8Wn4y/0Ec2K6B7RrYroHdf04A1CSlBakOESFEReqK1HEsm8ayaSybutfUvabuNXWvqXtN3WvqXpODbupe
+TAR e1FRqNFFjS5qNH1xlS/ev68KWlNEmI00VDYIXRKbJEpGFUWICEUS6V1DvQn1JtSbYG9CvQn1JjRWobEKjVXIFENjFVo8QrYY+zYWRKApFocQjiBkikXLRdFKWbRcFIcLWi72X4sBVT2p2MChwYuKFCRpuO5fQ36HQ3HAodFyPHRouA4N16HhOjRcDn4OLX+Hlr9jb8NBQSp68tCTe8W7/5TJ63//9v/+y5//nz/+6Xd//qd/eu912X+nCnhNVqFL7z/3Qwxg/m0gYhHefxaPKLr/1ArwWm6ETdhd2quwWXJzG6vbWF0abmO4B8WNdOGBwvzjTaBGWktUSVNlM0hjigqpDxGhiaoaVtWwkPJQw4qUFyk/pPz4gB1TgtYpaiT2fAeVoCEpXVJ6kJqk
+TAR NEmpklIJoaYUCSl6kjNg7T/w90ZTnb2DSgD7OtXXHVSCOMpTozz3nzICEZoUVCmoUhBSEFJQJFNFBxTsoJIUJE708aIHp4QMlQ0J6VNUSLToIYse6utQX4f6OtTXHVSSIKXLr3W5tfwTgR80T5GkDEkZktIlpUkKHVj+cXgQIURF6qSNQ9k0lE29a+pdU++aetfUu6beNfWuqXc7pgSxd+1FRaFGFzW6SB09cZUn3jEliJZaaalVllplqXdMCeiS2KaIUEURIkIR0bmGehPqzY4pSQT2JtSb0FiFxirkTkOWGBqrHVOS1LCiJ6WOE604gHD8IA9a5EGLVoui1WJ/Bkbier//AuEH0ZEURwYODPYfXwSpD4eexGJ4aLgODdcOKkEcr0PjdWi8Do2X
+TAR Y59Dy9+h5e/QWu9Ax3HODipJ92v5CCrLLweVl20E8Jq7xGvyCqvwWmGFAdwxprAI1zCKrhhTKBpNeMUYwipsFtxcWi25ugPhJoY7UNxGFx4o3CEmqZGWylYlzSUK0piiQupDRGiiKuVVDQspDzWsSHmR8kPKjw/YISaIPd8hJog93yEmaEhKl5QepCYpTVKqpFRCqClFCoqe5ATYIeY7TXX2DjEB7Os+tyRVEkd5apSnRnm+SFuTgrpEUhBSEFJQJFNFBxTsEJMUJM7z8aIHp4SMU1RJfYoKiRY9ZNFDfR3q61Bfh/q6Q0wSpHS5tS6vtkNMEAe2a2C7BrZrYHeICWqS0oJE591fpCBEReqkjUPZNJRNvWvqXVPvmnrX1Lum3jX1rql3Te65qXft
+TAR RUWhRhc1ukgdPXGVJ94hJoiWWmmpVZa6Q0wSoUtimyJCFUWICEUS6VxDvQn1ZoeYJAJ7E+pNaKxCYxUaq5AlhsZqh5gkNazoSamjKRbHDw4fZIpFq0XROlm0WhQHC1otdogJqnpSkYEDAy0QP4RIGq/CxfDQcB0arh1igjheh8br0HgdGi/HPoeWv0PL36G1/pA1Os7ZISbpfvIjxIxfDTEr8Jq7xGvyCqvwWmGFAdwhprAI1zCKrhBTKBpNeFmNsAqbBTeXVkuu7kC4ieEOFLfRhQcKd4hJaqSlslVJc4mCNKaokPoQEZqoSnlVw0LKQw0rUl6k/JDy4wN2iAliz3eICWLPd4gJGpLSJaUHqU2RpFRJqYRQU4oUFD15SMEBBVOdvUNMAPu6Q0xS
+TAR JXGUp0Z5apTni7Q1KahLJAUhBSEFRTJVdEDBDjFJQeI8Hy96cErIOEWV1KeokGjRQxY91Nehvg71daivO8QkQUqXW+vyajvEBHFguwa2a2C7BnaHmKAmKS1IdN79RQpCVKSuSB3Hsmksm7rX1L2m7jV1r6l7Td1r6l5T95r8c1P32ouKQo0uanSROrriKle8Y0zQmiICTXXHmCRCl8QmiZJRRSEhQSiSSO8a6k2oN6HeBHsT6k2oN6GxCo1VaKxCphgaqx1jktSwoieljqZYHEA4fpApFi0XRQtl0XJRHC1oudgxJqjqSYUGjgy0QvwQI2m8ClfDQ8N1aLh2jAnieB0ar0PjdWi8HPwcWv8OrX+HFvsdY4KKnjz05A75PmLM+qsxZgNec5d4TV5h
+TAR FV5LrDCAO8YUFuEaRtEVYwpFowkvqxFWYbPg5tJqydUdCDcx3IHiNrrwQOGOMUmNtFS2KmkuUZDGFBVSHyJCE1Upr2pYSHmoYUXKi5QfUn58wI4xSYTVSOz4DjFBQ0K6pPQgtSmSlCoplRBqSpGCoicPKTigYKqvk32d6usOMUmVxEGeGuSpQZ4v0takoC6RFIQUhBQUyVTRAQU7xCQFidN8vOjBKSHjFFVSn6JCokEPGfRQX4f6OtTXob7uEJMEKV1ercup7RATxIHtGtiuge0a2B1igpqktCDRd/cXKQhRkboidRzLprFsGsum7jV1r6l7Td1r6l5T95q61+Sem7rXXlQUanRRo4vU0RNXeeIdYoLWFBFoqjvEJBG6JDZJlIwqCgkJQpFEOtdQ
+TAR b0K9CfUm2JtQb0K9CY1VaKxCYxUyxdBY7RCTpIYVPSl1NMXi+MHhg0yxaLkoWieLloviYEHLxQ4xQVVPKjJwYKAV4ocQSeNVuBgeGq5Dw7VDTBDH69B4HRqvQ+Pl2OfQ+ndo/Tu01u8QE1T05KEnd8T3EWK2Xw0xO/Cau8Rr8gqr8FpihQHcIaawCNcwiq4QUygaTXhZjbAKmwU3l1ZLru5AuInhDhS30YUHCneISWqkpbJVSXOJgjSmqJD6EKmsqWVV2qtaFioLtaxIe5GGQ9qPD9gxJomwGok93zEmaEhIl5QepDZFklIlpRJCTSlSUPTkIQUHFEz1dbKvU33dMSapkjjKU6M8Ncp3jAloUlCXSApCCkIKimSq6ICCHWOSgsR5Pl704JSQcYoq
+TAR qU9RIdGghwx6qK9DfR3q61Bfd4xJgpQut9bl1XaMCeLAdg1s18B2DeyOMUFNUlqQ6Lz7ixSEqEhdkTqOZdNYNo1lU/eautfUvabuNXWvqXtN3Wvyz03day8qCjW6qNFF6uiKq1zxjjFBa4oINNUdY5IIXRKbJEpGFYWEBKFIIp1rqDeh3oR6E+xNqDeh3oTGKjRWobEKmWJorEJrR8gWd4xJItAUiwMIxw8yxaLlomihLFouiqMFLRc7xgRVPanQwJGBVogfYiSNV+FieGi4Dg3XjjFBHK9D43VovA6Nl4OfQ+vfofVvx5ikIBU9eejJHfJ9xJj9V2LM/tsBvOYu8Zq8wiq8llhhAHeMKSzCa+0RimY3ikYTXlYjrMJmwc2l1ZKrOxBuYrgDxW10
+TAR 4YHCHWOSGmmpbFXSXKIgjSkqpD5EhCaqUl7VsJDyUMOKlBcpP6T8+IAdYoLY8x1jgtjzHWOChqR0SelBalMkKVVSKiHUlKKmFD15SMEBBVOdvWNMAPu6Y0xSJXGUp0Z5apTni7Q1KahLJAUhBSEFRTJVdEDBjjFJQeI8Hy96cErIUNmopD5FhUSLHrLoob4O9XWor0N93TEmCVK63FqXV9sxJogD2zWwXQPbNbA7xgQ1SWlBqkNECFGROmnjUDYNZVPvmnrX1Lum3jX1rql3Tb1r6l2Te27qXXtRUajRRY0uUkdPXOWJd4gJoqVWWmqVpVZZ6h1iArok0v/cISagikKNDEKRRDrXUG9CvdkhJonA3oR6Exqr0FiF1tKQJYbGaoeYJDWs6Emp40Qr
+TAR jh8cPsiDFq0WRetk0WpRHCxotdghJqjqSUUGDgzuEJOkPhx6EovhoeE6NFw7xARxvA6N16HxOjRejn0OLX+Hlr9Da70DHcc5O8Qk3a/lI8QcvxJizt9O4DV3idfkFVbh4bqXkg/cIaawCK8JLXTpFWMKRaMJL7MRVmFbRpdWS67uQbiN4TYWl7rwQAd2jElqpKWyVUlziYI0pqiQ+hCprKllVdqrWhYqC7WsSHuRhkPaD5TtKJNEWI3Eru8gEzQkpEtKD1KbIkmpklIJoaYUKSh68pACzoCpvk72daqvO8gkVRKHeWqYp4b5DjIBTQqqFFQpCCkIKSiSqaIDCnaQSQoSZ/odZAI4zfdBJqmS+hQVUpOUKilVUkJSQlKKpBySckBKl2Pr8ms7yARx
+TAR YLsGtmtguwZ2B5mgJiktSHWICDTirgnbNWG7xrJpLJvGsql7Td1r6l5T95q619S9pu41Oegm/9xeVBRqdFGjixpNX1zli3eUCVpTRJiNNFQ2CF0SmyRKRhWFhAShSOKhB48PCHUm1JnQAhvqTag3obEKjVVorEKmGDLFeFFTQlT0oLTREosjCAcQssSi1aJooSxaLYqjBa0WO8gEVT2p0MCRwYuKFCM5ROJoHQoDDo2Ww6FDo3VotA6N1qHRcuxzaPU7tPrtGJMUpKInDz25F7yPGHN+jjH3H+Vf76D/PgHXRPmAa2H7gCvc+4BJAddb+gAKu1zYG5z3EHzA1ZkPiAq4BvgDGv+bwtCy87asD5gUhpadaNmOBN+g7JcJKoMUnVQrqQVJD3YpGFIw
+TAR pWCp3gkFO5QHlSI6STFJdZBaJ3VpGJIpIXORlspOKNjuAlQqKYKkIhheCY7v/VPTUoARzh+VBi0pONGf2y0TTlKZpBik2kmtknqQhtRJ5JS6pTK+vr0wgkoj8fW1+0cZQXqQr6/dcRpoSN1UvVVJJ9T1e88AMpwkWl+X9XVZX79/PA40KmlK+ZI+qePsHZq9445AQGzYUMOGGjZulw2Cs7t/ErmSaHBDBjdpcFMGN9WwKYObathUw6be2NQbm3pjU29svkg539jSG1tq2NIbW2rYUsOWGqbloWh9uH+QOEi0sVM2dr4I9FycpLpIWLSK1oaixeGiKVqNBNd7/zCwqAQpCqmKmuAkdRHWhIumCN7iIniL2MdlICyksY+NQFUENxaFbuyiIZqFtAin
+TAR ABS09gga1UUhqpPURBi8CDqu+4dyRVg375/EBVUuSPeP34oQbdw/cyvCgh5y9SFXnz9dC1oEvIcGh3D/Fq1Az4WoiuDa7x+bFQ3RnKQ1SLSizjXn/qlYEa2oy4r6faABQiwR8ub5Q68guID7J11Bg1HO/eOthRSiSmiCk9RFQzRFa5EQsMakmwz575h0k/ePqIqaiBY9ZdFTFj1l0VMWvTReS+O1NF5L47U0XnLZIZf9Rvce4vW/f/s///uf//WPr+V7+3C+g/77BFxd/4Cr5x9wifyASQHXsvUBFHaNxhvs7cMHXP3/gKiAa/vwAY3/TWFo2V4hPmBSGFp2omV7+/AGuX0AlUGKTqqV1IKkB7sUDCmYUrBU74SCvX0AlSI6STFJdZBaI3VpGJIp
+TAR IXORlspOKNjbB1CppAiSimB4uX0AdSnACOf2AbSk4ER/7u0D4SSVSYpBqp3UKqkHaUidRE6pWyrj69vbB1BpJL6+vX0A6UG+vr19AA2pm6q3KumEur19ABlOEq2vy/r29gHUG2lU0pTyJX1Sx9k7NHv39gHEcR1q2FDD9vYBBGeX2wcQDW6wYZP2NmVvU+2aatdUu6baNfXCpl7Y1AubemHT7eILW3phSw1bGsmlhi01bKlhSw3T8pC7BxBN7JSJnS+GkxSiukhYtIrWhqLFIbcPoNVIcL25fQCVIEUhVVETnKQuwpqQ2wcQvEVuH95pbx9AWEhz+wCqIrix3D6AhmgW0iKcAlDQ3HP7AApRnaQmwuDl9gE0RVg3c/vwTpULUm4fQIg27u1DkJqo
+TAR i+Dqc/sAWgS8hwaPsLcPBD0XoiqCa8/tA2hM0hStQaIVda45uX0A0Yq6rKgzlsjtA2iIpgg+ILcP7zQY5eT2ARSiSmiCk9RFQzRFa5EQsOb2AVRE8JO5fQC1QeqiIZoiWvSURS+N15JFL43X0ngtjZd8diiif6OP7cP5w/ahXtHpB5yk+2/uftD9h/g/6P7hgg+aknL/xd8PksgTIvfWAXT/cd4Pikq6/2bxBzWBRLKVe5EATYlcEnkKQLmNIJYhjC6sVdhC6Ge79QzrmdazXPfES3j9wQpgKcZTGFNYh7B1Ya/CYcmWNJdwufSknr27IJYqjBDWYjyFtIHcZBBpBbnNIC4rOqno3mmITmGZwhjC2oWtCXsIh9Va8LTa5VK91vwj8cDShHqtza+1
+TAR vfhZvdW99yAOq52uu6rwpNq9ASH+QKdQxtptrN3GurchxFGF061Y1mu18gHDPmDvRohq43Abh9u4dyREetLckxBlncPWOWWd09Y53cbpNk63cbqN0+9x+j1Ov8fp9zhf3Aq9x+U2LrdxuY3LbVxu43IbvSIVL0m5VyHKHk/b4/li8qNxCusStimUIzo9Zfamhbia8EQHct9CLCGMIqzGZjqF3chFKPcvRLqe3MF8YP5CAJALem5iiNXYqpDuMTcyxFmEy3iaiCEDzP0MMYx1CpuRo5ubGuI0cvnOfc0HVq2FubMhMhbKqxEiQ4zwwhJeWHJ/Q1wivppG57L3OCI/GsZq5DqSGx3iMM4pXEMog+s2uG6D64rMcsNDbEaGOeGVIzc9RHqT3PZ84FAs
+TAR lhsfYhirqIm66RQO4zSuJWTcnTsgYjHSC+cmiNiMmgTTk2B6EkxPgulJsBS55F0KUe5jeTSXR9NrQ3htuPH8BXzbIt3w4xXLVb28UxWcpNvSP+h+NR80JGRKyu3APkgiT4jMHdMH3W/og6KS7h3TBzWBRLKVuWP6oCmRSyJPAeh1xwQsQxhdWKuwhdDPdusZ1jOtZ7nuST25YwKWYjyFMYV1CFsXdisalmxJcwmXS0/qCdnh644JGCGsxXgKaQOvOyYgreB1xwRcVnRS0d4xkU5hmcIYwtqFrQp7CIfVWvC02uVSvdbcMQFLE+q1Nr/W9uJn9VZzxwQcVjtdd1XhSbW5YwL+QKdQxtptrN3Gmjsm4KjC6VYs67Va+YBhH5A7JqDaONzG4TbmjglI
+TAR T/q6YwLKOoetc8o6p61zuo3TbZxu43Qbp9/j9Hucfo/T73G+uBV6j8ttXG7jchuX27jcxuU2ekUqXpJed0xA2eNpezxfTH40TmFdwjaFckRejl53TMDVhHTwrzsmYAlhFGE1NtMp7EYuQq87JiBdz+uO6R1zxwTkgv66YwJWI93j644JOIyzCJfxNBFDBvi6YwKGsU5hM3J0X3dMwGnk8v26Y3rHqrXwdccEZCz0umMCMsQILyzhheV1xwRcIr6aRueSOyaSHw1jNXIded0xAYdxTuEaQhlct8F1G1y3wXUbXO6YgAxzwivH644JSG/yumN6x6FY7HXHBAxjFTVRN53CYZzGtYSMu193TMBipBd+3TEBm1GTYHoSTE+C6UkwPQmWIpfXHRNQo7k8
+TAR msuj6bUhvDa848ct0jVCuUX6w5//7Y9/2dnN6/zt5XOvDcp/+bc//+t/+of4fan9H37/H//073/9y9/+8Nff/+f1X4+Xf/7nv/0Tqty/KX5VKQ+qtOdVIqvEgyrHUy3HbT7PtBzPu3/cpvS0Sjyvcjyscu7fkX9WYzyu8dr3b7/h895ePNRxjGc61u1uH+lY94R/qKM91vG05+ut59+usV3TwxrjcY32uEY8rnH0Z+MxHvd8PO75eNzzcbv7h/04Htbod8T9qFX9Xiwe1mhZo36/xhXtPezHUZ+1am/PH9YYj2u0xzXicY2nPa9vPf/226333uOu0b5fo8XTVl1B4cNWHeWZjp0T/rDGeFyjPa4Rj2tkz78dADzu9xXJPQx+Xh56njuH/GGTjmcV
+TAR 7r/i+LDCwxXzeHnoCo970/ikxvFm4999r/kr3Ve4O3/7lz/+09/+/Y//+Fqw/5LBbTM//t/jrUU/Fpyviv3/XxvzX3x+/3WHX64wy6vz+LHgLK/rggvafaj8uan7b2P8kup9LPvLBfPXCs5fLuj34fAv9aJ/uPIfC0b9lRrrl2uMD4/9Y0H8WsGvKB8fS9KPBb+ifL4p/7G58y3a6O+WVsfxdyxtvi3r7dsVPsVMX1X4FJb9/QrrLfL7foVPweVXFdqPseVXFR52er11+rsazs+B/lcVPu0lvqrwabvyVYXxtMKnTdffr3BvaR/XeNjte3P+uMbDjpfjbaP93eHOP0L3SEf5fGLwZY1PxxJf1vi0/f+yxqcjhi9qxOOex+Oex+fzqC9r5KnP959f
+TAR DzXUz6dXX9aIxzWe9rt+Pu36ssbTnre3nn97duxz+Ic62uMa43GN9bBGvy9pHtZ42vP+1vNvv93+uOf95WGF8fLjVuXLCj/uf7+s8GxFvi+kn1Z42On5tNPzaafn007Pl4fr0nwL57+tYt3XQg9r1Mc1+o8bqC9rzMc1zoc1zvvu+lE/9udfD2v0xzVmPO3H+UxH3to/0RHH057H/ou4D3XMZ/Mp9sdnj2rsv5P3sEZ9XKM/rvG05+VOVHpUI+67/EfjEW+HCQ909Mc15uNWPe15fev5gxpPe17vj6ke1piPa5wPa7T76vrR2233x4IPdTzteXvc8/a45/3+OPZhjfq4Rn9cYz6ucT6sMR73fDzu+Xjc8/FxCPjtGufDGvP1xPJJjfq4Rn9cI3v+
+TAR /eef9ns97ve6vxZ8WKM/2wPG/lPqD2ucD2tcEdzjGvVxjf5sH3HVmI9rnM/2gPUX7jC+rFEf13jY86vGfNyPpz1/u7J6UOHZWl7LpxuoLys8s6kan27RvqzwLPq+KjwLq+ov3LF+WePTfeYXNX7hrvjLGp9uZb+s8enm98sa49nG8aqxHtpguz/FfNSq9nYH9qBGe9yq8VjHelijf1x1fbvGp68vvqzRHuv49BXJlzU+fanyRY3xuOfjcc/H2/Xfgxqfvhz6ssanr5O+qDHfvoB6UOPTV1Zf1nja8/nW8wc6Hl591ve7z/r9Gg8vP+vj28/6+Pqzrsc9/4VvPL+s8XoV+O139X4F+qDGw6vA+n4J+t1+tOPphVh7/3j4gY6HV4FXjfFYx8OrwPZ+
+TAR CfptHeXplVh7/zT9u2Pe3r9/f9CqT1+Zf1Ejnl4Gtvj8vfyXNR5eibX3z4ge6Hh4Jdbq0yuxq8bDK7GrxsMrsavGwyuxVl8eqmgvz6LE1l6eLf9XhWc+96rwcPq1p3ckrT+9HbpqPLwdumr0xzXm4xpPez6e3g5dNR7ekVw1Ht4OXTXm4xoPb4fafHo7dNV42vP59Haozad3JFeN87s6fvPz389/P//9/Pfz389/P//9/Pfz389/P//9/Pfz389/P//9/Pfz389/P//9/Pfz389/P//9/Pfz389/P//9/Pfz389//1//+38BkAZ7PQDQAgA=
