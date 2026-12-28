@@ -71,7 +71,7 @@ run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine 
 
 docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
-there asks "$ADDRESS" $KIND 60 >"$R/asks" 2>&1 & CROWD+=($!)
+there asks "$ADDRESS" $KIND 60 /asks >"$R/asks" 2>&1 & CROWD+=($!)
 sleep 12; BEGINS=$(now)
 if [ -n "${WITHOUT:-}" ]; then
     run "$SERVER" sh -c "$NEW"; vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine start "$SERVER" >/dev/null
@@ -90,6 +90,7 @@ for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the c
 sed 's/^/    /' "$R/asks"
 there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || fail "somebody has not got everything"; }
 sed 's/^/    /' "$R/sum"
+there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then
     # Nobody is with the copy any more, so it goes by itself.
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
