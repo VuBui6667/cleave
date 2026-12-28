@@ -503,8 +503,9 @@ There are other ways, and most of them are better where they fit.
 
 - *Start a new machine from the new image, and [switch the public port over][switch].* Right when the new version is an
   image, as it mostly is, and when it does not matter how those end who are connected to the old one: the [ingress
-  node][ingress] sends everybody to the new machine from then on. `replace` is for a machine that has something that the
-  image does not, on its disk or in how it was set up, and for clients who are to go on.
+  node][ingress] sends everybody to the new machine from then on, and every connection that is open breaks. `replace` is
+  for a machine that has something that the image does not, on its disk or in how it was set up, and for clients who are
+  to go on.
 - *Tell the server to finish.* Many can: they take nobody new, and end when the last one has gone, or when a time is
   over, and then they cut off whoever is left. Right where all are done within that time, and nobody new has to be
   served meanwhile, or another one takes them. How long that is with others is [below](#earlier-work): 20 minutes in one
