@@ -741,9 +741,8 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         return Err(error.context("ending in the copy who has not come"));
     }
     // Somebody may have left whom the original's server had not accepted yet.
-    if let Err(error) = away
-        .ask_of(&cut.machine, LONG, &["rest", &away.place])
-        .flatten()
+    let rest = ["rest", &away.place];
+    if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
         && vx::runs(&cut.machine)?
         && !vx::lacks(&cut.machine, &away.place)?
     {

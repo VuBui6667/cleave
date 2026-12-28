@@ -316,7 +316,12 @@ pub fn settle(only: Option<u32>) -> Result<()> {
 pub fn come_after(number: u32) {
     let mut pause = Duration::from_secs(1);
     let mut before = String::new();
+    let mut since = Instant::now();
     while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
+        // It stays for as long as the copy does, which may be weeks.
+        if since.elapsed() > Duration::from_mins(2) {
+            pause = Duration::from_secs(1);
+        }
         let error = format!("{error:#}");
         if error != before {
             note!("{error}");
@@ -324,6 +329,7 @@ pub fn come_after(number: u32) {
         }
         thread::sleep(pause);
         pause = Duration::from_mins(1).min(pause * 2);
+        since = Instant::now();
     }
 }
 
