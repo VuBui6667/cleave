@@ -406,7 +406,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     let since = Instant::now();
     let patience = Duration::from_secs(order.patience);
     let limit = order.finish.map(Duration::from_secs);
-    let heard = match limit {
+    let listens = match limit {
         Some(limit) => valve::listen(away.doors.address, LISTEN + limit + patience)?,
         None => 0,
     };
@@ -423,7 +423,10 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     step("ready");
 
     let quiet = match limit {
-        Some(limit) => Some((heard, finish(clock, cut, since, limit, patience)?)),
+        Some(limit) => {
+            let shut = finish(clock, cut, (since, listens), limit, patience)?;
+            Some((listens, shut))
+        }
         None => None,
     };
     // Others may have come meanwhile, and some have gone.
@@ -479,11 +482,11 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
 /// Has the servers answer whoever has asked them something, while nobody may ask
 /// anything new. So nothing is in the middle of its work when the machine is
 /// copied, and nothing is done by both of the two. The machine has been listened
-/// to since then. Says until when nobody may ask.
+/// to since then, and is until then. Says until when nobody may ask.
 fn finish(
     clock: &Clock,
     cut: &Cut,
-    since: Instant,
+    (since, listens): (Instant, Until),
     limit: Duration,
     end: Duration,
 ) -> Result<Until> {
@@ -496,7 +499,7 @@ fn finish(
     step("asked");
     let is_client = |flow: &Flow| away.doors.ports.contains(&flow.machine.port());
     loop {
-        let heard = valve::heard(away.doors.address)?;
+        let heard = valve::heard(away.doors.address, listens)?;
         let is_late = begun.elapsed() >= limit;
         // Inside is looked once nobody waits as far as one can hear from here.
         // Of who goes one hears no more whether anybody owes him an answer.
@@ -504,7 +507,7 @@ fn finish(
         if is_late || clients.all(|(_, one)| one.is_ours || one.is_over) {
             let talks = away.ask_of(&cut.machine, A_WHILE * 5, &["talks"])??;
             let mut waits: Vec<Talk> = serde_json::from_str(&talks)?;
-            let heard = valve::heard(away.doors.address)?;
+            let heard = valve::heard(away.doors.address, listens)?;
             let mut unsure = vec![];
             waits.retain(|one| match (one.last, heard.get(&one.flow)) {
                 (Last::Unread, _) => true,
@@ -641,11 +644,11 @@ fn hand_over(
     let point = vx::make(&["machine", "capture", &cut.machine, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
     step("captured");
-    if let Some((heard, shut)) = quiet {
+    if let Some((listens, shut)) = quiet {
         ensure!(
-            valve::ask_now(&away.doors, heard, shut)?,
-            "somebody may have asked something before the machine was copied, unheard: that took \
-             too long, or another command has been at it"
+            valve::ask_now(&away.doors, listens, shut)?,
+            "somebody may have asked something unheard before the machine was copied: another \
+             command has been at it, or that took too long"
         );
     }
     let fenced = held.copy(clock, machine, &point, name, &machine.network)?;

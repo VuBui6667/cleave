@@ -1047,7 +1047,7 @@ def world_finish_unheard():
     has("another command is at the same machine, and does nothing", said if ended else "it is done", "nobody is connected to that port")
     said = begun.communicate()[0]
     same("since then nobody has listened, and it does not divide", begun.returncode, 1)
-    has("and says so", said, "somebody may have asked something before the machine was copied, unheard")
+    has("and says so", said, "unheard")
     settled()
     same("everybody goes on with the original", count(clients.by()), {"original": 6})
 

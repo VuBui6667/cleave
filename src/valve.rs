@@ -453,8 +453,15 @@ pub fn listen(machine: Ipv4Addr, within: Duration) -> Result<Until> {
     Ok(until)
 }
 
-/// What has been heard on each connection on which anything was said.
-pub fn heard(machine: Ipv4Addr) -> Result<BTreeMap<Flow, Heard>> {
+/// What has been heard on each connection on which anything was said, if somebody
+/// still listens, until then.
+pub fn heard(machine: Ipv4Addr, until: Until) -> Result<BTreeMap<Flow, Heard>> {
+    let listens = table::<[u8; 4], Until>(LISTENS)?.get(&machine.octets(), 0);
+    ensure!(
+        listens.is_ok_and(|is| is_still(is, until)),
+        "something may have been said unheard: another command has been at the same machine, or \
+         that took too long"
+    );
     let spoken = spoken_by_all()?;
     let all = spoken.iter().filter_map(Result::ok);
     let all = all.filter(|(flow, _)| flow.machine == machine.octets());
@@ -467,6 +474,11 @@ pub fn heard(machine: Ipv4Addr) -> Result<BTreeMap<Flow, Heard>> {
             (Flow::from(flow), heard)
         })
         .collect())
+}
+
+/// Whether something is as somebody has begun it, and not over.
+fn is_still(is: Until, begun: Until) -> bool {
+    is == begun && pins::now() < is
 }
 
 fn spoken_by_all() -> Result<HashMap<MapData, FlowKey, Spoken>> {
@@ -493,8 +505,6 @@ pub fn ask_later(doors: &Doors, within: Duration) -> Result<Until> {
 /// was said. Another command may have ended it, and begun it anew.
 pub fn ask_now(doors: &Doors, heard: Until, shut: Until) -> Result<bool> {
     let _turn = turn()?;
-    let now = pins::now();
-    let is_still = |until, is| until == is && now < is;
     let mut was_quiet = false;
     if let Ok(mut listens) = table::<[u8; 4], Until>(LISTENS) {
         let machine = doors.address.octets();
