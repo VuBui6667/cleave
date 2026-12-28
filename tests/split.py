@@ -134,8 +134,8 @@ class Server:
             for line in lines:
                 state[0] += 1
                 state[1] += int(line)
-                if os.path.exists(f"{PLAY}/works"):
-                    took = float(open(f"{PLAY}/works").read())
+                if state[4] or os.path.exists(f"{PLAY}/works"):
+                    took = float(open(f"{PLAY}/works").read()) if os.path.exists(f"{PLAY}/works") else 0
                     state[4].append((time.monotonic() + took, "%s:%s" % sock.getpeername(), state[0], state[1]))
                 else:
                     state[3] += answer(self.who, state[0], state[1])
@@ -150,8 +150,8 @@ class Server:
         """What takes a while changes something on another machine, and is answered then. If the client has gone meanwhile
         it is done as well."""
         for sock, work in [(None, self.left), *((sock, state[4]) for sock, state in self.all.items())]:
-            for one in [one for one in work if one[0] <= time.monotonic()]:
-                work.remove(one)
+            while work and work[0][0] <= time.monotonic():  # one after the other, as they were asked for
+                one = work.pop(0)
                 with open(f"{PLAY}/done", "a") as done:
                     print(*one[1:], file=done)
                 if sock:
@@ -399,6 +399,7 @@ def order(id, what):
 
 class Client:
     wide = b""  # as many zeros before each number, which make what they send longer
+    most = 8  # so many numbers are sent before the first is answered
 
     def __init__(self, all, address=ORIGINAL, port=PORT, source=None, own=0):
         # Asked again after 1, 3, 7 and 15 seconds: with many worlds at a time it takes ten until everybody is let go.
@@ -417,7 +418,7 @@ class Client:
             self.over = "it left"
             return
         try:
-            while len(self.ahead) < 8 and not self.unsaid:
+            while len(self.ahead) < self.most and not self.unsaid:
                 number = random.randrange(1 << 30)
                 self.sent, self.total = self.sent + 1, self.total + number
                 self.ahead.append((self.sent, self.total))
@@ -922,6 +923,7 @@ def world_nobody_decides():
 
 def world_finish():
     print("== the server answers everybody first, and nothing is done twice")
+    Client.most = 1  # who asks waits for the answer
     clients = world(6)
     keepers = lambda: [int(one) for one in run("pgrep", "-f", "settle --until-done", check=False).split()]
 
@@ -939,7 +941,7 @@ def world_finish():
         time.sleep(longest + 0.5)
         done = open(f"{PLAY}/done").read().splitlines()
         os.unlink(f"{PLAY}/done")
-        same("everything is done", len(done) > 6, True)
+        same("everything is done", len(done) > 5, True)
         return len(done) - len(set(done))
 
     def others(before):
@@ -952,19 +954,23 @@ def world_finish():
 
     works(0.3)
     same("without that it divides", split()[0], 0)
-    result("and what was under way is done twice", twice() > 6, "less")
+    result("and what was under way is done twice", twice() > 2, "less")
     same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
     clients = others([clients])
 
     works(0.3)
     more, begun = [], subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT), "--finish", "3"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    while begun.poll() is None:  # others come meanwhile, and ask as well
+    while begun.poll() is None:  # others come meanwhile, and ask as well, or have asked for half of something and leave
         more.append(Clients(1))
+        with socket.create_connection((ORIGINAL, PORT)) as half:
+            half.sendall(b"1")
         time.sleep(0.05)
     said = begun.communicate()[0]
     same("with it it divides as well", begun.returncode, 0)
-    has("and says how long that took", said, "everybody has his answer, and may ask again in a moment")
+    has("and says how long that took", said, "everybody has his answer, and may ask again in a moment: that took ")
+    took = int(re.search(r"that took (\d+) ms", said + "that took 9999 ms")[1])
+    result("which is no longer than a request, and nobody who has gone is waited for", took < 2000, f"{took} ms")
     same("nothing is done twice", twice(), 0)
     same("everybody is served", {who for one in (clients, *more) for who in one.by().values()}, {"original", copy()})
     same("nobody has noticed", [wrong for one in (clients, *more) for wrong in one.wrong()], [])
@@ -973,7 +979,7 @@ def world_finish():
     settled()
     clients = others([clients, *more])
 
-    works(3)
+    works(8)
     ended, said = split("--finish", 1)
     same("if that takes too long it does not divide", ended, 1)
     has("and says who waits", said, "after 1 s these have no answer yet: 10.9.0.1:")
@@ -986,7 +992,7 @@ def world_finish():
     asks = first.accept()[0]
     ended, said = split("--finish", 1)
     same("nor if the server itself waits for somebody", ended, 1)
-    has("and it says for whom", said, "after 1 s the server has none itself, from 10.9.0.1:7500")
+    has("and it says for whom", said, "after 1 s the server itself has none from 10.9.0.1:7500")
     asks.sendall(b"that")
     settled()
 

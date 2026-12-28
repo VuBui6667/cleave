@@ -2,7 +2,7 @@
 //! which hold who owns a connection. Everything is pinned, so a connection
 //! keeps its owner when this program ends or is killed.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::net::{Ipv4Addr, SocketAddrV4};
@@ -32,13 +32,17 @@ const SHARES: &str = "SHARES";
 const OWN: &str = "OWN";
 const HOMES: &str = "HOMES";
 const LATER: &str = "LATER";
-const MAPS: [&str; 9] = [
+const LISTENS: &str = "LISTENS";
+const SPOKEN: &str = "SPOKEN";
+const MAPS: [&str; 11] = [
     FLOWS,
     CUTS,
     SEEN,
     SHARES,
     HOMES,
     LATER,
+    LISTENS,
+    SPOKEN,
     OWN,
     ways::WAYS,
     ways::FARS,
@@ -170,6 +174,30 @@ impl Has {
     fn is_over(&self) -> bool {
         self.over & 3 == 3
     }
+}
+
+/// How far each end of a connection is in what it says, and who was the last.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Spoken {
+    said: u32,
+    heard: u32,
+    last: u32,
+    over: u32,
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for Spoken {}
+
+const MACHINE_SPOKE: u32 = 1;
+
+/// What the valve has heard on a connection of the machine's.
+#[derive(Clone, Copy)]
+pub struct Heard {
+    /// The last word was the machine's.
+    pub is_ours: bool,
+    /// One of the two has nothing more to say.
+    pub is_over: bool,
 }
 
 #[repr(C)]
@@ -392,6 +420,43 @@ pub fn owner(cut: u32) -> Option<Owner> {
     })
 }
 
+/// From now on it is known who was the last to say something on a connection of
+/// this machine's: of those on which anything is said.
+pub fn listen(machine: Ipv4Addr, within: Duration) -> Result<()> {
+    let _turn = turn()?;
+    // What was heard another time says nothing any more.
+    let mut spoken = spoken_by_all()?;
+    let all: Vec<FlowKey> = spoken.keys().filter_map(Result::ok).collect();
+    for flow in all.iter().filter(|one| one.machine == machine.octets()) {
+        let _ = spoken.remove(flow);
+    }
+    let until = pins::now() + u64::try_from(within.as_nanos()).expect("some minutes");
+    table::<[u8; 4], u64>(LISTENS)?.insert(&machine.octets(), &until, 0)?;
+    Ok(())
+}
+
+/// What has been heard on each connection on which anything was said.
+pub fn heard(machine: Ipv4Addr) -> Result<BTreeMap<Flow, Heard>> {
+    let spoken = spoken_by_all()?;
+    let all = spoken.iter().filter_map(Result::ok);
+    let all = all.filter(|(flow, _)| flow.machine == machine.octets());
+    Ok(all
+        .map(|(flow, one)| {
+            let heard = Heard {
+                is_ours: one.last == MACHINE_SPOKE,
+                is_over: one.over != 0,
+            };
+            (Flow::from(flow), heard)
+        })
+        .collect())
+}
+
+fn spoken_by_all() -> Result<HashMap<MapData, FlowKey, Spoken>> {
+    let data = pins::pin(SPOKEN);
+    let data = MapData::from_pin(&data).with_context(|| format!("opening {}", data.display()))?;
+    Ok(HashMap::try_from(aya::maps::Map::LruHashMap(data))?)
+}
+
 /// For this time nobody may ask the machine anything by these doors, by the
 /// kernel's own clock: whoever does has to say it again. What it says is heard.
 pub fn ask_later(doors: &Doors, within: Duration) -> Result<()> {
@@ -404,12 +469,19 @@ pub fn ask_later(doors: &Doors, within: Duration) -> Result<()> {
     Ok(())
 }
 
-/// Everybody may ask again.
-pub fn ask_now(doors: &Doors) -> Result<()> {
+/// Everybody may ask again, and nobody listens any more. Says whether nobody
+/// could until now.
+pub fn ask_now(doors: &Doors) -> Result<bool> {
     let _turn = turn()?;
+    if let Ok(mut listens) = table::<[u8; 4], u64>(LISTENS) {
+        let _ = listens.remove(&doors.address.octets());
+    }
     let Ok(mut later) = table::<Door, u64>(LATER) else {
-        return Ok(()); // this node has started again, or never had to wait
+        return Ok(false); // this node has started again, or never had to wait
     };
+    let now = pins::now();
+    let is_shut = |door| later.get(&door, 0).is_ok_and(|until| now < until);
+    let was_shut = doors.all().all(is_shut);
     for door in doors.all() {
         if let Err(error) = later.remove(&door)
             && later.get(&door, 0).is_ok()
@@ -417,7 +489,7 @@ pub fn ask_now(doors: &Doors) -> Result<()> {
             return Err(error.into());
         }
     }
-    Ok(())
+    Ok(was_shut)
 }
 
 /// Holds connections: from now on nobody speaks on them. If there is no decision

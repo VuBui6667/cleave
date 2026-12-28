@@ -42,9 +42,6 @@ pub const DIRECT: &str = "direct";
 const TO_COME: Duration = Duration::from_secs(4);
 /// How long after a question he is looked at again.
 const TO_ANSWER: Duration = Duration::from_millis(200);
-/// Whoever has asked and was answered in the same tick of the kernel's clock may
-/// have asked again in it. If he has no answer after this time he has not.
-const TO_BE_SURE: Duration = Duration::from_millis(100);
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
 
@@ -59,15 +56,11 @@ pub enum Errand {
         #[command(flatten)]
         who: Who,
     },
-    /// Waits until the servers have answered everybody, and have an answer from
-    /// everybody whom they have asked themselves. Nobody asks them anything new
-    /// meanwhile. Gives those who still have none
-    Finish {
+    /// Who was the last to say something on each connection of the servers, as far
+    /// as this kernel can tell
+    Talks {
         #[command(flatten)]
         doors: At,
-        /// In milliseconds
-        #[arg(long)]
-        within: u64,
     },
     /// All that leave, once nobody new comes from their addresses: some may have
     /// come since they were chosen
@@ -482,76 +475,44 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     })
 }
 
-/// Those who wait for an answer: clients of the servers, and the servers for
-/// somebody whom they have asked.
-#[derive(Default, Serialize, Deserialize)]
-pub struct Waits {
-    pub clients: Vec<Flow>,
-    pub servers: Vec<Flow>,
+/// A connection of the servers, and who was the last to say something on it.
+#[derive(Serialize, Deserialize)]
+pub struct Talk {
+    pub flow: Flow,
+    /// Somebody is here who asks the servers. Or else they ask somebody.
+    pub is_client: bool,
+    pub last: Last,
 }
 
-impl Waits {
-    fn now(at: &At) -> Result<Self> {
-        let all = connections(at.address)?;
-        let (clients, others): (Vec<&Open>, Vec<&Open>) =
-            all.iter().partition(|one| at.leads(&one.flow));
-        let servers: BTreeSet<u32> = clients
-            .iter()
-            .flat_map(|one| &one.holders)
-            .copied()
-            .collect();
-        let mut waits = Self::default();
-        // In this order: who is accepted between the two is not among the first.
-        for one in clients {
-            match one.last() {
-                Ok(Last::Other | Last::Unread) => waits.clients.push(one.flow),
-                Ok(Last::Both(since)) if since < TO_BE_SURE => waits.clients.push(one.flow),
-                Err(error) if !is_gone(&error) => return Err(error.into()),
-                _ => {}
-            }
+fn talks(at: &At) -> Result<Vec<Talk>> {
+    // In this order: who is accepted between the two is among the second.
+    let unheard = sockets::not_heard(FIRST).into_iter();
+    let mut talks: Vec<Talk> = unheard
+        .filter(|flow| at.leads(flow))
+        .map(|flow| Talk {
+            flow,
+            is_client: true,
+            last: Last::Unread,
+        })
+        .collect();
+    let all = connections(at.address)?;
+    let clients = all.iter().filter(|one| at.leads(&one.flow));
+    let servers: BTreeSet<u32> = clients.flat_map(|one| &one.holders).copied().collect();
+    for one in all.iter().filter(|one| !one.holders.is_disjoint(&servers)) {
+        match one.last() {
+            Ok(last) => talks.push(Talk {
+                flow: one.flow,
+                is_client: at.leads(&one.flow),
+                last,
+            }),
+            // Its holder has let go of it, or has ended.
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    || matches!(error.raw_os_error(), Some(libc::EBADF | libc::ESRCH)) => {}
+            Err(error) => return Err(error.into()),
         }
-        for one in others {
-            if one.holders.is_disjoint(&servers) {
-                continue;
-            }
-            match one.last() {
-                Ok(Last::Own | Last::Unread) => waits.servers.push(one.flow),
-                Ok(Last::Both(since)) if since < TO_BE_SURE => waits.servers.push(one.flow),
-                Err(error) if !is_gone(&error) => return Err(error.into()),
-                _ => {}
-            }
-        }
-        let unheard = sockets::not_heard(FIRST).into_iter();
-        waits.clients.extend(unheard.filter(|flow| at.leads(flow)));
-        Ok(waits)
     }
-
-    pub fn is_empty(&self) -> bool {
-        self.clients.is_empty() && self.servers.is_empty()
-    }
-}
-
-/// Whether a connection could not be looked at because its holder has let go of
-/// it, or has ended.
-fn is_gone(error: &io::Error) -> bool {
-    error.kind() == io::ErrorKind::NotFound
-        || matches!(error.raw_os_error(), Some(libc::EBADF | libc::ESRCH))
-}
-
-fn finish(at: &At, within: Duration) -> Result<Waits> {
-    let until = Instant::now() + within;
-    // Whoever is accepted while it is looked is seen the next time.
-    let mut is_sure = false;
-    loop {
-        let begun = Instant::now();
-        let waits = Waits::now(at)?;
-        if begun > until || waits.is_empty() && is_sure {
-            return Ok(waits);
-        }
-        is_sure = waits.is_empty();
-        // The processor is for the servers.
-        thread::sleep((begun.elapsed() * 3).max(TICK));
-    }
+    Ok(talks)
 }
 
 fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
@@ -716,10 +677,7 @@ pub fn run(errand: &Errand) -> Result<String> {
         Errand::Choose { place, doors, who } => {
             Ok(serde_json::to_string(&choose(place, doors, who)?)?)
         }
-        Errand::Finish { doors, within } => {
-            let within = Duration::from_millis(*within);
-            Ok(serde_json::to_string(&finish(doors, within)?)?)
-        }
+        Errand::Talks { doors } => Ok(serde_json::to_string(&talks(doors)?)?),
         Errand::Again { place, doors, all } => {
             Ok(serde_json::to_string(&again(place, doors, *all)?)?)
         }

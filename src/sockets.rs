@@ -12,6 +12,8 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 use crate::relay::Listens;
 use crate::valve::Flow;
 
@@ -226,7 +228,7 @@ pub fn is_open(process: u32, port: u16) -> bool {
 }
 
 /// Who has said something last on a connection.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Last {
     /// Nobody has said anything.
     Nobody,
@@ -236,8 +238,8 @@ pub enum Last {
     Other,
     /// The other end has, and its holder has not read all of it.
     Unread,
-    /// Both, in the same tick of the kernel's clock, and so long ago.
-    Both(Duration),
+    /// Both, in the same tick of the kernel's clock.
+    Both,
 }
 
 impl Open {
@@ -263,7 +265,7 @@ impl Open {
             (false, false) => Last::Nobody,
             (true, false) => Last::Other,
             (false, true) => Last::Own,
-            _ if said == heard => Last::Both(Duration::from_millis(said.into())),
+            _ if said == heard => Last::Both,
             _ if said < heard => Last::Own,
             _ => Last::Other,
         })

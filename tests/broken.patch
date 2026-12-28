@@ -3266,7 +3266,7 @@
 # noticed by split: one that begins to write while everything is made ready: no 'writes /t
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -425,4 +425,3 @@
+@@ -432,4 +432,3 @@
      );
 -    may_have_its_own(order, &chosen)?;
 -    if !chosen.homes.is_empty() {
@@ -4134,7 +4134,7 @@
 # noticed by split: each is where he was, with what he begins now: {'10.9.0.161': ['original'], '10.9.0.117': ['mch_5'], '10.9.0.144': ['mch_5', 'original'], '10.9.0.142': ['original'], '10.9.0.109': ['mch_5'], '10.9.0.1
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -891,3 +891,2 @@
+@@ -931,3 +931,2 @@
      valve::ask_now(&away.doors)?;
 -    valve::stay_after_all(cut.number)?;
      clean(cut, away)
@@ -4209,7 +4209,7 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -244,3 +244,3 @@
+@@ -320,3 +320,3 @@
  
 -	return until && bpf_ktime_get_ns() < *until && end_of(headers);
 +	return until && !*until && end_of(headers);
@@ -4219,18 +4219,21 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -580,5 +580,2 @@
+@@ -617,5 +617,5 @@
      step("captured");
 -    if order.finish.is_some() {
--        valve::ask_now(&away.doors)?;
--    }
-     let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
+-        ensure!(
+-            valve::ask_now(&away.doors)?,
++    if order.finish.is_some() {
++        ensure!(
++            away.doors.ports.len() > 0,
+             "somebody may have asked before the machine was copied: that took too long"
 
 # Nobody may ask again when nothing has come of it
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -890,4 +890,3 @@
+@@ -930,4 +930,3 @@
      }
 -    valve::ask_now(&away.doors)?;
 -    valve::stay_after_all(cut.number)?;
@@ -4241,50 +4244,70 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -473,3 +473,3 @@
+@@ -484,3 +484,3 @@
      let begun = Instant::now();
--    valve::ask_later(&away.doors, limit + A_WHILE + patience)?;
-+    valve::ask_later(&away.doors, (limit + A_WHILE + patience) * 100)?;
+-    valve::ask_later(&away.doors, limit + A_WHILE + end)?;
++    valve::ask_later(&away.doors, (limit + A_WHILE + end) * 100)?;
      step("asked");
 
 # It is not waited until the servers have answered
 # not run yet
---- a/src/clients.rs
-+++ b/src/clients.rs
-@@ -546,3 +546,4 @@
-         let begun = Instant::now();
--        let waits = Waits::now(at)?;
-+        let mut waits = Waits::now(at)?;
-+        waits.clients.clear();
-         if begun > until || waits.is_empty() && is_sure {
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -505,3 +505,3 @@
+             });
+-            if waits.is_empty() {
++            if waits.iter().all(|one| one.is_client) {
+                 break;
 
 # Nor until they have been answered themselves
 # not run yet
---- a/src/clients.rs
-+++ b/src/clients.rs
-@@ -546,3 +546,4 @@
-         let begun = Instant::now();
--        let waits = Waits::now(at)?;
-+        let mut waits = Waits::now(at)?;
-+        waits.servers.clear();
-         if begun > until || waits.is_empty() && is_sure {
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -505,3 +505,3 @@
+             });
+-            if waits.is_empty() {
++            if !waits.iter().any(|one| one.is_client) {
+                 break;
 
 # Who has asked at the door, and was not let in, is not known to wait
 # not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -524,3 +524,3 @@
-         let unheard = sockets::not_heard(FIRST).into_iter();
--        waits.clients.extend(unheard.filter(|flow| at.leads(flow)));
-+        waits.clients.extend(unheard.filter(|flow| !at.leads(flow)));
-         Ok(waits)
+@@ -490,4 +490,4 @@
+     let mut talks: Vec<Talk> = unheard
+-        .filter(|flow| at.leads(flow))
+-        .map(|flow| Talk {
++        .filter(|flow| !at.leads(flow))
++        .map(|flow| Talk {
+             flow,
 
 # It divides as well if somebody has no answer in time
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -482,3 +482,3 @@
-     ensure!(
--        clients.is_empty(),
-+        clients.is_empty() || limit > Duration::ZERO,
-         "after {} s these have no answer yet: {}",
+@@ -509,3 +509,3 @@
+             if is_late {
+-                return Err(have_no_answer(&waits, limit));
++                break;
+             }
+
+# Somebody who has gone is waited for until the time is over
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -282,3 +282,3 @@
+ 	if (spoken && (headers->tcp.fin || headers->tcp.rst))
+-		spoken->over = 1;
++		spoken->over = 0;
+ 	if (!end)
+
+# What the machine says is not listened to
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -720,3 +720,3 @@
+ 	if (!cut || cut->owner == ORIGINAL)
+-		listen_out(headers);
++		;
+ 	if (!cut)
