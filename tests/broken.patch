@@ -4124,3 +4124,13 @@
 -        .ask_of(&cut.machine, LONG, &["rest", &away.place])
 +        .ask_of(&cut.machine, LONG, &["can-go-far"])
          .flatten()
+
+# Whoever has left counts as still at the original while its kernel knows him
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -579,3 +579,3 @@
+         let left = read(place, LEFT)?;
+-        all.retain(|flow| !left.contains(flow));
++        let _ = left;
+     }

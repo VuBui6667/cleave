@@ -82,6 +82,8 @@ class Server:
                 self.file = open(f"{PLAY}/file", "w")
             elif what == "add":
                 self.file = open(f"{PLAY}/file", "a")
+            elif what == "end":  # the connection of somebody who has never asked anything
+                self.over(next(sock for sock, state in self.all.items() if not state[0]), "it is told to")
             elif what == "map":  # it writes a file by way of its memory, and has closed it
                 libc = ctypes.CDLL(None, use_errno=True)
                 libc.mmap.restype, libc.mmap.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_size_t, *[ctypes.c_int] * 3, ctypes.c_long]
@@ -2332,6 +2334,31 @@ def world_replace_begun():
     is_replaced(*end(), clients, comers, "original")
     same("the copy still waits for him", "10.77.0.7:4002" in known(copy()), True)
     has("and nobody counts him", cleave("settle")[1], " 8 connections at the copy")
+    ends_well(come)
+
+
+def world_replace_hangs_up():
+    print("== the original's server ends a connection while everybody is held, and nobody hears that")
+    world(0)
+    come = edge()
+    clients, idle = come(8), []
+    come.out_there(lambda: idle.append(socket.create_connection(DOOR, timeout=10)))
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("1.5")
+    begun = subprocess.Popen(
+        [CLEAVE, "replace", "web", "--port", str(PORT), "--to", "worker-1", "--edge", come.words, "--new", f"echo second >{PLAY}/version"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    result("they are held", wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-create"), 30), "nothing comes of it")
+    order("mch_0", "end")
+    said = begun.communicate(timeout=100)[0]
+    same("it is done", [begun.returncode, said[-900:] if begun.returncode else ""], [0, ""])
+    idle[0].sendall(b"7\n")
+    same("he is with the copy, which knows nothing of that", idle[0].recv(100).split()[1].decode(), copy())
+    same("and so is everybody else", [count(clients.by()), clients.wrong()], [{copy(): 8}, []])
+    idle[0].close()
     ends_well(come)
 
 

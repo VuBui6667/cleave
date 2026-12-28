@@ -124,6 +124,9 @@ pub enum Errand {
         /// Not those that have only begun
         #[arg(long)]
         stands: bool,
+        /// Not those who have left from here
+        #[arg(long, value_name = "PLACE")]
+        but: Option<PathBuf>,
     },
     /// In the copy: all the connections that it has are over
     Close {
@@ -551,12 +554,15 @@ fn rest(place: &Path) -> Result<()> {
 }
 
 /// Everybody whom the kernel knows by these doors, unless the machine's address
-/// is not there any more: then it has started again, and knows nobody.
+/// is not there any more: then it has started again, and knows nobody. Of those
+/// who have left it may know somebody for minutes yet, if its server ended the
+/// connection while nobody could hear that.
 fn still(
     at: &At,
     own: Option<Ipv4Addr>,
     direct: Option<&Path>,
     stands: bool,
+    but: Option<&Path>,
 ) -> Result<Option<Vec<Flow>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
@@ -569,6 +575,10 @@ fn still(
     // to the original.
     let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
+    if let Some(place) = but {
+        let left = read(place, LEFT)?;
+        all.retain(|flow| !left.contains(flow));
+    }
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
         // here. Or they are the copy's, but not from outside: they came by the
@@ -639,11 +649,13 @@ pub fn run(errand: &Errand) -> Result<String> {
             own,
             direct,
             stands,
+            but,
         } => Ok(serde_json::to_string(&still(
             doors,
             *own,
             direct.as_deref(),
             *stands,
+            but.as_deref(),
         )?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {

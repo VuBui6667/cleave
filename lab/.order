@@ -1,1 +1,14 @@
-date
+echo "== without Cleave, clients behind a way of 1300 bytes; what does the router say, and who hears it?"; date +%T
+(sleep 14; for one in crowd ingress-0; do
+    P=$(docker inspect -f '{{.State.Pid}}' $one); echo "-- $one"
+    sudo timeout 8 nsenter -t "$P" -n tcpdump -nn -c 6 -i any 'icmp' 2>&1 | grep -v "^tcpdump\|listening" | cut -c1-220
+done; echo "-- the worker"; sudo timeout 6 tcpdump -nn -c 6 -i any 'icmp and icmp[0]=3' 2>&1 | tail -8 | cut -c1-220) >/tmp/heard 2>&1 &
+WITHOUT=1 OUTSIDE=1 NARROW=1 MANY=6 LATER=4 EACH=40 lab/split.sh narrow-without2 sums 2>&1; wait; cat /tmp/heard; date +%T
+echo "== and with clients on the usual way"
+WITHOUT=1 OUTSIDE=1 MANY=6 LATER=4 EACH=20 lab/split.sh wide-without sums 2>&1
+for at in left new stopped started up; do
+    echo "== whoever stays with it is killed at: $at"; date +%T
+    AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=75 MANY=100 LATER=30 lab/split.sh "at-$at" sums $at 2>&1
+done
+echo "== what is new does not serve at first"; date +%T
+SICK=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=90 MANY=100 LATER=30 lab/split.sh sick sums 2>&1; date +%T
