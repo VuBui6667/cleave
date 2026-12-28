@@ -84,20 +84,29 @@ that each request has, and that counts once.
 **With `--finish` no request is in the middle of its work.** While the first capture is made, when everybody still
 speaks, the valve listens to who has the last word on each of the machine's connections. Then, before anything is held,
 it lets nobody ask anything new by these ports: what brings the machine something to read is answered "not now", as
-while a connection is held. Whoever only begins a connection gets in, and what the machine says goes out. So the server
-comes to the end of what it has. It has when it had the last word on each connection of a client's, and when nothing has
-come that nobody has read, which the machine's own kernel knows. For the connections that the server itself has open to
-somebody else it is the other way round: if it had the last word, it waits for an answer. When there is nobody who waits
-the machine is copied, and once it is, everybody may ask again. If somebody still waits when the time is over nothing is
-divided. All of it ends by the kernel's clock if nobody is there who could end it.
+while a connection is held. Whoever only begins a connection gets in, what the machine says goes out, and whoever is in
+the middle of asking may say the rest, as he is waited for. So the server comes to the end of what it has. It has when
+it had the last word on each connection of a client's, and when nothing has come that nobody has read, which the
+machine's own kernel knows. For the connections that the server itself has open to somebody else it is the other way
+round: if it had the last word, it waits for an answer. When there is nobody who waits the machine is copied, and once
+it is, everybody may ask again. If somebody still waits when the time is over nothing is divided. Nor if nobody has
+listened for a while, because another command has been at the same machine: then it could not be known. All of it ends
+by the kernel's clock if nobody is there who could end it.
 
 It goes by who has spoken last, and knows nothing of what was said. So it is for servers whose clients ask, wait for the
 answer, and ask again: HTTP/1.1, or Redis and PostgreSQL as most use them. It is not for those where many questions are
 under way on one connection, as with HTTP/2: there the first answer counts for all of them. Nor for a server that owes
 somebody an answer all the time, as with a long poll, or that writes a log to somebody who never answers: there it gives
 up each time, and says whom it has waited for. An answer of which the beginning has come counts as one, so a model that
-writes for a minute is not waited for. And it does not see work that a server goes on with when it has answered
-everybody.
+writes for a minute is not waited for. With TLS 1.3 what the server says when a connection has just begun, that one may
+come back to it later, counts as one too, although the first question has come already. And it does not see work that a
+server goes on with when it has answered everybody.
+
+Those who have said nothing since the command began are known only from the machine's kernel, which says for how long
+each side has been silent, by a clock that ticks a hundred to a thousand times a second. Whoever is near, was answered
+within one tick and asked again within the same one looks like somebody who has his answer. So the command names those
+of whom it cannot be told. What they may have asked has taken longer by then than anybody is waited for, and if the
+server still works on it both will do it.
 
 If the server has a connection of its own open, say to a database, it is over in the copy, as always. But nobody has
 asked by it and waits. What the server makes of it is its own affair: some look before they use one again, and others

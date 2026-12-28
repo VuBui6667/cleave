@@ -25,7 +25,7 @@ use crate::lift::errand;
 use crate::pins;
 use crate::replace::{self, Goes, Next, Seen};
 use crate::sockets::Last;
-use crate::valve::{self, Doors, Flow, Given, LAST_WORDS, Owner, ways};
+use crate::valve::{self, Doors, Flow, Given, LAST_WORDS, Owner, Until, ways};
 use crate::vx::{self, Machine};
 
 const LONG: Duration = Duration::from_secs(60);
@@ -43,7 +43,7 @@ const NOW_AND_THEN: Duration = Duration::from_secs(5);
 /// kernel with letting everybody ask again.
 const A_WHILE: Duration = Duration::from_secs(1);
 /// How long a machine is listened to at most, before it is copied.
-const LISTEN: Duration = Duration::from_secs(600);
+const LISTEN: Duration = Duration::from_hours(1);
 /// How long it may take to say so.
 const TO_SAY: Duration = Duration::from_secs(10);
 /// How long after the time that they had, in seconds, those may still take whose
@@ -404,9 +404,12 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     pins::sweep();
     valve::guard_original(tap, Some(cut.number))?;
     let since = Instant::now();
-    if order.finish.is_some() {
-        valve::listen(away.doors.address, LISTEN)?;
-    }
+    let patience = Duration::from_secs(order.patience);
+    let limit = order.finish.map(Duration::from_secs);
+    let heard = match limit {
+        Some(limit) => valve::listen(away.doors.address, LISTEN + limit + patience)?,
+        None => 0,
+    };
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connections with it.
     let keep = ["keep", &machine.address.to_string(), &away.place];
@@ -419,10 +422,10 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     clock.say("ready to hold");
     step("ready");
 
-    let patience = Duration::from_secs(order.patience);
-    if let Some(limit) = order.finish {
-        finish(clock, cut, since, Duration::from_secs(limit), patience)?;
-    }
+    let quiet = match limit {
+        Some(limit) => Some((heard, finish(clock, cut, since, limit, patience)?)),
+        None => None,
+    };
     // Others may have come meanwhile, and some have gone.
     let chosen = away.choose(id, &order.who)?;
     let flows: &[Flow] = &chosen.leave;
@@ -456,7 +459,8 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         chosen.all - flows.len()
     ));
     step("held");
-    let (copy, came) = hand_over(order, clock, cut, machine, &held).map_err(|error| {
+    let done = hand_over(order, clock, cut, machine, &held, quiet);
+    let (copy, came) = done.map_err(|error| {
         if held.left().is_zero() {
             anyhow!("the copy was not ready within {} s", order.patience)
         } else {
@@ -475,14 +479,20 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
 /// Has the servers answer whoever has asked them something, while nobody may ask
 /// anything new. So nothing is in the middle of its work when the machine is
 /// copied, and nothing is done by both of the two. The machine has been listened
-/// to since then.
-fn finish(clock: &Clock, cut: &Cut, since: Instant, limit: Duration, end: Duration) -> Result<()> {
+/// to since then. Says until when nobody may ask.
+fn finish(
+    clock: &Clock,
+    cut: &Cut,
+    since: Instant,
+    limit: Duration,
+    end: Duration,
+) -> Result<Until> {
     let away = what(cut);
     // Whatever is done within the limit has begun by now while somebody listened,
     // or has ended.
     thread::sleep(limit.saturating_sub(since.elapsed()));
     let begun = Instant::now();
-    valve::ask_later(&away.doors, limit + A_WHILE + end)?;
+    let shut = valve::ask_later(&away.doors, limit + A_WHILE + end)?;
     step("asked");
     let is_client = |flow: &Flow| away.doors.ports.contains(&flow.machine.port());
     loop {
@@ -495,15 +505,30 @@ fn finish(clock: &Clock, cut: &Cut, since: Instant, limit: Duration, end: Durati
             let talks = away.ask_of(&cut.machine, A_WHILE * 5, &["talks"])??;
             let mut waits: Vec<Talk> = serde_json::from_str(&talks)?;
             let heard = valve::heard(away.doors.address)?;
+            let mut unsure = vec![];
             waits.retain(|one| match (one.last, heard.get(&one.flow)) {
                 (Last::Unread, _) => true,
+                // The server gets no more from there, and has not looked.
+                (Last::Left, _) => one.is_client,
                 (_, Some(heard)) => heard.is_ours != one.is_client,
                 (Last::Own, None) => !one.is_client,
                 (Last::Other, None) => one.is_client,
                 // It has been silent for longer than anybody is waited for.
+                (Last::Both, None) if one.is_client => {
+                    unsure.push(one.flow);
+                    false
+                }
                 (Last::Nobody | Last::Both, None) => false,
             });
             if waits.is_empty() {
+                if !unsure.is_empty() {
+                    note!(
+                        "who has spoken last cannot be told of these, who have been silent since \
+                         before that: {}. If the server still works on something for one of them, \
+                         both will do it",
+                        replace::names(&unsure)
+                    );
+                }
                 break;
             }
             if is_late {
@@ -519,7 +544,7 @@ fn finish(clock: &Clock, cut: &Cut, since: Instant, limit: Duration, end: Durati
         took.as_millis()
     ));
     step("finished");
-    Ok(())
+    Ok(shut)
 }
 
 fn have_no_answer(waits: &[Talk], limit: Duration) -> anyhow::Error {
@@ -609,16 +634,18 @@ fn hand_over(
     cut: &mut Cut,
     machine: &Machine,
     held: &Held,
+    quiet: Option<(Until, Until)>,
 ) -> Result<(String, usize)> {
     let away = what(cut);
     let name = &*cut.name;
     let point = vx::make(&["machine", "capture", &cut.machine, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
     step("captured");
-    if order.finish.is_some() {
+    if let Some((heard, shut)) = quiet {
         ensure!(
-            valve::ask_now(&away.doors)?,
-            "somebody may have asked before the machine was copied: that took too long"
+            valve::ask_now(&away.doors, heard, shut)?,
+            "somebody may have asked something before the machine was copied, unheard: that took \
+             too long, or another command has been at it"
         );
     }
     let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
@@ -925,10 +952,10 @@ fn share(cut: &Cut, away: &Away) -> Result<()> {
 
 /// Before the decision: nothing has been.
 fn undo(cut: &Cut, away: &Away) -> Result<()> {
-    if valve::owner(cut.number) == Some(Owner::Nobody) {
+    if valve::owner(cut.number)? == Some(Owner::Nobody) {
         valve::home(cut.number)?;
     }
-    valve::ask_now(&away.doors)?;
+    valve::ask_now(&away.doors, 0, 0)?;
     valve::stay_after_all(cut.number)?;
     clean(cut, away)
 }
@@ -944,7 +971,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
         edge::leave(&direct.edges, &order)?;
     }
     cut.clean()?;
-    if valve::owner(cut.number).is_some() {
+    if valve::owner(cut.number)?.is_some() {
         valve::forget(cut.number)?;
     }
     pins::sweep();
@@ -953,8 +980,9 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
 }
 
 /// Whether a split stands: it is not something that is open.
-pub fn stands(cut: &Cut) -> bool {
-    matches!(cut.work, Work::Split(_)) && valve::owner(cut.number) == Some(Owner::Copy)
+pub fn stands(cut: &Cut) -> Result<bool> {
+    let is_split = matches!(cut.work, Work::Split(_));
+    Ok(is_split && valve::owner(cut.number)? == Some(Owner::Copy))
 }
 
 /// The copy's own address, if somebody may come by that.
@@ -1085,7 +1113,7 @@ pub fn serves(cut: &Cut, away: &Away) -> Option<bool> {
 /// Finishes or undoes what a killed split left, and stays with one that stands
 /// for as long as it does, if asked to.
 pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
-    if valve::owner(cut.number) != Some(Owner::Copy) {
+    if valve::owner(cut.number)? != Some(Owner::Copy) {
         let given = away.direct.as_ref().and_then(|direct| direct.given);
         let Some(copy) = given else {
             return undo(cut, away);
@@ -1431,7 +1459,7 @@ pub fn drain(order: &Drain) -> Result<()> {
     let clock = Clock::start();
     let number = order.cut;
     let ends = Cut::change(number, |cut| {
-        let stands = stands(cut);
+        let stands = stands(cut)?;
         let Work::Split(away) = &mut cut.work else {
             bail!("cut {number} is not a split");
         };
@@ -1485,7 +1513,7 @@ pub fn drain(order: &Drain) -> Result<()> {
             left?.ok()
         });
         if let Some(left) = left.filter(|left| before != Some(*left))
-            && valve::owner(number).is_some()
+            && matches!(valve::owner(number), Ok(Some(_)))
         {
             clock.say(format_args!("{} at the copy", some(left)));
             before = Some(left);
