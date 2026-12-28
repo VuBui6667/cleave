@@ -374,7 +374,8 @@ class Client:
     wide = b""  # as many zeros before each number, which make what they send longer
 
     def __init__(self, all, address=ORIGINAL, port=PORT, source=None, own=0):
-        self.sock = socket.create_connection((address, port), timeout=10, source_address=(source or "", own))
+        # Asked again after 1, 3, 7 and 15 seconds: with many worlds at a time it takes ten until everybody is let go.
+        self.sock = socket.create_connection((address, port), timeout=30, source_address=(source or "", own))
         self.sock.setblocking(False)
         self.name = "%s:%s" % self.sock.getsockname()
         self.sent, self.total, self.ahead, self.got = 0, 0, [], b""
@@ -2116,6 +2117,24 @@ def world_just_come():
     same("and this one when it takes him", [rest.wait(12), wait(lambda: name in gone())], [0, True])
     own.all.clear()  # they have been ended here, and there is no copy that has them
     same("nobody has noticed", clients.wrong() + own.wrong(), [])
+
+
+def world_comes_waiting():
+    print("== somebody waits at the door of the copy as he did at the original's")
+    _, ask, here = world(0), *asked()
+    [his] = from_addresses(1)
+    own, at = Clients(1, source=his), ("--address", ORIGINAL, "--port", PORT)
+    own.by()  # or else the server may not have taken this one either
+    ask("choose", here, *at, "--peer", his)
+    order("mch_0", "sleep")
+    waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
+    same("he leaves with both", len(json.loads(ask("again", here, *at))), 2)
+    same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "2")
+    ask("rest", here)
+    order("mch_0", "wake")
+    waits.sendall(b"7\n")
+    same("the other one is let in as well", waits.recv(100), answer(b"original", 1, 7))
+    same("nobody has noticed", [set(own.by().values()), own.wrong()], [{"original"}, []])
 
 
 def world_not_accepted():

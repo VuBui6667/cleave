@@ -8,7 +8,8 @@
 # KIND is the server, each of them as it is, in a machine with one processor:
 #   answers   llama-server of llama.cpp: MANY read an answer that a language
 #             model writes for them, and it gets a bigger model
-#   shells    sshd: MANY work in a terminal, and it gets other settings
+#   shells    sshd: MANY work in a terminal, and it gets other settings. It is told before not to turn away who comes
+#             too often without a password, for that is what the one does who asks
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
 set -uo pipefail
@@ -44,10 +45,10 @@ answers)
     run "$SERVER" sh -c 'ln -s /SmolLM2-135M-Instruct-Q8_0.gguf /model; touch /ready'
     NEW='ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model' READY="curl -sf http://127.0.0.1:$PORT/health" ;;
 shells)
-    MANY=${MANY:-8} EACH=${EACH:-400} PORT=22
+    MANY=${MANY:-8} EACH=${EACH:-80} PORT=22
     SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v sshd || apk add -q openssh-server; ssh-keygen -A; until [ -s /root/.ssh/authorized_keys ]; do sleep 0.1; done
-        chmod 700 /root/.ssh; passwd -u root; exec /usr/sbin/sshd -D -e')
-    NEW='echo "VersionAddendum second" >>/etc/ssh/sshd_config' READY='pgrep sshd' ;;
+        chmod 700 /root/.ssh; passwd -u root; [ -e /once ] || echo PerSourcePenalties no >>/etc/ssh/sshd_config; touch /once; exec /usr/sbin/sshd -D -e')
+    NEW='echo VersionAddendum second >>/etc/ssh/sshd_config' READY='pgrep sshd' ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
 ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
