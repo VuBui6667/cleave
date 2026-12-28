@@ -2146,15 +2146,17 @@ def crowd(address, many, seconds, later=0, left=None):
         same("each with the right sum", [one.wrong for one in all[0].all if one.wrong], [])
         del all[0]
     for clients in all:
-        clients.by()
-        is_there = [one for one in clients.all if not one.over]
+        deaf = [name for name, who in clients.by().items() if who == "nobody"]  # who gets nothing any more waits too
+        now, is_there = time.monotonic(), [one for one in clients.all if not one.over]
+        longest = max([one.longest for one in clients.all] + [now - one.last for one in is_there])
         print(
             f"{len(clients.all)} clients: {len(is_there)} still connected, {sum(one.answers for one in clients.all)} answers, "
-            f"each with the right sum; the longest wait was {max(one.longest for one in clients.all):.2f} s"
+            f"{min(one.answers for one in clients.all)} or more each, each with the right sum; the longest wait was {longest:.2f} s"
             if not clients.wrong()
             else f"wrong: {clients.wrong()[:5]} and {len(clients.wrong())} in all"
         )
-        result("everybody has got everything", not clients.wrong() and len(is_there) == len(clients.all), "no")
+        right = not clients.wrong() and len(is_there) == len(clients.all) and not deaf
+        result("everybody has got everything", right, f"no: {len(deaf)} get no answers any more, {deaf[:5]}")
 
 
 def one_after_the_other(address, seconds):

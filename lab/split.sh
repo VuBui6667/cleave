@@ -49,7 +49,7 @@
 # REPLACE=1, with OUTSIDE=1, TO=1 and EDGE=1: `cleave replace`. The server starts again with something new on it, and
 # then answers by another name. One comes after the other all the while. NEW: what is done then, WORDS: more for the
 # command. A STEP is one of the process that stays, if AFTER is set. LATE=1: what is new does not serve, and the command
-# has to say so; then it does, and gets whoever comes.
+# has to say so; then it does, and gets whoever comes. AGAIN=1: once the copy has gone by itself it is replaced again.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -350,5 +350,17 @@ if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"
     sed 's/^/    /' "$R/sum"
+fi
+if [ -n "${AGAIN:-}" ]; then
+    gone() { ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1; }
+    for _ in $(seq 120); do ! gone || break; sleep 1; done
+    gone && echo "    the copy has gone by itself, $(bc <<<"$(at) - $BEGINS" | cut -d. -f1) s after it was begun" || fail "the copy does not go by itself"
+    CROWD=(); docker exec crowd python3 /split.py crowd "$ADDRESS" "$MANY" 75 "$LATER" >"$R/crowd-2" 2>&1 & CROWD+=($!)
+    docker exec crowd python3 /split.py comers "$ADDRESS" 70 >"$R/comers-2" 2>&1 & CROWD+=($!)
+    sleep 12; echo "\$ cleave replace box-$NAME ... --new echo third >/version"
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "echo third >/version" >"$R/split-again" 2>&1 || fail "replace ended with $?"
+    sed 's/^/    /' "$R/split-again"; for one in "${CROWD[@]}"; do wait "$one" || fail "the clients of the second time"; done
+    sed 's/^/    /' "$R/comers-2" "$R/crowd-2"; grep -q "were served by second, then by third$" "$R/comers-2" || fail "not first the second, and then the third"
+    ! grep -q "^BAD" "$R/comers-2" "$R/crowd-2" || fail "somebody has not got everything"
 fi
 away

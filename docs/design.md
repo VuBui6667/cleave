@@ -560,7 +560,9 @@ both silent, who decides, and who leads the packets.
 - A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at
-  copies elsewhere. With `--edge` neither is so for those who come from outside.
+  copies elsewhere. A way is free again a minute after its connection has ended, so a copy can go on for long with some
+  500 new ones a second: of what comes beyond that the original has more than its part, and nobody says so. With
+  `--edge` neither is so for those who come from outside.
 - Docker in a machine has its own network inside it, and its containers' connections do not end at the machine's
   address. For these there is `off`.
 - If the command is killed while `--then` runs, whoever comes after it runs it once more.
@@ -586,6 +588,9 @@ both silent, who decides, and who leads the packets.
   range of public ports whose answers the workers send out themselves (`answers = "from-worker"`), for those never pass
   the ingress node.
 - A public port that carries TCP, not one of Virtax's *hosts*: there a proxy on the ingress node ends the connection.
+- An ingress node knows 262,144 of the copies' connections. One that has only begun is forgotten when the copy gives it
+  up, after a minute or so. If somebody sends that many beginnings and never goes on, whoever comes next is sent to the
+  original. While `replace` starts that one again he is turned away.
 
 **`replace`**:
 
