@@ -47,7 +47,7 @@ new ones go to the original, and when nobody is connected to the copy any more i
 | `--take 1/3` | a third leaves, not half |
 | `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |
 | `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
-| `--finish 3` | nothing is done twice: the server first answers whoever has asked it something, and has its own answers from others, such as a database. Nobody may ask anything new meanwhile. If it is not done in 3 s nothing is divided, and the command says who waits. For servers that change something elsewhere and are quick with it, and clients who ask one thing at a time, as with HTTP/1.1 ([why](design.md#split)) |
+| `--finish 3` | nothing is done twice: the server first answers whoever has asked it something, and has its own answers from others, such as a database. Nobody may ask anything new meanwhile. If it is not done in 3 s nothing is divided, and the command says who waits. **It is so by itself if the server is connected to somebody when the command begins**; `--finish 0` is not to wait. It goes by who has spoken last, and so is for clients who ask one thing at a time, as with HTTP/1.1 ([why](design.md#split)) |
 | `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
 | `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
 
@@ -87,7 +87,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | `--new COMMAND` | what is done in the machine once nobody is connected to it, and before it is stopped. If whoever does it is killed it is done once more, perhaps while the first still goes on: it has to be something that may be done twice. Without this the machine only starts again |
 | `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
-| `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed |
+| `--finish 3` | as with `split`, and by itself if the server is connected to somebody: nobody is in the middle of a request when the machine is copied, or nothing is changed. `--finish 0` is not to wait |
 | `--apart` | the server writes files, and what the copy writes there may be lost. Without this it is refused |
 
 - **Whoever comes meanwhile is the copy's**, from before the original is stopped until it serves again. Then new ones go

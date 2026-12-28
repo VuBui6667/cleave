@@ -33,7 +33,7 @@ started again. Here it stands for a new kernel, or whatever else needs the whole
 | | llama.cpp gets a bigger model | OpenSSH gets other settings | ngircd gets another name | PostgREST 16.8 becomes 18.0 |
 | --- | --- | --- | --- | --- |
 | Connected are | 8 who read an answer of 900 words and parts of words | 8 who work in a terminal, in which 80 lines come | 30 who talk in one chat room, and each has to hear every word of all | 8 who write one row after the other into a PostgreSQL in another machine |
-| **`cleave replace`** | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, three times, and no row is there twice, with `--finish 3` |
+| **`cleave replace`** | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, three times, and no row is there twice |
 | they were held for | 0.63 to 1.28 s | 0.74 to 0.98 s | 0.34 to 0.44 s | 0.35 to 0.49 s |
 | the longest that one of them waited | 1.0 to 1.5 s | 1.8 to 2.1 s | 0.6 to 0.7 s | 1.9 to 2.4 s |
 | the new version serves after | 20 to 24 s | 9 to 12 s | 7 s | 10 to 11 s |
@@ -83,10 +83,11 @@ PostgREST answers by HTTP, and has what it is asked for done by a PostgreSQL, he
 there that do not happen with the others.
 
 **A row may be written twice.** Each takes 0.2 s here, so most of the time eight are under way. When the machine is
-copied both halves know of them, and both do the work. Without `--finish` 8 of 2,256 rows were there twice, in both
-trials. With `--finish 3` the server first answers everybody who has asked, while nobody may ask anything new, and then
-the machine is copied. That took 0.1 to 0.3 s, and none of 11,240 rows was there twice, in five trials. Whoever cannot
-wait for that is told so, and nothing is divided.
+copied both halves know of them, and both do the work. With `--finish 0`, which is not to mind that, 8 of 2,256 rows
+were there twice, in both trials. So Cleave does mind it by itself where a server is connected to somebody else: the
+server first answers everybody who has asked, while nobody may ask anything new, and then the machine is copied. That
+took 0.1 to 0.3 s, and none of 11,240 rows was there twice, in five trials. Whoever cannot wait for that is told so, and
+nothing is divided.
 
 **The copy has to connect to the database again.** The connections that it knows are the original's. PostgREST notices
 when it uses one, tells its client that something went wrong (503), and makes another one. Each of the eight was told so

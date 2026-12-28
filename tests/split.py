@@ -996,6 +996,31 @@ def world_finish():
     asks.sendall(b"that")
     settled()
 
+    works(0.3)  # from here on the server is connected to somebody itself
+    ended, said = split()
+    same("a server that is somebody's client answers everybody first without being told", ended, 0)
+    has("and it is said", said, "so that nothing is done twice there everybody has his answer first, within 3 s")
+    same("nothing is done twice", twice(), 0)
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    clients = others([clients])
+
+    works(6)
+    ended, said = split()
+    same("if that takes too long it does not divide either", ended, 1)
+    has("and says how it would", said, "with --finish 0 nobody is waited for, and what is under way may be done twice")
+    settled()
+    same("nothing is done twice", twice(), 0)
+
+    works(0.3)
+    ended, said = split("--finish", 0)
+    same("which is so", ended, 0)
+    has("and is said", said, "what is under way there may be done twice, by each of the two")
+    result("and true", twice() > 2, "less")
+    same("it comes together again", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+    clients = others([clients])
+
     order("mch_0", "sleep")
     waits = Clients(1)
     ended, said = split("--finish", 1)

@@ -69,7 +69,7 @@ which looks whether it gets everything. One after the other came all the while, 
 | llama.cpp | 8 read an answer | each has the whole answer | all broken off in the middle |
 | OpenSSH | 8 work in a terminal | all work on | all cut off |
 | ngircd | 30 talk in a chat room | everybody hears every word of everybody | all are out of the room |
-| PostgREST, before a PostgreSQL in another machine | 8 write one row after the other | every row is there, and none twice, with `--finish 3` | all cut off |
+| PostgREST, before a PostgreSQL in another machine | 8 write one row after the other | every row is there, and none twice | all cut off |
 | all of them | whoever came meanwhile | 3,264 came, and nobody was refused | 75 of 3,306 were refused |
 
 Nobody who was connected waited longer than 2.4 s. **And for an hour, again and again**: a small server of ours got 37
@@ -84,9 +84,9 @@ version does not come up, whoever comes goes on getting the old one, and the com
 still shared. Only whoever comes later is not among them: he comes into another chat room. What the copy writes on its
 own disk is gone when it goes, also a file that somebody saves in such a terminal: what is to be kept has to be
 elsewhere. If the server has its data in a database, as PostgREST has, some requests get an error until the copy has a
-connection of its own, and our clients ask again then. And what is under way would be done twice, by both halves:
-`--finish 3` waits up to three seconds until everybody has his answer, and if somebody has not, nothing is changed
-([more](docs/replace.md#a-server-that-has-its-data-elsewhere)).
+connection of its own, and our clients ask again then. And what is under way would be done twice, by both halves. So
+with such a server Cleave first waits, for up to three seconds, until everybody has his answer, and if somebody has not,
+nothing is changed ([more](docs/replace.md#a-server-that-has-its-data-elsewhere)).
 
 **Who does not need it.** Some servers start a new process beside the old one, and let that run empty, as nginx, HAProxy
 and Envoy do. Where every answer is short that is enough. Where it is not, the time ends: 20 minutes [at Facebook][zdr].
@@ -236,8 +236,9 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
   thrown away with it. What clients share in the server's memory is there twice from then on, and Cleave cannot see that
   they do. Nor can it see files that are opened for one request only, or what a program behind the server writes.
 - **A request in the middle of its work is worked on in both halves.** The client gets one answer, but what it changes
-  on another machine may happen twice. With `--finish 3` everybody is answered first, and nothing is done twice. If that
-  takes longer than three seconds nothing is divided.
+  on another machine may happen twice. So if the server is connected to somebody else everybody is answered first, and
+  if that takes longer than three seconds nothing is divided. `--finish` gives them longer, or does the same for a
+  server that makes a new connection each time.
 - **A connection that the server itself has open** to somebody else, a database say, breaks in the copy, and has to be
   made again. A client whose request was waiting for an answer there gets an error.
 - The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command

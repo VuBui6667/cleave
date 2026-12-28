@@ -4413,3 +4413,33 @@
 +        return Ok(None);
 +    }
      Ok(Some(match owner {
+
+# Whoever is somebody's client himself does not wait by himself
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -123,3 +123,3 @@
+         let asks = servers.iter().any(|one| !one.asks.is_empty());
+-        let limit = self.finish.unwrap_or(if asks { TO_FINISH } else { 0 });
++        let limit = self.finish.unwrap_or(0);
+         (limit > 0).then(|| Duration::from_secs(limit))
+
+# Everybody waits by himself, also who is nobody's client
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -123,3 +123,3 @@
+         let asks = servers.iter().any(|one| !one.asks.is_empty());
+-        let limit = self.finish.unwrap_or(if asks { TO_FINISH } else { 0 });
++        let limit = self.finish.unwrap_or(TO_FINISH);
+         (limit > 0).then(|| Duration::from_secs(limit))
+
+# Who is told not to wait waits for no time at all
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -124,3 +124,3 @@
+         let limit = self.finish.unwrap_or(if asks { TO_FINISH } else { 0 });
+-        (limit > 0).then(|| Duration::from_secs(limit))
++        Some(Duration::from_secs(limit))
+     }
