@@ -7,10 +7,10 @@ What Cleave needs, how to install it, and what each command takes. To see it onc
 
 Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room for a second machine
 of the same size, for as long as the copy is there. One server is enough for everything but a move to another worker. We
-have used Virtax 0.1.19, 0.1.21, 0.1.22 and 0.1.23, which came out on 27 December, and no other. Three things that
-Cleave relies on are not in Virtax's documentation, and may change: how a tap is named, the hardware address that
-follows from a machine's address, and the page of memory with the counter. [What happens then](design.md#limits)
-differs, so try another release with `./try.sh` first.
+have used Virtax 0.1.19 and 0.1.21 to 0.1.24, and no other. Three things that Cleave relies on are not in Virtax's
+documentation, and may change: how a tap is named, the hardware address that follows from a machine's address, and the
+page of memory with the counter. [What happens then](design.md#limits) differs, so try another release with `./try.sh`
+first.
 
 ## Install
 

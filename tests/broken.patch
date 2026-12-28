@@ -4145,7 +4145,7 @@
      clean(cut, away)
 
 # An answer of which a part is missing says that nobody serves there
-# not run yet
+# noticed by split: one after the other got the old, the copy, and the new one: ['original', 'mch_5', 'second', 'mch_5'], not ['original', 'mch_5', 'second']
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -561,3 +561,3 @@
@@ -4155,7 +4155,7 @@
      Ok(are_open(shown.context("it has not said all of it")?, ports))
 
 # Whoever stays with it anew takes a copy that he has not heard for one that is not there
-# not run yet
+# noticed by split: whoever comes is the copy's all the same: {'second': 8}, not {'mch_5': 8}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1057,3 +1057,3 @@

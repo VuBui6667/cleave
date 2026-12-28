@@ -517,12 +517,12 @@ both silent, who decides, and who leads the packets.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Three things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19, 0.1.21, 0.1.22 and 0.1.23, and no other. *How a tap is named*: if `lift` or `split` finds none of
-  the name that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it
-  is not there, or of another version, the original does not go on by its own clock when nobody asks for the containers,
-  but only when it is told to. The command tells it, or its second process, or `cleave settle`. *The hardware address*
-  of a machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are
-  given to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk.
+  have used 0.1.19 and 0.1.21 to 0.1.24, and no other. *How a tap is named*: if `lift` or `split` finds none of the name
+  that it expects, it says that the machine runs elsewhere, and changes nothing. *The page that counts*: if it is not
+  there, or of another version, the original does not go on by its own clock when nobody asks for the containers, but
+  only when it is told to. The command tells it, or its second process, or `cleave settle`. *The hardware address* of a
+  machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given
+  to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk.
 - If the command and its second process are both killed while connections are held, or the command is stopped by `kill
   -STOP`, they stay held until somebody runs `cleave settle`, or goes on with the command, or the clients give up: the
   valve has no clock.
