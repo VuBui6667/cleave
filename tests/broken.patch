@@ -4303,7 +4303,7 @@
  	if (!end)
 
 # What the machine says is not listened to
-# not run yet
+# noticed by split: with it it divides as well: 1, not 0
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -719,4 +719,4 @@
@@ -4315,7 +4315,7 @@
  	if (!cut)
 
 # Lists of another version are taken away while something is open
-# not run yet
+# noticed by split: while something of it is open it does not divide: 0, not 1
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -254,3 +254,3 @@
@@ -4325,7 +4325,7 @@
  }
 
 # Lists of another version stay for ever
-# not run yet
+# noticed by split: then it makes its own lists: 1, not 0
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -359,3 +359,2 @@
