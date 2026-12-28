@@ -1,10 +1,56 @@
-│ Waiting for the disk dsk_b437c7410ab109a36ec4…
-│ Waiting for the disk dsk_cda39e076f75b868b77b…
-│ Creating machine mch_34f386a4662b292408ee
-== 512 MB of memory, 100 used, 20 MB written in a second
-│ Waiting for the point pnt_c62a6525223889ad5599…
-│ Waiting for the disk dsk_7a2782d7f0ccf9dd5a13…
-│ Creating machine mch_fc2d5ade8842557e3a09
-point 1 took 778 ms; a copy on worker-0: made after 68 ms, answers after 276 ms
-│ Waiting for the disk dsk_fcc1054ad0bd1c8c4a57…
-{"device":"boot","failure":"conflict","reason":"the devices do not line up with the point the machine is to start from"}
+    Finished `release` profile [optimized] target(s) in 0.03s
+c163c1101ab6
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
+│ Waiting for the disk dsk_ca4ac7883ccf925ca96e…
+│ Creating machine mch_3bf58adeacbee3af6de7
+│ Waiting for the disk dsk_b589a0537090286d719e…
+│ Creating machine mch_36052d7bff390159f866
+== the list 600 times, four at a time, while each processor has three others to serve
+   1200 get: exit 0 running
+    600 exit 0 worker-0: running, worker-1: running 
+== the other fields of a list
+{}
+== worker-1 says nothing for 25 seconds
+crowd ingress-0 worker-1 
+.0347 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+1.071 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+2.110 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+3.148 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+4.185 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+5.222 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+6.262 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+7.299 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+8.337 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+9.375 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+10.41 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+11.45 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+12.48 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+13.52 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+14.55 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+15.59 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+16.63 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+17.66 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+18.70 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+19.74 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+20.78 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+21.81 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+22.85 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+23.88 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+[{"name":"worker-0","kind":"worker","state":null,"status":null,"phase":null},{"name":"worker-1","kind":"worker","state":null,"status":null,"phase":null},{"name":"ingress-0","kind":"ingress","state":null,"status":null,"phase":null}]
+asked something: exit 125 error: the machine's worker, or init in the machine, does not answer
+  machine: mch_36052d7bff390159f866
+it goes on
+.0062 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+1.043 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+2.089 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+3.135 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+4.190 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+5.239 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+6.285 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+7.334 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+8.385 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+9.433 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+10.48 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+11.52 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+12.57 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
+13.61 s exit 0 worker-0: running, worker-1: running ;get: exit 0 running;get: exit 0 running
