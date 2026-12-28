@@ -2595,7 +2595,7 @@
          fs::rename(place.join(LEAVE), place.join(LEFT))?;
 
 # The copy goes on with everybody
-# not run yet
+# noticed by split: and for the copy the others: [], not ['10.9.0.1:33297', '10.9.0.1:39213', '10.9.0.1:44663', '10.9.0.1:48025', '10.9.0.1:52763', '10.9.0.1:57051', '10.9.0.1:57675', '10.9.0.1:60601']
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -525,3 +525,3 @@
@@ -2608,11 +2608,11 @@
 # noticed by split: the one at the door as well, once it is let in: [0, False], not [0, Tr
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -318,3 +318,3 @@
-         taken.retain(|one| rest.contains(&one.flow));
--        let again = end(&taken);
-+        let again: Vec<Flow> = vec![];
-         rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
+@@ -548,3 +548,3 @@
+             taken.retain(|one| rest.contains(&one.flow));
+-            let again = end(&taken);
++            let again: Vec<Flow> = vec![];
+             rest.retain(|one| waiting.contains(one));
 
 # The copy is not waited for until it has its address
 # noticed by split: it is done: [1, '   0.516 s  6 of 12 connections may leave\n   0.914 s  ready to hold\n   1.057 s  held: nobody speaks on 6 connections, the other 6 go on\npython3 (process 1) adds to /tmp/cleave-spli
@@ -2925,7 +2925,7 @@
          many += more.len();
 
 # Who has come from an address since it was chosen is not written down
-# not run yet
+# noticed by split: each address has one machine: {'10.9.0.112': ['mch_5', 'original'], '10.9.0.116': ['mch_5', 'original'], '10.9.0.109': ['mch_5', 'original'], '10.9.0.104': ['mch_5', 'original']}, not {}
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -477,3 +477,3 @@
@@ -2935,7 +2935,7 @@
      write(place, LEAVE, &leave)?;
 
 # Whom the server has not accepted yet stays with the original
-# not run yet
+# noticed by split: and that one with him: [1, False], not [2, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -477,3 +477,3 @@
@@ -4096,7 +4096,7 @@
              let is = fs::metadata(format!("/proc/{process}/root{path}"));
 
 # The original does not remember who has left and was at its door
-# not run yet
+# noticed by split: and this one when it takes him: [0, False], not [0, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -489,3 +489,3 @@
@@ -4116,7 +4116,7 @@
      Ok(came.collect::<HashSet<_>>().len())
 
 # Nobody tells the original to end whom its server takes only now
-# not run yet
+# noticed by split: the original is to end those as well whom its server takes only now: it is not asked to
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -744,3 +744,3 @@
@@ -4126,7 +4126,7 @@
          && vx::runs(&cut.machine)?
 
 # Whoever has left counts as still at the original while its kernel knows him
-# not run yet
+# noticed by split: it is done: [1, '   0.857 s  9 of 9 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.nsz3kmx8/replace_hangs_up/said-mch_0: each machine has its own from now on\n   1.507 s  ready t
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -579,3 +579,3 @@

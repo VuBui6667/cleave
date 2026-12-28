@@ -2119,6 +2119,24 @@ def world_just_come():
     same("nobody has noticed", clients.wrong() + own.wrong(), [])
 
 
+def world_comes_waiting():
+    print("== somebody waits at the door of the copy as he did at the original's")
+    _, ask, here = world(0), *asked()
+    [his] = from_addresses(1)
+    own, at = Clients(1, source=his), ("--address", ORIGINAL, "--port", PORT)
+    own.by()  # or else the server may not have taken this one either
+    ask("choose", here, *at, "--peer", his)
+    order("mch_0", "sleep")
+    waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
+    same("he leaves with both", len(json.loads(ask("again", here, *at))), 2)
+    same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "2")
+    ask("rest", here)
+    order("mch_0", "wake")
+    waits.sendall(b"7\n")
+    same("the other one is let in as well", waits.recv(100), answer(b"original", 1, 7))
+    same("nobody has noticed", [set(own.by().values()), own.wrong()], [{"original"}, []])
+
+
 def world_not_accepted():
     print("== somebody was waiting at the door when the machine was copied")
     clients, ask, here = world(2), *asked()

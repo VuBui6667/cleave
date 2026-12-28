@@ -540,14 +540,22 @@ fn rest(place: &Path) -> Result<()> {
     let until = Instant::now() + TO_ACCEPT;
     let mut rest = read(place, REST)?;
     while !rest.is_empty() && Instant::now() < until {
+        let begun = Instant::now();
         // In this order: who is accepted between the two is among the second.
-        let waiting = sockets::not_taken(FIRST);
-        let mut taken = sockets::open(|_, _| true);
-        taken.retain(|one| rest.contains(&one.flow));
-        let again = end(&taken);
-        rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
-        rest.extend(again);
-        thread::sleep(TICK * 10);
+        let waiting: HashSet<Flow> = sockets::not_taken(FIRST).into_iter().collect();
+        if !rest.is_subset(&waiting) {
+            let mut taken = sockets::open(|_, _| true);
+            taken.retain(|one| rest.contains(&one.flow));
+            let again = end(&taken);
+            rest.retain(|one| waiting.contains(one));
+            for one in &taken {
+                rest.remove(&one.flow);
+            }
+            rest.extend(again);
+        }
+        // The server is busy, or it would have accepted them. The processor is
+        // for it: this takes a tenth of one at most.
+        thread::sleep((begun.elapsed() * 9).max(TICK * 10));
     }
     fs::remove_file(place.join(REST))?;
     Ok(())
