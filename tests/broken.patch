@@ -4084,3 +4084,13 @@
 -    Ok(left.saturating_sub(begun.count()))
 +    Ok(left.saturating_sub(begun.count().min(0)))
  }
+
+# A file that a server writes by way of its memory is not seen
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -368,3 +368,3 @@
+         let maps = fs::read_to_string(format!("/proc/{process}/maps")).unwrap_or_default();
+-        for path in mapped(&maps) {
++        for path in mapped(&maps).take(0) {
+             let is = fs::metadata(format!("/proc/{process}/root{path}"));
