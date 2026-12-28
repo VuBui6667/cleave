@@ -4163,3 +4163,23 @@
 -            None => return,
 +            None => without,
          };
+
+# The edge is told of somebody who has gone already, and leads the next one by his port to the copy
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -648,3 +648,3 @@
+     let mut flows = valve::standing(cut.number)?;
+-    flows.retain(|flow| open.contains(flow) && !ours.contains(flow.peer.ip()));
++    flows.retain(|flow| !open.is_empty() && !ours.contains(flow.peer.ip()));
+     let others = known_to_the_copy(away, has);
+
+# Who went just as the edge was told of him is known there for as long as anybody else
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1067,3 +1067,3 @@
+         let often = match away.next.as_deref() {
+-            Some(next) if next.is_about_to_stop() || !self.unknown.is_empty() => SOON,
++            Some(next) if next.is_about_to_stop() => SOON,
+             _ => AT_THE_EDGE,
