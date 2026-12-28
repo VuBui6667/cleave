@@ -12,10 +12,11 @@
 #             too often without a password, for that is what the one does who asks
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
+# EDGE is what runs something on the ingress node, as root.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
-LABEL=cleave-lab=crowd BAD= R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
+LABEL=cleave-lab=crowd BAD= EDGE=${EDGE:-docker exec -i ingress-0} R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 id() { jq -r .id; }
 now() { cut -d' ' -f1 /proc/uptime; }
@@ -69,10 +70,10 @@ if [ -n "${WITHOUT:-}" ]; then
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
-    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"docker exec -i ingress-0\" --new \"$NEW\" --ready \"$READY\""
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$EDGE\" --new \"$NEW\" --ready \"$READY\""
     # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
     (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$EDGE" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)
@@ -86,7 +87,7 @@ if [ -z "${WITHOUT:-}" ]; then
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
-    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null'); [ -z "$LEFT" ] || fail "left behind: $LEFT"
+    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $EDGE ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
 [ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
