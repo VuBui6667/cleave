@@ -75,7 +75,7 @@ else
 fi
 ENDS=$(now)
 there $KIND "$ADDRESS" /seen "$NEXT" $((EACH / 4)) "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
-for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd" "$R/asks" | paste -sd' ')"; done
+for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the clients: $(cat "$R/crowd" "$R/asks" | tail -n 2 | paste -sd' ')"; done
 sed 's/^/    /' "$R/asks"
 there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || fail "somebody has not got everything"; }
 sed 's/^/    /' "$R/sum"

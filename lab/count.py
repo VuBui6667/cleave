@@ -23,7 +23,7 @@ MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|stor
 # Not Cleave: the same tasks done with Podman and CRIU.
 CRIU = re.compile(r"(?P<name>[\w.-]+) \((?P<kind>\w+), with CRIU\): (?P<said>OK|BAD(?: BAD)?|BAD 1)(?:, away for (?P<away>\d+) ms)?; ")
 # A divided machine: its order, and what the command and the clients said until the next one.
-SPLIT = re.compile(r"## .*\./split\.sh (?P<name>[\w.-]+) (?P<kind>\w+)(?: (?P<step>\w+))?$")
+SPLIT = re.compile(r"## .*\./(?:split|replace)\.sh (?P<name>[\w.-]+) (?P<kind>\w+)(?: (?P<step>\w+))?$")
 WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated|Traceback")
 
 # What a viewer of a broadcast saw, when the server moved and when it was started anew.
@@ -43,11 +43,19 @@ for path in sys.argv[1:]:
                 way = re.search(r"INSTEAD=(\w+)", line)
                 split["way"] = (way[1] if way else "nothing" if split["without"] else "split") + (", more threads" if "THREADS=" in line else "")
                 split["when"] = int(first[1]) if (first := re.search(r"FIRST=(\d+)", line)) else 12
+                split["replace"] = "REPLACE=1" in line or "./replace.sh" in line
+                split |= {"comers": 0, "waited": "", "serves": []}
                 splits.append(split)
         if split:
             if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):
                 split["moved"] += int(found[1])
                 split["holds"].append(int(found[2]))
+            if found := re.match(r"    (\d+) came one after the other", line):
+                split["comers"] += int(found[1])
+            if found := re.match(r"    the longest that one of them waited was ([\d.]+) s", line):
+                split["waited"] = max(split["waited"], found[1], key=lambda said: float(said or 0))
+            if found := re.match(r"\s+([\d.]+) s  it serves: whoever", line):
+                split["serves"].append(float(found[1]))
             if found := re.search(r"the copy (?:runs|is) on (\S+)$", line):
                 split["to"] = found[1]
             if found := re.match(r"    (\d+) clients: \d+ still connected, .* longest wait was ([\d.]+) s", line):
@@ -112,7 +120,13 @@ def spread(numbers, unit):
 
 for one in splits:
     one["held"] = "+".join(map(str, one["holds"]))
+replaced = [one for one in splits if one["replace"]]
+splits = [one for one in splits if not one["replace"]]
 table("split.sh", [one for one in splits if not one["without"]], "name", "kind", "step", "said", "clients", "moved", "held", "longest", "to")
+for one in replaced:
+    one["up"] = "+".join(map(str, one["serves"]))
+if replaced:
+    table("replace", replaced, "name", "kind", "step", "said", "clients", "moved", "held", "longest", "comers", "waited", "up")
 table("lift.sh", lifts, "name", "step", "who", "said", "ready", "held", "silence", "alter")
 table("parallel.sh", parallel, "name", "step", "who", "said", "sessions", "ready", "held", "alter", "since")
 table("lift-many.sh", many, "name", "good", "all", "left")
@@ -138,6 +152,13 @@ for one in splits:
 for (when, way), found in sorted(ways.items()):
     all_done, last, lost, longest, first, speed = (median(some) for some in zip(*found))
     print(f"  after {when} s, {way}, trials: {len(found)}: all was there after {all_done:.1f} s on average, and {last:.1f} s for the last; {lost:.0f} pieces made again; nobody waited longer than {longest:.1f} s; who came later had the first piece after {first:.1f} s, then {speed:.1f} a second")
+if with_it := [one for one in replaced if not one["without"]]:
+    right = [one for one in with_it if one["said"] == "OK"]
+    print(f"\nreplace: {len(with_it)} trials, {len(right)} right; {len(replaced) - len(with_it)} more without Cleave")
+    print(f"  {sum(bool(one['step']) for one in right)} of those that were right were killed")
+    print(f"  {sum(one['clients'] for one in right):,} clients in them, {sum(one['moved'] for one in right):,} went on with a copy, and {sum(one['comers'] for one in right):,} came one after the other")
+    print(f"  held {spread([ms for one in right for ms in one['holds']], 'ms')}; the longest wait of the clients {spread([float(one['longest']) for one in right if one['longest']], 's')}, and of a comer {spread([float(one['waited']) for one in right if one['waited']], 's')}")
+    print(f"  it served again after {spread([when for one in right for when in one['serves']], 's')}")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)
 print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")

@@ -2948,10 +2948,10 @@
 # noticed by split: cannot_move ended with 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -636,3 +636,3 @@
-         };
--        if at == cut || at == 0 && shares.get(&door, 0).is_err() {
-+        if false && (at == cut || at == 0 && shares.get(&door, 0).is_err()) {
+@@ -710,3 +710,3 @@
+     for (home, at) in all {
+-        if at == cut || at == 0 && shares.get(&home.door(), 0).is_err() {
++        if false && (at == cut || at == 0 && shares.get(&home.door(), 0).is_err()) {
              let _ = homes.remove(&home); // it may have been forgotten just now
 
 # The copy moves before it is led to by the far way
@@ -4134,3 +4134,12 @@
 -        all.retain(|flow| !left.contains(flow));
 +        let _ = left;
      }
+
+# Whoever was to leave, and does not, is shared out anew when he begins something
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -830,3 +830,2 @@
+     }
+-    valve::stay_after_all(cut.number)?;
+     clean(cut, away)
