@@ -469,13 +469,13 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let homes = fs::read_to_string(place.join(HOMES)).context("nobody has been chosen")?;
     let homes: HashSet<Ipv4Addr> = homes.split_whitespace().flat_map(str::parse).collect();
     let is_theirs = |flow: &Flow| at.leads(flow) && (all || homes.contains(flow.peer.ip()));
-    let until = Instant::now() + TO_TAKE;
-    while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
-        thread::sleep(TICK);
-    }
     let mut leave = read(place, LEAVE)?;
+    // Whom the server has not accepted yet leaves as well: he waits in the copy as
+    // he does here. In this order: who is accepted between the two is among the
+    // second.
+    let waiting = sockets::not_taken(FIRST).into_iter();
     let clients = at.clients()?.into_iter().map(|one| one.flow);
-    leave.extend(clients.filter(is_theirs));
+    leave.extend(waiting.chain(clients).filter(is_theirs));
     write(place, LEAVE, &leave)?;
     Ok(leave.into_iter().collect())
 }
@@ -484,6 +484,10 @@ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
     let is_first = place.join(LEAVE).exists();
     let leave = read(place, if is_first { LEAVE } else { LEFT })?;
     if is_first {
+        // In this order: who is accepted between the two is among the second.
+        let mut waiting = sockets::not_taken(FIRST);
+        waiting.retain(|one| leave.contains(one));
+        write(place, REST, &waiting)?;
         let find = || Ok(sockets::open(|_, _| true));
         let mut all = find()?;
         all.retain(|one| leave.contains(&one.flow));
@@ -512,17 +516,20 @@ fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Resul
     }
     let leave = read(place, LEAVE)?;
     // In this order: who is accepted between the two is among the second.
-    let waiting = sockets::not_taken(FIRST);
+    let waiting = sockets::not_taken(FIRST).into_iter();
+    let waiting = waiting.filter(|one| *one.machine.ip() == address);
+    let (waiting, rest): (Vec<_>, Vec<_>) = waiting.partition(|one| leave.contains(one));
     let (came, others): (Vec<_>, Vec<_>) = connections(address)?
         .into_iter()
         .partition(|one| leave.contains(&one.flow));
-    let waiting = waiting.iter().filter(|one| *one.machine.ip() == address);
-    write(place, REST, waiting.filter(|one| !leave.contains(one)))?;
+    write(place, REST, &rest)?;
     end_all(others, || connections(address))?;
-    Ok(came.len())
+    let came = came.into_iter().map(|one| one.flow).chain(waiting);
+    Ok(came.collect::<HashSet<_>>().len())
 }
 
-/// Ends what a program had not accepted yet, once it does.
+/// Ends what a program had not accepted yet, once it does: in the copy those who
+/// have not come with it, and in the original those who have left.
 fn rest(place: &Path) -> Result<()> {
     if !place.join(REST).exists() {
         return Ok(()); // it is done

@@ -18,7 +18,7 @@ or from one that has lost or heard twice even one number, the answers do not fit
 Every world is one thing that may happen, and they run at the same time.
 """
 
-import concurrent.futures, ctypes, fcntl, glob, json, os, pickle, random, re, resource, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import concurrent.futures, ctypes, fcntl, glob, json, os, pickle, random, re, resource, select, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
 import threading, time, types
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -65,7 +65,9 @@ class Server:
         """What the test wants of it."""
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
             what = order.rsplit("-", 1)[1]
-            if what == "point":  # everything as it is now
+            if what == "point":  # everything as it is now, and who waits at the door is in it as well
+                while not self.asleep and select.select([self.door], [], [], 0)[0]:
+                    self.keep(self.door.accept()[0], [0, 0, b"", b""])
                 state = [(take(sock), *state) for sock, state in self.all.items()]
                 with open(f"{PLAY}/point.new", "wb") as file:
                     pickle.dump(state, file)
@@ -995,6 +997,8 @@ def world_one_address():
     come.join()
     same("all that is his is at the copy", set(own.by().values()), {copy()})
     same("nobody else, and nobody new", [count(clients.by()), count(Clients(12).by())], [{"original": 4}, {"original": 12}])
+    asked = re.search(r"exec .* mch_0 -- \S* clients rest ", open(f"{PLAY}/calls").read())
+    result("the original is to end those as well whom its server takes only now", asked, "it is not asked to")
     same("and nobody has noticed", clients.wrong() + own.wrong(), [])
     same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
     settled()
@@ -2099,11 +2103,16 @@ def world_just_come():
     same("he leaves", [chosen["all"], len(chosen["leave"]), chosen["homes"]], [3, 1, [his]])
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
-    again = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "again", here, *map(str, at)), stdout=subprocess.PIPE, text=True)
-    time.sleep(0.2)
+    name, said = "%s:%s" % waits.getsockname(), ask("again", here, *at)
+    same("and that one with him", [len(json.loads(said)), name in said], [2, True])
+    gone = lambda: [line.split()[1] for line in log("original").splitlines() if line.startswith("over")]
+    ask("leave", here, *at)
+    same("the original ends the other one, once they have left", [len(wait(gone)), name in gone()], [1, False])
+    rest = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "rest", here))
+    time.sleep(0.3)
     order("mch_0", "wake")
-    said = again.communicate(timeout=20)[0]
-    same("and that one with him", [len(json.loads(said)), "%s:%s" % waits.getsockname() in said], [2, True])
+    same("and this one when it takes him", [rest.wait(12), wait(lambda: name in gone())], [0, True])
+    own.all.clear()  # they have been ended here, and there is no copy that has them
     same("nobody has noticed", clients.wrong() + own.wrong(), [])
 
 

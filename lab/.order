@@ -1,8 +1,1 @@
-echo "== whoever stays with it is killed at: left"; date +%T
-(B=$(date +%s.%N); L=; for _ in $(seq 170); do
-    N=$(sudo sh -c 'cat /var/lib/cleave/1.log; grep -o "\"stage\":[^}]*" /var/lib/cleave/1.json' 2>/dev/null; ps -eo pid,ppid,etimes,args | grep -E "[c]leave (replace|settle)|[v]x |[d]ocker exec -i ingress" | cut -c1-230)
-    K=$(sed 's/^ *[0-9]* *[0-9]* *[0-9]* //' <<<"$N")
-    [ "$K" = "$L" ] || { echo "--- $(bc <<<"$(date +%s.%N) - $B" | cut -c1-6)"; echo "$N"; }; L=$K; sleep 0.5
-done) >/tmp/watched 2>&1 &
-AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=80 MANY=100 LATER=30 lab/split.sh left sums left 2>&1; date +%T
-wait; cut -c1-260 /tmp/watched | head -c 24000
+date
