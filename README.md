@@ -183,9 +183,9 @@ again and again, and in every fifth round the command is killed. nginx divided 6
 times. 47,125 files, 4,700 answers and 215 million sums came, all of them whole and right, and nobody lost a connection
 ([more](docs/trials/README.md#all-of-them-in-one-table)).
 
-**With the program as it is released there were 60 trials on a real Virtax, and all of them were right.** With what it
-was before, from the first day on, there were 990 more. Connections were lost in five of all these, by two faults that
-are mended. In 270 the command or its second process was killed, at every step there is, and each connection and each
+**With the program as it is released there were 54 trials on a real Virtax, and all of them were right.** With what it
+was before, from the first day on, there were 1,050 more. Connections were lost in five of all these, by two faults that
+are mended. In 286 the command or its second process was killed, at every step there is, and each connection and each
 service ended up in one place. [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not
 well in them.
 
@@ -288,7 +288,7 @@ that knows nothing of it. Who did what, and how far it went, also a [patent of V
 `sudo tests/split.py` is all of `split`, also to another worker, with the command killed at every step. `cargo test
 --release` takes the rules by which the two halves of an `off` agree through all 1,533 states that they can reach. They
 need no Virtax, and neither do the others: [tests/README.md](tests/README.md). To see whether they would notice a
-mistake, `tests/broken.py` makes 421 small ones in the program, one at a time: 411 were noticed, and of the other ten
+mistake, `tests/broken.py` makes 424 small ones in the program, one at a time: 414 were noticed, and of the other ten
 [it says why not](tests/broken.patch).
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)

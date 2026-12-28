@@ -4415,7 +4415,7 @@
      Ok(Some(match owner {
 
 # Whoever is somebody's client himself does not wait by himself
-# not run yet
+# noticed by split: and it is said that nobody waits in vain: no 'so that nothing is done twice there everybody has his answer first, within 3 s' in '   0.264 s  3 of 6 connections may leave\n   0.508 s  ready to hold\n 
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -123,3 +123,3 @@
@@ -4425,7 +4425,7 @@
          (limit > 0).then(|| Duration::from_secs(limit))
 
 # Everybody waits by himself, also who is nobody's client
-# not run yet
+# noticed by split: it is done: 1, not 0
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -123,3 +123,3 @@
@@ -4435,7 +4435,7 @@
          (limit > 0).then(|| Duration::from_secs(limit))
 
 # Who is told not to wait waits for no time at all
-# not run yet
+# noticed by split: it is done: 1, not 0
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -124,3 +124,3 @@

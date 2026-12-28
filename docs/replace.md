@@ -84,10 +84,10 @@ there that do not happen with the others.
 
 **A row may be written twice.** Each takes 0.2 s here, so most of the time eight are under way. When the machine is
 copied both halves know of them, and both do the work. With `--finish 0`, which is not to mind that, 8 of 2,256 rows
-were there twice, in both trials. So Cleave does mind it by itself where a server is connected to somebody else: the
-server first answers everybody who has asked, while nobody may ask anything new, and then the machine is copied. That
-took 0.1 to 0.3 s, and none of 11,240 rows was there twice, in five trials. Whoever cannot wait for that is told so, and
-nothing is divided.
+were there twice, in each of three trials. So Cleave does mind it by itself where a server is connected to somebody
+else: the server first answers everybody who has asked, while nobody may ask anything new, and then the machine is
+copied. That took 0.1 to 0.3 s, and none of 17,984 rows was there twice, in eight trials. Whoever cannot wait for that
+is told so, and nothing is divided.
 
 **The copy has to connect to the database again.** The connections that it knows are the original's. PostgREST notices
 when it uses one, tells its client that something went wrong (503), and makes another one. Each of the eight was told so
@@ -140,13 +140,15 @@ in the way of this: `--finish`, and what is done when another version of Cleave 
 
 ## How many trials
 
-With the program as it is released there were 41, and all of them were right ([log](trials/37-release-0.1.6.log)): those
-above, one with PostgREST without `--finish`, and twelve more with the language model, in which not four but twenty come
-in a second. These were 16,590, and nobody was refused or got the old version once more. Before that there were 25 on
-the same Virtax with an earlier one, all of them right ([log](trials/35-virtax-0.1.25.log)), and 9 while this one was
-made, of which 3 were: the script was new, and so were two of the servers ([log](trials/36-virtax-0.1.25.log)). On
-Virtax 0.1.24 there were 58, of which 55 were right, and 27 while the first version of it was made, of which 13 were.
-What was wrong in those is [written down](trials/README.md#what-is-not-well-in-them), and most of it here:
+With the program as it is released there were 35, and all of them were right ([log](trials/38-release-0.1.6.log)): those
+above, one with PostgREST and `--finish 0`, and six more with the language model, in which not four but twenty come in a
+second. These were 8,562, and nobody was refused or got the old version once more. The lab was a faster one that time,
+and nobody was held for longer than 0.7 s. The numbers in the tables are from the 41 with the program as it was some
+hours before, all of them right as well ([log](trials/37-virtax-0.1.25.log)). On the same Virtax there were 25 with an
+earlier one, all right ([log](trials/35-virtax-0.1.25.log)), and 9 while this one was made, of which 3 were: the script
+was new, and so were two of the servers ([log](trials/36-virtax-0.1.25.log)). On Virtax 0.1.24 there were 58, of which
+55 were right, and 27 while the first version of it was made, of which 13 were. What was wrong in those is [written
+down](trials/README.md#what-is-not-well-in-them), and most of it here:
 
 ## What was found before that
 
