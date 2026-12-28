@@ -1,0 +1,743 @@
+=== Virtax 0.1.24, in a new lab, with the program of 187ad41: cleave replace
+d24aeac4a1d8
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=200 ./split.sh again-1 sums
+$ cleave replace box-again-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.236 s  200 of 200 connections may leave
+       1.267 s  ready to hold
+       1.413 s  held: nobody speaks on 201 connections, the other 0 go on
+       1.873 s  given to the copy mch_d109066f9942a6da0ab3: 201 connections, held for 488 ms
+       2.632 s  the copy runs on worker-1
+       2.852 s  202 connections from outside need the original no more
+       3.217 s  nobody needs the original any more
+       4.319 s  it is stopped
+      14.530 s  it is started again
+      16.032 s  it runs, and is waited for
+      20.140 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    648 came one after the other, and were served by box-again-1, then by second
+    the longest that one of them waited was 1.03 s; more than half a second: 0.6 s at 12.9 s, 1.0 s at 13.7 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    200 clients: 200 still connected, 1202921 answers, 5960 or more each, each with the right sum; the longest wait was 0.92 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 101285 answers, 3376 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_401216e60d88e3ba7fc6 ends when nobody is connected to its copy, nobody at the copy mch_d109066f9942a6da0ab3; `cleave drain 1` ends it
+$ cleave drain 1
+       0.656 s  whoever comes from now on goes to the original
+       0.664 s  nobody at the copy
+      12.968 s  the copy is removed
+again-1: OK
+    (125 GiB free, 08:52:00)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=200 ./split.sh again-2 sums
+$ cleave replace box-again-2 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.222 s  200 of 200 connections may leave
+       1.023 s  ready to hold
+       1.200 s  held: nobody speaks on 201 connections, the other 0 go on
+       1.592 s  given to the copy mch_ad36cbc9ed10eb14064f: 201 connections, held for 432 ms
+       2.170 s  the copy runs on worker-1
+       2.646 s  202 connections from outside need the original no more
+       2.947 s  nobody needs the original any more
+       3.949 s  it is stopped
+      14.262 s  it is started again
+      15.465 s  it runs, and is waited for
+      19.569 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    654 came one after the other, and were served by box-again-2, then by second
+    the longest that one of them waited was 1.02 s; more than half a second: 0.6 s at 12.9 s, 1.0 s at 13.7 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.01 s
+    200 clients: 200 still connected, 1231036 answers, 6102 or more each, each with the right sum; the longest wait was 0.74 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 101359 answers, 3378 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_473233001d9d58c89111 ends when nobody is connected to its copy, nobody at the copy mch_ad36cbc9ed10eb14064f; `cleave drain 1` ends it
+$ cleave drain 1
+       0.489 s  whoever comes from now on goes to the original
+       0.496 s  nobody at the copy
+      12.838 s  the copy is removed
+again-2: OK
+    (125 GiB free, 08:53:16)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 EACH=70 MANY=1000 ./split.sh many-1 sums
+$ cleave replace box-many-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.280 s  1001 of 1001 connections may leave
+       1.161 s  ready to hold
+       1.488 s  held: nobody speaks on 1001 connections, the other 0 go on
+       2.074 s  given to the copy mch_c0cc45633a085b7927f5: 1001 connections, held for 636 ms
+       3.319 s  the copy runs on worker-1
+       3.862 s  1004 connections from outside need the original no more
+       4.265 s  nobody needs the original any more
+       5.268 s  it is stopped
+      15.586 s  it is started again
+      17.089 s  it runs, and is waited for
+      21.196 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    848 came one after the other, and were served by box-many-1, then by second
+    the longest that one of them waited was 2.12 s; more than half a second: 2.1 s at 0.1 s, 0.7 s at 12.2 s, 1.6 s at 13.1 s, 0.6 s at 15.1 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    1000 clients: 1000 still connected, 2100990 answers, 2028 or more each, each with the right sum; the longest wait was 2.16 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 128661 answers, 4287 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_b551484c7892c1c70a71 ends when nobody is connected to its copy, nobody at the copy mch_c0cc45633a085b7927f5; `cleave drain 1` ends it
+$ cleave drain 1
+       1.035 s  whoever comes from now on goes to the original
+       1.045 s  nobody at the copy
+      13.355 s  the copy is removed
+many-1: OK
+    (125 GiB free, 08:54:52)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-left sums left
+$ cleave replace box-dies-left --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.189 s  100 of 100 connections may leave
+       0.951 s  ready to hold
+       1.113 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.476 s  given to the copy mch_4792b02bc6793de7e6d9: 100 connections, held for 391 ms
+       2.142 s  the copy runs on worker-1
+       2.344 s  102 connections from outside need the original no more
+       3.696 s  nobody needs the original any more
+       4.797 s  it is stopped
+      15.010 s  it is started again
+      16.414 s  it runs, and is waited for
+      20.519 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: left
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    735 came one after the other, and were served by box-dies-left, then by second
+    the longest that one of them waited was 1.10 s; more than half a second: 1.1 s at 13.0 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 910058 answers, 9056 or more each, each with the right sum; the longest wait was 0.53 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 114124 answers, 3802 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_fa7bbd79999f33c38a14 ends when nobody is connected to its copy, nobody at the copy mch_4792b02bc6793de7e6d9; `cleave drain 1` ends it
+$ cleave drain 1
+       0.438 s  whoever comes from now on goes to the original
+       0.445 s  nobody at the copy
+      12.746 s  the copy is removed
+dies-left: OK
+    (125 GiB free, 08:56:07)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-new sums new
+$ cleave replace box-dies-new --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.210 s  100 of 100 connections may leave
+       0.986 s  ready to hold
+       1.164 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.556 s  given to the copy mch_b94dbdfe2470314406bf: 101 connections, held for 429 ms
+       2.249 s  the copy runs on worker-1
+       2.463 s  101 connections from outside need the original no more
+       2.663 s  nobody needs the original any more
+       5.814 s  it is stopped
+      16.025 s  it is started again
+      17.327 s  it runs, and is waited for
+      21.431 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: new
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    728 came one after the other, and were served by box-dies-new, then by second
+    the longest that one of them waited was 1.05 s; more than half a second: 0.5 s at 13.0 s, 1.1 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.01 s
+    100 clients: 100 still connected, 937380 answers, 9327 or more each, each with the right sum; the longest wait was 0.75 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 117463 answers, 3914 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_08618f6700413db4611a ends when nobody is connected to its copy, nobody at the copy mch_b94dbdfe2470314406bf; `cleave drain 1` ends it
+$ cleave drain 1
+       0.332 s  whoever comes from now on goes to the original
+       0.341 s  nobody at the copy
+      12.681 s  the copy is removed
+dies-new: OK
+    (125 GiB free, 08:57:22)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-stopped sums stopped
+$ cleave replace box-dies-stopped --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.192 s  101 of 101 connections may leave
+       0.948 s  ready to hold
+       1.106 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.464 s  given to the copy mch_6b3af5f08b05fb751ad9: 101 connections, held for 394 ms
+       2.199 s  the copy runs on worker-1
+       2.413 s  102 connections from outside need the original no more
+       2.766 s  nobody needs the original any more
+       3.867 s  it is stopped
+      14.283 s  it is started again
+      15.484 s  it runs, and is waited for
+      19.590 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: stopped
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    741 came one after the other, and were served by box-dies-stopped, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.5 s at 12.9 s, 1.0 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 930938 answers, 9240 or more each, each with the right sum; the longest wait was 0.54 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 117956 answers, 3930 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_de0e2f24df8c872e7a14 ends when nobody is connected to its copy, nobody at the copy mch_6b3af5f08b05fb751ad9; `cleave drain 1` ends it
+$ cleave drain 1
+       0.371 s  whoever comes from now on goes to the original
+       0.381 s  nobody at the copy
+      12.704 s  the copy is removed
+dies-stopped: OK
+    (125 GiB free, 08:58:37)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-started sums started
+$ cleave replace box-dies-started --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.207 s  100 of 100 connections may leave
+       0.995 s  ready to hold
+       1.151 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.575 s  given to the copy mch_2fb3146aaaef2f2e67c5: 101 connections, held for 453 ms
+       2.587 s  the copy runs on worker-1
+       2.808 s  101 connections from outside need the original no more
+       3.197 s  nobody needs the original any more
+       4.300 s  it is stopped
+      14.512 s  it is started again
+      16.017 s  it runs, and is waited for
+      18.119 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: started
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    742 came one after the other, and were served by box-dies-started, then by second
+    the longest that one of them waited was 1.05 s; more than half a second: 0.7 s at 12.9 s, 1.1 s at 13.7 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 924229 answers, 9152 or more each, each with the right sum; the longest wait was 1.14 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 115952 answers, 3863 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_e54c59bfe13c4ac34ea4 ends when nobody is connected to its copy, nobody at the copy mch_2fb3146aaaef2f2e67c5; `cleave drain 1` ends it
+$ cleave drain 1
+       0.869 s  whoever comes from now on goes to the original
+       0.878 s  nobody at the copy
+      13.149 s  the copy is removed
+dies-started: OK
+    (125 GiB free, 08:59:53)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-up sums up
+$ cleave replace box-dies-up --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.207 s  101 of 101 connections may leave
+       0.988 s  ready to hold
+       1.155 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.538 s  given to the copy mch_69004cf19d7440df9868: 101 connections, held for 423 ms
+       2.242 s  the copy runs on worker-1
+       2.457 s  101 connections from outside need the original no more
+       2.657 s  nobody needs the original any more
+       3.759 s  it is stopped
+      13.972 s  it is started again
+      15.274 s  it runs, and is waited for
+      21.953 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: up
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    728 came one after the other, and were served by box-dies-up, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.5 s at 12.9 s, 1.0 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.01 s
+    100 clients: 100 still connected, 989496 answers, 9821 or more each, each with the right sum; the longest wait was 0.70 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 144608 answers, 4785 or more each, each with the right sum; the longest wait was 0.20 s
+    ok   everybody has got everything
+    cut 1: the split of mch_7746aa4180f1224b84ed ends when nobody is connected to its copy, nobody at the copy mch_69004cf19d7440df9868; `cleave drain 1` ends it
+$ cleave drain 1
+       0.666 s  whoever comes from now on goes to the original
+       0.673 s  nobody at the copy
+      12.952 s  the copy is removed
+dies-up: OK
+    (125 GiB free, 09:01:08)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-checked sums checked
+$ cleave replace box-gone-checked --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.211 s  100 of 100 connections may leave
+       0.993 s  ready to hold
+       1.155 s  held: nobody speaks on 102 connections, the other 0 go on
+    killed at: checked
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 30149 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-0
+    cut 1: owned by the original
+    693 came one after the other, and were served by box-gone-checked
+    the longest that one of them waited was 0.48 s; more than half a second: nobody
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 983037 answers, 9805 or more each, each with the right sum; the longest wait was 0.69 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 140368 answers, 4642 or more each, each with the right sum; the longest wait was 0.21 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+gone-checked: OK
+    (125 GiB free, 09:02:10)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-given sums given
+$ cleave replace box-gone-given --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.221 s  100 of 100 connections may leave
+       0.944 s  ready to hold
+       1.142 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.513 s  given to the copy mch_3b03d59e879da5ee60ed: 101 connections, held for 412 ms
+    killed at: given
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 30937 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    737 came one after the other, and were served by box-gone-given, then by second
+    the longest that one of them waited was 1.08 s; more than half a second: 0.6 s at 12.9 s, 1.1 s at 13.6 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 924787 answers, 9202 or more each, each with the right sum; the longest wait was 0.68 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 115605 answers, 3852 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_2ad3a5cbf83e88a75685 ends when nobody is connected to its copy, nobody at the copy mch_3b03d59e879da5ee60ed; `cleave drain 1` ends it
+$ cleave drain 1
+       1.037 s  whoever comes from now on goes to the original
+       1.044 s  nobody at the copy
+      13.363 s  the copy is removed
+gone-given: OK
+    (125 GiB free, 09:03:26)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-moved sums moved
+$ cleave replace box-gone-moved --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.215 s  100 of 100 connections may leave
+       1.017 s  ready to hold
+       1.201 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.577 s  given to the copy mch_243d4604759f275e9531: 101 connections, held for 422 ms
+       2.277 s  the copy runs on worker-1
+    killed at: moved
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 32423 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    745 came one after the other, and were served by box-gone-moved, then by second
+    the longest that one of them waited was 1.23 s; more than half a second: 1.2 s at 13.0 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 918536 answers, 9128 or more each, each with the right sum; the longest wait was 0.74 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 115768 answers, 3857 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_9997417fc12c07b2c0c6 ends when nobody is connected to its copy, nobody at the copy mch_243d4604759f275e9531; `cleave drain 1` ends it
+$ cleave drain 1
+       0.286 s  whoever comes from now on goes to the original
+       0.293 s  nobody at the copy
+      12.618 s  the copy is removed
+gone-moved: OK
+    (125 GiB free, 09:04:41)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-direct sums direct
+$ cleave replace box-gone-direct --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.190 s  101 of 101 connections may leave
+       0.965 s  ready to hold
+       1.110 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.463 s  given to the copy mch_c78aa0a7fc82bc752772: 101 connections, held for 380 ms
+       2.171 s  the copy runs on worker-1
+       2.618 s  102 connections from outside need the original no more
+    killed at: direct
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 33903 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    737 came one after the other, and were served by box-gone-direct, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 1.0 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.01 s
+    100 clients: 100 still connected, 918819 answers, 9142 or more each, each with the right sum; the longest wait was 0.51 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 116547 answers, 3884 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_4526efd52da8929738af ends when nobody is connected to its copy, nobody at the copy mch_c78aa0a7fc82bc752772; `cleave drain 1` ends it
+$ cleave drain 1
+       0.483 s  whoever comes from now on goes to the original
+       0.490 s  nobody at the copy
+      12.808 s  the copy is removed
+gone-direct: OK
+    (125 GiB free, 09:05:56)
+d24aeac4a1d8
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
+## SICK=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=80 MANY=100 ./split.sh sick-1 sums
+$ cleave replace box-sick-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm -f /ready --within 20
+       0.206 s  101 of 101 connections may leave
+       1.010 s  ready to hold
+       1.176 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.554 s  given to the copy mch_52263b2f9fedcabc9dd0: 101 connections, held for 422 ms
+       2.244 s  the copy runs on worker-1
+       2.444 s  102 connections from outside need the original no more
+       2.797 s  nobody needs the original any more
+       3.898 s  it is stopped
+      14.110 s  it is started again
+      15.411 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+    then somebody serves there: cut 1: the split of mch_dd28d2be64ef710ef70f ends when nobody is connected to its copy, 130 connections at the copy mch_52263b2f9fedcabc9dd0; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1211 came one after the other, and were served by box-sick-1, then by second
+    the longest that one of them waited was 1.21 s; more than half a second: 1.2 s at 13.0 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 1601022 answers, 15953 or more each, each with the right sum; the longest wait was 0.69 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 232256 answers, 7733 or more each, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_dd28d2be64ef710ef70f ends when nobody is connected to its copy, nobody at the copy mch_52263b2f9fedcabc9dd0; `cleave drain 1` ends it
+$ cleave drain 1
+       0.731 s  whoever comes from now on goes to the original
+       0.738 s  nobody at the copy
+      13.058 s  the copy is removed
+sick-1: OK
+    (125 GiB free, 09:07:54)
+## AGAIN=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=50 MANY=100 ./split.sh twice-1 sums
+$ cleave replace box-twice-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.221 s  100 of 100 connections may leave
+       0.991 s  ready to hold
+       1.166 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.535 s  given to the copy mch_a11686a19161a13b8cd3: 101 connections, held for 408 ms
+       2.340 s  the copy runs on worker-1
+       2.547 s  109 connections from outside need the original no more
+       2.747 s  nobody needs the original any more
+       3.850 s  it is stopped
+      14.061 s  it is started again
+      15.264 s  it runs, and is waited for
+      19.471 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    744 came one after the other, and were served by box-twice-1, then by second
+    the longest that one of them waited was 0.69 s; more than half a second: 0.7 s at 12.9 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 912461 answers, 9081 or more each, each with the right sum; the longest wait was 0.72 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 116668 answers, 3888 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    the copy has gone by itself, 92 s after it was begun
+$ cleave replace box-twice-1 ... --new echo third >/version
+       0.196 s  100 of 100 connections may leave
+       0.961 s  ready to hold
+       1.116 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.483 s  given to the copy mch_4c195cd7d3354446041e: 101 connections, held for 414 ms
+       2.216 s  the copy runs on worker-1
+       2.434 s  102 connections from outside need the original no more
+       2.634 s  nobody needs the original any more
+       3.735 s  it is stopped
+      14.149 s  it is started again
+      15.653 s  it runs, and is waited for
+      19.757 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    1219 came one after the other, and were served by second, then by third
+    the longest that one of them waited was 1.02 s; more than half a second: 0.5 s at 12.9 s, 1.0 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 1405583 answers, 13989 or more each, each with the right sum; the longest wait was 0.68 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 175584 answers, 5852 or more each, each with the right sum; the longest wait was 0.02 s
+    ok   everybody has got everything
+    cut 1: the split of mch_24004d224909756eed9c ends when nobody is connected to its copy, nobody at the copy mch_4c195cd7d3354446041e; `cleave drain 1` ends it
+$ cleave drain 1
+       0.953 s  whoever comes from now on goes to the original
+       0.960 s  nobody at the copy
+      13.369 s  the copy is removed
+twice-1: OK
+    (125 GiB free, 09:11:19)
+## ASLEEP=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=50 MANY=60 ./split.sh busy-1 sums
+$ cleave replace box-busy-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.189 s  60 of 60 connections may leave
+       0.975 s  ready to hold
+       1.101 s  held: nobody speaks on 66 connections, the other 0 go on
+       1.433 s  given to the copy mch_b05e857acbffe91188e2: 66 connections, held for 369 ms
+       2.969 s  the copy runs on worker-1
+       3.169 s  71 connections from outside need the original no more
+       3.522 s  nobody needs the original any more
+       4.623 s  it is stopped
+      14.836 s  it is started again
+      16.139 s  it runs, and is waited for
+      20.244 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    5 waited at the door for 4.5 s, and then were served by ['box-busy-1']
+    ok   each of them was let in, and has the right answer
+    712 came one after the other, and were served by box-busy-1, then by second
+    the longest that one of them waited was 5.09 s; more than half a second: 5.1 s at 11.9 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    60 clients: 60 still connected, 752941 answers, 12511 or more each, each with the right sum; the longest wait was 0.44 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 151497 answers, 5026 or more each, each with the right sum; the longest wait was 0.08 s
+    ok   everybody has got everything
+    cut 1: the split of mch_d3033d8d11e3291d8e2b ends when nobody is connected to its copy, nobody at the copy mch_b05e857acbffe91188e2; `cleave drain 1` ends it
+$ cleave drain 1
+       0.609 s  whoever comes from now on goes to the original
+       0.616 s  nobody at the copy
+      12.946 s  the copy is removed
+busy-1: OK
+    (125 GiB free, 09:12:34)
+## ./replace.sh model-1 answers
+$ cleave replace box-model-1 --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.243 s  8 of 8 connections may leave
+       7.298 s  ready to hold
+       7.434 s  held: nobody speaks on 8 connections, the other 0 go on
+       8.035 s  given to the copy mch_4c673993a188f512ed1f: 8 connections, held for 634 ms
+       9.950 s  the copy runs on worker-1
+      10.931 s  15 connections from outside need the original no more
+      11.132 s  nobody needs the original any more
+      12.233 s  it is stopped
+      14.536 s  it is started again
+      16.439 s  it runs, and is waited for
+      23.447 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    290 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.03 s; nobody was refused
+    port 59300: whole, 901 pieces, 24.20 pieces a second before, 10.84 after, longest wait 0.05 s before, 0.99 s while it divides
+    port 59308: whole, 901 pieces, 24.26 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.94 s while it divides
+    port 59316: whole, 901 pieces, 24.26 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.94 s while it divides
+    port 59360: whole, 901 pieces, 24.24 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.98 s while it divides
+    port 59322: whole, 901 pieces, 24.26 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.95 s while it divides
+    port 59346: whole, 901 pieces, 24.26 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.97 s while it divides
+    port 59340: whole, 901 pieces, 24.26 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.96 s while it divides
+    port 59334: whole, 901 pieces, 24.26 pieces a second before, 10.82 after, longest wait 0.05 s before, 0.96 s while it divides
+    port 49840: whole, 226 pieces,    -  pieces a second before, 12.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 49870: whole, 226 pieces,    -  pieces a second before, 12.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 49860: whole, 226 pieces,    -  pieces a second before, 12.18 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 49856: whole, 226 pieces,    -  pieces a second before, 12.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 24.25 pieces a second for each before, 11.24 after, 0.46 times as many; nobody waited longer than 0.99 s
+    8 were there when it began, and had everything 56.5 s after that, the last one 56.5 s
+    4 came later: the first piece after 0.6 s, then 12.09 a second for each
+    the copy has gone by itself, 34 s after the last one
+model-1: OK
+    (122 GiB free, 09:15:06)
+## ./replace.sh ssh-1 shells
+$ cleave replace box-ssh-1 --port 22 --to worker-1 --edge "docker exec -i ingress-0" --new "echo VersionAddendum second >>/etc/ssh/sshd_config" --ready "pgrep sshd"
+       0.238 s  9 of 9 connections may leave
+       1.116 s  ready to hold
+       1.492 s  held: nobody speaks on 9 connections, the other 0 go on
+       2.236 s  given to the copy mch_3359319876a4ab506517: 9 connections, held for 811 ms
+       3.481 s  the copy runs on worker-1
+       4.857 s  12 connections from outside need the original no more
+       5.158 s  nobody needs the original any more
+       6.159 s  it is stopped
+       6.460 s  it is started again
+       7.662 s  it runs, and is waited for
+       9.764 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    248 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 1.06 s; nobody was refused
+    port 51064: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.79 s before, 1.42 s while it divides
+    port 51080: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.53 s while it divides
+    port 51106: whole, 80 pieces,  1.29 pieces a second before,  1.30 after, longest wait 0.79 s before, 1.39 s while it divides
+    port 51052: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.79 s before, 1.45 s while it divides
+    port 51118: whole, 80 pieces,  1.29 pieces a second before,  1.30 after, longest wait 0.79 s before, 1.46 s while it divides
+    port 51094: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.78 s before, 2.32 s while it divides
+    port 51126: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.79 s before, 1.52 s while it divides
+    port 51130: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.79 s before, 1.51 s while it divides
+    port 56982: whole, 20 pieces,    -  pieces a second before,  2.50 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56974: whole, 20 pieces,    -  pieces a second before,  2.50 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56994: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56992: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 1.29 pieces a second for each before, 1.71 after, 1.33 times as many; nobody waited longer than 2.32 s
+    8 were there when it began, and had everything 51.7 s after that, the last one 51.8 s
+    4 came later: the first piece after 0.6 s, then 2.51 a second for each
+    the copy has gone by itself, 23 s after the last one
+ssh-1: OK
+    (122 GiB free, 09:16:36)
+## ./replace.sh model-2 answers
+$ cleave replace box-model-2 --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.240 s  8 of 8 connections may leave
+       5.309 s  ready to hold
+       5.475 s  held: nobody speaks on 8 connections, the other 0 go on
+       6.015 s  given to the copy mch_758397945db882f5e8c8: 8 connections, held for 596 ms
+       9.040 s  the copy runs on worker-1
+       9.500 s  21 connections from outside need the original no more
+       9.700 s  nobody needs the original any more
+      10.801 s  it is stopped
+      12.303 s  it is started again
+      14.206 s  it runs, and is waited for
+      22.717 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    290 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.08 s; nobody was refused
+    port 37404: whole, 901 pieces, 22.90 pieces a second before, 10.99 after, longest wait 0.08 s before, 1.20 s while it divides
+    port 37388: whole, 901 pieces, 22.86 pieces a second before, 11.01 after, longest wait 0.08 s before, 1.23 s while it divides
+    port 37366: whole, 901 pieces, 22.90 pieces a second before, 10.99 after, longest wait 0.08 s before, 1.19 s while it divides
+    port 37424: whole, 901 pieces, 22.88 pieces a second before, 10.99 after, longest wait 0.07 s before, 1.22 s while it divides
+    port 37412: whole, 901 pieces, 22.88 pieces a second before, 10.99 after, longest wait 0.08 s before, 1.21 s while it divides
+    port 37438: whole, 901 pieces, 22.88 pieces a second before, 10.99 after, longest wait 0.07 s before, 1.23 s while it divides
+    port 37436: whole, 901 pieces, 22.88 pieces a second before, 10.99 after, longest wait 0.07 s before, 1.22 s while it divides
+    port 37372: whole, 901 pieces, 22.90 pieces a second before, 10.99 after, longest wait 0.08 s before, 1.19 s while it divides
+    port 54056: whole, 226 pieces,    -  pieces a second before, 12.10 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 54038: whole, 226 pieces,    -  pieces a second before, 12.10 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 54062: whole, 226 pieces,    -  pieces a second before, 12.10 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 54050: whole, 226 pieces,    -  pieces a second before, 12.23 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 22.88 pieces a second for each before, 11.37 after, 0.50 times as many; nobody waited longer than 1.23 s
+    8 were there when it began, and had everything 56.2 s after that, the last one 56.2 s
+    4 came later: the first piece after 0.6 s, then 12.13 a second for each
+    the copy has gone by itself, 30 s after the last one
+model-2: OK
+    (122 GiB free, 09:18:25)
+## ./replace.sh ssh-2 shells
+$ cleave replace box-ssh-2 --port 22 --to worker-1 --edge "docker exec -i ingress-0" --new "echo VersionAddendum second >>/etc/ssh/sshd_config" --ready "pgrep sshd"
+       0.223 s  9 of 9 connections may leave
+       1.079 s  ready to hold
+       1.629 s  held: nobody speaks on 9 connections, the other 0 go on
+       2.451 s  given to the copy mch_391514f233a0f2c81cf8: 8 connections, held for 953 ms
+       8.530 s  the copy runs on worker-1
+       9.588 s  29 connections from outside need the original no more
+      10.025 s  nobody needs the original any more
+      11.026 s  it is stopped
+      11.227 s  it is started again
+      12.528 s  it runs, and is waited for
+      14.630 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    241 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 1.59 s; nobody was refused
+    port 49756: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.79 s before, 1.43 s while it divides
+    port 49734: whole, 80 pieces,  1.28 pieces a second before,  1.30 after, longest wait 0.80 s before, 1.39 s while it divides
+    port 49760: whole, 80 pieces,  1.27 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.38 s while it divides
+    port 49784: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.81 s before, 1.61 s while it divides
+    port 49746: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.81 s before, 1.47 s while it divides
+    port 49768: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.46 s while it divides
+    port 49786: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.45 s while it divides
+    port 49798: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.38 s while it divides
+    port 54600: whole, 20 pieces,    -  pieces a second before,  2.50 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 54602: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 54594: whole, 20 pieces,    -  pieces a second before,  2.49 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 54618: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 1.28 pieces a second for each before, 1.71 after, 1.33 times as many; nobody waited longer than 1.61 s
+    8 were there when it began, and had everything 51.7 s after that, the last one 52.1 s
+    4 came later: the first piece after 0.6 s, then 2.50 a second for each
+    the copy has gone by itself, 28 s after the last one
+ssh-2: OK
+    (122 GiB free, 09:19:59)
+## ./replace.sh model-3 answers
+$ cleave replace box-model-3 --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.259 s  8 of 8 connections may leave
+       5.382 s  ready to hold
+       5.533 s  held: nobody speaks on 8 connections, the other 0 go on
+       6.070 s  given to the copy mch_1564534e3818c6033fd7: 8 connections, held for 575 ms
+       8.759 s  the copy runs on worker-1
+       9.692 s  20 connections from outside need the original no more
+       9.992 s  nobody needs the original any more
+      10.994 s  it is stopped
+      12.495 s  it is started again
+      13.999 s  it runs, and is waited for
+      22.310 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    290 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.04 s; nobody was refused
+    port 42476: whole, 901 pieces, 22.86 pieces a second before, 10.89 after, longest wait 0.06 s before, 0.89 s while it divides
+    port 42444: whole, 901 pieces, 22.82 pieces a second before, 10.89 after, longest wait 0.06 s before, 0.86 s while it divides
+    port 42410: whole, 901 pieces, 22.87 pieces a second before, 10.91 after, longest wait 0.06 s before, 0.91 s while it divides
+    port 42428: whole, 901 pieces, 22.82 pieces a second before, 10.89 after, longest wait 0.06 s before, 0.85 s while it divides
+    port 42458: whole, 901 pieces, 22.82 pieces a second before, 10.89 after, longest wait 0.06 s before, 0.87 s while it divides
+    port 42408: whole, 901 pieces, 22.82 pieces a second before, 10.89 after, longest wait 0.07 s before, 0.84 s while it divides
+    port 42474: whole, 901 pieces, 22.86 pieces a second before, 10.89 after, longest wait 0.06 s before, 0.88 s while it divides
+    port 42422: whole, 901 pieces, 22.82 pieces a second before, 10.89 after, longest wait 0.07 s before, 0.84 s while it divides
+    port 46776: whole, 226 pieces,    -  pieces a second before, 12.19 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 46762: whole, 226 pieces,    -  pieces a second before, 12.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 46784: whole, 226 pieces,    -  pieces a second before, 12.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 46746: whole, 226 pieces,    -  pieces a second before, 12.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 22.83 pieces a second for each before, 11.29 after, 0.49 times as many; nobody waited longer than 0.91 s
+    8 were there when it began, and had everything 56.6 s after that, the last one 56.7 s
+    4 came later: the first piece after 0.5 s, then 12.09 a second for each
+    the copy has gone by itself, 31 s after the last one
+model-3: OK
+    (121 GiB free, 09:21:49)
+## ./replace.sh ssh-3 shells
+$ cleave replace box-ssh-3 --port 22 --to worker-1 --edge "docker exec -i ingress-0" --new "echo VersionAddendum second >>/etc/ssh/sshd_config" --ready "pgrep sshd"
+       0.243 s  8 of 8 connections may leave
+       1.094 s  ready to hold
+       1.531 s  held: nobody speaks on 9 connections, the other 0 go on
+       2.275 s  given to the copy mch_dc7bf4306a43fadfe837: 9 connections, held for 845 ms
+       3.615 s  the copy runs on worker-1
+       4.916 s  13 connections from outside need the original no more
+       5.217 s  nobody needs the original any more
+       6.318 s  it is stopped
+       6.519 s  it is started again
+       7.720 s  it runs, and is waited for
+       9.822 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    250 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 0.95 s; nobody was refused
+    port 45502: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.79 s before, 1.48 s while it divides
+    port 45524: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.46 s while it divides
+    port 45542: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.51 s while it divides
+    port 45534: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 1.48 s while it divides
+    port 45544: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.81 s before, 1.53 s while it divides
+    port 45514: whole, 80 pieces,  1.29 pieces a second before,  1.31 after, longest wait 0.78 s before, 1.47 s while it divides
+    port 45560: whole, 80 pieces,  1.30 pieces a second before,  1.31 after, longest wait 0.79 s before, 2.42 s while it divides
+    port 45540: whole, 80 pieces,  1.28 pieces a second before,  1.31 after, longest wait 0.80 s before, 2.27 s while it divides
+    port 33166: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 33190: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 33200: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 33178: whole, 20 pieces,    -  pieces a second before,  2.51 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 1.28 pieces a second for each before, 1.71 after, 1.33 times as many; nobody waited longer than 2.42 s
+    8 were there when it began, and had everything 51.7 s after that, the last one 51.8 s
+    4 came later: the first piece after 0.6 s, then 2.51 a second for each
+    the copy has gone by itself, 24 s after the last one
+ssh-3: OK
+    (121 GiB free, 09:23:19)
+## WITHOUT=1 ./replace.sh model-without answers
+    it is started again without Cleave, and serves after 7.86 s
+    289 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 2.04 s; 28 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... KeyError('data') at 19.5 s
+    port 55910: broken off: KeyError('stop'), 280 pieces, 23.58 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55936: broken off: KeyError('stop'), 281 pieces, 23.68 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55920: broken off: KeyError('stop'), 281 pieces, 23.68 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55924: broken off: KeyError('stop'), 281 pieces, 23.68 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55916: broken off: KeyError('stop'), 280 pieces, 23.58 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55974: broken off: KeyError('stop'), 281 pieces, 23.66 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55964: broken off: KeyError('stop'), 281 pieces, 23.66 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 55952: broken off: KeyError('stop'), 281 pieces, 23.68 pieces a second before,    -  after, longest wait 0.06 s before, 0.00 s while it divides
+    port 39890: whole, 226 pieces,    -  pieces a second before, 13.35 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 39916: whole, 226 pieces,    -  pieces a second before, 13.36 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 39908: whole, 226 pieces,    -  pieces a second before, 13.36 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 39896: whole, 226 pieces,    -  pieces a second before, 13.36 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 23.65 pieces a second for each before, 13.36 after, 0.56 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.6 s, then 13.36 a second for each
+model-without: OK
+    (121 GiB free, 09:24:29)
+## WITHOUT=1 ./replace.sh ssh-without shells
+    it is started again without Cleave, and serves after 1.17 s
+    265 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 1.05 s; nobody was refused
+    port 41832: it stopped after 14, 14 pieces,  1.29 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 41826: it stopped after 14, 14 pieces,  1.29 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 41884: it stopped after 14, 14 pieces,  1.29 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 41830: it stopped after 12, 12 pieces,  1.28 pieces a second before,    -  after, longest wait 0.78 s before, 0.00 s while it divides
+    port 41848: it stopped after 15, 15 pieces,  1.30 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 41862: it stopped after 14, 14 pieces,  1.30 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 41894: it stopped after 14, 14 pieces,  1.29 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 41874: broken off: BrokenPipeError(32, 'Broken pipe'), 14 pieces,  1.30 pieces a second before,    -  after, longest wait 0.79 s before, 0.00 s while it divides
+    port 59464: whole, 20 pieces,    -  pieces a second before,  2.56 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59490: whole, 20 pieces,    -  pieces a second before,  2.56 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59474: whole, 20 pieces,    -  pieces a second before,  2.56 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59502: whole, 20 pieces,    -  pieces a second before,  2.56 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 1.29 pieces a second for each before, 2.56 after, 1.98 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.6 s, then 2.56 a second for each
+ssh-without: OK
+    (121 GiB free, 09:25:32)
+=== does an answer from a machine ever come back with a part missing?
+d24aeac4a1d8
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
+== 0 others want its processor
+   4000 exit 0 '00000000:1B58'
+after 13 s
+== 6 others want its processor
+   4000 exit 0 '00000000:1B58'
+after 26 s

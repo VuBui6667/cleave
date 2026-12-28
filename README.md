@@ -63,6 +63,46 @@ It is not better in everything. With `split` somebody waited for two to three se
 has one core, so `resize` had little to give: where a worker has room, that is the first thing to try
 ([more](docs/split.md#beside-what-one-can-do-without-it)).
 
+## A new version, while people are connected
+
+A server is to get something new, and eight people are reading what it writes for them. Whoever starts it again cuts
+them off. A second server helps whoever comes next, but the first one can be stopped only when its last client has gone.
+
+With `cleave replace` they leave, together with a copy of the machine as it was. The machine itself starts again with
+what is new, under its own name, address and public port, and whoever comes then gets that:
+
+```
+$ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
+    --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+   0.240 s  8 of 8 connections may leave
+   5.309 s  ready to hold
+   5.475 s  held: nobody speaks on 8 connections, the other 0 go on
+   6.015 s  given to the copy mch_758397945db882f5e8c8: 8 connections, held for 596 ms
+   9.040 s  the copy runs on worker-1
+   9.500 s  21 connections from outside need the original no more
+   9.700 s  nobody needs the original any more
+  10.801 s  it is stopped
+  12.303 s  it is started again
+  14.206 s  it runs, and is waited for
+  22.717 s  it serves: whoever comes from now on goes to it
+```
+
+This is the usual llama.cpp server, which gets a bigger model. We did the same with OpenSSH, which got other settings,
+and each of them without Cleave as well, all of it three times. One after the other came all the while, four or five in
+a second:
+
+| | `cleave replace` | started again without it |
+| --- | --- | --- |
+| 8 people read an answer | everybody has the whole answer | all of them broken off in the middle |
+| 8 people work in a terminal | everybody works on | all of them cut off |
+| whoever came meanwhile | 1,609, and nobody was refused | 83 of 1,622 were refused or cut off |
+| the new version serves after | 22 to 23 s, and 10 to 15 s with OpenSSH | 8 s, and 1 to 2 s with OpenSSH |
+
+Nobody who was connected waited longer than 2.4 s. It takes longer than a restart, and for a while there are two
+machines. If the new version does not come up, whoever comes goes on getting the old one, from the copy, and the command
+says so. What the copy writes is gone when it goes, so this is for servers that keep nothing on their disk, or keep it
+elsewhere: [docs/replace.md](docs/replace.md).
+
 ## Try it
 
 One command, on a worker of your own cluster. It installs nothing, makes machines for itself, and takes them away again:
@@ -87,6 +127,7 @@ cleave split box --port 8080                   # half of those who are connected
 cleave split box --port 8080 --to worker-1     # and the copy moves to another worker, with them
 cleave split box --port 8080 --to worker-1 --edge "ssh ingress-0"    # and those from outside need the first no more
 cleave drain 1                                 # nobody new goes to the copy, and it ends when the last one hangs up
+cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" --new "..."    # it starts again with what is new
 ```
 
 How to install it, how `vx` gets your sign-in, and every option: [docs/commands.md](docs/commands.md).
@@ -117,11 +158,13 @@ command is killed, at another step each time. Nobody lost a connection:
 | llama.cpp server | 4,700 answers, no word missing | 147 | 1,536 | 2.6 s |
 | ours, which adds up numbers | 215 million sums, each of them right | 50 | 4,280 | 1.3 s |
 
-In all there were 843 trials on a real Virtax, of `split` and of the two commands below. 437 are of `split`, and 407 of
-these were right. In five connections were lost, by two faults that are mended. In the other 25 nothing was divided, our
-own server, a script or the lab was at fault, or it was to be shown what goes wrong without `--together`. In 217 of all
-that were right the command was killed, at every step there is, and each connection and each service ended up in one
-place. [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not well in them.
+In all there were 944 trials on a real Virtax, of `split`, of `replace` and of the two commands below. 452 are of
+`split`, and 422 of these were right. In five connections were lost, by two faults that are mended. In the other 25
+nothing was divided, our own server, a script or the lab was at fault, or it was to be shown what goes wrong without
+`--together`. 81 are of `replace`, a third of them while it was made: 66 were right, and nobody lost a connection in any
+of the 81. In 245 of all that were right the command or its second process was killed, at every step there is, and each
+connection and each service ended up in one place. [docs/trials](docs/trials/README.md) has the log of every trial, and
+says what was not well in them.
 
 ## How it works
 
@@ -222,7 +265,7 @@ comes closest to `off`: [docs/design.md](docs/design.md#earlier-work).
 `sudo tests/split.py` is all of `split`, also to another worker, with the command killed at every step. `cargo test
 --release` takes the rules by which the two halves of an `off` agree through all 1,533 states that they can reach. They
 need no Virtax, and neither do the others: [tests/README.md](tests/README.md). To see whether they would notice a
-mistake, `tests/broken.py` makes 398 small ones in the program, one at a time: 388 were noticed, and of the other ten
+mistake, `tests/broken.py` makes 400 small ones in the program, one at a time: 390 were noticed, and of the other ten
 [it says why not](tests/broken.patch).
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
