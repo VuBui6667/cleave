@@ -1,86 +1,150 @@
+    Finished `release` profile [optimized] target(s) in 17.78s
+7857a40e3e12
 ## ./replace.sh room-1 rooms
 $ cleave replace box-room-1 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
-       0.166 s  8 of 8 connections may leave
-    Error: nothing has changed: everybody stays connected to the original
-    
-    Caused by:
-        0: loading the programs (where another version was before: remove /sys/fs/bpf/cleave once nothing is open)
-        1: map error: cannot reuse pinned map `CUTS`: value_size is 32, expected 40
-        2: cannot reuse pinned map `CUTS`: value_size is 32, expected 40
-room-1: FAILED: replace ended with an error
-room-1: FAILED: the clients: the longest that one of them waited was 0.02 s; nobody was refused not first the old one, and then what is new: 297 from 0.0 s on 'first.lab'
-    297 came one after the other, and heard that it is first.lab
-    the longest that one of them waited was 0.02 s; nobody was refused
-    not first the old one, and then what is new: 297 from 0.0 s on 'first.lab'
-room-1: FAILED: somebody has not got everything
-    port 39694: broken off: KeyError('p8'), 455 pieces, 35.62 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39754: broken off: KeyError('p8'), 455 pieces, 35.62 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39738: broken off: KeyError('p8'), 455 pieces, 35.61 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39708: broken off: KeyError('p8'), 455 pieces, 35.62 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39718: broken off: KeyError('p8'), 455 pieces, 35.62 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39782: broken off: KeyError('p8'), 455 pieces, 35.41 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39724: broken off: KeyError('p8'), 455 pieces, 35.51 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    port 39766: broken off: KeyError('p8'), 455 pieces, 35.61 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
-    Traceback (most recent call last):
-      File "/crowd.py", line 548, in <module>
-        total(place, float(begins), float(ends), *other)
-        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-      File "/crowd.py", line 511, in total
-        was, is_now = speed(lambda when: times[0] + 2 < when < begins), speed(lambda when: when > ends)
-                                                                        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
-      File "/crowd.py", line 508, in speed
-        return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 else None
-               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    ZeroDivisionError: division by zero
-sed: can't read /home/runner/.cleave-lab/replace/room-1/said: No such file or directory
-    (121 GiB free, 18:18:15)
-## WITHOUT=1 ./replace.sh room-without rooms
-    it is started again without Cleave, and serves after 1.71 s
-    287 came one after the other, and heard that it is first.lab, then second.lab
-    the longest that one of them waited was 2.03 s; nobody was refused
-    port 54968: broken off: ConnectionError('the server has hung up'), 420 pieces, 35.61 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 55016: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.60 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 54996: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.60 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 55012: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.60 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 54954: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.61 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 54982: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.60 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 55022: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.50 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 55004: broken off: ValueError('p0 is not in the room any more'), 420 pieces, 35.60 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
-    port 43450: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 43426: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 43456: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 43440: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 35.59 pieces a second for each before, 15.09 after, 0.42 times as many; nobody waited longer than 0.00 s
+       0.165 s  8 of 8 connections may leave
+       1.081 s  ready to hold
+       1.187 s  held: nobody speaks on 8 connections, the other 0 go on
+       1.541 s  given to the copy mch_7cbb50a49b9a57c49a9a: 8 connections, held for 383 ms
+       2.033 s  the copy runs on worker-1
+       2.483 s  8 connections from outside need the original no more
+       2.683 s  nobody needs the original any more
+       3.785 s  it is stopped
+       3.985 s  it is started again
+       5.487 s  it runs, and is waited for
+       7.591 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    291 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 1.04 s; nobody was refused
+    port 40410: whole, 3150 pieces, 35.62 pieces a second before, 35.08 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40390: whole, 3150 pieces, 35.47 pieces a second before, 35.08 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40402: whole, 3150 pieces, 35.61 pieces a second before, 35.06 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40436: whole, 3150 pieces, 35.47 pieces a second before, 35.07 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40460: whole, 3150 pieces, 35.61 pieces a second before, 35.08 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40452: whole, 3150 pieces, 35.46 pieces a second before, 35.08 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40420: whole, 3150 pieces, 35.46 pieces a second before, 35.08 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 40428: whole, 3150 pieces, 35.46 pieces a second before, 35.09 after, longest wait 0.20 s before, 0.62 s while it divides
+    port 59970: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59978: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59982: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59968: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 35.52 pieces a second for each before, 28.42 after, 0.80 times as many; nobody waited longer than 0.62 s
+    8 were there when it began, and had everything 77.9 s after that, the last one 78.0 s
     4 came later: the first piece after 0.0 s, then 15.09 a second for each
-room-without: OK
-    (121 GiB free, 18:19:18)
-## MANY=30 ./replace.sh room-2 rooms
-$ cleave replace box-room-2 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
-       0.170 s  30 of 30 connections may leave
-    Error: nothing has changed: everybody stays connected to the original
-    
-    Caused by:
-        0: loading the programs (where another version was before: remove /sys/fs/bpf/cleave once nothing is open)
-        1: map error: cannot reuse pinned map `CUTS`: value_size is 32, expected 40
-        2: cannot reuse pinned map `CUTS`: value_size is 32, expected 40
-room-2: FAILED: replace ended with an error
-room-2: FAILED: the clients: the longest that one of them waited was 0.01 s; nobody was refused not first the old one, and then what is new: 297 from 0.0 s on 'first.lab'
-    297 came one after the other, and heard that it is first.lab
-    the longest that one of them waited was 0.01 s; nobody was refused
-    not first the old one, and then what is new: 297 from 0.0 s on 'first.lab'
-room-2: FAILED: somebody has not got everything
-    port 53116: broken off: KeyError('p31'), 1917 pieces, 147.45 pieces a second before, 1000.00 after, longest wait 0.18 s before, 0.17 s while it divides
-    port 53124: broken off: KeyError('p31'), 1916 pieces, 147.34 pieces a second before,    -  after, longest wait 0.18 s before, 0.18 s while it divides
-    Traceback (most recent call last):
-      File "/crowd.py", line 548, in <module>
-        total(place, float(begins), float(ends), *other)
-        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-      File "/crowd.py", line 511, in total
-        was, is_now = speed(lambda when: times[0] + 2 < when < begins), speed(lambda when: when > ends)
-                                                                        ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
-      File "/crowd.py", line 508, in speed
-        return sum(size for _, size in some[1:]) / (some[-1][0] - some[0][0]) if len(some) > 2 else None
-               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    ZeroDivisionError: division by zero
-sed: can't read /home/runner/.cleave-lab/replace/room-2/said: No such file or directory
-    (121 GiB free, 18:20:21)
+    the copy has gone by itself, 5 s after the last one
+room-1: OK
+    (121 GiB free, 18:25:34)
+## FINISH=3 ./replace.sh rows-2 rows
+$ cleave replace box-rows-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --finish 3
+       0.233 s  8 of 8 connections may leave
+    server (process 1) is itself connected to 10.64.0.4:5432: the copy has to connect again
+       1.209 s  ready to hold
+       3.530 s  everybody has his answer, and may ask again in a moment: that took 257 ms
+       3.604 s  held: nobody speaks on 9 connections, the other 0 go on
+       4.005 s  given to the copy mch_adf57a5b00495df3783b: 9 connections, held for 425 ms
+       4.729 s  the copy runs on worker-1
+       5.190 s  9 connections from outside need the original no more
+       5.491 s  nobody needs the original any more
+       6.592 s  it is stopped
+       6.993 s  it is started again
+       8.496 s  it runs, and is waited for
+      10.699 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+rows-2: FAILED: the clients: 257 came one after the other, and heard that it is 16.8, then 18.0 the longest that one of them waited was 0.83 s; 2 were refused: KeyError('info') at 15.3 s, ... KeyError('info') at 16.4 s
+    257 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 0.83 s; 2 were refused: KeyError('info') at 15.3 s, ... KeyError('info') at 16.4 s
+    port 53040: whole, 250 pieces,  4.76 pieces a second before,  4.73 after, longest wait 0.22 s before, 1.97 s while it divides
+    port 53118: whole, 250 pieces,  4.75 pieces a second before,  4.73 after, longest wait 0.22 s before, 2.00 s while it divides
+    port 53046: whole, 250 pieces,  4.75 pieces a second before,  4.73 after, longest wait 0.22 s before, 2.00 s while it divides
+    port 53084: whole, 250 pieces,  4.78 pieces a second before,  4.73 after, longest wait 0.22 s before, 1.86 s while it divides
+    port 53068: whole, 250 pieces,  4.78 pieces a second before,  4.73 after, longest wait 0.21 s before, 1.97 s while it divides
+    port 53062: whole, 250 pieces,  4.79 pieces a second before,  4.73 after, longest wait 0.21 s before, 1.99 s while it divides
+    port 53076: whole, 250 pieces,  4.77 pieces a second before,  4.73 after, longest wait 0.22 s before, 1.97 s while it divides
+    port 53112: whole, 250 pieces,  4.76 pieces a second before,  4.74 after, longest wait 0.22 s before, 2.00 s while it divides
+    port 47162: whole, 62 pieces,    -  pieces a second before,  4.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 47158: whole, 62 pieces,    -  pieces a second before,  4.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 47182: whole, 62 pieces,    -  pieces a second before,  4.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 47166: whole, 62 pieces,    -  pieces a second before,  4.70 after, longest wait 0.00 s before, 0.00 s while it divides
+    8 of them were told 16 times that it went wrong, and asked again: 503 b'{"code":"PGRST001","details":"no connection to the server\\n","hint":null,"message":"Database client error. Retrying the connection."}'
+    12 of them: 4.77 pieces a second for each before, 4.72 after, 0.99 times as many; nobody waited longer than 2.00 s
+    8 were there when it began, and had everything 43.1 s after that, the last one 43.1 s
+    4 came later: the first piece after 0.2 s, then 4.71 a second for each
+    the database has 2248 rows, and 0 of them for the second time
+sed: can't read /home/runner/.cleave-lab/replace/rows-2/said: No such file or directory
+    (121 GiB free, 18:27:24)
+## ./replace.sh rows-1 rows
+$ cleave replace box-rows-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.197 s  8 of 8 connections may leave
+    server (process 1) is itself connected to 10.64.0.4:5432: the copy has to connect again
+    a request that is under way may be done twice there: --finish 3 lets those that there are come to their end first, for 3 s at most
+       1.176 s  ready to hold
+       1.297 s  held: nobody speaks on 8 connections, the other 0 go on
+       1.687 s  given to the copy mch_a6ac86b4e11403007363: 8 connections, held for 423 ms
+       2.319 s  the copy runs on worker-1
+       2.797 s  8 connections from outside need the original no more
+       3.277 s  nobody needs the original any more
+       4.278 s  it is stopped
+       4.779 s  it is started again
+       6.082 s  it runs, and is waited for
+      10.390 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    257 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.15 s; nobody was refused
+    port 56946: whole, 250 pieces,  4.74 pieces a second before,  4.74 after, longest wait 0.22 s before, 1.51 s while it divides
+    port 56984: whole, 250 pieces,  4.73 pieces a second before,  4.70 after, longest wait 0.22 s before, 1.81 s while it divides
+    port 56996: whole, 250 pieces,  4.74 pieces a second before,  4.72 after, longest wait 0.22 s before, 1.54 s while it divides
+    port 56962: whole, 250 pieces,  4.73 pieces a second before,  4.71 after, longest wait 0.22 s before, 1.52 s while it divides
+    port 56972: whole, 250 pieces,  4.73 pieces a second before,  4.71 after, longest wait 0.22 s before, 1.81 s while it divides
+    port 57016: whole, 250 pieces,  4.75 pieces a second before,  4.70 after, longest wait 0.22 s before, 1.55 s while it divides
+    port 57000: whole, 250 pieces,  4.75 pieces a second before,  4.71 after, longest wait 0.22 s before, 1.50 s while it divides
+    port 56998: whole, 250 pieces,  4.75 pieces a second before,  4.70 after, longest wait 0.21 s before, 1.52 s while it divides
+    port 58040: whole, 62 pieces,    -  pieces a second before,  4.67 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 58028: whole, 62 pieces,    -  pieces a second before,  4.72 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 58014: whole, 62 pieces,    -  pieces a second before,  4.67 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 58054: whole, 62 pieces,    -  pieces a second before,  4.67 after, longest wait 0.00 s before, 0.00 s while it divides
+    8 of them were told 10 times that it went wrong, and asked again: 503 b'{"code":"PGRST001","details":"no connection to the server\\n","hint":null,"message":"Database client error. Retrying the connection."}'
+    12 of them: 4.74 pieces a second for each before, 4.70 after, 0.99 times as many; nobody waited longer than 1.81 s
+    8 were there when it began, and had everything 42.7 s after that, the last one 42.9 s
+    4 came later: the first piece after 0.2 s, then 4.68 a second for each
+    the database has 2256 rows, and 8 of them for the second time
+    the copy has gone by itself, 25 s after the last one
+rows-1: OK
+    (121 GiB free, 18:28:57)
+## cd .. && ./try.sh replace
+with cleave 0.1.5, /usr/local/bin/cleave
+Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
+two models, of 145 and 386 MB: it begins with the small one, and gets the other
+$ cleave replace box-try --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.264 s  8 of 8 connections may leave
+       6.135 s  ready to hold
+       6.307 s  held: nobody speaks on 8 connections, the other 0 go on
+       6.908 s  given to the copy mch_db9b3173240f28392024: 8 connections, held for 649 ms
+       9.597 s  the copy runs on worker-1
+      10.354 s  8 connections from outside need the original no more
+      10.655 s  nobody needs the original any more
+      11.657 s  it is stopped
+      13.661 s  it is started again
+      15.668 s  it runs, and is waited for
+      22.279 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    287 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.05 s; nobody was refused
+    port 48856: whole, 901 pieces, 16.13 pieces a second before,  8.77 after, longest wait 0.09 s before, 0.98 s while it divides
+    port 48832: whole, 901 pieces, 16.13 pieces a second before,  8.77 after, longest wait 0.09 s before, 0.97 s while it divides
+    port 48886: whole, 901 pieces, 16.06 pieces a second before,  8.78 after, longest wait 0.09 s before, 1.01 s while it divides
+    port 48846: whole, 901 pieces, 16.13 pieces a second before,  8.77 after, longest wait 0.09 s before, 0.98 s while it divides
+    port 48878: whole, 901 pieces, 16.07 pieces a second before,  8.78 after, longest wait 0.09 s before, 0.99 s while it divides
+    port 48898: whole, 901 pieces, 16.06 pieces a second before,  8.78 after, longest wait 0.09 s before, 1.02 s while it divides
+    port 48868: whole, 901 pieces, 16.13 pieces a second before,  8.77 after, longest wait 0.09 s before, 0.97 s while it divides
+    port 48880: whole, 901 pieces, 16.07 pieces a second before,  8.78 after, longest wait 0.09 s before, 1.00 s while it divides
+    port 56614: whole, 226 pieces,    -  pieces a second before, 10.52 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56602: whole, 226 pieces,    -  pieces a second before, 10.61 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56612: whole, 226 pieces,    -  pieces a second before, 10.52 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56634: whole, 226 pieces,    -  pieces a second before, 10.52 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.10 pieces a second for each before, 9.36 after, 0.58 times as many; nobody waited longer than 1.02 s
+    8 were there when it began, and had everything 79.7 s after that, the last one 79.8 s
+    4 came later: the first piece after 0.7 s, then 10.54 a second for each
+    the copy has gone by itself, 9 s after the last one
+try: OK
+the crowd is gone
+    (121 GiB free, 18:31:48)
