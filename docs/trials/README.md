@@ -65,8 +65,8 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with release 0.1.3, and 53 with the program that came after it, once it was mended.
-`lab/count.py` counts.
+version of Cleave it was: 52 are with release 0.1.3, and 53 with that of release 0.1.4, which was built from the same
+sources but for its number. `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
