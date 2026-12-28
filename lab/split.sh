@@ -360,7 +360,9 @@ if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep 
     fi
 fi
 [ ! -e "$R/door" ] || { sed 's/^/    /' "$R/door"; ! grep -q "^BAD" "$R/door" || fail "somebody at the door was not let in"; }
-[ ! -e "$R/comers" ] || { sed 's/^/    /' "$R/comers"; grep -q "were served by box-$NAME, then by second$" "$R/comers" || fail "not first the old one, and then what is new"; }
+[ ! -e "$R/comers" ] || { sed 's/^/    /' "$R/comers"; 
+    THEN_BY=", then by second"; case $DIE in journal | ready | held | created | captured | checked) THEN_BY= ;; esac # nobody has left by then, and nobody does
+    grep -q "were served by box-$NAME$THEN_BY$" "$R/comers" || fail "not first the old one, and then what is new"; }
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"

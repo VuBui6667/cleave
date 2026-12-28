@@ -1,12 +1,1 @@
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iproute2 psmisc python3 jq nftables tcpdump >/dev/null 2>&1
-for one in a4c90b4a d232c22; do
-    full=$(curl -fsS https://api.github.com/repos/VuBui6667/cleave/commits/${one:0:7} | jq -r .sha); rm -rf /tmp/ab-$one; mkdir /tmp/ab-$one
-    git fetch -q --depth 1 origin "$full" && git archive FETCH_HEAD | tar x -C /tmp/ab-$one
-    (cd /tmp/ab-$one && CARGO_TARGET_DIR=/tmp/ab-target-$one cargo build --release 2>&1 | tail -1); ls -l /tmp/ab-target-$one/x86_64-unknown-linux-musl/release/cleave
-done
-cd /tmp/ab-d232c22 # the same tests for both
-for round in 1 2 3; do for one in a4c90b4a d232c22; do
-    begun=$SECONDS; sudo tests/split.py /tmp/ab-target-$one/x86_64-unknown-linux-musl/release/cleave together*8 >/tmp/ab.log 2>&1
-    echo "round $round, $one: $((SECONDS - begun)) s, $(grep -c '^BAD  together.* ended with' /tmp/ab.log) of 8 worlds bad, 'nobody' $(grep -c "^BAD.*'nobody'" /tmp/ab.log), timed out $(grep -c 'gets in: timed out' /tmp/ab.log)"
-    grep "^BAD" /tmp/ab.log | cut -c1-60 | sort | uniq -c
-done; done
+stop

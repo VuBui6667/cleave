@@ -229,6 +229,16 @@ struct Home {
 // SAFETY: plain bytes without padding.
 unsafe impl Pod for Home {}
 
+impl Home {
+    fn door(&self) -> Door {
+        Door {
+            machine: self.machine,
+            port: self.port,
+            pad: [0; 2],
+        }
+    }
+}
+
 /// The ports of a machine by which those come who are divided.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Doors {
@@ -585,11 +595,32 @@ pub fn stay(doors: &Doors, peers: &[Ipv4Addr]) -> Result<()> {
     house(doors, peers, 0, BPF_NOEXIST)
 }
 
-fn house(doors: &Doors, peers: &[Ipv4Addr], cut: u32, how: u64) -> Result<()> {
+/// The cut has come to nothing. Whoever was to leave with it stays with the
+/// original, and so does what he begins later: another copy may have others who
+/// stay together, and without this he would be shared out anew.
+pub fn stay_after_all(cut: u32) -> Result<()> {
+    let _turn = turn()?;
+    let (Ok(shares), Ok(mut homes)) = (table::<Door, Share>(SHARES), homes()) else {
+        return Ok(()); // the valve is not there, or not any more
+    };
+    let all: Vec<(Home, u32)> = homes.iter().filter_map(Result::ok).collect();
+    for (home, _) in all.into_iter().filter(|(_, at)| *at == cut) {
+        let share = shares.get(&home.door(), 0).unwrap_or_default();
+        if share.together != 0 && share.cuts().iter().any(|one| *one != cut) {
+            homes.insert(&home, &0, 0)?;
+        }
+    }
+    Ok(())
+}
+
+fn homes() -> Result<HashMap<MapData, Home, u32>> {
     let data = pins::pin(HOMES);
     let data = MapData::from_pin(&data).with_context(|| format!("opening {}", data.display()))?;
-    let mut homes: HashMap<MapData, Home, u32> =
-        HashMap::try_from(aya::maps::Map::LruHashMap(data))?;
+    Ok(HashMap::try_from(aya::maps::Map::LruHashMap(data))?)
+}
+
+fn house(doors: &Doors, peers: &[Ipv4Addr], cut: u32, how: u64) -> Result<()> {
+    let mut homes = homes()?;
     for (door, peer) in doors
         .all()
         .flat_map(|door| peers.iter().map(move |peer| (door, peer)))
@@ -672,20 +703,12 @@ pub fn unshare(cut: u32) -> Result<()> {
             shares.insert(&door, &share.with(&cuts), 0)?;
         }
     }
-    let pin = pins::pin(HOMES);
-    let Ok(data) = MapData::from_pin(&pin) else {
+    let Ok(mut homes) = homes() else {
         return Ok(());
     };
-    let mut homes: HashMap<MapData, Home, u32> =
-        HashMap::try_from(aya::maps::Map::LruHashMap(data))?;
     let all: Vec<(Home, u32)> = homes.iter().filter_map(Result::ok).collect();
     for (home, at) in all {
-        let door = Door {
-            machine: home.machine,
-            port: home.port,
-            pad: [0; 2],
-        };
-        if at == cut || at == 0 && shares.get(&door, 0).is_err() {
+        if at == cut || at == 0 && shares.get(&home.door(), 0).is_err() {
             let _ = homes.remove(&home); // it may have been forgotten just now
         }
     }

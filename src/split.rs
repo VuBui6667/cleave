@@ -828,6 +828,7 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
     if valve::owner(cut.number) == Some(Owner::Nobody) {
         valve::home(cut.number)?;
     }
+    valve::stay_after_all(cut.number)?;
     clean(cut, away)
 }
 

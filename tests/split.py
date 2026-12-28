@@ -986,6 +986,25 @@ def world_together_undone():
     together_killed("held", False)
 
 
+def world_together_undone_later():
+    print("== the second time that they are divided comes to nothing, and whoever was to leave then stays with his others")
+    world(0)
+    addresses, clients = from_addresses(32), Clients(0)
+    for one in addresses * 2:
+        Client(clients.all, source=one)
+    same("it is done", split("--together")[0], 0)
+    before = of_each(clients, addresses)
+    has("the second time it is killed", split("--together", die_at="held")[1], "killed at: held")
+    result("and undone", wait(lambda: len(journals()) == 1, 30), journals())
+    for one in addresses:
+        Client(clients.all, source=one)
+    same("each is where he was, with what he begins now", of_each(clients, addresses), before)
+    same("half of them the copy", sorted(who[0] for who in before.values()), sorted([copy()] * 16 + ["original"] * 16))
+    same("nobody has noticed", clients.wrong(), [])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
 def world_together_finished():
     together_killed("given", True)
 
