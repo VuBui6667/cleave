@@ -1,12 +1,40 @@
-hello
-error: unexpected argument '--version' found
-LICENSE.txt
-activate-global-python-argcomplete
-aws
-aws_completer
-azcopy
-azcopy10
-bazel
-bazelisk
-bicep
-bin-proxy
+    Finished `release` profile [optimized] target(s) in 0.03s
+vx 0.1.23, built from 5e2917f343511869346a308d7e0c051f359caeeb.
+error: vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API
+Mem:              15           2           8           0           4          13
+/dev/root       145G   21G  125G  14% /
+04:38:22
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_078d110ed92adaffbe6f…
+│ Creating machine mch_12ac79fd680e6a835490
+$ cleave replace box-new --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.334 s  200 of 200 connections may leave
+       0.705 s  ready to hold
+       0.973 s  held: nobody speaks on 201 connections, the other 0 go on
+       1.459 s  given to the copy mch_14e2fb7bb89d7f86fdf1: 201 connections, held for 540 ms
+       2.431 s  the copy runs on worker-1
+       2.787 s  202 connections from outside need the original no more
+       5.549 s  nobody needs the original any more
+       6.651 s  it is stopped
+      16.973 s  it is started again
+      18.877 s  it runs, and is waited for
+      23.084 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    2079 came one after the other, and were served by box-new, then by second
+    the longest that one of them waited was 1.09 s; more than half a second: 1.1 s at 12.3 s, 1.1 s at 13.6 s
+    ok   nobody was refused
+    60 more came at once, and each was connected within 0.04 s
+    200 clients: 200 still connected, 1256536 answers, each with the right sum; the longest wait was 0.99 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 176794 answers, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_12ac79fd680e6a835490 ends when nobody is connected to its copy, nobody at the copy mch_14e2fb7bb89d7f86fdf1; `cleave drain 1` ends it
+$ cleave drain 1
+       0.151 s  whoever comes from now on goes to the original
+       0.162 s  nobody at the copy
+      12.631 s  the copy is removed
+new: OK
+04:40:49
