@@ -1,8 +1,4 @@
-# Is the copy slower there, and why? The same server, split as before, with nobody left at the original.
-echo "== all of them leave for the other worker, and nothing else runs"; date +%T
-EACH=900 MANY=8 TO=1 SPLIT="--take 1/1" lab/split.sh far answers 2>&1 | grep -v "^│" | cut -c1-200
-echo "== the same, and the copy stays here"; date +%T
-EACH=900 MANY=8 SPLIT="--take 1/1" lab/split.sh near answers 2>&1 | grep -v "^│" | cut -c1-200
-echo "== nothing divides, but the machine moves"; date +%T
-EACH=900 MANY=8 INSTEAD=move lab/split.sh moves answers 2>&1 | grep -v "^│" | cut -c1-200
-nproc; lscpu | grep -i "model name\|thread"; grep -i huge /proc/meminfo; cat /sys/kernel/mm/transparent_hugepage/enabled; date +%T
+echo "== the same answers, and nothing is done"; date +%T
+EACH=900 MANY=8 WITHOUT=1 lab/split.sh nothing answers 2>&1 | grep -v "^│" | cut -c1-200
+echo "== shells"; date +%T; lab/replace.sh new-shells shells 2>&1 | grep -v "^│"
+WITHOUT=1 lab/replace.sh without-shells shells 2>&1 | grep -v "^│"; date +%T
