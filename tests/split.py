@@ -2598,6 +2598,44 @@ def world_replace_ready():
     ends_well(come)
 
 
+def world_replace_unsure():
+    print("== somebody serves there, and now and then the answer that says so gets lost")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    ended, said = replace(come)
+    for _ in range(3):
+        with open(f"{PLAY}/cut-short.new", "w") as file:
+            file.write("/proc/net/tcp")
+        os.rename(f"{PLAY}/cut-short.new", f"{PLAY}/cut-short")
+        same("he is asked", wait(lambda: not os.path.exists(f"{PLAY}/cut-short"), 20), True)
+        time.sleep(3)
+    is_replaced(ended, said, clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_unknown():
+    print("== whoever stays with it is another one now, and does not hear from the copy")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    ended, said = replace(come, words=("--within", 5, "--ready", f"test -e {PLAY}/ready"))
+    same("what is new is there, and not ready", [ended, "nobody serves there after 5 s" in said], [1, True])
+    with open(f"{PLAY}/mute.new", "w") as file:
+        file.write(copy())
+    os.rename(f"{PLAY}/mute.new", f"{PLAY}/mute")
+    for one in run("pgrep", "-f", "settle --until-done").split():
+        os.kill(int(one), signal.SIGKILL)
+    cleave("settle")
+    time.sleep(8)
+    same("whoever comes is the copy's all the same", count(come(8).by()), {copy(): 8})
+    os.unlink(f"{PLAY}/mute")
+    open(f"{PLAY}/ready", "w").close()
+    result("then it is heard again, and what is new is ready", wait(lambda: "ends when nobody" in cleave("settle")[1], 30), cleave("settle")[1])
+    is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
+    ends_well(come)
+
+
 def world_replace_fails():
     print("== what is new does not get there")
     world(0)

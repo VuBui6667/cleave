@@ -70,6 +70,8 @@ if [ -n "${WITHOUT:-}" ]; then
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
     echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"docker exec -i ingress-0\" --new \"$NEW\" --ready \"$READY\""
+    # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
+    (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
     as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
@@ -87,5 +89,6 @@ if [ -z "${WITHOUT:-}" ]; then
     LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null'); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
+[ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
 vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine remove "$SERVER" --disks all >/dev/null
 [ -n "$BAD" ] || echo "$NAME: OK"

@@ -40,7 +40,8 @@ machine's kernel says which connections there are, and nobody asks the program.
    open at that moment, and no proof: see [Limits](#limits).
 2. **The address a second time, and a first capture** while everything runs, as with `lift`.
 3. **Choose again**, for some have come meanwhile and some have gone, or a server may have begun to write, and **hold**
-   those who leave. All others go on and notice nothing.
+   those who leave. All others go on and notice nothing. If everybody from an address leaves, or everybody at all, so
+   does whoever has only just come and waits for a busy server to accept him. He waits in the copy as he did here.
 4. **Capture, and start the copy** behind the fence. If Virtax can make a copy that is silent from the start, which
    takes [our patch](../patches/README.md) today, `split` and `lift` ask for one.
 5. **In the copy everybody else's connections are over.** A connection is ended the way its holder would do it, without
@@ -50,7 +51,7 @@ machine's kernel says which connections there are, and nobody asks the program.
 6. **Give**: one write, for all of them.
 7. **In the original those who have left are over**, in the same way. Each half has half of the work now. That these
    connections are over is told to nobody outside, so nobody confirms it, and the kernel forgets them after three
-   seconds instead of minutes.
+   seconds instead of minutes. If the server had not accepted one of them yet it ends as soon as it is accepted.
 8. **Share.** The valve sends whoever begins a connection to one of the two. Which one follows from what the first
    segment says, so that the same segment, sent again, goes to the same place. With `--together` it follows from the
    client's address alone, for servers that know their clients from one connection to the next. Those who were there
@@ -179,7 +180,8 @@ not a part of them, and what comes back in the original's place may be something
 3. **It gets what is new, and starts again.** Virtax may start it on another worker. It keeps its address and its public
    port, and the ingress nodes send them on to wherever it is. Nothing of the valve is needed there.
 4. **It has to serve** before anybody is sent there: its ports, and what `--ready` asks, twice in a row and two seconds
-   apart. From then on whoever comes is the original's. Who is connected to the copy stays there.
+   apart. From then on whoever comes is the original's. Who is connected to the copy stays there. If no answer comes, or
+   not all of it, from the original or from the copy, new ones go where they went before.
 5. **The copy goes** when it has nobody any more, and the original has served for a minute without a break.
 
 Each of these is written into the journal before it is begun, and is something that may be done twice. So whoever comes
