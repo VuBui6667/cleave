@@ -1213,13 +1213,13 @@
                  Err(_) if !vx::runs(&copy)? => break,
 
 # Only the first of several connections is held
-# noticed by lift: their connections are the copy's, by one decision: '1 the original said too late, dropped 4 frames 498 bytes, from 301.0 to 64.7 ms ago 10.9.0.2:5432=…
+# not run yet
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -57,3 +57,3 @@
-         can_be_stopped(false);
--        valve::hold(cut, tap, address, flows)?;
-+        valve::hold(cut, tap, address, &flows[..1])?;
+@@ -52,3 +52,3 @@
+         let within = patience + BY_THE_KERNEL;
+-        valve::hold(cut, tap, address, flows, Some(within))?;
++        valve::hold(cut, tap, address, &flows[..1], Some(within))?;
          let since = Instant::now();
 
 # Nobody but one leaves, and nobody tells the others in the copy to end
@@ -1791,16 +1791,18 @@
 +        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) && other == u32::MAX {
              cuts.remove(&cut)?;
 
-# What is not held can be given
-# noticed by valve: wrong: give 1357997 v20358co 10.8.0.3: it is done, and not: are not held
+# What is not held can be given, as it says
+# not run yet
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -362,5 +362,2 @@
-         .with_context(|| format!("there is no cut {cut}"))?;
--    if value.owner != Owner::Nobody as u32 {
--        bail!("the connections of cut {cut} are not held");
--    }
-     let copy_tap = index(tap)?;
+@@ -469,6 +469,3 @@
+     let said = program.test_run(options).context("running decide")?;
+-    ensure!(
+-        said.return_value == 0,
+-        "the connections of cut {cut} are not held"
+-    );
++    let _ = said.return_value;
+     Ok(())
 
 # The tap may be another than the fenced one
 # noticed by lift: late does not end by itself
@@ -3536,15 +3538,6 @@
 -        let _turn = turn()?;
          let Some(mut cut) = Self::read(number)? else {
 
-# Ctrl-Z stops the clock by which they go home
-# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
---- a/src/held.rs
-+++ b/src/held.rs
-@@ -56,3 +56,2 @@
-         let silent = vx::knows_silent();
--        can_be_stopped(false);
-         valve::hold(cut, tap, address, flows)?;
-
 # At the edge all new ones go to the original
 # noticed by direct: direct_ends ended with 1: KeyError: 'mch_5'
 --- a/bpf/edge.bpf.c
@@ -4165,7 +4158,7 @@
          };
 
 # The edge is told of somebody who has gone already, and leads the next one by his port to the copy
-# not run yet
+# noticed by split: whoever comes by the port of somebody who went before gets what is new: 97
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -648,3 +648,3 @@
@@ -4175,7 +4168,7 @@
      let others = known_to_the_copy(away, has);
 
 # Who went just as the edge was told of him is known there for as long as anybody else
-# not run yet
+# noticed by split: the edge forgets those who went meanwhile: 10.7.0.1:20000: 16 are led to 10.7.0.1:20005, and nobody new
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1085,3 +1085,3 @@
@@ -4183,3 +4176,29 @@
 -            Some(next) if next.is_about_to_stop() || !unknown.is_empty() => SOON,
 +            Some(next) if next.is_about_to_stop() => SOON,
              _ => AT_THE_EDGE,
+
+# Nobody decides, and the kernel does not either
+# not run yet
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -63,3 +63,3 @@
+         let within = patience + BY_THE_KERNEL;
+-        valve::hold(cut, tap, address, flows, Some(within))?;
++        valve::hold(cut, tap, address, flows, Some(within * 1000))?;
+         let since = Instant::now();
+
+# The copy is given what the original has again, as the time was over
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -753,3 +753,3 @@
+ 	cut = cut_of(&id);
+-	if (!cut || cut->owner != NOBODY)
++	if (!cut || cut->owner == COPY)
+ 		return 1;
+@@ -759,3 +759,4 @@
+ 	cut->copy_address = asked->copy_address;
+-	return __sync_val_compare_and_swap(&cut->owner, NOBODY, asked->owner) != NOBODY;
++	cut->owner = asked->owner;
++	return 0;
+ }

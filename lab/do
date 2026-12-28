@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sends the script on standard input, with the work tree as it is, to the
 # running lab session, and prints the answer. lab/do [seconds]
+# AT: a commit, which is sent instead of the work tree: so one can go on writing.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 seconds=${1:-100}
@@ -9,7 +10,7 @@ order=$(cat)
 index=$(mktemp)
 cp "$(git rev-parse --git-dir)/index" "$index"
 export GIT_INDEX_FILE=$index
-git add -A
+if [ -n "${AT:-}" ]; then git read-tree "$AT"; else git add -A; fi
 for file in "order:$order" "seconds:$seconds"; do
     blob=$(printf '%s\n' "${file#*:}" | git hash-object -w --stdin)
     git update-index --add --cacheinfo "100644,$blob,lab/.${file%%:*}"

@@ -10,12 +10,15 @@
 #             model writes for them, and it gets a bigger model
 #   shells    sshd: MANY work in a terminal, and it gets other settings. It is told before not to turn away who comes
 #             too often without a password, for that is what the one does who asks
+#   rooms     ngircd: MANY talk with each other in one room, and it gets another name. What each of them says all others
+#             have to hear, so what the server knows of them must not be divided
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
+# EDGE is what runs something on the ingress node, as root.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
-LABEL=cleave-lab=crowd BAD= R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
+LABEL=cleave-lab=crowd BAD= EDGE=${EDGE:-docker exec -i ingress-0} R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 id() { jq -r .id; }
 now() { cut -d' ' -f1 /proc/uptime; }
@@ -49,6 +52,12 @@ shells)
     SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v sshd || apk add -q openssh-server; ssh-keygen -A; until [ -s /root/.ssh/authorized_keys ]; do sleep 0.1; done
         chmod 700 /root/.ssh; passwd -u root; [ -e /once ] || echo PerSourcePenalties no >>/etc/ssh/sshd_config; touch /once; exec /usr/sbin/sshd -D -e')
     NEW='echo VersionAddendum second >>/etc/ssh/sshd_config' READY='pgrep sshd' ;;
+rooms)
+    MANY=${MANY:-8} EACH=${EACH:-450} PORT=6667
+    SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v ngircd || apk add -q ngircd
+        [ -e /irc.conf ] || printf "%s\n" "[Global]" "Name = first.lab" "Info = a room" "Listen = 0.0.0.0" "Ports = 6667" "[Limits]" "MaxConnectionsIP = 0" "MaxPenaltyTime = 0" "[Options]" "DNS = no" "Ident = no" "PAM = no" >/irc.conf
+        exec ngircd -n -f /irc.conf')
+    NEW='sed -i s/first.lab/second.lab/ /irc.conf' READY='grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp' ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
 ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
@@ -69,10 +78,10 @@ if [ -n "${WITHOUT:-}" ]; then
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
-    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"docker exec -i ingress-0\" --new \"$NEW\" --ready \"$READY\""
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$EDGE\" --new \"$NEW\" --ready \"$READY\""
     # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
     (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$EDGE" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)
@@ -86,7 +95,7 @@ if [ -z "${WITHOUT:-}" ]; then
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
-    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null'); [ -z "$LEFT" ] || fail "left behind: $LEFT"
+    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $EDGE ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
 [ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }

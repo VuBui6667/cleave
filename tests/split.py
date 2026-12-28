@@ -854,6 +854,45 @@ def world_refused():
     result("nor waited for long", max(one.longest for one in clients.all) < 4, [one.longest for one in clients.all])
 
 
+def world_nobody_decides():
+    print("== whoever could decide is gone, or stands still, while nobody speaks")
+    clients = world(6)
+    keepers = lambda: [int(one) for one in run("pgrep", "-f", "settle --until-done", check=False).split()]
+
+    def held():
+        """A command that is slow with the copy, and holds the clients by now."""
+        with open(f"{PLAY}/slow-machine-create", "w") as file:
+            file.write("8")
+        words = [CLEAVE, "split", "web", "--port", str(PORT), "--patience", "2"]
+        begun = subprocess.Popen(words, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, process_group=0)
+        same("they are held", wait(lambda: "owned by nobody" in cleave("show")[1]), True)
+        return begun
+
+    begun = held()
+    for one in keepers():
+        os.kill(one, signal.SIGKILL)
+    begun.kill()
+    begun.communicate()
+    same("both are killed", [begun.returncode, wait(lambda: not keepers()), journals()], [-signal.SIGKILL, True, ["1.json"]])
+    same("and all go on with the original by themselves", wait(lambda: set(clients.by().values()) == {"original"}, 6), True)
+    has("which owns them again", cleave("show")[1], "owned by the original")
+    same("what is left is cleared away", cleave("settle")[0], 0)
+    settled()
+    begun = held()
+    stopped = [begun.pid, *keepers()]
+    for one in stopped:
+        os.kill(one, signal.SIGSTOP)
+    same("nor does it matter that they stand still", wait(lambda: set(clients.by().values()) == {"original"}, 6), True)
+    time.sleep(6)  # by now the copy is there
+    for one in stopped:
+        os.kill(one, signal.SIGCONT)
+    has("who goes on then hears that it is too late", begun.communicate(timeout=30)[0], "nothing has changed: everybody stays connected to the original")
+    settled()
+    same("all are the original's", count(clients.by()), {"original": 6})
+    same("nobody has noticed", clients.wrong(), [])
+    result("nor waited for long", max(one.longest for one in clients.all) < 5, [one.longest for one in clients.all])
+
+
 def world_careful():
     print("== a child of the server has the clients too, and somebody else writes in the journal")
     clients = world(4)

@@ -199,6 +199,58 @@ def cut(number, taps, places, leave_out=None):
         subprocess.run([PROGRAM, "forget", str(number)], capture_output=True)
 
 
+def late(number, taps, places):
+    """The same, and the time for the decision is over at about the moment at which it is made: one of the two goes on, and
+    never a bit of each. Gives which of them it was."""
+    with places["original"]:
+        door = socket.create_server((ORIGINAL, number % 50000 + 5432), reuse_port=True)
+    port = door.getsockname()[1]
+    with places["client"]:
+        sock = socket.create_connection((ORIGINAL, port))
+    served, _ = door.accept()
+    door.close()
+    client, original = Side(sock, b"P"), Side(served, b"O")
+    sides = SIDES[number] = [client, original]
+    try:
+        yield random.uniform(0.001, 0.02)
+        within = random.uniform(0.02, 0.3)
+        cleave("hold", number, taps["original"], f"{ORIGINAL}:{port}={CLIENT}:{sock.getsockname()[1]}", "--within", int(within * 1000))
+        over = time.monotonic() + within
+        yield random.uniform(0.002, 0.01)
+        heard, state = len(client.read), take(served)
+        said, read, unsaid = original.wrote - len(original.ahead), len(original.read), original.ahead
+        original.kind, original.wrote = b"X", said // RECORD * RECORD
+        original.ahead = original.more()[said % RECORD :]
+        with places["copy"]:
+            made, unsent = set_up(state)
+        copy = Side(made, b"C", said + len(unsaid), unsent + unsaid)
+        sides.append(copy)
+        # The command itself takes a few milliseconds.
+        yield max(0, over - time.monotonic() + random.uniform(-0.12, 0.02))
+        done = subprocess.run([PROGRAM, "give", str(number), taps["copy"], COPY], capture_output=True, text=True)
+        if done.returncode and "are not held" not in done.stderr:
+            raise Wrong(f"the decision: {done.stderr.strip()}")
+        winner, before = (original, read) if done.returncode else (copy, 0)
+        deadline = time.monotonic() + 5
+        while winner.kind not in client.read[heard:] or len(winner.read) < before + RECORD:
+            yield 0.005
+            if time.monotonic() > deadline:
+                raise Wrong(f"the client hears nothing of {winner.kind!r}, which has been given the connection")
+        yield random.uniform(0.005, 0.05)
+        got = bytes(client.read)
+        by_first = min(said + len(unsaid) * (winner is copy), len(got))
+        check("the client got", got, records(b"O", 0, by_first) + records(winner.kind, by_first, len(got) - by_first))
+        kept = bytes(original.read if winner is original else original.read[:read] + copy.read)
+        check("whoever has it has read", kept, records(b"P", 0, len(kept)))
+        return "original" if winner is original else "copy"
+    finally:
+        del SIDES[number]
+        for side in sides:
+            side.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            side.sock.close()
+        subprocess.run([PROGRAM, "forget", str(number)], capture_output=True)
+
+
 SIDES = {}
 WRONG, RIGHT = 77, 78  # how far a frame may still go: tells the ones that may not come by from the ones that have to
 
@@ -481,6 +533,12 @@ def main():
         except Wrong as wrong:
             print(f"wrong: {wrong}")
             bad = True
+        first += arguments.cuts
+        results = many(late(first + number, taps, places) for number in range(60))
+        wrong = [one for one in results if isinstance(one, Wrong)]
+        by = {who: results.count(who) for who in ("original", "copy")}
+        print(f"60 decided as the time runs out: {by['copy']} go on with the copy and {by['original']} with the original" + (f", {len(wrong)} wrong, such as: {wrong[0]}" if wrong else ""))
+        bad |= bool(wrong) or not all(by.values())
         for leave_out in ("the hold", "the fence"):
             if leave_out == "the fence":
                 tidy()

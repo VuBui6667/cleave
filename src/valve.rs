@@ -16,6 +16,7 @@ use aya::maps::{HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
+use aya::{TestRun, TestRunOptions};
 use serde::{Deserialize, Serialize};
 
 use crate::pins::{self, attach, device, index, number, table, turn};
@@ -125,9 +126,10 @@ struct CutValue {
     copy_mac: [u8; 6],
     copy_address: [u8; 4],
     how: u32,
+    until: u64,
 }
 
-// SAFETY: plain integers, 32 bytes without padding.
+// SAFETY: plain integers, 40 bytes without padding.
 unsafe impl Pod for CutValue {}
 
 /// Who has a connection, and how far it is.
@@ -388,8 +390,15 @@ pub fn owner(cut: u32) -> Option<Owner> {
     })
 }
 
-/// Holds connections: from now on nobody speaks on them.
-pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()> {
+/// Holds connections: from now on nobody speaks on them. If there is no decision
+/// within this time they are the original's again, by the kernel's own clock.
+pub fn hold(
+    cut: u32,
+    tap: &str,
+    address: Ipv4Addr,
+    flows: &[Flow],
+    within: Option<Duration>,
+) -> Result<()> {
     let _turn = turn()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     if cuts.get(&cut, 0).is_ok() {
@@ -404,6 +413,7 @@ pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()
         copy_mac: [0; 6],
         copy_address: [0; 4],
         how: 0,
+        until: 0,
     };
     cuts.insert(&cut, &value, 0)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
@@ -417,6 +427,9 @@ pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
     }
     value.owner = Owner::Nobody as u32;
+    value.until = within.map_or(0, |within| {
+        pins::now() + u64::try_from(within.as_nanos()).expect("some seconds")
+    });
     cuts.insert(&cut, &value, 0)?;
     Ok(())
 }
@@ -432,28 +445,46 @@ pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
     Ok(())
 }
 
+/// Somebody owns the held connections from now on, unless somebody does already.
+/// It is decided in the kernel, where the time for it may be over in the same
+/// moment: between a look and a write from here it could be.
+fn decide(cut: u32, owner: Owner, tap: u32, mac: [u8; 6], copy: Ipv4Addr) -> Result<()> {
+    let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+    let program: &mut SchedClassifier = ebpf
+        .program_mut("decide")
+        .context("no program decide")?
+        .try_into()?;
+    program.load().context("the kernel refuses decide")?;
+    let asked = [
+        &[0; 14][..],
+        &cut.to_ne_bytes(),
+        &(owner as u32).to_ne_bytes(),
+        &tap.to_ne_bytes(),
+        &mac,
+        &copy.octets(),
+    ]
+    .concat();
+    let mut options = TestRunOptions::new();
+    options.data_in = Some(&asked);
+    let said = program.test_run(options).context("running decide")?;
+    ensure!(
+        said.return_value == 0,
+        "the connections of cut {cut} are not held"
+    );
+    Ok(())
+}
+
 /// The decision, one write: the held connections belong to the copy.
 ///
 /// `fenced` is the tap the fence went up on, if the caller knows: a tap of the
 /// same name made since would stand open.
 pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<()> {
-    let mut cuts = table::<u32, CutValue>(CUTS)?;
-    let mut value = cuts
-        .get(&cut, 0)
-        .with_context(|| format!("there is no cut {cut}"))?;
-    if value.owner != Owner::Nobody as u32 {
-        bail!("the connections of cut {cut} are not held");
-    }
+    owner(cut).with_context(|| format!("there is no cut {cut}"))?;
     let copy_tap = index(tap)?;
     if fenced.is_some_and(|fenced| fenced != copy_tap) {
         bail!("{tap} is another device than the one the fence is on");
     }
-    value.owner = Owner::Copy as u32;
-    value.copy_tap = copy_tap;
-    value.copy_mac = hardware(copy);
-    value.copy_address = copy.octets();
-    cuts.insert(&cut, &value, 0)?;
-    Ok(())
+    decide(cut, Owner::Copy, copy_tap, hardware(copy), copy)
 }
 
 /// The decision has been made, and then this node has forgotten everything: it
@@ -469,23 +500,21 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
         copy_mac: hardware(copy),
         copy_address: copy.octets(),
         how: ways::FAR,
+        until: 0,
     };
     table::<u32, CutValue>(CUTS)?.insert(&cut, &value, BPF_NOEXIST)?;
     Ok(())
 }
 
-/// The other decision: nothing has happened.
+/// The other decision: nothing has happened. It may have been made already, when
+/// the time was over.
 pub fn home(cut: u32) -> Result<()> {
-    let mut cuts = table::<u32, CutValue>(CUTS)?;
-    let mut value = cuts
-        .get(&cut, 0)
-        .with_context(|| format!("there is no cut {cut}"))?;
-    if value.owner != Owner::Nobody as u32 {
-        bail!("the connections of cut {cut} are not held");
+    owner(cut).with_context(|| format!("there is no cut {cut}"))?;
+    let decided = decide(cut, Owner::Original, 0, [0; 6], Ipv4Addr::UNSPECIFIED);
+    match owner(cut) {
+        Some(Owner::Original) => Ok(()),
+        _ => decided,
     }
-    value.owner = Owner::Original as u32;
-    cuts.insert(&cut, &value, 0)?;
-    Ok(())
 }
 
 /// The connections of a cut, less those by whose port the client has begun

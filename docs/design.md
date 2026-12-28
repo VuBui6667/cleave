@@ -219,8 +219,10 @@ him it is as without it, and a pause can be up to twice as long as the hold.
 3. **Capture once while everything runs**, so that the next capture has little to save.
 4. **Hold**: the owner is nobody. Frames are dropped in both directions, and TCP keeps what is not answered. This lasts
    for `--patience` seconds at most (10). Then a thread that waits for nothing else sends the connection home, even if
-   Virtax does not answer or the command's own terminal is stopped. Ctrl-Z would stop that thread too, so for as long as
-   something is held it does nothing.
+   Virtax does not answer. If that does not happen within one more second, as the command has been killed together with
+   its second process, or stopped, the kernel does it: the valve has the time written down, and its own clock. So the
+   decision has to be made there too. A program in the kernel makes the copy the owner, or the original, with one
+   instruction that works only if nobody is, and whichever comes first is the decision.
 5. **Capture, and start the copy**, on the same worker, on an empty network and with no way out. The fence goes up on
    its tap before it has sent a frame. If the tap's counter says otherwise the copy is thrown away and made again:
    nothing has been decided. That never was necessary in our trials, and with a Virtax that has [our
@@ -523,9 +525,9 @@ both silent, who decides, and who leads the packets.
   only when it is told to. The command tells it, or its second process, or `cleave settle`. *The hardware address* of a
   machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given
   to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk.
-- If the command and its second process are both killed while connections are held, or the command is stopped by `kill
-  -STOP`, they stay held until somebody runs `cleave settle`, or goes on with the command, or the clients give up: the
-  valve has no clock.
+- If the command and its second process are both killed while connections are held, these are the original's again a
+  second after the time that the command had for it (`--patience`), by the kernel's clock. What was made for the
+  hand-over is left then, and `cleave settle` clears it away.
 - TCP segments that a router cuts into fragments are not recognized, and come to the original, which does not have the
   connection any more. Linux forbids routers to do that unless it is set otherwise, and is told to say less at a time
   instead, which the valve passes on.
