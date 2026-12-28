@@ -1257,11 +1257,11 @@
 # noticed by lift: then it has ended in the original: '65', not ''
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -265,3 +265,3 @@
-     let mut before = String::new();
+@@ -319,3 +319,3 @@
+     let mut since = Instant::now();
 -    while let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
 +    if let Err(error) = hold(number).and_then(|hold| settle_one(number, &hold, true)) {
-         let error = format!("{error:#}");
+         // It stays for as long as the copy does, which may be weeks.
 
 # Who comes after tidies up only once
 # noticed by lift: nor does anything come later: 'cleave-1-1798197208360 db', not 'db'
@@ -2595,24 +2595,24 @@
          fs::rename(place.join(LEAVE), place.join(LEFT))?;
 
 # The copy goes on with everybody
-# noticed by split: and for the copy the others: [], not ['10.9.0.1:33917', '10.9.0.1:3927
+# noticed by split: and for the copy the others: [], not ['10.9.0.1:33297', '10.9.0.1:39213', '10.9.0.1:44663', '10.9.0.1:48025', '10.9.0.1:52763', '10.9.0.1:57051', '10.9.0.1:57675', '10.9.0.1:60601']
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -447,3 +447,3 @@
-     write(place, REST, waiting.filter(|one| !leave.contains(one)))?;
+@@ -525,3 +525,3 @@
+     write(place, REST, &rest)?;
 -    end_all(others, || connections(address))?;
 +    let _ = &others;
-     Ok(came.len())
+     let came = came.into_iter().map(|one| one.flow).chain(waiting);
 
 # Who was not accepted yet stays in the copy
 # noticed by split: the one at the door as well, once it is let in: [0, False], not [0, Tr
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -318,3 +318,3 @@
-         taken.retain(|one| rest.contains(&one.flow));
--        let again = end(&taken);
-+        let again: Vec<Flow> = vec![];
-         rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
+@@ -548,3 +548,3 @@
+             taken.retain(|one| rest.contains(&one.flow));
+-            let again = end(&taken);
++            let again: Vec<Flow> = vec![];
+             rest.retain(|one| waiting.contains(one));
 
 # The copy is not waited for until it has its address
 # noticed by split: it is done: [1, '   0.516 s  6 of 12 connections may leave\n   0.914 s  ready to hold\n   1.057 s  held: nobody speaks on 6 connections, the other 6 go on\npython3 (process 1) adds to /tmp/cleave-spli
@@ -2925,33 +2925,33 @@
          many += more.len();
 
 # Who has come from an address since it was chosen is not written down
-# noticed by split: all that is his is at the copy: {'mch_5', 'original'}, not {'mch_5'}
+# noticed by split: each address has one machine: {'10.9.0.112': ['mch_5', 'original'], '10.9.0.116': ['mch_5', 'original'], '10.9.0.109': ['mch_5', 'original'], '10.9.0.104': ['mch_5', 'original']}, not {}
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -350,3 +350,3 @@
+@@ -477,3 +477,3 @@
      let clients = at.clients()?.into_iter().map(|one| one.flow);
--    leave.extend(clients.filter(is_theirs));
-+    let _ = clients;
+-    leave.extend(waiting.chain(clients).filter(is_theirs));
++    let _ = waiting.chain(clients).filter(is_theirs);
      write(place, LEAVE, &leave)?;
 
-# Nobody waits until the server has taken who has just come
+# Whom the server has not accepted yet stays with the original
 # noticed by split: and that one with him: [1, False], not [2, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -345,3 +345,3 @@
-     let until = Instant::now() + TO_TAKE;
--    while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
-+    while false && sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
-         thread::sleep(TICK);
+@@ -477,3 +477,3 @@
+     let clients = at.clients()?.into_iter().map(|one| one.flow);
+-    leave.extend(waiting.chain(clients).filter(is_theirs));
++    leave.extend(waiting.take(0).chain(clients).filter(is_theirs));
+     write(place, LEAVE, &leave)?;
 
 # Where the connections of an address go is remembered for ever
 # noticed by split: cannot_move ended with 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -636,3 +636,3 @@
-         };
--        if at == cut || at == 0 && shares.get(&door, 0).is_err() {
-+        if false && (at == cut || at == 0 && shares.get(&door, 0).is_err()) {
+@@ -710,3 +710,3 @@
+     for (home, at) in all {
+-        if at == cut || at == 0 && shares.get(&home.door(), 0).is_err() {
++        if false && (at == cut || at == 0 && shares.get(&home.door(), 0).is_err()) {
              let _ = homes.remove(&home); // it may have been forgotten just now
 
 # The copy moves before it is led to by the far way
@@ -4074,3 +4074,72 @@
          // What the original is to become gets everybody, or nobody.
 -        let is_here = is_here && (away.next.is_none() || !has_original);
          Self {
+
+# Whoever has only begun is counted as connected to the copy
+# noticed by split: and nobody counts him: no ' 8 connections at the copy' in 'cut 1: the split of mch_0 ends when nobody is connected to its copy, 9 connections at the copy mch_5; `cleave drain 1` ends it\n'
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -895,3 +895,3 @@
+     let begun = known.filter(|flow| all.contains(flow) && !stand.contains(flow));
+-    Ok(left.saturating_sub(begun.count()))
++    Ok(left.saturating_sub(begun.count().min(0)))
+ }
+
+# A file that a server writes by way of its memory is not seen
+# noticed by split: one that writes a file by way of its memory: no 'writes /tmp/cleave-split.r3_i9_2b/refused/store: from then on each of the two' in 'it is done'
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -368,3 +368,3 @@
+         let maps = fs::read_to_string(format!("/proc/{process}/maps")).unwrap_or_default();
+-        for path in mapped(&maps) {
++        for path in mapped(&maps).take(0) {
+             let is = fs::metadata(format!("/proc/{process}/root{path}"));
+
+# The original does not remember who has left and was at its door
+# noticed by split: and this one when it takes him: [0, False], not [0, True]
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -489,3 +489,3 @@
+         waiting.retain(|one| leave.contains(one));
+-        write(place, REST, &waiting)?;
++        write(place, REST, &waiting[..0])?;
+         let find = || Ok(sockets::open(|_, _| true));
+
+# Of those who come with the copy whoever waits at its door is not counted
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -526,3 +526,3 @@
+     end_all(others, || connections(address))?;
+-    let came = came.into_iter().map(|one| one.flow).chain(waiting);
++    let came = came.into_iter().map(|one| one.flow).chain(waiting.into_iter().take(0));
+     Ok(came.collect::<HashSet<_>>().len())
+
+# Nobody tells the original to end whom its server takes only now
+# noticed by split: the original is to end those as well whom its server takes only now: it is not asked to
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -744,3 +744,3 @@
+     let rest = ["rest", &away.place];
+-    if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
++    if let Err(error) = away.ask(&cut.machine, LONG, &["can-go-far"]).flatten()
+         && vx::runs(&cut.machine)?
+
+# Whoever has left counts as still at the original while its kernel knows him
+# noticed by split: it is done: [1, '   0.857 s  9 of 9 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.nsz3kmx8/replace_hangs_up/said-mch_0: each machine has its own from now on\n   1.507 s  ready t
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -579,3 +579,3 @@
+         let left = read(place, LEFT)?;
+-        all.retain(|flow| !left.contains(flow));
++        let _ = left;
+     }
+
+# Whoever was to leave, and does not, is shared out anew when he begins something
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -830,3 +830,2 @@
+     }
+-    valve::stay_after_all(cut.number)?;
+     clean(cut, away)

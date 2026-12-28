@@ -124,6 +124,9 @@ pub enum Errand {
         /// Not those that have only begun
         #[arg(long)]
         stands: bool,
+        /// Not those who have left from here
+        #[arg(long, value_name = "PLACE")]
+        but: Option<PathBuf>,
     },
     /// In the copy: all the connections that it has are over
     Close {
@@ -365,12 +368,36 @@ impl Server {
                 of.push(path);
             }
         }
+        let maps = fs::read_to_string(format!("/proc/{process}/maps")).unwrap_or_default();
+        for path in mapped(&maps) {
+            let is = fs::metadata(format!("/proc/{process}/root{path}"));
+            if is.map_or(true, |is| is.is_file()) {
+                server.writes.push(path.to_owned());
+            }
+        }
         for all in [&mut server.writes, &mut server.adds, &mut server.asks] {
             all.sort_unstable();
             all.dedup();
         }
         server
     }
+}
+
+/// The files that a program writes by writing to its memory: it may have closed
+/// them long ago. Not what is only memory itself, nor what a Java machine counts
+/// there about itself.
+fn mapped(maps: &str) -> impl Iterator<Item = &str> {
+    maps.lines().filter_map(|line| {
+        // From where to where, how, the offset, the device, the file's number and
+        // its name.
+        let mut words = line.splitn(6, ' ');
+        let how = words.nth(1)?;
+        let path = words.nth(3)?.trim_start();
+        let is_written = how.starts_with("rw") && how.ends_with('s');
+        let is_memory = ["/dev/", "/memfd:"].iter().any(|of| path.starts_with(of));
+        let is_file = path.starts_with('/') && !path.ends_with(" (deleted)") && !is_memory;
+        (is_written && is_file && !path.contains("/hsperfdata_")).then_some(path)
+    })
 }
 
 fn only_adds(info: &str) -> bool {
@@ -445,13 +472,13 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let homes = fs::read_to_string(place.join(HOMES)).context("nobody has been chosen")?;
     let homes: HashSet<Ipv4Addr> = homes.split_whitespace().flat_map(str::parse).collect();
     let is_theirs = |flow: &Flow| at.leads(flow) && (all || homes.contains(flow.peer.ip()));
-    let until = Instant::now() + TO_TAKE;
-    while sockets::not_taken(FIRST).iter().any(is_theirs) && Instant::now() < until {
-        thread::sleep(TICK);
-    }
     let mut leave = read(place, LEAVE)?;
+    // Whom the server has not accepted yet leaves as well: he waits in the copy as
+    // he does here. In this order: who is accepted between the two is among the
+    // second.
+    let waiting = sockets::not_taken(FIRST).into_iter();
     let clients = at.clients()?.into_iter().map(|one| one.flow);
-    leave.extend(clients.filter(is_theirs));
+    leave.extend(waiting.chain(clients).filter(is_theirs));
     write(place, LEAVE, &leave)?;
     Ok(leave.into_iter().collect())
 }
@@ -460,6 +487,10 @@ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
     let is_first = place.join(LEAVE).exists();
     let leave = read(place, if is_first { LEAVE } else { LEFT })?;
     if is_first {
+        // In this order: who is accepted between the two is among the second.
+        let mut waiting = sockets::not_taken(FIRST);
+        waiting.retain(|one| leave.contains(one));
+        write(place, REST, &waiting)?;
         let find = || Ok(sockets::open(|_, _| true));
         let mut all = find()?;
         all.retain(|one| leave.contains(&one.flow));
@@ -488,17 +519,20 @@ fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Resul
     }
     let leave = read(place, LEAVE)?;
     // In this order: who is accepted between the two is among the second.
-    let waiting = sockets::not_taken(FIRST);
+    let waiting = sockets::not_taken(FIRST).into_iter();
+    let waiting = waiting.filter(|one| *one.machine.ip() == address);
+    let (waiting, rest): (Vec<_>, Vec<_>) = waiting.partition(|one| leave.contains(one));
     let (came, others): (Vec<_>, Vec<_>) = connections(address)?
         .into_iter()
         .partition(|one| leave.contains(&one.flow));
-    let waiting = waiting.iter().filter(|one| *one.machine.ip() == address);
-    write(place, REST, waiting.filter(|one| !leave.contains(one)))?;
+    write(place, REST, &rest)?;
     end_all(others, || connections(address))?;
-    Ok(came.len())
+    let came = came.into_iter().map(|one| one.flow).chain(waiting);
+    Ok(came.collect::<HashSet<_>>().len())
 }
 
-/// Ends what a program had not accepted yet, once it does.
+/// Ends what a program had not accepted yet, once it does: in the copy those who
+/// have not come with it, and in the original those who have left.
 fn rest(place: &Path) -> Result<()> {
     if !place.join(REST).exists() {
         return Ok(()); // it is done
@@ -506,26 +540,37 @@ fn rest(place: &Path) -> Result<()> {
     let until = Instant::now() + TO_ACCEPT;
     let mut rest = read(place, REST)?;
     while !rest.is_empty() && Instant::now() < until {
+        let begun = Instant::now();
         // In this order: who is accepted between the two is among the second.
-        let waiting = sockets::not_taken(FIRST);
-        let mut taken = sockets::open(|_, _| true);
-        taken.retain(|one| rest.contains(&one.flow));
-        let again = end(&taken);
-        rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
-        rest.extend(again);
-        thread::sleep(TICK * 10);
+        let waiting: HashSet<Flow> = sockets::not_taken(FIRST).into_iter().collect();
+        if !rest.is_subset(&waiting) {
+            let mut taken = sockets::open(|_, _| true);
+            taken.retain(|one| rest.contains(&one.flow));
+            let again = end(&taken);
+            rest.retain(|one| waiting.contains(one));
+            for one in &taken {
+                rest.remove(&one.flow);
+            }
+            rest.extend(again);
+        }
+        // The server is busy, or it would have accepted them. The processor is
+        // for it: this takes a tenth of one at most.
+        thread::sleep((begun.elapsed() * 9).max(TICK * 10));
     }
     fs::remove_file(place.join(REST))?;
     Ok(())
 }
 
 /// Everybody whom the kernel knows by these doors, unless the machine's address
-/// is not there any more: then it has started again, and knows nobody.
+/// is not there any more: then it has started again, and knows nobody. Of those
+/// who have left it may know somebody for minutes yet, if its server ended the
+/// connection while nobody could hear that.
 fn still(
     at: &At,
     own: Option<Ipv4Addr>,
     direct: Option<&Path>,
     stands: bool,
+    but: Option<&Path>,
 ) -> Result<Option<Vec<Flow>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
@@ -538,6 +583,10 @@ fn still(
     // to the original.
     let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
+    if let Some(place) = but {
+        let left = read(place, LEFT)?;
+        all.retain(|flow| !left.contains(flow));
+    }
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
         // here. Or they are the copy's, but not from outside: they came by the
@@ -608,11 +657,13 @@ pub fn run(errand: &Errand) -> Result<String> {
             own,
             direct,
             stands,
+            but,
         } => Ok(serde_json::to_string(&still(
             doors,
             *own,
             direct.as_deref(),
             *stands,
+            but.as_deref(),
         )?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
@@ -645,6 +696,22 @@ mod tests {
         for wrong in ["0/2", "3/2", "1", "a/b"] {
             assert!(wrong.parse::<Part>().is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn a_file_is_written_by_way_of_the_memory() {
+        let maps = "\
+7f0000000000-7f0000001000 rw-s 00000000 fe:00 131      /srv/a store.db
+7f0000001000-7f0000002000 r--s 00000000 fe:00 132      /usr/lib/locale/C.utf8
+7f0000002000-7f0000003000 rw-p 00001000 fe:00 133      /usr/lib/libc.so.6
+7f0000003000-7f0000004000 rw-s 00000000 00:01 1024     /dev/zero (deleted)
+7f0000004000-7f0000005000 rw-s 00000000 00:01 1025     /memfd:pool (deleted)
+7f0000005000-7f0000006000 rw-s 00000000 00:1a 2        /dev/shm/PostgreSQL.1234
+7f0000006000-7f0000007000 rw-s 00000000 fe:00 134      /tmp/hsperfdata_root/1
+7f0000007000-7f0000008000 rw-p 00000000 00:00 0
+7ffc00000000-7ffc00001000 rw-p 00000000 00:00 0        [stack]
+";
+        assert_eq!(mapped(maps).collect::<Vec<_>>(), ["/srv/a store.db"]);
     }
 
     #[test]

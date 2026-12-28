@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# A server gets something new while people are connected to it, and nobody is cut
+# off. They are outside the cluster, in the container crowd, and come by a public
+# port. For servers of ours that say who they are and check every answer:
+# REPLACE=1 lab/split.sh.
+#
+# lab/replace.sh NAME KIND, on a cluster with two workers and an ingress node.
+# KIND is the server, each of them as it is, in a machine with one processor:
+#   answers   llama-server of llama.cpp: MANY read an answer that a language
+#             model writes for them, and it gets a bigger model
+#   shells    sshd: MANY work in a terminal, and it gets other settings. It is told before not to turn away who comes
+#             too often without a password, for that is what the one does who asks
+# One after the other comes all the while, and asks what the server is. NEXT more
+# come when it is done. WITHOUT=1: the machine is started again without Cleave.
+set -uo pipefail
+NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/here.sh"
+LABEL=cleave-lab=crowd BAD= R=$LAB/replace/$NAME; rm -rf "$R"; mkdir -p "$R"
+fail() { echo "$NAME: FAILED: $*"; BAD=1; }
+id() { jq -r .id; }
+now() { cut -d' ' -f1 /proc/uptime; }
+there() { docker exec crowd python3 /crowd.py "$@"; }
+WORKER=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][0]')
+OTHER=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][1] // empty')
+[ -n "$OTHER" ] || { fail "there is no other worker"; exit 1; }
+NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+machine() { # image, memory, what runs in it
+    local disk; disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $1" '[.disks[] | select(.name == $name)][0].id // empty')
+    [ -n "$disk" ] || disk=$(vx disk from-image "$1" --name "of $1" --label $LABEL --json | id)
+    vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "box-$NAME" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
+    vx machine create "$disk" --name "box-$NAME" --label $LABEL --on "$WORKER" --cpus 1 --memory "$2" --net "eth0=$NET" --wait --json --command sh -- -c "$3" | id
+}
+cached() { [ -s "$LAB/${1##*/}" ] || curl -fsSL "$1" -o "$LAB/${1##*/}"; }
+
+NEXT=${NEXT:-4}
+case $KIND in
+answers)
+    MANY=${MANY:-8} EACH=${EACH:-900} PORT=8080 FROM=https://huggingface.co/bartowski
+    SERVER=$(machine ghcr.io/ggml-org/llama.cpp:server 2G "until [ -e /ready ]; do sleep 0.1; done
+        exec /app/llama-server -m \$(readlink -f /model) --host 0.0.0.0 --port $PORT --parallel $((MANY + NEXT)) --kv-unified -c $(((MANY + NEXT) * (EACH + 100))) -t 1")
+    for size in 135M 360M; do
+        FILE=SmolLM2-$size-Instruct-Q8_0.gguf; cached $FROM/SmolLM2-$size-Instruct-GGUF/resolve/main/$FILE
+        give "$SERVER" /$FILE <"$LAB/$FILE" || fail "no model"
+    done
+    run "$SERVER" sh -c 'ln -s /SmolLM2-135M-Instruct-Q8_0.gguf /model; touch /ready'
+    NEW='ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model' READY="curl -sf http://127.0.0.1:$PORT/health" ;;
+shells)
+    MANY=${MANY:-8} EACH=${EACH:-80} PORT=22
+    SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v sshd || apk add -q openssh-server; ssh-keygen -A; until [ -s /root/.ssh/authorized_keys ]; do sleep 0.1; done
+        chmod 700 /root/.ssh; passwd -u root; [ -e /once ] || echo PerSourcePenalties no >>/etc/ssh/sshd_config; touch /once; exec /usr/sbin/sshd -D -e')
+    NEW='echo VersionAddendum second >>/etc/ssh/sshd_config' READY='pgrep sshd' ;;
+*) echo "what is $KIND?" >&2; exit 1 ;;
+esac
+ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
+docker cp -q "$HERE/crowd.py" crowd:/
+if [ $KIND = shells ]; then
+    docker exec crowd sh -c 'command -v ssh || apk add -q openssh-client; [ -e /root/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519' >/dev/null
+    run "$SERVER" mkdir -p /root/.ssh; docker exec crowd cat /root/.ssh/id_ed25519.pub | give "$SERVER" /root/.ssh/authorized_keys
+fi
+for _ in $(seq 240); do run "$SERVER" sh -c "$READY" >/dev/null 2>&1 && break; sleep 0.5; done
+run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
+
+docker exec crowd rm -rf /seen
+there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
+there asks "$ADDRESS" $KIND 60 >"$R/asks" 2>&1 & CROWD+=($!)
+sleep 12; BEGINS=$(now)
+if [ -n "${WITHOUT:-}" ]; then
+    run "$SERVER" sh -c "$NEW"; vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine start "$SERVER" >/dev/null
+    until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
+    echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
+else
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"docker exec -i ingress-0\" --new \"$NEW\" --ready \"$READY\""
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "$NEW" --ready "$READY" 2>&1 | sed 's/^/    /'
+    [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
+fi
+ENDS=$(now)
+there $KIND "$ADDRESS" /seen "$NEXT" $((EACH / 4)) "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
+for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the clients: $(cat "$R/crowd" "$R/asks" | tail -n 2 | paste -sd' ')"; done
+sed 's/^/    /' "$R/asks"
+there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || fail "somebody has not got everything"; }
+sed 's/^/    /' "$R/sum"
+if [ -z "${WITHOUT:-}" ]; then
+    # Nobody is with the copy any more, so it goes by itself.
+    BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
+    LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
+    [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
+    LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; docker exec ingress-0 sh -c 'ls /sys/fs/bpf/cleave 2>/dev/null'); [ -z "$LEFT" ] || fail "left behind: $LEFT"
+    [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
+fi
+vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine remove "$SERVER" --disks all >/dev/null
+[ -n "$BAD" ] || echo "$NAME: OK"

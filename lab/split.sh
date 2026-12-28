@@ -46,6 +46,11 @@
 # take that as well when nothing is divided? INSTEAD=nothing.
 # THEN=stray: for each connection come segments that its client has not sent: six
 # that begin one, and one that breaks it off.
+# REPLACE=1, with OUTSIDE=1, TO=1 and EDGE=1: `cleave replace`. The server starts again with something new on it, and
+# then answers by another name. One comes after the other all the while. NEW: what is done then, WORDS: more for the
+# command. A STEP is one of the process that stays, if AFTER is set. SICK=1: what is new does not serve, and the command
+# has to say so; then it does, and gets whoever comes. AGAIN=1: once the copy has gone by itself it is replaced again.
+# ASLEEP=1: five more have come whom the server accepts only once they are with the copy.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -176,8 +181,9 @@ films)
 sums)
     # Whoever begins at an ingress node that starts again soon after is lost to the copy.
     [ "${THEN:-}" != ingress ] || LATER=0
+    [ -z "${REPLACE:-}" ] || EACH=${EACH:-120}
     MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; case ${THEN:-} in off | ingress) EACH=${EACH:-75} ;; *) EACH=${EACH:-30} ;; esac
-    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
+    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(cat /version 2>/dev/null || hostname)')
     give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; run "$SERVER" touch /ready
     ready() { run "$SERVER" test -e /tmp/play; } ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
@@ -207,7 +213,19 @@ away() {
 ADDRESS=$(address "$SERVER"); W=/crowd/$NAME CROWD=()
 if [ -n "${OUTSIDE:-}" ]; then
     ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
-    for file in split.py repair.py; do docker cp -q "$HERE/../tests/$file" crowd:/; done
+    WHO=crowd; if [ -n "${NARROW:-}" ]; then # they are behind that one, which is their router and says what is too long
+        WHO=narrow; docker inspect $WHO >/dev/null 2>&1 || {
+            docker run -d --name $WHO --network none docker.io/library/python:3-alpine sleep 1000000 >/dev/null
+            pid() { docker inspect -f '{{.State.Pid}}' "$1"; }
+            within() { sudo nsenter -t "$(pid "$1")" -n "${@:2}"; }
+            within crowd ip link add narrow mtu 1300 type veth peer name eth0 netns "$(pid $WHO)"
+            within crowd ip addr add 192.168.78.1/24 dev narrow; within crowd ip link set narrow up
+            within $WHO ip addr add 192.168.78.2/24 dev eth0; within $WHO ip link set eth0 up; within $WHO ip route add default via 192.168.78.1
+            within crowd sh -c 'echo 1 >/proc/sys/net/ipv4/ip_forward'
+            within crowd iptables -t nat -A POSTROUTING -s 192.168.78.0/24 -j MASQUERADE
+        } || { fail "no narrow way"; exit 1; }
+    fi
+    for one in crowd $WHO; do for file in split.py repair.py; do docker cp -q "$HERE/../tests/$file" $one:/; done; done
 fi
 [ -z "${EGRESS:-}" ] || vx machine egress "$SERVER" eth0 --rule "$EGRESS" >/dev/null || fail "no such rule: $EGRESS"
 copy() { vx machine list --json | jq -r '[.machines[] | select(.name | startswith("cleave-"))][0].id // empty'; }
@@ -232,13 +250,20 @@ for number in "${!CLIENTS[@]}"; do
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
     sums)
-        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec crowd python3 /split.py)
+        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec "$WHO" python3 /split.py)
         "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" $([ "${THEN:-}" != off ] || echo $((MANY / 2))) >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
     CROWD+=($!)
 done
+[ -z "${REPLACE:-}" ] || { docker exec crowd python3 /split.py comers "$ADDRESS" $((EACH - 5)) >"$R/comers" 2>&1 & CROWD+=($!); }
 sleep "$FIRST"
+if [ -n "${ASLEEP:-}" ]; then
+    tell() { run "$1" touch "/tmp/play/order-box-$NAME-$2"; }
+    tell "$SERVER" sleep; sleep 0.5; docker exec crowd python3 /split.py door "$ADDRESS" 5 >"$R/door" 2>&1 & CROWD+=($!)
+    { until as_root show 2>/dev/null | grep -q "owned by the copy"; do sleep 0.2; done; sleep 1; tell "$(copy)" wake; tell "$SERVER" wake; } >/dev/null 2>&1 &
+    sleep 2
+fi
 
 # --- it divides
 
@@ -255,10 +280,24 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
     [ -z "${EDGE:-}" ] || WORDS+=(--edge "docker exec -i ingress-0")
-    echo "\$ cleave split box-$NAME --port $PORT ${WORDS[*]}"
-    CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
+    HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${SICK:+; rm -f /ready}" ${SICK:+--within 20}); }
+    echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
+    if [ -n "${AFTER:-}" ]; then
+        # Whoever comes after that one begins its log anew, about a second later.
+        export CLEAVE_DIE_AFTER=$DIE; DIE=
+        (while sleep 0.1; do sudo sh -c 'cat /var/lib/cleave/*.log' 2>/dev/null | grep "^killed at: " && break; done) >"$R/killed" & KILLED=$!
+    fi
+    CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
-    [ -n "$DIE" ] || [ $CODE = 0 ] || fail "split ended with $CODE"
+    [ -z "${AFTER:-}" ] || {
+        kill $KILLED 2>/dev/null; grep -qx "killed at: $CLEAVE_DIE_AFTER" "$R/killed" && echo "    whoever stays with it was killed at: $CLEAVE_DIE_AFTER" || fail "nobody was killed at $CLEAVE_DIE_AFTER"
+    }
+    [ -n "$DIE" ] || [ $CODE = "${SICK:-0}" ] || fail "$HOW ended with $CODE"
+    [ -z "${SICK:-}" ] || {
+        grep -q "nobody serves there after 20 s" "$R/split-$time" || fail "it does not say that nobody serves"
+        sleep 8; run "$SERVER" touch /ready; for _ in $(seq 60); do as_root settle 2>&1 | grep -q "ends when nobody" && break; sleep 0.5; done
+        echo "    then somebody serves there: $(as_root settle 2>&1 | tail -n 1)"
+    }
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
 done
 if [ -n "${INSTEAD:-}" ]; then
@@ -320,9 +359,25 @@ if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep 
         run "$COPY" python3 -c 'import socket; socket.create_connection(("1.1.1.1", 443), 5)' && echo "    the copy speaks to the outside" || fail "the copy does not reach the outside"
     fi
 fi
+[ ! -e "$R/door" ] || { sed 's/^/    /' "$R/door"; ! grep -q "^BAD" "$R/door" || fail "somebody at the door was not let in"; }
+[ ! -e "$R/comers" ] || { sed 's/^/    /' "$R/comers"; 
+    THEN_BY=", then by second"; case $DIE in journal | ready | held | created | captured | checked) THEN_BY= ;; esac # nobody has left by then, and nobody does
+    grep -q "were served by box-$NAME$THEN_BY$" "$R/comers" || fail "not first the old one, and then what is new"; }
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"
     sed 's/^/    /' "$R/sum"
+fi
+if [ -n "${AGAIN:-}" ]; then
+    gone() { ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1; }
+    for _ in $(seq 120); do ! gone || break; sleep 1; done
+    gone && echo "    the copy has gone by itself, $(bc <<<"$(at) - $BEGINS" | cut -d. -f1) s after it was begun" || fail "the copy does not go by itself"
+    CROWD=(); docker exec crowd python3 /split.py crowd "$ADDRESS" "$MANY" 75 "$LATER" >"$R/crowd-2" 2>&1 & CROWD+=($!)
+    docker exec crowd python3 /split.py comers "$ADDRESS" 70 >"$R/comers-2" 2>&1 & CROWD+=($!)
+    sleep 12; echo "\$ cleave replace box-$NAME ... --new echo third >/version"
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "docker exec -i ingress-0" --new "echo third >/version" >"$R/split-again" 2>&1 || fail "replace ended with $?"
+    sed 's/^/    /' "$R/split-again"; for one in "${CROWD[@]}"; do wait "$one" || fail "the clients of the second time"; done
+    sed 's/^/    /' "$R/comers-2" "$R/crowd-2"; grep -q "were served by second, then by third$" "$R/comers-2" || fail "not first the second, and then the third"
+    ! grep -q "^BAD" "$R/comers-2" "$R/crowd-2" || fail "somebody has not got everything"
 fi
 away

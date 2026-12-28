@@ -206,12 +206,13 @@ impl Away {
             let all: Option<Vec<Flow>> = serde_json::from_str(&all)?;
             anyhow::Ok(all.unwrap_or_default())
         };
-        let mut begun = ask(&["still"])?;
+        let still = ["still", "--but", &self.place];
+        let mut begun = ask(&still)?;
         if begun.is_empty() {
             return Ok((vec![], vec![]));
         }
         // In this order: who goes on between the two is among both.
-        let stand = ask(&["still", "--stands"])?;
+        let stand = ask(&[&still[..], &["--stands"]].concat())?;
         begun.retain(|flow| !stand.contains(flow));
         Ok((stand, begun))
     }
@@ -739,6 +740,14 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     {
         return Err(error.context("ending in the copy who has not come"));
     }
+    // Somebody may have left whom the original's server had not accepted yet.
+    let rest = ["rest", &away.place];
+    if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
+        && vx::runs(&cut.machine)?
+        && !vx::lacks(&cut.machine, &away.place)?
+    {
+        return Err(error.context("ending at the original who has left, and was at its door"));
+    }
     // It is a machine as the original is, and may speak to the same.
     if let Some(copy) = &away.copy
         && !away.sends.is_empty()
@@ -819,6 +828,7 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
     if valve::owner(cut.number) == Some(Owner::Nobody) {
         valve::home(cut.number)?;
     }
+    valve::stay_after_all(cut.number)?;
     clean(cut, away)
 }
 
@@ -882,6 +892,20 @@ fn at_the_copy(cut: &Cut, away: &Away, over: Duration, state: &State) -> Result<
     })
 }
 
+/// The same, for whoever asks: less those who have only begun by way of the
+/// original. They have come directly since, or are never heard of again, and the
+/// copy forgets that within a minute.
+fn are_connected(cut: &Cut, away: &Away, over: Duration, state: &State) -> Result<usize> {
+    let left = at_the_copy(cut, away, over, state)?;
+    let (Some(_), State::Has(all)) = (&away.direct, state) else {
+        return Ok(left);
+    };
+    let stand: HashSet<Flow> = valve::standing(cut.number)?.into_iter().collect();
+    let known = valve::flows(cut.number)?.into_iter();
+    let begun = known.filter(|flow| all.contains(flow) && !stand.contains(flow));
+    Ok(left.saturating_sub(begun.count()))
+}
+
 /// How the copy is, as far as that can be told from here.
 enum State {
     /// It runs, and has these connections.
@@ -926,7 +950,7 @@ pub fn is_lost(cut: &Cut, away: &Away) -> bool {
 /// Says how a split is.
 pub fn describe(cut: &Cut, away: &Away) -> Result<()> {
     let state = state(cut, away);
-    let left = at_the_copy(cut, away, LAST_WORDS, &state)?;
+    let left = are_connected(cut, away, LAST_WORDS, &state)?;
     let copy = away.copy.as_deref().unwrap_or_default();
     let how = match (state, away.drains, &away.next) {
         (State::Lost, ..) => "is over: its copy does not run, or has started again".to_owned(),
@@ -1346,7 +1370,7 @@ pub fn drain(order: &Drain) -> Result<()> {
             // Of those who come directly only the copy knows, and it may not
             // answer just now.
             let is_known = away.direct.is_none() || matches!(state, State::Has(_) | State::Lost);
-            let left = is_known.then(|| at_the_copy(&cut, away, LAST_WORDS_NOW, &state));
+            let left = is_known.then(|| are_connected(&cut, away, LAST_WORDS_NOW, &state));
             left?.ok()
         });
         if let Some(left) = left.filter(|left| before != Some(*left))

@@ -33,10 +33,11 @@ the other. It uses the valve and the fence of `lift` (below), and takes nothing 
 machine's kernel says which connections there are, and nobody asks the program.
 
 1. **Choose.** Who is connected to the port, and every second one of them, or whoever `--peer` names. If the program
-   that holds their connections has a file open to write anywhere in it, `split` refuses: from then on each half would
-   have its own, and neither would know of the other's. `--apart` says that this is as it should be. Files that a server
-   only adds to, such as its log, are named, and no reason to refuse. So are other programs of the machine that write
-   files. This is a look at what is open at that moment, and no proof: see [Limits](#limits).
+   that holds their connections has a file open to write anywhere in it, or writes one by way of its memory (`mmap`), as
+   it may long after it has closed it, `split` refuses: from then on each half would have its own, and neither would
+   know of the other's. `--apart` says that this is as it should be. Files that a server only adds to, such as its log,
+   are named, and no reason to refuse. So are other programs of the machine that write files. This is a look at what is
+   open at that moment, and no proof: see [Limits](#limits).
 2. **The address a second time, and a first capture** while everything runs, as with `lift`.
 3. **Choose again**, for some have come meanwhile and some have gone, or a server may have begun to write, and **hold**
    those who leave. All others go on and notice nothing.
@@ -559,7 +560,9 @@ both silent, who decides, and who leads the packets.
 - A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at
-  copies elsewhere. With `--edge` neither is so for those who come from outside.
+  copies elsewhere. A way is free again a minute after its connection has ended, so a copy can go on for long with some
+  500 new ones a second: of what comes beyond that the original has more than its part, and nobody says so. With
+  `--edge` neither is so for those who come from outside.
 - Docker in a machine has its own network inside it, and its containers' connections do not end at the machine's
   address. For these there is `off`.
 - If the command is killed while `--then` runs, whoever comes after it runs it once more.
@@ -585,6 +588,9 @@ both silent, who decides, and who leads the packets.
   range of public ports whose answers the workers send out themselves (`answers = "from-worker"`), for those never pass
   the ingress node.
 - A public port that carries TCP, not one of Virtax's *hosts*: there a proxy on the ingress node ends the connection.
+- An ingress node knows 262,144 of the copies' connections. One that has only begun is forgotten when the copy gives it
+  up, after a minute or so. If somebody sends that many beginnings and never goes on, whoever comes next is sent to the
+  original. While `replace` starts that one again he is turned away.
 
 **`replace`**:
 

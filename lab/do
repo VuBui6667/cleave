@@ -18,8 +18,8 @@ tree=$(git write-tree)
 unset GIT_INDEX_FILE
 rm -f "$index"
 
-git fetch -q origin refs/heads/lab-in
-commit=$(git commit-tree "$tree" -p FETCH_HEAD -m "order $(date +%s)")
+git fetch -q origin +refs/heads/lab-in:refs/lab/in # and not FETCH_HEAD: another one may wait for its answer
+commit=$(git commit-tree "$tree" -p refs/lab/in -m "order $(date +%s)")
 git push -q origin "$commit:refs/heads/lab-in"
 [ "$order" != stop ] || exit 0
 end=$((SECONDS + seconds + 40))

@@ -17,4 +17,4 @@ address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind 
 # is nor the key.
 CLEAVE_VX=$(command -v vx); export CLEAVE_VX
 [ -z "${VX_TIMES:-}" ] || { export VX_TIMES VX_ITSELF=$CLEAVE_VX; CLEAVE_VX=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/timed.sh; }
-as_root() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"; }
+as_root() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"; }
