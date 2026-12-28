@@ -4074,3 +4074,13 @@
          // What the original is to become gets everybody, or nobody.
 -        let is_here = is_here && (away.next.is_none() || !has_original);
          Self {
+
+# Whoever has only begun is counted as connected to the copy
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -895,3 +895,3 @@
+     let begun = known.filter(|flow| all.contains(flow) && !stand.contains(flow));
+-    Ok(left.saturating_sub(begun.count()))
++    Ok(left.saturating_sub(begun.count().min(0)))
+ }

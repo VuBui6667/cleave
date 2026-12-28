@@ -485,6 +485,10 @@ SENDS = [{"action": "allow", "to": "10.9.0.0/16", "ports": []}, {"action": "deny
 def result(what, right, but):
     global BAD
     print(f"ok   {what}" if right else f"BAD  {what}: {but}", flush=True)
+    if not right and not BAD and glob.glob(f"{JOURNALS}/*.log"):  # later nobody knows any more how it was
+        BAD = True
+        print(*(open(one).read() for one in glob.glob(f"{JOURNALS}/*.log")), cleave("show")[1], sep="\n")
+        print("".join(line[:200].rstrip() + "\n" for line in open(f"{PLAY}/calls").readlines()[-25:]), flush=True)
     BAD |= not right
 
 
@@ -2225,14 +2229,7 @@ def world_replace():
     is_replaced(ended, said, clients, comers, "original")
     for what in ("nobody needs the original any more", "it is stopped", "it is started again"):
         has("it says how far it is", said, what)
-    # Whoever has just left may not be gone yet, but he does not stay.
-    asked, right = cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy"
-    if right not in asked:
-        others = lambda: {who: how for who, how in known(copy()).items() if who not in [one.name for one in clients.all]}
-        print("somebody else is still there:", asked, others(), cleave("show")[1], sep="\n")
-        wait(lambda: right in cleave("settle")[1], 10)
-        asked = f"{cleave('settle')[1]}{others()}"
-    has("who asks hears of it", asked, right)
+    has("who asks hears of it", cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy")
     news = come(12)
     same("whoever comes gets what is new", count(news.by()), {"second": 12})
     ended, said = replace(come, "third")
@@ -2292,6 +2289,8 @@ def world_replace_begun():
     wait(lambda: "4002" in cleave("show")[1], 2)
     has("the valve knows of him", cleave("show")[1], "10.77.0.7:4002")
     is_replaced(*end(), clients, comers, "original")
+    same("the copy still waits for him", "10.77.0.7:4002" in known(copy()), True)
+    has("and nobody counts him", cleave("settle")[1], " 8 connections at the copy")
     ends_well(come)
 
 
