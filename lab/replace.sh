@@ -16,7 +16,7 @@
 #             gets a newer version. Each row takes 0.2 s. At the end it is counted what was written twice
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
-# FINISH=3: with --finish 3.
+# FINISH=0: with --finish 0. Without that, rows waits for everybody by itself.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -112,7 +112,7 @@ sed 's/^/    /' "$R/sum"
 if [ -n "${BEHIND:-}" ]; then
     read -r ALL TWICE <<<"$(sql "select count(*), count(*) - count(distinct (who, number)) from rows" | tr '|' ' ')"
     echo "    the database has $ALL rows, and $TWICE of them for the second time"
-    [ -z "${FINISH:-}" ] || [ "$TWICE" = 0 ] || fail "something was done twice"
+    [ -n "${WITHOUT:-}" ] || [ "${FINISH:-}" = 0 ] || [ "$TWICE" = 0 ] || fail "something was done twice"
 fi
 there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then

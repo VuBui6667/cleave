@@ -16,7 +16,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
 use serde::{Deserialize, Serialize};
 
-use crate::clients::{self, Chosen, Talk, Who};
+use crate::clients::{self, Chosen, Server, Talk, Who};
 use crate::cut::{self, Clock, Cut, Work, step};
 use crate::edge::{self, Caller};
 use crate::far;
@@ -46,6 +46,9 @@ const A_WHILE: Duration = Duration::from_secs(1);
 const LISTEN: Duration = Duration::from_hours(1);
 /// How long it may take to say so.
 const TO_SAY: Duration = Duration::from_secs(10);
+/// How long whoever is himself a client of somebody has for his answers, in
+/// seconds, if nothing is said about it.
+const TO_FINISH: u64 = 3;
 /// How long after the time that they had, in seconds, those may still take whose
 /// connections have been ended.
 const TO_HEAR_IT: u64 = 10;
@@ -82,7 +85,9 @@ pub struct Order {
     edge: Vec<String>,
     /// The servers first answer whoever has asked them something, and nobody may ask
     /// anything new meanwhile: so nothing is done twice. If that takes more than this
-    /// many seconds everything stays as it was
+    /// many seconds everything stays as it was. It is 3 for servers that are
+    /// themselves connected to somebody, such as a database, and 0, which is not to
+    /// wait, for all others
     #[arg(long, value_name = "SECONDS")]
     finish: Option<u64>,
     /// Give up, and leave everything as it was, when the connections have been
@@ -110,6 +115,14 @@ impl Order {
             finish: order.finish,
             patience: order.patience,
         })
+    }
+
+    /// How long the servers have to answer everybody first, if they are to. What
+    /// they have asked of somebody else would be done twice otherwise.
+    fn finish(&self, servers: &[Server]) -> Option<Duration> {
+        let asks = servers.iter().any(|one| !one.asks.is_empty());
+        let limit = self.finish.unwrap_or(if asks { TO_FINISH } else { 0 });
+        (limit > 0).then(|| Duration::from_secs(limit))
     }
 }
 
@@ -385,6 +398,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     let chosen = away.choose(id, &order.who)?;
     let is_whole = away.next.is_some();
     may_divide(order, clock, &chosen, is_whole)?;
+    let limit = order.finish(&chosen.servers);
     let ours = if is_whole {
         vx::addresses()?
     } else {
@@ -405,7 +419,6 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     valve::guard_original(tap, Some(cut.number))?;
     let since = Instant::now();
     let patience = Duration::from_secs(order.patience);
-    let limit = order.finish.map(Duration::from_secs);
     let listens = match limit {
         Some(limit) => valve::listen(away.doors.address, LISTEN + limit + patience)?,
         None => 0,
@@ -556,13 +569,14 @@ fn have_no_answer(waits: &[Talk], limit: Duration) -> anyhow::Error {
         replace::names(all.map(|one| &one.flow))
     };
     let after = limit.as_secs();
-    match waits.iter().any(|one| one.is_client) {
-        true => anyhow!("after {after} s these have no answer yet: {}", of(true)),
-        false => anyhow!(
-            "after {after} s the server itself has none from {}",
-            of(false)
-        ),
-    }
+    let who = match waits.iter().any(|one| one.is_client) {
+        true => format!("these have no answer yet: {}", of(true)),
+        false => format!("the server itself has none from {}", of(false)),
+    };
+    anyhow!(
+        "after {after} s {who}. With --finish they get longer, and with --finish 0 nobody is waited \
+         for, and what is under way may be done twice"
+    )
 }
 
 /// Says what follows from it that there are two of the servers, or refuses.
@@ -596,11 +610,12 @@ fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen, is_whole: bool) -> 
         if !server.asks.is_empty() {
             let asks = server.asks.join(", ");
             note!("{who} is itself connected to {asks}: the copy has to connect again");
-            if order.finish.is_none() {
-                note!(
-                    "a request that is under way may be done twice there: --finish 3 lets those that \
-                     there are come to their end first, for 3 s at most"
-                );
+            match order.finish(&chosen.servers) {
+                Some(limit) => note!(
+                    "so that nothing is done twice there everybody has his answer first, within {} s",
+                    limit.as_secs()
+                ),
+                None => note!("what is under way there may be done twice, by each of the two"),
             }
         }
     }

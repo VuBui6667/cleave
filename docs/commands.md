@@ -35,38 +35,6 @@ sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX cleave split box --port 
 For a new version of Cleave replace that one file. What the old one has left in the kernel, in `/sys/fs/bpf/cleave`, is
 made anew if nothing is open. If something is, nothing is changed, and the command says so.
 
-## `cleave split`
-
-**`cleave split MACHINE --port PORT`** divides those who are connected to that port, and `cleave drain NUMBER` ends it:
-new ones go to the original, and when nobody is connected to the copy any more it is removed.
-
-| | |
-| --- | --- |
-| `--to WORKER` | the copy moves there, live, and its clients come along |
-| `--edge COMMAND` | with `--to`: whoever comes from outside, by a public port, gets to the copy without the original and its worker. COMMAND runs something as root on Virtax's ingress node, such as `"ssh ingress-0"`; once for each of them |
-| `--take 1/3` | a third leaves, not half |
-| `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |
-| `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
-| `--finish 3` | nothing is done twice: the server first answers whoever has asked it something, and has its own answers from others, such as a database. Nobody may ask anything new meanwhile. If it is not done in 3 s nothing is divided, and the command says who waits. For servers that change something elsewhere and are quick with it, and clients who ask one thing at a time, as with HTTP/1.1 ([why](design.md#split)) |
-| `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
-| `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
-
-**With `--edge`** those who have come from outside go on with the copy when the original stops, or its worker does, and
-new ones get in. Clients that are machines of the cluster still need both ([the limits](design.md#limits)). The command
-says how many need the original no more, and how many could not be led yet; these are asked again.
-
-```
-cleave split box --port 8080 --to worker-1 --edge "ssh ingress-0"
-```
-
-COMMAND gets more words after it, and has to pass on what it reads: with Docker it is `docker exec -i ingress-0`. Cleave
-puts itself there, in `/var/lib/cleave`, and `/var/lib/cleave/edge edge show` says there who is led where.
-
-**When there is less to do again** the copy comes home, live, with those who are connected to it: `vx machine move COPY
---to worker-0`. The other server is free then, and `cleave drain` ends the copy as its clients hang up. Two machines do
-not become one by that: what each half has come to know stays its own
-([docs/split.md](split.md#when-there-is-less-to-do-again)).
-
 ## `cleave replace`
 
 **`cleave replace MACHINE --port PORT --to WORKER --edge COMMAND`** starts a machine again, with something new on it if
@@ -87,7 +55,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | `--new COMMAND` | what is done in the machine once nobody is connected to it, and before it is stopped. If whoever does it is killed it is done once more, perhaps while the first still goes on: it has to be something that may be done twice. Without this the machine only starts again |
 | `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
-| `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed |
+| `--finish 3` | as with `split`, and by itself if the server is connected to somebody: nobody is in the middle of a request when the machine is copied, or nothing is changed. `--finish 0` is not to wait |
 | `--apart` | the server writes files, and what the copy writes there may be lost. Without this it is refused |
 
 - **Whoever comes meanwhile is the copy's**, from before the original is stopped until it serves again. Then new ones go
@@ -106,6 +74,43 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 The command may be killed at any time. Whoever stays with a split goes on with it, and `cleave settle` says how far it
 is.
 
+## `cleave split`
+
+**`cleave split MACHINE --port PORT`** divides those who are connected to that port, and `cleave drain NUMBER` ends it:
+new ones go to the original, and when nobody is connected to the copy any more it is removed.
+
+| | |
+| --- | --- |
+| `--to WORKER` | the copy moves there, live, and its clients come along |
+| `--edge COMMAND` | with `--to`: whoever comes from outside, by a public port, gets to the copy without the original and its worker. COMMAND runs something as root on Virtax's ingress node, such as `"ssh ingress-0"`; once for each of them |
+| `--take 1/3` | a third leaves, not half |
+| `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |
+| `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
+| `--finish 3` | nothing is done twice: the server first answers whoever has asked it something, and has its own answers from others, such as a database. Nobody may ask anything new meanwhile. If it is not done in 3 s nothing is divided, and the command says who waits. **It is so by itself if the server is connected to somebody when the command begins**; `--finish 0` is not to wait. It goes by who has spoken last, and so is for clients who ask one thing at a time, as with HTTP/1.1 ([why](design.md#split)) |
+| `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
+| `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
+
+**With `--edge`** those who have come from outside go on with the copy when the original stops, or its worker does, and
+new ones get in. Clients that are machines of the cluster still need both ([the limits](design.md#limits)). The command
+says how many need the original no more, and how many could not be led yet; these are asked again.
+
+```
+cleave split box --port 8080 --to worker-1 --edge "ssh ingress-0"
+```
+
+COMMAND gets more words after it, and has to pass on what it reads: with Docker it is `docker exec -i ingress-0`. Cleave
+puts itself there, in `/var/lib/cleave`, and `/var/lib/cleave/edge edge show` says there who is led where.
+
+**When there is less to do again** the copy comes home, live, with those who are connected to it: `vx machine move COPY
+--to worker-0`. The other server is free then, and `cleave drain` ends the copy as its clients hang up. Two machines do
+not become one by that: what each half has come to know stays its own
+([docs/split.md](split.md#when-there-is-less-to-do-again)).
+
+## `cleave settle`, `cleave show`
+
+**`cleave settle`** finishes or undoes what is left if a command was killed together with its second process. **`cleave
+show`** says who owns which connection.
+
 ## `cleave off`, `cleave part`
 
 **`cleave off MACHINE SERVICE...`** runs on any x86-64 Linux where `vx` works. The services are those of a compose
@@ -121,11 +126,6 @@ later. Anything else is refused before anything is changed. When the transaction
 `lift` overwrites one function in the memory of that one PostgreSQL process, in the copy ([why](design.md#lift)). Lift a
 `pg_dump -j` before you send the `ALTER TABLE`, not after: such a dump ends with an error when it comes to a table that
 somebody waits for.
-
-## `cleave settle`, `cleave show`
-
-**`cleave settle`** finishes or undoes what is left if a command was killed together with its second process. **`cleave
-show`** says who owns which connection.
 
 ## More to look at, in a cluster of your own
 
