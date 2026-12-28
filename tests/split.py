@@ -439,7 +439,9 @@ class Comers(threading.Thread):
         while not self.is_over:
             begun = time.monotonic()
             try:
+                name = "nobody"
                 with socket.create_connection(DOOR, timeout=10) as sock:
+                    name = "%s:%s" % sock.getsockname()
                     sock.sendall(b"7\n")
                     line = sock.makefile("rb").readline()
                 by = line.split(b" ", 2)[1]
@@ -449,7 +451,7 @@ class Comers(threading.Thread):
             except (OSError, IndexError) as error:
                 self.wrong.append(f"{error!r} after {len(self.all)}, by then {self.all[-1:]}")
             if time.monotonic() - begun > self.longest:
-                self.longest, self.slowest = time.monotonic() - begun, f"{begun - self.since:.1f} s after the first, by {self.all[-1:]}"
+                self.longest, self.slowest = time.monotonic() - begun, f"{name}, {begun - self.since:.1f} s after the first, by {self.all[-1:]}"
             time.sleep(0.05)
 
     def end(self):
@@ -2262,21 +2264,35 @@ def world_replace_begun():
 
 
 def witness(come):
-    """Hears what goes by the edge. Gives what tells all that is known of those who are named in a text."""
-    for card in ("outside", "inside"):
-        words = [*come.there, "tcpdump", "-i", card, "-s", 120, "-U", "-w", f"{PLAY}/{card}.pcap", "tcp"]
+    """Hears what goes by the edge, by the worker and at the copy. Gives what tells all that is known of those who are
+    named in a text."""
+
+    def hear(where, card, *there):
+        words = [*there, "tcpdump", "-i", card, "-s", 120, "-U", "-w", f"{PLAY}/{where}.pcap", "tcp or ip proto 4"]
         subprocess.Popen(list(map(str, words)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def hear_the_copy():
+        copy.last = None
+        if wait(lambda: copy() and os.path.exists(f"{PLAY}/pid-{copy.last}"), 30):
+            hear("copy", "any", *inside(copy.last))
+
+    hear("outside", "outside", *come.there)
+    hear("inside", "inside", *come.there)
+    hear("worker", "any")
+    threading.Thread(target=hear_the_copy, daemon=True).start()
 
     def tell(said):
         print(*(open(one).read() for one in glob.glob(f"{JOURNALS}/*.log")), sep="\n")
+        steps = ("go-far", "machine move", "port ", "may-be-direct", "clients rest", "clients leave")
+        print("".join(line[:200].rstrip() + "\n" for line in open(f"{PLAY}/calls") if any(step in line for step in steps))[-4000:])
         all = subprocess.run(list(map(str, [*come.there, "bpftool", "map", "dump", "pinned", "/sys/fs/bpf/cleave/EDGE_WITH"])), capture_output=True, text=True)
         for name, port in sorted(set(re.findall(r"(10\.7\.0\.\d+:(\d+))", said)))[:3]:
             print(name, "at the copy:", known(copy()).get(name))
             print(*(line for line in cleave("show")[1].splitlines() if name in line), sep="\n")
             print("at the edge:", "%04x" % int(port), re.sub(r"\s+", " ", all.stdout + all.stderr)[:6000])
-            for card in ("outside", "inside"):
-                heard = lambda *more: run("tcpdump", "-nr", f"{PLAY}/{card}.pcap", f"port {port}", *more, check=False)
-                print(card, heard(), sep="\n") if len(heard()) < 9000 else print(card, heard()[:3000], "...", heard("and tcp[13] & 7 != 0"), "...", heard()[-3000:], sep="\n")
+            for where in ("outside", "inside", "worker", "copy"):
+                heard = lambda *more: run("tcpdump", "-ttnnr", f"{PLAY}/{where}.pcap", f"port {port} or ip proto 4", *more, check=False)
+                print(where, heard(), sep="\n") if len(heard()) < 9000 else print(where, heard()[:5000], "...", heard("and tcp[13] & 7 != 0")[-4000:], "...", heard()[-2000:], sep="\n")
 
     return tell
 
@@ -2339,6 +2355,8 @@ def world_replace_busy():
         tell(said)
     result("many have come", len(clients.all) > 10 and not rushes.is_alive(), len(clients.all))
     is_replaced(ended, said, clients, comers, "original")
+    if comers.longest > 3.5:
+        tell(comers.slowest)
     ends_well(come)
 
 
