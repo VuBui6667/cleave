@@ -50,6 +50,7 @@
 # then answers by another name. One comes after the other all the while. NEW: what is done then, WORDS: more for the
 # command. A STEP is one of the process that stays, if AFTER is set. SICK=1: what is new does not serve, and the command
 # has to say so; then it does, and gets whoever comes. AGAIN=1: once the copy has gone by itself it is replaced again.
+# ASLEEP=1: five more have come whom the server accepts only once they are with the copy.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -257,6 +258,12 @@ for number in "${!CLIENTS[@]}"; do
 done
 [ -z "${REPLACE:-}" ] || { docker exec crowd python3 /split.py comers "$ADDRESS" $((EACH - 5)) >"$R/comers" 2>&1 & CROWD+=($!); }
 sleep "$FIRST"
+if [ -n "${ASLEEP:-}" ]; then
+    tell() { run "$1" touch "/tmp/play/order-box-$NAME-$2"; }
+    tell "$SERVER" sleep; sleep 0.5; docker exec crowd python3 /split.py door "$ADDRESS" 5 >"$R/door" 2>&1 & CROWD+=($!)
+    { until as_root show 2>/dev/null | grep -q "owned by the copy"; do sleep 0.2; done; sleep 1; tell "$(copy)" wake; tell "$SERVER" wake; } >/dev/null 2>&1 &
+    sleep 2
+fi
 
 # --- it divides
 
@@ -345,6 +352,7 @@ if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep 
         run "$COPY" python3 -c 'import socket; socket.create_connection(("1.1.1.1", 443), 5)' && echo "    the copy speaks to the outside" || fail "the copy does not reach the outside"
     fi
 fi
+[ ! -e "$R/door" ] || { sed 's/^/    /' "$R/door"; ! grep -q "^BAD" "$R/door" || fail "somebody at the door was not let in"; }
 [ ! -e "$R/comers" ] || { sed 's/^/    /' "$R/comers"; grep -q "were served by box-$NAME, then by second$" "$R/comers" || fail "not first the old one, and then what is new"; }
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done

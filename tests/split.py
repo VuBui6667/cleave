@@ -2183,6 +2183,19 @@ def one_after_the_other(address, seconds):
     result("nobody was refused", not comers.wrong, comers.wrong[:5])
 
 
+def at_the_door(address, many):
+    """In lab/: they come while the server accepts nobody, and each asks something."""
+    host, port = address.split(":")
+    since = time.monotonic()
+    all = [socket.create_connection((host, int(port)), timeout=60) for _ in range(many)]
+    for one in all:
+        one.sendall(b"7\n")
+    said = [one.makefile("rb").readline() for one in all]
+    print(f"{many} waited at the door for {time.monotonic() - since:.1f} s, and then were served by {sorted({one.split()[1].decode() for one in said if one})}")
+    right = [bool(one) and one == answer(one.split()[1], 1, 7) for one in said]
+    result("each of them was let in, and has the right answer", all and right == [True] * many, said)
+
+
 def stray(address, door):
     """In lab/, on the clients' machine: for each of their connections come segments that they have not sent."""
     there = f"{int.from_bytes(socket.inet_aton(address), sys.byteorder):08X}:{door:04X}"
@@ -2690,6 +2703,9 @@ def main():
             sys.exit(BAD)
         case ["comers", address, seconds]:
             one_after_the_other(address, int(seconds))
+            sys.exit(BAD)
+        case ["door", address, many]:
+            at_the_door(address, int(many))
             sys.exit(BAD)
         case ["stray", address, door]:
             return stray(address, int(door))
