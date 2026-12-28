@@ -627,7 +627,7 @@
          Ok(())
 
 # A half does not ask to be spared when memory runs out
-# noticed by nobody: it matters only to a machine that has run out of memory, and no test tries that
+# noticed by halves: whatever else has to go when there is no memory left, the half does not: '500', not '-1000'
 --- a/src/half.rs
 +++ b/src/half.rs
 @@ -383,3 +383,3 @@
@@ -1893,7 +1893,7 @@
              // Somebody has copied this machine: what it was joined to is not
 
 # Nobody sees that Docker has started a stand-in
-# noticed by off: they are not joined: '2.102 s shop and shop-db have parted shop-db is joined to no other machine', not 'shop is joined to no other machine shop-db is j…
+# noticed by halves: and part when it is over: 'half', not ''
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -297,5 +297,5 @@
@@ -2018,7 +2018,7 @@
          }
 
 # The stand-ins are not started when the two part
-# noticed by halves: Docker starts the other's stand-in: 'kill aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', not 'restart -t 0 ddddddddddddddddddddddd…
+# noticed by off: the app reaches the database, with no tunnel: 'nc: timed out', not 'b 1'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -415,3 +415,3 @@
@@ -2306,7 +2306,7 @@
              }
 
 # Who came to the copy itself is forgotten with the address
-# noticed by off: who had come goes on as if nothing had been: '', not 'b 1'
+# noticed by halves: who comes from outside comes from the copy's own address: '172.30.0.150/24 0', not '172.30.0.150/24 1'
 --- a/src/half/joined.rs
 +++ b/src/half/joined.rs
 @@ -575,5 +575,5 @@
@@ -2542,7 +2542,7 @@
      // Everybody who comes takes two descriptors, and Docker may allow a thousand.
 
 # The copy may speak to the outside
-# noticed by off: ended with 1
+# noticed by lift: it does not say 'given to the copy', but:    0.337 s  backend 63, 10.9.0.2:5432=10.9.0.1:35182: read only, and may leave
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -256,5 +256,6 @@
@@ -2555,7 +2555,7 @@
              make(&all)
 
 # The copy lacks the machine's other disks
-# noticed by off: ended with 1
+# noticed by lift: it does not say 'given to the copy', but:    0.328 s  backend 63, 10.9.0.2:5432=10.9.0.1:58564: read only, and may leave
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -248,5 +248,5 @@
@@ -2617,7 +2617,7 @@
          rest.retain(|one| waiting.contains(one) && taken.iter().all(|taken| taken.flow != *one));
 
 # The copy is not waited for until it has its address
-# noticed by nobody: what it says too early is lost, and TCP says it again
+# noticed by split: it is done: [1, '   0.516 s  6 of 12 connections may leave\n   0.914 s  ready to hold\n   1.057 s  held: nobody speaks on 6 connections, the other 6 go on\npython3 (process 1) adds to /tmp/cleave-spli
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -289,3 +289,3 @@
@@ -2841,7 +2841,7 @@
              if cuts.len() == COPIES {
 
 # What is said again at the beginning goes elsewhere
-# noticed by split: each time by the same one: [1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2,
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -307,3 +307,3 @@
@@ -2889,7 +2889,7 @@
  	}
 
 # Who comes from an address that is leaving goes to the original
-# noticed by split: all that is his is at the copy: {'mch_5', 'original'}, not {'mch_5'}
+# noticed by split: each address has one machine: {'10.9.0.116': ['mch_5', 'original'], '10.9.0.112': ['mch_5', 'original'], '10.9.0.103': ['mch_5', 'original'], '10.9.0.105': ['mch_5', 'original']}, not {}
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -296,3 +296,3 @@
