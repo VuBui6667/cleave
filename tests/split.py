@@ -1907,6 +1907,7 @@ def world_told_slowly():
     print("== somebody begins just while the copy is told of the ways")
     clients = world(4)
     open(f"{PLAY}/told-slowly", "w").close()
+    open(f"{PLAY}/calls", "a").close()
     done, news, took = [], Clients(0), []
     splits = threading.Thread(target=lambda: done.append(split("--to", "worker-1")), daemon=True)
     splits.start()
@@ -2247,7 +2248,8 @@ def world_replace_begun():
     world(0)
     come = edge()
     clients, comers = come(8), Comers(come)
-    says(4001, SYN, by="10.9.0.77")  # where nobody is
+    run("ip", "route", "add", "blackhole", "10.9.0.77")  # nobody is there, and nobody says so
+    says(4001, SYN, by="10.9.0.77")
     end = replace_slowly(come)
     says(4002, SYN, by="10.9.0.77")  # that one is the copy's
     wait(lambda: "4002" in cleave("show")[1], 2)
@@ -2256,25 +2258,57 @@ def world_replace_begun():
     ends_well(come)
 
 
+def witness(come):
+    """Hears what goes by the edge. Gives what tells all that is known of those who are named in a text."""
+    for card in ("outside", "inside"):
+        words = [*come.there, "tcpdump", "-i", card, "-s", 120, "-U", "-w", f"{PLAY}/{card}.pcap", "tcp"]
+        subprocess.Popen(list(map(str, words)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def tell(said):
+        print(*(open(one).read() for one in glob.glob(f"{JOURNALS}/*.log")), sep="\n")
+        all = subprocess.run(list(map(str, [*come.there, "bpftool", "map", "dump", "pinned", "/sys/fs/bpf/cleave/EDGE_WITH"])), capture_output=True, text=True)
+        for name, port in sorted(set(re.findall(r"(10\.7\.0\.\d+:(\d+))", said)))[:3]:
+            print(name, "at the copy:", known(copy()).get(name))
+            print(*(line for line in cleave("show")[1].splitlines() if name in line), sep="\n")
+            print("at the edge:", "%04x" % int(port), re.sub(r"\s+", " ", all.stdout + all.stderr)[:6000])
+            for card in ("outside", "inside"):
+                print(card, run("tcpdump", "-nr", f"{PLAY}/{card}.pcap", "port", port, check=False)[-6000:], sep="\n")
+
+    return tell
+
+
 def world_replace_rush():
     print("== one after the other comes, and stays, just when everybody leaves")
     world(0)
     come = edge()
-    clients, comers = come(4), Comers(come)
+    tell, clients, comers, those = witness(come), come(4), Comers(come), []
+
+    def ask(sock, number):
+        sock.sendall(b"7\n")
+        line = b""
+        while not line.endswith(b"\n"):
+            line += sock.recv(1000) or b"over\n"
+        return next((who for who in ("original", copy.last) if line == answer(who.encode(), number, 7 * number)), line)
 
     def rush():
         took = 0
         while took < 0.5:  # or else he has had to wait for the copy, and those before him have not
             begun = time.monotonic()
-            Client(clients.all, *DOOR)
+            those.append(socket.create_connection(DOOR, timeout=10))
+            ask(those[-1], 1)
             took = time.monotonic() - begun
-            time.sleep(0.03)
+            time.sleep(0.02)
 
+    copy.last = ""
     rushes = threading.Thread(target=lambda: come.out_there(rush), daemon=True)
     rushes.start()
     ended, said = replace(come, timeout=100)
     rushes.join(5)
-    result("many have come", len(clients.all) > 14 and not rushes.is_alive(), len(clients.all))
+    if ended:
+        tell(said)
+    result("many have come", len(those) > 10 and not rushes.is_alive(), len(those))
+    copy()
+    same("all of them are with the copy", count({one: ask(one, 2) for one in those}), {copy(): len(those)})
     is_replaced(ended, said, clients, comers, "original")
     ends_well(come)
 
