@@ -1,276 +1,171 @@
-cleave 0.1.5
-## VX_TIMES=/home/runner/times-sums-1 TO=1 ./split.sh times-sums-1 sums
-$ cleave split box-times-sums-1 --port 7000 --to worker-1
-       0.140 s  100 of 200 connections may leave
-       1.066 s  ready to hold
-       1.239 s  held: nobody speaks on 100 connections, the other 100 go on
-       1.883 s  given to the copy mch_184f901d7c09b091a835: 100 connections, held for 643 ms
-       2.845 s  the copy runs on worker-1
-       2.848 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:7000: new ones go to the original and to [1]
-    the copy speaks to the outside
-    60 more came at once, and each was connected within 0.02 s
-    200 clients: 200 still connected, 365639 answers, 1796 or more each, each with the right sum; the longest wait was 0.91 s
-    ok   everybody has got everything
-    60 clients: 60 still connected, 62960 answers, 1048 or more each, each with the right sum; the longest wait was 0.04 s
-    ok   everybody has got everything
-    cut 1: the split of mch_91daadce8c6da84ccdec stands, 130 connections at the copy mch_184f901d7c09b091a835; `cleave drain 1` ends it
-$ cleave drain 1
-       0.029 s  whoever comes from now on goes to the original
-       0.030 s  130 connections at the copy
-       3.041 s  129 connections at the copy
-      11.720 s  the copy is removed
-times-sums-1: OK
--- each call of vx: when it began, for how long, what
-  0.000  0.007   machine get mch_91daadce8c6da84ccdec --json
-  0.015  0.012   node get worker-1 --json
-  0.034  0.065   machine exec --no-terminal --input mch_91daadce8c6da84ccdec -- sh -c mkdir -p "$0" && printf %s "$1" >"$0/facts" 
-  0.105  0.027   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  0.140  0.026   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  0.194  0.011   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave b
-  0.211  0.009   machine capture mch_91daadce8c6da84ccdec --name cleave-1-1798483483609 --json
-  0.235  0.819   point wait pnt_affaa1a246465bb3c534
-  1.065  0.157   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  1.228  0.004   machine egress --help
-  1.239  0.011   machine capture mch_91daadce8c6da84ccdec --name cleave-1-1798483483609 --json
-  1.267  0.135   point wait pnt_a5b41ac83a0b1db7bce3
-  1.412  0.006   point get pnt_a5b41ac83a0b1db7bce3 --json
-  1.424  0.009   disk copy dsk_5efc4ff50de4053a9182 --name cleave-1-1798483483609 --json
-  1.446  0.005   disk wait dsk_1da16598862e1777b3f6
-  1.459  0.007   machine create dsk_1da16598862e1777b3f6 --point pnt_a5b41ac83a0b1db7bce3 --name cleave-1-1798483483609 --on worke
-  1.477  0.013   machine get mch_184f901d7c09b091a835 --json
-  1.516  0.023   machine exec --no-terminal --timeout 10s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-  1.555  0.314   machine exec --no-terminal --timeout 10s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-  1.883  0.216   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  2.118  0.046   machine exec --no-terminal --input mch_184f901d7c09b091a835 -- sh -c cat >"$0" /var/lib/cleave/split-179848348360
-  2.176  0.062   machine exec --no-terminal --timeout 61s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-  2.245  0.049   machine exec --no-terminal --timeout 61s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-  2.302  0.043   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  2.356  0.014   machine egress mch_184f901d7c09b091a835 eth0 --all
-  2.383  0.010   machine get mch_184f901d7c09b091a835 --json
-  2.404  0.425   machine move mch_184f901d7c09b091a835 --to worker-1 --wait
-  2.853  0.087   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  2.949  0.035   machine exec --no-terminal --timeout 61s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-  2.993  0.016   machine exec --no-terminal --timeout 61s mch_91daadce8c6da84ccdec -- /var/lib/cleave/split-1798483483609/cleave c
-  3.017  0.023   machine exec --no-terminal --timeout 11s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-  8.056  0.018   machine exec --no-terminal --timeout 11s mch_184f901d7c09b091a835 -- /var/lib/cleave/split-1798483483609/cleave c
-## VX_TIMES=/home/runner/times-sums-2 TO=1 ./split.sh times-sums-2 sums
-$ cleave split box-times-sums-2 --port 7000 --to worker-1
-       0.125 s  100 of 200 connections may leave
-       1.062 s  ready to hold
-       1.236 s  held: nobody speaks on 100 connections, the other 100 go on
-       1.854 s  given to the copy mch_b88baaf3b29deac746d3: 100 connections, held for 617 ms
-       2.662 s  the copy runs on worker-1
-       2.664 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:7000: new ones go to the original and to [1]
-    the copy speaks to the outside
-    60 more came at once, and each was connected within 0.02 s
-    200 clients: 200 still connected, 356444 answers, 1742 or more each, each with the right sum; the longest wait was 0.85 s
-    ok   everybody has got everything
-    60 clients: 60 still connected, 60337 answers, 1004 or more each, each with the right sum; the longest wait was 0.04 s
-    ok   everybody has got everything
-    cut 1: the split of mch_8bfe7770b0209734cfad stands, 126 connections at the copy mch_b88baaf3b29deac746d3; `cleave drain 1` ends it
-$ cleave drain 1
-       0.002 s  whoever comes from now on goes to the original
-       0.002 s  126 connections at the copy
-       3.011 s  123 connections at the copy
-      11.439 s  the copy is removed
-times-sums-2: OK
--- each call of vx: when it began, for how long, what
-  0.000  0.005   machine get mch_8bfe7770b0209734cfad --json
-  0.011  0.015   node get worker-1 --json
-  0.034  0.057   machine exec --no-terminal --input mch_8bfe7770b0209734cfad -- sh -c mkdir -p "$0" && printf %s "$1" >"$0/facts" 
-  0.099  0.018   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  0.125  0.023   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  0.171  0.011   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave b
-  0.190  0.009   machine capture mch_8bfe7770b0209734cfad --name cleave-1-1798483538710 --json
-  0.208  0.846   point wait pnt_2d69d1a5b15321f1cd6c
-  1.061  0.156   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  1.223  0.004   machine egress --help
-  1.235  0.010   machine capture mch_8bfe7770b0209734cfad --name cleave-1-1798483538710 --json
-  1.257  0.129   point wait pnt_3e3f552195fc614488bc
-  1.395  0.006   point get pnt_3e3f552195fc614488bc --json
-  1.408  0.008   disk copy dsk_b2d5dfb877f0041371e6 --name cleave-1-1798483538710 --json
-  1.425  0.006   disk wait dsk_de057154064aaa59314d
-  1.438  0.007   machine create dsk_de057154064aaa59314d --point pnt_3e3f552195fc614488bc --name cleave-1-1798483538710 --on worke
-  1.464  0.007   machine get mch_b88baaf3b29deac746d3 --json
-  1.491  0.017   machine exec --no-terminal --timeout 10s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-  1.525  0.318   machine exec --no-terminal --timeout 10s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-  1.854  0.180   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  2.052  0.049   machine exec --no-terminal --input mch_b88baaf3b29deac746d3 -- sh -c cat >"$0" /var/lib/cleave/split-179848353871
-  2.110  0.056   machine exec --no-terminal --timeout 61s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-  2.176  0.030   machine exec --no-terminal --timeout 61s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-  2.212  0.052   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  2.273  0.010   machine egress mch_b88baaf3b29deac746d3 eth0 --all
-  2.295  0.007   machine get mch_b88baaf3b29deac746d3 --json
-  2.309  0.344   machine move mch_b88baaf3b29deac746d3 --to worker-1 --wait
-  2.668  0.052   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  2.733  0.069   machine exec --no-terminal --timeout 61s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-  2.809  0.018   machine exec --no-terminal --timeout 61s mch_8bfe7770b0209734cfad -- /var/lib/cleave/split-1798483538710/cleave c
-  2.835  0.035   machine exec --no-terminal --timeout 11s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-  7.886  0.020   machine exec --no-terminal --timeout 11s mch_b88baaf3b29deac746d3 -- /var/lib/cleave/split-1798483538710/cleave c
-## VX_TIMES=/home/runner/times-files-1 TO=1 ./split.sh times-files-1 files
-$ cleave split box-times-files-1 --port 80 --to worker-1
-       0.108 s  6 of 12 connections may leave
-       1.932 s  ready to hold
-       2.027 s  held: nobody speaks on 6 connections, the other 6 go on
-       2.410 s  given to the copy mch_9490aa3bc38552e5adfc: 6 connections, held for 382 ms
-       3.355 s  the copy runs on worker-1
-       3.357 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:80: new ones go to the original and to [1]
-    12 of them: 4.87 MB a second for each before, 4.84 after, 0.99 times as many; nobody waited longer than 0.48 s
-    12 were there when it began, and had everything 30.0 s after that, the last one 30.2 s
-    cut 1: the split of mch_54901fac756be8df7893 stands, 6 connections at the copy mch_9490aa3bc38552e5adfc; `cleave drain 1` ends it
-$ cleave drain 1
-       0.001 s  whoever comes from now on goes to the original
-       0.002 s  6 connections at the copy
-       1.806 s  the copy is removed
-times-files-1: OK
--- each call of vx: when it began, for how long, what
-  0.000  0.005   machine get mch_54901fac756be8df7893 --json
-  0.011  0.011   node get worker-1 --json
-  0.029  0.057   machine exec --no-terminal --input mch_54901fac756be8df7893 -- sh -c mkdir -p "$0" && printf %s "$1" >"$0/facts" 
-  0.091  0.012   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  0.108  0.022   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  0.153  0.011   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave b
-  0.169  0.010   machine capture mch_54901fac756be8df7893 --name cleave-1-1798483600879 --json
-  0.193  1.732   point wait pnt_6f86b905dabc3078dd03
-  1.932  0.081   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  2.019  0.004   machine egress --help
-  2.027  0.009   machine capture mch_54901fac756be8df7893 --name cleave-1-1798483600879 --json
-  2.045  0.108   point wait pnt_658dd24e8c41cd2a140e
-  2.159  0.004   point get pnt_658dd24e8c41cd2a140e --json
-  2.168  0.008   disk copy dsk_1a1c1e72fa375d02fd67 --name cleave-1-1798483600879 --json
-  2.183  0.004   disk wait dsk_effc1e2afb3d6fd30f1b
-  2.193  0.007   machine create dsk_effc1e2afb3d6fd30f1b --point pnt_658dd24e8c41cd2a140e --name cleave-1-1798483600879 --on worke
-  2.209  0.006   machine get mch_9490aa3bc38552e5adfc --json
-  2.231  0.019   machine exec --no-terminal --timeout 10s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  2.264  0.015   machine exec --no-terminal --timeout 10s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  2.290  0.111   machine exec --no-terminal --timeout 10s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  2.410  0.106   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  2.533  0.030   machine exec --no-terminal --input mch_9490aa3bc38552e5adfc -- sh -c cat >"$0" /var/lib/cleave/split-179848360087
-  2.568  0.058   machine exec --no-terminal --timeout 61s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  2.631  0.013   machine exec --no-terminal --timeout 61s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  2.650  0.031   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  2.686  0.009   machine egress mch_9490aa3bc38552e5adfc eth0 --all
-  2.705  0.005   machine get mch_9490aa3bc38552e5adfc --json
-  2.715  0.633   machine move mch_9490aa3bc38552e5adfc --to worker-1 --wait
-  3.360  0.070   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  3.436  0.024   machine exec --no-terminal --timeout 61s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  3.466  0.009   machine exec --no-terminal --timeout 61s mch_54901fac756be8df7893 -- /var/lib/cleave/split-1798483600879/cleave c
-  3.481  0.012   machine exec --no-terminal --timeout 11s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-  8.502  0.014   machine exec --no-terminal --timeout 11s mch_9490aa3bc38552e5adfc -- /var/lib/cleave/split-1798483600879/cleave c
-## VX_TIMES=/home/runner/times-answers-1 TO=1 ./split.sh times-answers-1 answers
-$ cleave split box-times-answers-1 --port 8080 --to worker-1
-       0.156 s  16 of 32 connections may leave
-       3.989 s  ready to hold
-       4.122 s  held: nobody speaks on 16 connections, the other 16 go on
-       4.906 s  given to the copy mch_990544625a35dc496a37: 16 connections, held for 784 ms
-       6.998 s  the copy runs on worker-1
-       7.002 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:8080: new ones go to the original and to [1]
-    32 of them: 5.90 pieces a second for each before, 8.26 after, 1.40 times as many; nobody waited longer than 1.30 s
-    32 were there when it began, and had everything 28.0 s after that, the last one 28.6 s
-    cut 1: the split of mch_3316851bd525b937171c stands, 16 connections at the copy mch_990544625a35dc496a37; `cleave drain 1` ends it
-$ cleave drain 1
-       0.001 s  whoever comes from now on goes to the original
-       0.002 s  16 connections at the copy
-       3.009 s  11 connections at the copy
-       3.160 s  the copy is removed
-times-answers-1: OK
--- each call of vx: when it began, for how long, what
-  0.000  0.004   machine get mch_3316851bd525b937171c --json
-  0.009  0.011   node get worker-1 --json
-  0.026  0.107   machine exec --no-terminal --input mch_3316851bd525b937171c -- sh -c mkdir -p "$0" && printf %s "$1" >"$0/facts" 
-  0.138  0.012   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  0.156  0.024   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  0.198  0.010   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave b
-  0.213  0.008   machine capture mch_3316851bd525b937171c --name cleave-1-1798483650747 --json
-  0.228  3.755   point wait pnt_e99db2854d6ac611f10b
-  3.989  0.120   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  4.114  0.003   machine egress --help
-  4.122  0.007   machine capture mch_3316851bd525b937171c --name cleave-1-1798483650747 --json
-  4.138  0.344   point wait pnt_65e555cefa3e2b24d90c
-  4.490  0.005   point get pnt_65e555cefa3e2b24d90c --json
-  4.500  0.009   disk copy dsk_21d28e32f291720f0f14 --name cleave-1-1798483650747 --json
-  4.516  0.004   disk wait dsk_1a0396472290491cee68
-  4.526  0.009   machine create dsk_1a0396472290491cee68 --point pnt_65e555cefa3e2b24d90c --name cleave-1-1798483650747 --on worke
-  4.546  0.010   machine get mch_990544625a35dc496a37 --json
-  4.583  0.032   machine exec --no-terminal --timeout 10s mch_990544625a35dc496a37 -- /var/lib/cleave/split-1798483650747/cleave c
-  4.640  0.251   machine exec --no-terminal --timeout 10s mch_990544625a35dc496a37 -- /var/lib/cleave/split-1798483650747/cleave c
-  4.908  0.146   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  5.072  0.150   machine exec --no-terminal --input mch_990544625a35dc496a37 -- sh -c cat >"$0" /var/lib/cleave/split-179848365074
-  5.230  0.049   machine exec --no-terminal --timeout 61s mch_990544625a35dc496a37 -- /var/lib/cleave/split-1798483650747/cleave c
-  5.286  0.015   machine exec --no-terminal --timeout 61s mch_990544625a35dc496a37 -- /var/lib/cleave/split-1798483650747/cleave c
-  5.308  0.035   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  5.350  0.016   machine egress mch_990544625a35dc496a37 eth0 --all
-  5.979  0.006   machine get mch_990544625a35dc496a37 --json
-  5.991  0.998   machine move mch_990544625a35dc496a37 --to worker-1 --wait
-  7.003  0.032   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  7.041  0.048   machine exec --no-terminal --timeout 61s mch_990544625a35dc496a37 -- /var/lib/cleave/split-1798483650747/cleave c
-  7.096  0.037   machine exec --no-terminal --timeout 61s mch_3316851bd525b937171c -- /var/lib/cleave/split-1798483650747/cleave c
-  7.141  0.018   machine exec --no-terminal --timeout 11s mch_990544625a35dc496a37 -- /var/lib/cleave/split-1798483650747/cleave c
-## VX_TIMES=/home/runner/times-answers-2 TO=1 ./split.sh times-answers-2 answers
-$ cleave split box-times-answers-2 --port 8080 --to worker-1
-       0.171 s  16 of 32 connections may leave
-       4.054 s  ready to hold
-       4.190 s  held: nobody speaks on 16 connections, the other 16 go on
-       4.968 s  given to the copy mch_aef8893ddf055954c206: 16 connections, held for 778 ms
-       7.223 s  the copy runs on worker-1
-       7.226 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    10.64.0.3:8080: new ones go to the original and to [1]
-    32 of them: 5.93 pieces a second for each before, 8.19 after, 1.38 times as many; nobody waited longer than 1.74 s
-    32 were there when it began, and had everything 28.2 s after that, the last one 28.9 s
-    cut 1: the split of mch_457d5921dc786b6f8382 stands, 16 connections at the copy mch_aef8893ddf055954c206; `cleave drain 1` ends it
-$ cleave drain 1
-       0.001 s  whoever comes from now on goes to the original
-       0.002 s  16 connections at the copy
-       3.060 s  the copy is removed
-times-answers-2: OK
--- each call of vx: when it began, for how long, what
-  0.000  0.004   machine get mch_457d5921dc786b6f8382 --json
-  0.009  0.010   node get worker-1 --json
-  0.026  0.124   machine exec --no-terminal --input mch_457d5921dc786b6f8382 -- sh -c mkdir -p "$0" && printf %s "$1" >"$0/facts" 
-  0.154  0.011   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  0.171  0.020   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  0.210  0.010   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave b
-  0.224  0.008   machine capture mch_457d5921dc786b6f8382 --name cleave-1-1798483701350 --json
-  0.239  3.809   point wait pnt_45e9c1fded150d314392
-  4.055  0.121   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  4.180  0.004   machine egress --help
-  4.190  0.007   machine capture mch_457d5921dc786b6f8382 --name cleave-1-1798483701350 --json
-  4.206  0.360   point wait pnt_f0bcb5140b36344a6377
-  4.572  0.005   point get pnt_f0bcb5140b36344a6377 --json
-  4.582  0.007   disk copy dsk_1e432d3787697e05cb25 --name cleave-1-1798483701350 --json
-  4.598  0.005   disk wait dsk_4d8b89688f855e5def77
-  4.608  0.008   machine create dsk_4d8b89688f855e5def77 --point pnt_f0bcb5140b36344a6377 --name cleave-1-1798483701350 --on worke
-  4.627  0.009   machine get mch_aef8893ddf055954c206 --json
-  4.666  0.018   machine exec --no-terminal --timeout 10s mch_aef8893ddf055954c206 -- /var/lib/cleave/split-1798483701350/cleave c
-  4.707  0.251   machine exec --no-terminal --timeout 10s mch_aef8893ddf055954c206 -- /var/lib/cleave/split-1798483701350/cleave c
-  4.973  0.146   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  5.137  0.105   machine exec --no-terminal --input mch_aef8893ddf055954c206 -- sh -c cat >"$0" /var/lib/cleave/split-179848370135
-  5.249  0.059   machine exec --no-terminal --timeout 61s mch_aef8893ddf055954c206 -- /var/lib/cleave/split-1798483701350/cleave c
-  5.315  0.022   machine exec --no-terminal --timeout 61s mch_aef8893ddf055954c206 -- /var/lib/cleave/split-1798483701350/cleave c
-  5.344  0.042   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  5.394  0.013   machine egress mch_aef8893ddf055954c206 eth0 --all
-  6.175  0.008   machine get mch_aef8893ddf055954c206 --json
-  6.191  1.026   machine move mch_aef8893ddf055954c206 --to worker-1 --wait
-  7.228  0.063   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  7.310  0.043   machine exec --no-terminal --timeout 61s mch_aef8893ddf055954c206 -- /var/lib/cleave/split-1798483701350/cleave c
-  7.360  0.016   machine exec --no-terminal --timeout 61s mch_457d5921dc786b6f8382 -- /var/lib/cleave/split-1798483701350/cleave c
-  7.384  0.024   machine exec --no-terminal --timeout 11s mch_aef8893ddf055954c206 -- /var/lib/cleave/split-1798483701350/cleave c
+## WITHOUT=1 MANY=30 ./replace.sh room-without-1 rooms
+    it is started again without Cleave, and serves after 1.77 s
+    287 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 2.05 s; nobody was refused
+    port 35014: broken off: ConnectionError('the server has hung up'), 1305 pieces, 147.82 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35020: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.75 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35032: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.22 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35054: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.67 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35068: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.56 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 35078: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.92 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35082: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.51 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35104: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.29 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35106: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 145.12 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35130: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.70 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35146: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.25 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35170: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 145.20 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35174: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.32 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35202: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.35 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35208: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.40 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 35226: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.03 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35234: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.16 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35252: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.72 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35268: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.68 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51106: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.31 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51116: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.66 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51132: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 149.01 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 51146: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.85 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51176: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.75 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51182: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.35 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 51208: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.90 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 51216: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.66 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51240: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.81 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51248: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.68 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 51262: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.25 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 37212: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37218: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37230: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37246: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 148.00 pieces a second for each before, 15.09 after, 0.10 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.3 s, then 15.09 a second for each
+room-without-1: OK
+    (121 GiB free, 18:51:00)
+## WITHOUT=1 MANY=30 ./replace.sh room-without-2 rooms
+    it is started again without Cleave, and serves after 1.72 s
+    287 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 2.05 s; nobody was refused
+    port 48288: broken off: ConnectionError('the server has hung up'), 1305 pieces, 148.56 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48296: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.71 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48306: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.92 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48318: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 149.01 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48326: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.33 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48336: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.72 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48340: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.10 pieces a second before,    -  after, longest wait 0.21 s before, 0.00 s while it divides
+    port 48358: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.94 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48364: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.39 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48388: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.94 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48396: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.12 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48422: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.19 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48434: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.27 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48450: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.66 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48452: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.61 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48458: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.90 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48468: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.85 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48474: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.36 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48486: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.40 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48504: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 149.14 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48512: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.47 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48544: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.01 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48546: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.12 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48566: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.75 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48570: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.79 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48588: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.22 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48598: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.88 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48612: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.40 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 48628: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.19 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 48642: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.43 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 51172: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 51184: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 51190: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 51206: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 148.38 pieces a second for each before, 15.09 after, 0.10 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.3 s, then 15.09 a second for each
+room-without-2: OK
+    (121 GiB free, 18:52:03)
+## WITHOUT=1 MANY=30 ./replace.sh room-without-3 rooms
+    it is started again without Cleave, and serves after 1.78 s
+    287 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 2.06 s; nobody was refused
+    port 50666: broken off: ConnectionError('the server has hung up'), 1307 pieces, 149.01 pieces a second before,    -  after, longest wait 0.19 s before, 0.18 s while it divides
+    port 50698: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.94 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50704: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.90 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50720: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 149.03 pieces a second before,    -  after, longest wait 0.19 s before, 0.20 s while it divides
+    port 50726: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.94 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50746: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.79 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50750: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.86 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50766: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.21 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50776: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.37 pieces a second before,    -  after, longest wait 0.21 s before, 0.19 s while it divides
+    port 50794: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.92 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50798: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.74 pieces a second before,    -  after, longest wait 0.19 s before, 0.20 s while it divides
+    port 50816: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 149.11 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50824: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 149.05 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50842: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.27 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50848: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 146.59 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50860: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.99 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50876: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.25 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50890: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 149.07 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50896: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 147.64 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50924: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.96 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50938: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.94 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 50948: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 146.74 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
+    port 50954: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.92 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
+    port 50966: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.03 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 50972: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 149.01 pieces a second before,    -  after, longest wait 0.20 s before, 0.20 s while it divides
+    port 50998: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 149.12 pieces a second before,    -  after, longest wait 0.19 s before, 0.20 s while it divides
+    port 51004: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 146.81 pieces a second before,    -  after, longest wait 0.19 s before, 0.20 s while it divides
+    port 51018: broken off: ValueError('p0 is not in the room any more'), 1307 pieces, 144.98 pieces a second before,    -  after, longest wait 0.19 s before, 0.19 s while it divides
+    port 51024: broken off: ValueError('p0 is not in the room any more'), 1308 pieces, 148.90 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 51042: broken off: ValueError('p0 is not in the room any more'), 1307 pieces, 148.83 pieces a second before,    -  after, longest wait 0.20 s before, 0.19 s while it divides
+    port 52768: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 52784: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 52790: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 52798: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 148.43 pieces a second for each before, 15.09 after, 0.10 times as many; nobody waited longer than 0.20 s
+    30 were there when it began, and had everything 0.0 s after that, the last one 0.0 s
+    4 came later: the first piece after 0.3 s, then 15.09 a second for each
+room-without-3: OK
+    (121 GiB free, 18:53:06)
+## WITHOUT=1 ./replace.sh rows-without-1 rows
+    it is started again without Cleave, and serves after 1.79 s
+    266 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.06 s; 3 were refused: ConnectionRefusedError(111, 'Connection refused') at 11.9 s, ... ConnectionRefusedError(111, 'Connection refused') at 13.4 s
+    port 41184: broken off: NotConnected(), 57 pieces,  4.80 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 41196: broken off: NotConnected(), 57 pieces,  4.78 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 41206: broken off: NotConnected(), 57 pieces,  4.79 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41222: broken off: NotConnected(), 56 pieces,  4.72 pieces a second before,    -  after, longest wait 0.27 s before, 0.21 s while it divides
+    port 41228: broken off: NotConnected(), 56 pieces,  4.72 pieces a second before,    -  after, longest wait 0.28 s before, 0.21 s while it divides
+    port 41234: broken off: NotConnected(), 56 pieces,  4.72 pieces a second before,    -  after, longest wait 0.28 s before, 0.21 s while it divides
+    port 41248: broken off: NotConnected(), 56 pieces,  4.72 pieces a second before,    -  after, longest wait 0.28 s before, 0.21 s while it divides
+    port 41260: broken off: NotConnected(), 56 pieces,  4.72 pieces a second before,    -  after, longest wait 0.28 s before, 0.21 s while it divides
+    port 37730: whole, 62 pieces,    -  pieces a second before,  4.76 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37724: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37710: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37732: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.75 pieces a second for each before, 4.75 after, 1.00 times as many; nobody waited longer than 0.21 s
+    8 were there when it began, and had everything 0.1 s after that, the last one 0.1 s
+    4 came later: the first piece after 0.2 s, then 4.75 a second for each
+    the database has 699 rows, and 0 of them for the second time
+rows-without-1: OK
+    (121 GiB free, 18:54:13)
+## WITHOUT=1 ./replace.sh rows-without-2 rows
+    it is started again without Cleave, and serves after 1.82 s
+    266 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.03 s; 2 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... ConnectionRefusedError(111, 'Connection refused') at 13.4 s
+    port 41820: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41828: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41848: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41858: broken off: NotConnected(), 57 pieces,  4.77 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41832: broken off: NotConnected(), 57 pieces,  4.78 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41866: broken off: NotConnected(), 57 pieces,  4.79 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41862: broken off: NotConnected(), 57 pieces,  4.79 pieces a second before,    -  after, longest wait 0.22 s before, 0.21 s while it divides
+    port 41864: broken off: NotConnected(), 57 pieces,  4.79 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 45828: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45858: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45814: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45844: whole, 62 pieces,    -  pieces a second before,  4.75 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.78 pieces a second for each before, 4.75 after, 0.99 times as many; nobody waited longer than 0.21 s
+    8 were there when it began, and had everything 0.1 s after that, the last one 0.1 s
+    4 came later: the first piece after 0.2 s, then 4.75 a second for each
+    the database has 704 rows, and 0 of them for the second time
+rows-without-2: OK
+    (121 GiB free, 18:55:19)
