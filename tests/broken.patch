@@ -4338,7 +4338,7 @@
              pins::load(&turn, OBJECT, &MAPS)?
 
 # Whoever is in the middle of asking has to wait as well
-# not run yet
+# noticed by split: somebody is in the middle of asking when nobody may ask any more, and it divides: 1, not 0
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -325,3 +325,3 @@
@@ -4348,7 +4348,7 @@
  }
 
 # That nobody has listened for a while is not noticed
-# not run yet
+# noticed by split: since then nobody has listened, and it does not divide: 0, not 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -460,3 +460,3 @@
@@ -4374,7 +4374,7 @@
                  (_, Some(heard)) => heard.is_ours != one.is_client,
 
 # Of whom it is not known whether he has an answer is not said
-# not run yet
+# noticed by split: and who has been silent since he was answered at once is named: no 'who has spoken last cannot be told of these, who have been silent since before that: 10.9.0.1:' in '   0.685 s  13 of 26 connections
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -526,3 +526,3 @@
@@ -4384,7 +4384,7 @@
                      note!(
 
 # What stands with another version of Cleave is taken for one of ours
-# not run yet
+# noticed by split: which says why: no 'cut 1 is open with another version of Cleave, and only that one can end it' in 'cut 1: invalid value size 40, expected 32\nError: 1 not settled\n'
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -427,3 +427,3 @@
@@ -4394,7 +4394,7 @@
          "cut {cut} is open with another version of Cleave, and only that one can end it"
 
 # What cannot be read stands for nothing at all
-# not run yet
+# noticed by split: what stands since then is not ended by settle: 0, not 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -423,9 +423,8 @@

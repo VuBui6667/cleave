@@ -1057,6 +1057,7 @@ def world_finish_unheard():
     asks.sendall(b"that")
     wait(lambda: "heard b'that'" in open(f"{PLAY}/log-original").read())
     asks.sendall(b"bye")  # the server does not look there any more
+    same("the server has asked", asks.recv(100), b"what?")  # or else closing would break the connection off
     asks.close()
 
     def asks_once(one):
