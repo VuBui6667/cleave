@@ -10,6 +10,8 @@
     crowd.py wall ADDRESS MANY PIECES                the same as answers, each again and again, and what they get is said
                                                      at once, for watch.py
     crowd.py shells ADDRESS DIRECTORY MANY LINES     work in a terminal over SSH, and leave when that many lines are done
+    crowd.py rooms ADDRESS DIRECTORY MANY LINES      talk with each other in one room of an IRC server: everybody has to hear
+                                                     every line of all others, and to find all of them there at the end
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
@@ -44,7 +46,7 @@ QUESTIONS = [
 ]
 
 
-LATER, AGAIN = 0.0, None
+LATER, AGAIN, TOGETHER = 0.0, None, range(0)
 
 
 def now():
@@ -158,6 +160,93 @@ def shells(address, number, lines, tell):
             ssh.wait(20)
             return "whole" if line.strip() == f"it is secret-{number}" else f"the shell knows something else: {line.strip()}"
     return f"it stopped after {done}"
+
+
+class Irc:
+    def __init__(self, address, name):
+        self.sock = socket.create_connection(door(address, 6667), 30)
+        self.rest, self.lines = b"", []
+        self.say(f"NICK {name}", f"USER {name} 0 * :{name}")
+
+    def say(self, *lines):
+        self.sock.sendall("".join(line + "\r\n" for line in lines).encode())
+
+    def hear(self, until):
+        """The lines that come before then, each as who says it, and its words."""
+        while True:
+            while self.lines:
+                words = self.lines.pop(0).decode().split(" ")
+                if words[0] == "PING":
+                    self.say("PONG " + words[1])
+                else:
+                    yield words[0].lstrip(":").split("!")[0], words[1:]
+            if (left := until - time.monotonic()) <= 0:
+                return
+            self.sock.settimeout(left)
+            try:
+                more = self.sock.recv(65536)
+            except TimeoutError:
+                return
+            if not more:
+                raise ConnectionError("the server has hung up")
+            *self.lines, self.rest = (self.rest + more).split(b"\r\n")
+
+
+def rooms(address, number, lines, tell):
+    """What the server knows of one of them the others get: so these cannot be divided, and have to leave together."""
+    lines, name, others = int(lines), f"p{number}", {f"p{one}" for one in TOGETHER if one != number}
+    irc = Irc(address, name)
+    tell(by=irc.sock.getsockname()[1], asks="a room")
+    there, heard, stage, said, topic = set(), dict.fromkeys(others, 0), {"done": set(), "bye": set()}, 0, None
+    irc.say("JOIN #room", *[f"TOPIC #room :known since {number}"] * (number == TOGETHER[0]))
+    until = time.monotonic() + 60
+
+    def hear(seconds, enough):
+        nonlocal topic
+        for who, words in irc.hear(time.monotonic() + seconds):
+            if words[0] == "PRIVMSG":
+                what = words[2].lstrip(":")
+                if what in stage:
+                    stage[what].add(who)
+                elif int(what) != heard[who] + 1:
+                    raise ValueError(f"after line {heard[who]} of {who} came {what}")
+                else:
+                    heard[who] += 1
+                    tell(f"{who} {what}")
+            elif words[0] == "353":
+                there.update(one.lstrip(":@+") for one in words[4:])
+            elif words[0] == "JOIN":
+                there.add(who)
+            elif words[0] in ("332", "TOPIC"):
+                topic = " ".join(words[2 if words[0] == "TOPIC" else 3 :]).lstrip(":")
+            elif words[0] in ("QUIT", "PART", "KICK") and not stage["bye"]:
+                raise ValueError(f"{who} is not in the room any more")
+            if enough():
+                return True
+        return enough()
+
+    if not hear(until - time.monotonic(), lambda: others <= there):
+        return f"only {len(there)} have come into the room"
+    since = time.monotonic()
+    while said < lines:
+        said += 1
+        irc.say(f"PRIVMSG #room :{said}")
+        hear(max(0.001, since + said * 0.2 - time.monotonic()), lambda: False)
+    if not hear(60, lambda: min(heard.values()) == lines):
+        return f"not every line has come: {heard}"
+    irc.say("PRIVMSG #room :done")
+    hear(60, lambda: stage["done"] == others)
+    there.clear()
+    was, topic = topic, None
+    irc.say("NAMES #room", "TOPIC #room")
+    if not hear(60, lambda: others <= there and topic):
+        return f"the server does not know all of them any more, but {sorted(there)}"
+    if topic != was or topic != f"known since {TOGETHER[0]}":
+        return f"the room is another one: {topic}"
+    irc.say("PRIVMSG #room :bye")
+    hear(60, lambda: stage["bye"] == others)
+    irc.say("QUIT")
+    return "whole"
 
 
 def files(address, number, sha256, tell):
@@ -352,9 +441,12 @@ def asks(address, kind, seconds):
     while time.monotonic() < begun + seconds:
         since = time.monotonic()
         try:
-            with socket.create_connection(door(address, 8080 if kind == "answers" else 22), 30) as line:
+            with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667}.get(kind, 22)), 30) as line:
                 line.settimeout(30)
-                if kind == "answers":
+                if kind == "rooms":
+                    line.sendall(b"NICK a%d\r\nUSER asks 0 * :asks\r\n" % (time.monotonic_ns() // 1000 % 10**8))
+                    is_ = next(words[0].lstrip(":") for words in map(str.split, line.makefile()) if words[1:2] == ["001"])
+                elif kind == "answers":
                     line.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
                 else:
@@ -441,11 +533,11 @@ if __name__ == "__main__":
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))
-        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
+        case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "rooms" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
             os.makedirs(place, exist_ok=True)
             begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)
             AGAIN = f"{place}/again"
-            numbers = range(begin, begin + int(many))
+            numbers = TOGETHER = range(begin, begin + int(many))
             all = [threading.Thread(target=one, args=(kind, address, place, number, what)) for number in numbers]
             for thread in all:
                 thread.start()

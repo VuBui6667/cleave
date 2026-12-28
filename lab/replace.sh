@@ -10,6 +10,8 @@
 #             model writes for them, and it gets a bigger model
 #   shells    sshd: MANY work in a terminal, and it gets other settings. It is told before not to turn away who comes
 #             too often without a password, for that is what the one does who asks
+#   rooms     ngircd: MANY talk with each other in one room, and it gets another name. What each of them says all others
+#             have to hear, so what the server knows of them must not be divided
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
 # EDGE is what runs something on the ingress node, as root.
@@ -50,6 +52,12 @@ shells)
     SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v sshd || apk add -q openssh-server; ssh-keygen -A; until [ -s /root/.ssh/authorized_keys ]; do sleep 0.1; done
         chmod 700 /root/.ssh; passwd -u root; [ -e /once ] || echo PerSourcePenalties no >>/etc/ssh/sshd_config; touch /once; exec /usr/sbin/sshd -D -e')
     NEW='echo VersionAddendum second >>/etc/ssh/sshd_config' READY='pgrep sshd' ;;
+rooms)
+    MANY=${MANY:-8} EACH=${EACH:-450} PORT=6667
+    SERVER=$(machine docker.io/library/python:3-alpine 512M 'command -v ngircd || apk add -q ngircd
+        [ -e /irc.conf ] || printf "%s\n" "[Global]" "Name = first.lab" "Info = a room" "Listen = 0.0.0.0" "Ports = 6667" "[Limits]" "MaxConnectionsIP = 0" "MaxPenaltyTime = 0" "[Options]" "DNS = no" "Ident = no" "PAM = no" >/irc.conf
+        exec ngircd -n -f /irc.conf')
+    NEW='sed -i s/first.lab/second.lab/ /irc.conf' READY='grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp' ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
 ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
