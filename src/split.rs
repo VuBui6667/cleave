@@ -1062,20 +1062,6 @@ impl Told {
             None => return,
         };
         let is_new = self.last.is_none_or(|(before, _)| before != is);
-        // One who went just as the edge was told of him is forgotten there before new
-        // ones are the original's again.
-        let often = match away.next.as_deref() {
-            Some(next) if next.is_about_to_stop() || !self.unknown.is_empty() => SOON,
-            _ => AT_THE_EDGE,
-        };
-        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
-        if is_new && !is_time && !matches!(state, State::Lost) {
-            // At once, and everything else when it is time.
-            if self.has_heard(say(away, is)) {
-                self.last = self.last.map(|(_, at)| (is, at));
-            }
-            return;
-        }
         let mut unknown = match state {
             State::Has(all) => {
                 let doors = away.direct.iter().flat_map(|direct| &direct.doors);
@@ -1092,10 +1078,23 @@ impl Told {
                 self.with.iter().filter(|one| !has(one)).copied().collect()
             }
             State::Lost => self.with.clone(),
-            _ if is_new => vec![],
-            _ => return,
+            _ => vec![],
         };
-        if !is_new && !is_time {
+        // One who went just as the edge was told of him is to be forgotten there
+        // before new ones are the original's again.
+        let often = match away.next.as_deref() {
+            Some(next) if next.is_about_to_stop() || !unknown.is_empty() => SOON,
+            _ => AT_THE_EDGE,
+        };
+        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
+        if is_new && !is_time && !matches!(state, State::Lost) {
+            // At once, and everything else when it is time.
+            if self.has_heard(say(away, is)) {
+                self.last = self.last.map(|(_, at)| (is, at));
+            }
+            return;
+        }
+        if !is_new && !(is_time && matches!(state, State::Has(_) | State::Lost)) {
             return;
         }
         let none = HashSet::new();

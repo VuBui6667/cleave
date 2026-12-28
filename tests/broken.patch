@@ -4178,8 +4178,8 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1067,3 +1067,3 @@
+@@ -1085,3 +1085,3 @@
          let often = match away.next.as_deref() {
--            Some(next) if next.is_about_to_stop() || !self.unknown.is_empty() => SOON,
+-            Some(next) if next.is_about_to_stop() || !unknown.is_empty() => SOON,
 +            Some(next) if next.is_about_to_stop() => SOON,
              _ => AT_THE_EDGE,
