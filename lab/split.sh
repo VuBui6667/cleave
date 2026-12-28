@@ -46,6 +46,9 @@
 # take that as well when nothing is divided? INSTEAD=nothing.
 # THEN=stray: for each connection come segments that its client has not sent: six
 # that begin one, and one that breaks it off.
+# REPLACE=1, with OUTSIDE=1, TO=1 and EDGE=1: `cleave replace`. The server starts again with something new on it, and
+# then answers by another name. One comes after the other all the while. NEW: what is done then, WORDS: more for the
+# command. A STEP is one of the process that stays, if AFTER is set.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -176,8 +179,9 @@ films)
 sums)
     # Whoever begins at an ingress node that starts again soon after is lost to the copy.
     [ "${THEN:-}" != ingress ] || LATER=0
+    [ -z "${REPLACE:-}" ] || EACH=${EACH:-120}
     MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; case ${THEN:-} in off | ingress) EACH=${EACH:-75} ;; *) EACH=${EACH:-30} ;; esac
-    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(hostname)')
+    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(cat /version 2>/dev/null || hostname)')
     give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; run "$SERVER" touch /ready
     ready() { run "$SERVER" test -e /tmp/play; } ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
@@ -238,6 +242,7 @@ for number in "${!CLIENTS[@]}"; do
     esac
     CROWD+=($!)
 done
+[ -z "${REPLACE:-}" ] || { docker exec crowd python3 /split.py comers "$ADDRESS" $((EACH - 5)) >"$R/comers" 2>&1 & CROWD+=($!); }
 sleep "$FIRST"
 
 # --- it divides
@@ -255,8 +260,10 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
     [ -z "${EDGE:-}" ] || WORDS+=(--edge "docker exec -i ingress-0")
-    echo "\$ cleave split box-$NAME --port $PORT ${WORDS[*]}"
-    CLEAVE_DIE_AT=$DIE as_root split "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
+    HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}"); }
+    echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
+    if [ -n "${AFTER:-}" ]; then export CLEAVE_DIE_AFTER=$DIE; DIE=; fi
+    CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
     [ -n "$DIE" ] || [ $CODE = 0 ] || fail "split ended with $CODE"
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
@@ -320,6 +327,7 @@ if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep 
         run "$COPY" python3 -c 'import socket; socket.create_connection(("1.1.1.1", 443), 5)' && echo "    the copy speaks to the outside" || fail "the copy does not reach the outside"
     fi
 fi
+[ ! -e "$R/comers" ] || sed 's/^/    /' "$R/comers"
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"

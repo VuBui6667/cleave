@@ -10,6 +10,7 @@ use std::net::Ipv4Addr;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -163,10 +164,20 @@ impl Cut {
     /// Starts the one who comes after: it waits for the hold, which it gets when
     /// this program ends, however it ends.
     pub fn come_after(&self) -> Result<()> {
+        /// Whether the tests have had one of them killed.
+        static KILLED: AtomicBool = AtomicBool::new(false);
         let log = File::create(path(self.number).with_extension("log"))?;
-        Command::new(std::env::current_exe()?)
-            .args(["settle", "--until-done", &self.number.to_string()])
+        let mut command = Command::new(std::env::current_exe()?);
+        command
             .env_remove("CLEAVE_DIE_AT")
+            .env_remove("CLEAVE_DIE_AFTER");
+        if let Some(at) = std::env::var_os("CLEAVE_DIE_AFTER")
+            && !KILLED.swap(true, Ordering::Relaxed)
+        {
+            command.env("CLEAVE_DIE_AT", at);
+        }
+        command
+            .args(["settle", "--until-done", &self.number.to_string()])
             .process_group(0)
             .stdin(Stdio::null())
             .stdout(log.try_clone()?)

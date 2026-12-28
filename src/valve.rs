@@ -190,6 +190,8 @@ const BPF_NOEXIST: u64 = 1;
 struct Share {
     /// One of the cuts for which all that come from one address go to the same.
     together: u32,
+    /// The cut whose copy gets all of them.
+    alone: u32,
     copies: u32,
     cuts: [u32; COPIES],
 }
@@ -205,6 +207,7 @@ impl Share {
     fn with(self, cuts: &[u32]) -> Self {
         let mut share = Self {
             together: self.together,
+            alone: self.alone,
             copies: u32::try_from(cuts.len()).expect("a handful"),
             ..Self::default()
         };
@@ -376,10 +379,7 @@ pub fn owner(cut: u32) -> Option<Owner> {
 }
 
 /// Holds connections: from now on nobody speaks on them.
-pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
-    let Some(first) = flows.first() else {
-        bail!("no connection to hold");
-    };
+pub fn hold(cut: u32, tap: &str, address: Ipv4Addr, flows: &[Flow]) -> Result<()> {
     let _turn = turn()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     if cuts.get(&cut, 0).is_ok() {
@@ -390,7 +390,7 @@ pub fn hold(cut: u32, tap: &str, flows: &[Flow]) -> Result<()> {
         owner: Owner::Original as u32,
         original_tap: index(tap)?,
         copy_tap: 0,
-        original_mac: hardware(*first.machine.ip()),
+        original_mac: hardware(address),
         copy_mac: [0; 6],
         copy_address: [0; 4],
         how: 0,
@@ -567,6 +567,19 @@ pub fn expect(cut: u32, doors: &Doors, peers: &[Ipv4Addr]) -> Result<()> {
     house(doors, peers, cut, BPF_ANY)
 }
 
+/// From now on everybody who comes to these doors is the cut's: held with it, and
+/// then its copy's.
+pub fn expect_all(cut: u32, doors: &Doors) -> Result<()> {
+    let _turn = turn()?;
+    let mut shares = table::<Door, Share>(SHARES)?;
+    for door in doors.all() {
+        let mut share = shares.get(&door, 0).unwrap_or_default();
+        share.alone = cut;
+        shares.insert(&door, &share, 0)?;
+    }
+    Ok(())
+}
+
 /// These stay with the original, unless they are somebody's already.
 pub fn stay(doors: &Doors, peers: &[Ipv4Addr]) -> Result<()> {
     house(doors, peers, 0, BPF_NOEXIST)
@@ -643,13 +656,17 @@ pub fn unshare(cut: u32) -> Result<()> {
     for (door, mut share) in all {
         let mut cuts = share.cuts().to_vec();
         cuts.retain(|one| *one != cut);
-        let is_in_it = cuts.len() < share.cuts().len() || share.together == cut;
+        let is_in_it =
+            cuts.len() < share.cuts().len() || share.together == cut || share.alone == cut;
+        if share.alone == cut {
+            share.alone = 0;
+        }
         // Those who are together stay so with whoever is left.
         if share.together == cut {
             share.together = cuts.first().copied().unwrap_or_default();
         }
         // Another cut may want them together before it has a copy.
-        if cuts.is_empty() && share.together == 0 {
+        if cuts.is_empty() && share.together == 0 && share.alone == 0 {
             shares.remove(&door)?;
         } else if is_in_it {
             shares.insert(&door, &share.with(&cuts), 0)?;
@@ -762,10 +779,13 @@ pub fn show() -> Result<()> {
             0 => "",
             _ => ", all of one address to the same",
         };
-        say!(
-            "{address}:{port}: new ones go to the original and to {:?}{how}",
-            share.cuts()
-        );
+        match share.alone {
+            0 => say!(
+                "{address}:{port}: new ones go to the original and to {:?}{how}",
+                share.cuts()
+            ),
+            cut => say!("{address}:{port}: new ones go to the copy of cut {cut}, all of them"),
+        }
     }
     let mut all: Vec<(SeenKey, Seen)> = table::<SeenKey, Seen>(SEEN)?
         .iter()

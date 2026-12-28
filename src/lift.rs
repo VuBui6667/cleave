@@ -220,7 +220,7 @@ fn cross(order: &Order, clock: &Clock, cut: &Cut, machine: &Machine, away: &Away
     step("ready");
 
     let patience = Duration::from_secs(order.patience);
-    let held = Held::begin(cut.number, tap, &away.flows(), patience)?;
+    let held = Held::begin(cut.number, tap, machine.address, &away.flows(), patience)?;
     clock.say(match away.sessions.len() {
         1 => "held: nobody speaks on the connection".to_owned(),
         all => format!("held: nobody speaks on their {all} connections"),

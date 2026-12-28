@@ -23,6 +23,8 @@ TREE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PROGRAM = "target/x86_64-unknown-linux-musl/release/cleave"
 # Those worlds of the split in which somebody comes from outside.
 DIRECT = re.findall(r"^def world_(direct\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
+# Those in which a machine starts again, less those in which somebody is killed.
+REPLACE = re.findall(r"^def world_(replace\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "halves": ["timeout", "120", "tests/halves.sh", PROGRAM],
@@ -30,8 +32,9 @@ TESTS = {
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
     "lift": ["timeout", "240", "tests/lift.sh", PROGRAM],
     "off": ["timeout", "400", "tests/off.sh", PROGRAM],
-    "split": ["timeout", "400", "tests/split.py", PROGRAM],
+    "split": ["timeout", "700", "tests/split.py", PROGRAM],
     "direct": ["timeout", "400", "tests/split.py", PROGRAM, *DIRECT],
+    "replace": ["timeout", "600", "tests/split.py", PROGRAM, *REPLACE],
 }
 PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
@@ -43,6 +46,7 @@ WHICH = {
     "src/sockets.rs": ["unit", "off", "split"],
     "src/clients.rs": ["unit", "split"],
     "src/split.rs": ["split"],
+    "src/replace.rs": ["replace"],
     "src/held.rs": ["lift", "split"],
     "src/netlink.rs": ["halves", "off"],
     "src/main.rs": ["halves"],
