@@ -1,29 +1,37 @@
-cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -3
-cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-. ./here.sh; LABEL=cleave-lab=crowd
-NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | jq -r .id)
+# How long would somebody wait if the copy began on the other worker at once? The memory comes from the pool: all of it
+# the first time, and what is new since then, if that worker still has the rest?
+. lab/here.sh; LABEL=cleave-lab=crowd; id() { jq -r .id; }; ms() { date +%s%3N; }
+NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
 base=$(vx disk list --label $LABEL --json | jq -r '[.disks[] | select(.name == "of docker.io/library/python:3-alpine")][0].id // empty')
-[ -n "$base" ] || { base=$(vx disk from-image docker.io/library/python:3-alpine --name "of docker.io/library/python:3-alpine" --label $LABEL --json | jq -r .id); vx disk wait "$base" >/dev/null; }
-for on in worker-0 worker-1; do
-    disk=$(vx disk copy "$base" --name listed --label $LABEL --json | jq -r .id); vx disk wait "$disk" >/dev/null
-    vx machine create "$disk" --name listed-$on --label $LABEL --on $on --cpus 1 --memory 512M --net "eth0=$NET" --wait --json --command python3 -- -c "
-while True: pass" | jq -r .id >/tmp/listed-$on
-done
-export A=$(cat /tmp/listed-worker-0) B=$(cat /tmp/listed-worker-1)
-look() { said=$(vx machine list --json 2>/tmp/list-error); is=$?; echo "exit $is worker-0: $(jq -r --arg one "$A" '[.machines[] | select(.id == $one) | .phase] | first // "NOT IN THE LIST"' <<<"$said" 2>/dev/null), worker-1: $(jq -r --arg one "$B" '[.machines[] | select(.id == $one) | .phase] | first // "NOT IN THE LIST"' <<<"$said" 2>/dev/null) $(head -c 200 /tmp/list-error)"
-    for one in "$A" "$B"; do got=$(vx machine get "$one" --json 2>&1); echo "get: exit $? $(jq -r .phase <<<"$got" 2>/dev/null || head -c 200 <<<"$got")"; done; }
-export -f look
-echo "== the list 600 times, four at a time, while each processor has three others to serve"
-for _ in $(seq $(($(nproc) * 3))); do (while :; do :; done) & BUSY+=($!); done
-seq 600 | timeout 240 xargs -P 4 -I{} bash -c look | sort | uniq -c | sort -rn | head
-kill "${BUSY[@]}"; wait "${BUSY[@]}" 2>/dev/null
-echo "== the other fields of a list"; vx machine list --json | jq -c 'del(.machines)'
-echo "== worker-1 says nothing for 25 seconds"
-docker ps --format '{{.Names}}' | tr '\n' ' '; echo
-at() { bc <<<"$(date +%s.%N) - $BEGAN" | cut -c1-5; }; BEGAN=$(date +%s.%N)
-docker pause worker-1 >/dev/null; while [ $(($(date +%s) - ${BEGAN%.*})) -lt 25 ]; do echo "$(at) s $(timeout 20 bash -c look | paste -sd";")"; sleep 1; done
-vx node list --json | jq -c '[.members[] | {name, kind, state, status, phase}]'
-said=$(timeout 20 vx machine exec --no-terminal --timeout 5s "$B" -- echo here 2>&1); echo "asked something: exit $? $said"
-docker unpause worker-1 >/dev/null; echo "it goes on"; BEGAN=$(date +%s.%N)
-while [ $(($(date +%s) - ${BEGAN%.*})) -lt 15 ]; do echo "$(at) s $(timeout 20 bash -c look | paste -sd";")"; sleep 1; done
-for one in "$A" "$B"; do vx machine stop "$one" >/dev/null 2>&1; vx machine wait "$one" stopped >/dev/null 2>&1; vx machine remove "$one" --disks all >/dev/null 2>&1; done
+[ -n "$base" ] || base=$(vx disk from-image docker.io/library/python:3-alpine --name "of docker.io/library/python:3-alpine" --label $LABEL --json | id)
+vx disk wait "$base" >/dev/null
+clear_() { for box in $(vx machine list --json | jq -r '.machines[] | select(.name | startswith("far-")) | .id'); do vx machine stop "$box" >/dev/null 2>&1; vx machine wait "$box" stopped >/dev/null 2>&1; vx machine remove "$box" --disks all >/dev/null 2>&1; done
+    vx point list --json | jq -r '.points[] | select(.name | startswith("far-")) | .id' | while read -r point; do vx point remove "$point" >/dev/null 2>&1; done; }
+clear_
+one() { # memory in MB, how much of it is used, how much is written in a second
+    local disk box point last= copy; disk=$(vx disk copy "$base" --name far-first --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
+    box=$(vx machine create "$disk" --name far-first --label $LABEL --on worker-0 --cpus 1 --memory "$1M" --net "eth0=$NET" --wait --json --command python3 -- -c "
+import os, time
+all = bytearray(os.urandom(1 << 20) * $2); at = 0
+open('/ready', 'w').close()
+while True:
+    for _ in range(max(1, $3 // 20)):
+        at = (at + 1) % $2; all[at << 20:(at + 1) << 20] = os.urandom(1 << 20)
+    time.sleep(0.05)" | id)
+    until vx machine exec --no-terminal "$box" -- test -e /ready 2>/dev/null; do sleep 0.3; done
+    echo "== $1 MB of memory, $2 used, $3 MB written in a second"
+    for round in 1 2 3; do
+        t0=$(ms); point=$(vx machine capture "$box" --name "far-$round" --json | id); vx point wait "$point" >/dev/null; t1=$(ms)
+        for where in worker-0 worker-1; do
+            copy=$(vx disk copy "$(vx point get "$point" --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name far-copy --label $LABEL --json | id); vx disk wait "$copy" >/dev/null; t2=$(ms)
+            made=$(vx machine create "$copy" --point "$point" --name far-copy --label $LABEL --on $where --net "eth0=$NET" --egress eth0=none --wait --json 2>/tmp/far-error | id); t3=$(ms)
+            [ -n "$made" ] || { echo "no copy on $where: $(head -c 200 /tmp/far-error)"; continue; }
+            for _ in $(seq 600); do vx machine exec --no-terminal --timeout 5s "$made" -- true 2>/dev/null && break; sleep 0.02; done; t4=$(ms)
+            echo "point $round took $((t1 - t0)) ms; a copy on $where: made after $((t3 - t2)) ms, answers after $((t4 - t2)) ms"
+            vx machine stop "$made" >/dev/null 2>&1; vx machine wait "$made" stopped >/dev/null 2>&1; vx machine remove "$made" --disks all >/dev/null 2>&1
+        done
+    done
+    clear_
+}
+one 512 100 20 2>&1; one 2048 1200 50 2>&1
+vx machine list; vx point list | head; date +%T
