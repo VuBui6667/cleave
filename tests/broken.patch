@@ -4143,3 +4143,23 @@
      }
 -    valve::stay_after_all(cut.number)?;
      clean(cut, away)
+
+# An answer of which a part is missing says that nobody serves there
+# not run yet
+--- a/src/vx.rs
++++ b/src/vx.rs
+@@ -561,3 +561,3 @@
+     // That nobody waits there is believed only if nothing of the answer is missing.
+-    let shown = shown.strip_suffix("end");
++    let shown = shown.strip_suffix("end").or(Some(""));
+     Ok(are_open(shown.context("it has not said all of it")?, ports))
+
+# Whoever stays with it anew takes a copy that he has not heard for one that is not there
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1057,3 +1057,3 @@
+             // until the copy has been heard.
+-            None => return,
++            None => without,
+         };

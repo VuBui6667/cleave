@@ -554,10 +554,13 @@ pub fn lacks(machine: &str, place: &str) -> Result<bool> {
 pub fn serves(machine: &str, ports: &[u16]) -> Result<bool> {
     // The kernel shows those that wait before all others.
     let script = "for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $all ] || { read -r _; while \
-                  read -r _ at _ is _ && [ $is = 0A ]; do echo $at; done; } <$all; done";
+                  read -r _ at _ is _ && [ $is = 0A ]; do echo $at; done; } <$all; done; echo end";
     let mut words = vec!["machine", "exec", "--no-terminal", "--timeout", "5s"];
     words.extend([machine, "--", "sh", "-c", script]);
-    Ok(are_open(&run(&words)?, ports))
+    let shown = run(&words)?;
+    // That nobody waits there is believed only if nothing of the answer is missing.
+    let shown = shown.strip_suffix("end");
+    Ok(are_open(shown.context("it has not said all of it")?, ports))
 }
 
 /// Whether all of these ports are among those that the kernel shows as open, by
