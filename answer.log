@@ -1,2 +1,11 @@
-f1ca261 0.1.4: split --edge, the direct way for whoever comes from outside; 368 mistakes on purpose
-started
+with cleave 0.1.4, /home/runner/.cleave-lab/bin/cleave
+Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
+$ cleave split box-try --port 8080 
+       0.149 s  16 of 32 connections may leave
+       2.234 s  ready to hold
+       2.364 s  held: nobody speaks on 16 connections, the other 16 go on
+       2.833 s  given to the copy mch_00df5a8524946b2906b4: 16 connections, held for 468 ms
+       3.071 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    cut 1: owned by the copy
+    10.64.0.3:8080: new ones go to the original and to [1]
