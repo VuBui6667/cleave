@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Error, Result, anyhow, ensure};
+use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::{lift, off, split, valve, vx};
@@ -107,13 +107,23 @@ fn hold(number: u32) -> Result<Hold> {
     Ok(door)
 }
 
+/// The first number that is nobody's. What root has begun may be known to the valve
+/// without a journal. Nobody else has anything there, or may look.
+fn unused() -> Result<u32> {
+    let is_root = journals() == Path::new(ROOTS);
+    for number in 1..u32::MAX {
+        if !path(number).exists() && !(is_root && valve::knows(number)?) {
+            return Ok(number);
+        }
+    }
+    bail!("no number left")
+}
+
 impl Cut {
     pub fn begin(machine: &str, work: Work) -> Result<(Self, Hold)> {
         fs::create_dir_all(journals())?;
         let gate = hold(0)?; // for choosing a number
-        let number = (1..)
-            .find(|number| !path(*number).exists() && matches!(valve::owner(*number), Ok(None)))
-            .context("no number left")?;
+        let number = unused()?;
         let own = hold(number)?;
         let cut = Self {
             number,

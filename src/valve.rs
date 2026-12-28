@@ -418,6 +418,11 @@ pub fn fence(tap: &str, patience: Duration) -> Result<Fence> {
     })
 }
 
+/// Whether there is a cut with this number, of whatever version of Cleave.
+pub fn knows(cut: u32) -> Result<bool> {
+    Ok(pins::first_word(CUTS, cut)?.is_some())
+}
+
 /// Who owns the connections of a cut, if the cut is there. Whatever is in the way
 /// of knowing it is not taken for a no: a copy would be removed that has some.
 pub fn owner(cut: u32) -> Result<Option<Owner>> {

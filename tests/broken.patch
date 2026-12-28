@@ -1287,11 +1287,11 @@
 # noticed by lift: one at a time chooses its number: '/var/lib/cleave/1.json', not ''
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -89,3 +89,3 @@
+@@ -124,3 +124,3 @@
          fs::create_dir_all(journals())?;
 -        let gate = hold(0)?; // for choosing a number
 +        let gate = ();
-         let number = (1..)
+         let number = unused()?;
 
 # Who comes after goes with the terminal
 # noticed by lift: somebody comes after it all the same: '60', not ''
