@@ -641,8 +641,12 @@ fn lead(
     away = what(cut);
     let direct = away.direct.as_ref().context("it has no edge")?;
     let since = edge::now(&direct.edges)?;
+    // Who has gone already is not led anywhere: there his end was not seen, and the
+    // next one who comes by the same port would be taken for him.
+    let open = valve::open(cut.number)?;
+    let open: HashSet<Flow> = open.into_iter().map(|(flow, _)| flow).collect();
     let mut flows = valve::standing(cut.number)?;
-    flows.retain(|flow| !ours.contains(flow.peer.ip()));
+    flows.retain(|flow| open.contains(flow) && !ours.contains(flow.peer.ip()));
     let others = known_to_the_copy(away, has);
     let others = others.filter(|flow| !ours.contains(flow.peer.ip()));
     let callers = flows.iter().chain(others).flat_map(|flow| {
@@ -1058,9 +1062,11 @@ impl Told {
             None => return,
         };
         let is_new = self.last.is_none_or(|(before, _)| before != is);
-        let often = match away.next.as_deref().is_some_and(Next::is_about_to_stop) {
-            true => SOON,
-            false => AT_THE_EDGE,
+        // One who went just as the edge was told of him is forgotten there before new
+        // ones are the original's again.
+        let often = match away.next.as_deref() {
+            Some(next) if next.is_about_to_stop() || !self.unknown.is_empty() => SOON,
+            _ => AT_THE_EDGE,
         };
         let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
         if is_new && !is_time && !matches!(state, State::Lost) {
