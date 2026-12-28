@@ -1,77 +1,8 @@
-date +%T; uname -r; nproc
-rm -rf /tmp/whose; mkdir /tmp/whose; git ls-files -z | xargs -0 cp --parents -t /tmp/whose; cd /tmp/whose
-python3 - <<'E'
-def put(path,*pairs):
-    s=open(path).read()
-    for old,new in pairs:
-        assert s.count(old)==1,(path,s.count(old),old[:90]); s=s.replace(old,new)
-    open(path,'w').write(s)
-put('bpf/valve.bpf.c',
-('''		share = bpf_map_lookup_elem(&SHARES, &door);
-		if (!share)
-			return NULL;
-		what = flow->peer;''','''		share = bpf_map_lookup_elem(&SHARES, &door);
-		if (!share) {
-			bpf_printk("WHOSE no share peer %pI4", &flow->peer);
-			return NULL;
-		}
-		what = flow->peer;'''),
-('''		if (share->together)
-			bpf_map_update_elem(&HOMES, &home, id, BPF_NOEXIST);
-''','''		if (share->together) {
-			long done = bpf_map_update_elem(&HOMES, &home, id, BPF_NOEXIST);
-			bpf_printk("WHOSE new home %u done %ld peer %pI4", *id, done, &flow->peer);
-		}
-'''),
-('''	if (!cut || cut->owner == ORIGINAL)
-		return NULL;
-	// While''','''	if (!cut || cut->owner == ORIGINAL) {
-		bpf_printk("WHOSE no cut %u peer %pI4", *id, &flow->peer);
-		return NULL;
-	}
-	// While'''),
-('''	if (cut->how == FAR && make_way(flow))
-		return NULL;
-''','''	if (cut->how == FAR && make_way(flow)) {
-		bpf_printk("WHOSE no way peer %pI4", &flow->peer);
-		return NULL;
-	}
-'''),
-('''	if (bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST)) {
-		leave_way(flow);
-''','''	long done = bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST);
-	if (done) {
-		bpf_printk("WHOSE no room %ld peer %pI4", done, &flow->peer);
-		leave_way(flow);
-'''),
-('''		if (is_elsewhere(headers, has->begun, has->said)) {
-''','''		if (is_elsewhere(headers, has->begun, has->said)) {
-			bpf_printk("WHOSE elsewhere port %u peer %pI4", bpf_ntohs(flow->peer_port), &flow->peer);
-'''),
-)
-put('tests/split.py',
-('''    same("it can go later", vx("machine", "move", copy(), "--to", "worker-1"), "")
-    for one in addresses:
-        Client(clients.all, source=one)
-''','''    same("it can go later", vx("machine", "move", copy(), "--to", "worker-1"), "")
-    print("WHOSE", f"{time.monotonic():.3f}", "begin")
-    for one in addresses:
-        Client(clients.all, source=one)
-        print("WHOSE", f"{time.monotonic():.3f}", clients.all[-1].name)
-'''),
-('''    same("each still has one machine", each(), sorted([copy()] * 3 + ["original"] * 3))
-''','''    now = each()
-    if now != sorted([copy()] * 3 + ["original"] * 3):
-        by = clients.by()
-        print("WHOSE last", [(one.name, by[one.name], one.answers) for one in clients.all[-6:]])
-        for one in addresses:
-            own = [each for each in clients.all if each.name.startswith(one + ":")]
-            print("WHOSE", one, len(own), count({each.name: by[each.name] for each in own}), [(at, each.name, by[each.name], each.answers) for at, each in enumerate(own) if by[each.name] != by[own[0].name]][:12])
-        print(run("sh", "-c", "bpftool map dump pinned /sys/fs/bpf/cleave/HOMES; bpftool map dump pinned /sys/fs/bpf/cleave/SHARES; mount -t tracefs none /mnt; grep WHOSE /mnt/trace | tail -n 60", check=False))
-    same("each still has one machine", now, sorted([copy()] * 3 + ["original"] * 3))
-'''))
-E
-which bpftool; ln -s "$OLDPWD/target" target; cargo build --release 2>&1 | tail -3
-echo | sudo tee /sys/kernel/tracing/trace >/dev/null
-sudo tests/split.py target/x86_64-unknown-linux-musl/release/cleave "cannot_move*32" >/tmp/whose/out 2>&1
-grep -c "^ok   each still" out; grep -E "^BAD|WHOSE" out | grep -v "^WHOSE [0-9]*\.[0-9]* " | cut -c1-900 | head -150; grep -c WHOSE /dev/null; cd "$OLDPWD"; cargo build --release 2>&1 | tail -1; date +%T
+echo "== whoever stays with it is killed at: left"; date +%T
+(B=$(date +%s.%N); L=; for _ in $(seq 170); do
+    N=$(sudo sh -c 'cat /var/lib/cleave/1.log; grep -o "\"stage\":[^}]*" /var/lib/cleave/1.json' 2>/dev/null; ps -eo pid,ppid,etimes,args | grep -E "[c]leave (replace|settle)|[v]x |[d]ocker exec -i ingress" | cut -c1-230)
+    K=$(sed 's/^ *[0-9]* *[0-9]* *[0-9]* //' <<<"$N")
+    [ "$K" = "$L" ] || { echo "--- $(bc <<<"$(date +%s.%N) - $B" | cut -c1-6)"; echo "$N"; }; L=$K; sleep 0.5
+done) >/tmp/watched 2>&1 &
+AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=80 MANY=100 LATER=30 lab/split.sh left sums left 2>&1; date +%T
+wait; cut -c1-260 /tmp/watched | head -c 24000

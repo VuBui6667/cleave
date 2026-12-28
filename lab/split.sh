@@ -48,7 +48,7 @@
 # that begin one, and one that breaks it off.
 # REPLACE=1, with OUTSIDE=1, TO=1 and EDGE=1: `cleave replace`. The server starts again with something new on it, and
 # then answers by another name. One comes after the other all the while. NEW: what is done then, WORDS: more for the
-# command. A STEP is one of the process that stays, if AFTER is set. LATE=1: what is new does not serve, and the command
+# command. A STEP is one of the process that stays, if AFTER is set. SICK=1: what is new does not serve, and the command
 # has to say so; then it does, and gets whoever comes. AGAIN=1: once the copy has gone by itself it is replaced again.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
@@ -273,13 +273,13 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
     [ -z "${EDGE:-}" ] || WORDS+=(--edge "docker exec -i ingress-0")
-    HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${LATE:+; rm /ready}" ${LATE:+--within 20}); }
+    HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${SICK:+; rm -f /ready}" ${SICK:+--within 20}); }
     echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
     if [ -n "${AFTER:-}" ]; then export CLEAVE_DIE_AFTER=$DIE; DIE=; fi
     CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
-    [ -n "$DIE" ] || [ $CODE = "${LATE:-0}" ] || fail "$HOW ended with $CODE"
-    [ -z "${LATE:-}" ] || {
+    [ -n "$DIE" ] || [ $CODE = "${SICK:-0}" ] || fail "$HOW ended with $CODE"
+    [ -z "${SICK:-}" ] || {
         grep -q "nobody serves there after 20 s" "$R/split-$time" || fail "it does not say that nobody serves"
         sleep 8; run "$SERVER" touch /ready; for _ in $(seq 60); do as_root settle 2>&1 | grep -q "ends when nobody" && break; sleep 0.5; done
         echo "    then somebody serves there: $(as_root settle 2>&1 | tail -n 1)"
