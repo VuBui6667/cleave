@@ -2622,12 +2622,14 @@ def world_replace_unknown():
     ended, said = replace(come, words=("--within", 5, "--ready", f"test -e {PLAY}/ready"))
     same("what is new is there, and not ready", [ended, "nobody serves there after 5 s" in said], [1, True])
     with open(f"{PLAY}/mute.new", "w") as file:
-        file.write(copy())
+        file.write(f"{copy()} still")  # whom it has: everything else it says
     os.rename(f"{PLAY}/mute.new", f"{PLAY}/mute")
     for one in run("pgrep", "-f", "settle --until-done").split():
         os.kill(int(one), signal.SIGKILL)
     cleave("settle")
-    time.sleep(8)
+    asked = lambda: sum(f" {copy()} " in line and " clients still " in line for line in open(f"{PLAY}/calls"))
+    before = asked()
+    result("he asks it", wait(lambda: asked() > before + 1, 30), [before, asked()])
     same("whoever comes is the copy's all the same", count(come(8).by()), {copy(): 8})
     os.unlink(f"{PLAY}/mute")
     open(f"{PLAY}/ready", "w").close()
