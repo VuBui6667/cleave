@@ -1,4 +1,1 @@
-cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-for one in 1 2 3; do t "WITHOUT=1 MANY=30 ./replace.sh room-without-$one rooms"; done
-t "WITHOUT=1 ./replace.sh rows-without-1 rows"
-t "WITHOUT=1 ./replace.sh rows-without-2 rows"
+cd lab; REPLACE=1 ./long.sh again-0 3 2>&1 | grep -v "^│"
