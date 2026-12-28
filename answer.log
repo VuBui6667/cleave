@@ -1,43 +1,212 @@
-== without Cleave: does Virtax pass on what a router says?
-04:41:08
+== whoever stays with it is killed at: left
+04:45:21
 │ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_c1219e3b7be9eefd0292…
-│ Creating machine mch_ccf9b1ab0b5f73746c1c
-    10 more came at once, and each was connected within 0.02 s
-    20 clients: 20 still connected, 960 answers, each with the right sum; the longest wait was 0.01 s
-    ok   everybody has got everything
-    10 clients: 10 still connected, 480 answers, each with the right sum; the longest wait was 0.01 s
-    ok   everybody has got everything
-ls: /var/lib/cleave: No such file or directory
-narrow-without: OK
-== divided, by the direct way
-04:42:02
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_525a3d0276240e130c86…
-│ Creating machine mch_539cad883b91af2790c8
-$ cleave split box-narrow-direct --port 7000 --to worker-1 --edge docker exec -i ingress-0
-       0.189 s  10 of 20 connections may leave
-       0.498 s  ready to hold
-       0.585 s  held: nobody speaks on 10 connections, the other 10 go on
-       0.937 s  given to the copy mch_f5dc3936dafa057dc3f5: 10 connections, held for 352 ms
-       2.030 s  the copy runs on worker-1
-       6.455 s  nobody from outside need the original no more, and 10 go on by way of it for now
-       6.455 s  divided: whoever comes from now on goes to one of the two
-    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+│ Waiting for the disk dsk_542d69d6af3312dbc986…
+│ Creating machine mch_3ade8b62f74492ae9607
+$ cleave replace box-at-left --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
+       0.292 s  101 of 101 connections may leave
+       0.615 s  ready to hold
+       0.854 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.297 s  given to the copy mch_e80fb4749c7b3d2942e3: 100 connections, held for 501 ms
+       2.131 s  the copy runs on worker-1
+       2.719 s  103 connections from outside need the original no more
+     106.130 s  nobody needs the original any more
+     107.232 s  it is stopped
+     117.444 s  it is started again
+     118.745 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+at-left: FAILED: replace ended with 1
+    then somebody serves there: cut 1: the split of mch_3ade8b62f74492ae9607 ends when nobody is connected to its copy, nobody at the copy mch_e80fb4749c7b3d2942e3; `cleave drain 1` ends it
     the copy is on worker-1
     cut 1: owned by the copy, by the far way
-    10.64.0.3:7000: new ones go to the original and to [1]
     the copy speaks to the outside
-    20 more came at once, and each was connected within 0.01 s
-    20 clients: 20 still connected, 960 answers, each with the right sum; the longest wait was 0.01 s
+    1274 came one after the other, and were served by box-at-left
+    the longest that one of them waited was 1.11 s; more than half a second: 1.1 s at 12.8 s
+    ok   nobody was refused
+at-left: FAILED: not first the old one, and then what is new
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 755705 answers, each with the right sum; the longest wait was 0.95 s
     ok   everybody has got everything
-    20 clients: 20 still connected, 960 answers, each with the right sum; the longest wait was 0.03 s
+    30 clients: 30 still connected, 151918 answers, each with the right sum; the longest wait was 0.03 s
     ok   everybody has got everything
-    cut 1: the split of mch_539cad883b91af2790c8 stands, 22 connections at the copy mch_f5dc3936dafa057dc3f5; `cleave drain 1` ends it
+    cut 1: the split of mch_3ade8b62f74492ae9607 ends when nobody is connected to its copy, nobody at the copy mch_e80fb4749c7b3d2942e3; `cleave drain 1` ends it
+$ cleave drain 1
+       0.352 s  whoever comes from now on goes to the original
+       0.361 s  nobody at the copy
+      12.811 s  the copy is removed
+== whoever stays with it is killed at: new
+04:48:31
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_6295b6ee04f709622c34…
+│ Creating machine mch_0f72bacf3a095f3ebafe
+$ cleave replace box-at-new --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
+       0.279 s  101 of 101 connections may leave
+       0.654 s  ready to hold
+       0.859 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.255 s  given to the copy mch_7a510396d064b7b9e431: 101 connections, held for 434 ms
+       2.029 s  the copy runs on worker-1
+       2.351 s  101 connections from outside need the original no more
+       5.858 s  nobody needs the original any more
+    Error: what is new does not get there: vx machine exec --no-terminal: rm: can't remove '/ready': No such file or directory. Everybody is served by the copy, and whoever comes too: the same command again goes on from here, and `cleave drain 1` gives it up
+at-new: FAILED: replace ended with 1
+at-new: FAILED: it does not say that nobody serves
+    then somebody serves there: cut 1: the split of mch_0f72bacf3a095f3ebafe has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: rm: can't remove '/ready': No such file or directory, 131 connections at the copy mch_7a510396d064b7b9e431; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    1252 came one after the other, and were served by box-at-new
+    the longest that one of them waited was 1.07 s; more than half a second: 0.7 s at 12.6 s, 1.1 s at 13.3 s
+    ok   nobody was refused
+at-new: FAILED: not first the old one, and then what is new
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 797749 answers, each with the right sum; the longest wait was 0.74 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 154105 answers, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_0f72bacf3a095f3ebafe has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: rm: can't remove '/ready': No such file or directory, nobody at the copy mch_7a510396d064b7b9e431; `cleave drain 1` ends it
+$ cleave drain 1
+       0.803 s  whoever comes from now on goes to the original
+       0.813 s  nobody at the copy
+      13.260 s  the copy is removed
+== whoever stays with it is killed at: stopped
+04:50:18
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_be0c4952e6e0a1f883a2…
+│ Creating machine mch_c5412cd4a386c220c986
+$ cleave replace box-at-stopped --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
+       0.298 s  100 of 100 connections may leave
+       0.685 s  ready to hold
+       0.904 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.316 s  given to the copy mch_2295a3e0a6b3d922e35c: 101 connections, held for 464 ms
+       2.106 s  the copy runs on worker-1
+       2.451 s  101 connections from outside need the original no more
+       5.195 s  nobody needs the original any more
+       6.197 s  it is stopped
+      16.817 s  it is started again
+      18.723 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+at-stopped: FAILED: replace ended with 1
+    then somebody serves there: cut 1: the split of mch_c5412cd4a386c220c986 ends when nobody is connected to its copy, 130 connections at the copy mch_2295a3e0a6b3d922e35c; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1284 came one after the other, and were served by box-at-stopped, then by second
+    the longest that one of them waited was 1.09 s; more than half a second: 0.8 s at 12.6 s, 1.1 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 802415 answers, each with the right sum; the longest wait was 0.95 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 154242 answers, each with the right sum; the longest wait was 0.06 s
+    ok   everybody has got everything
+    cut 1: the split of mch_c5412cd4a386c220c986 ends when nobody is connected to its copy, nobody at the copy mch_2295a3e0a6b3d922e35c; `cleave drain 1` ends it
+$ cleave drain 1
+       0.101 s  whoever comes from now on goes to the original
+       0.111 s  nobody at the copy
+      12.559 s  the copy is removed
+== whoever stays with it is killed at: started
+04:52:04
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_a985a7f8b22c08f8c895…
+│ Creating machine mch_b2bf3341583e8dede537
+$ cleave replace box-at-started --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
+       0.302 s  101 of 101 connections may leave
+       0.628 s  ready to hold
+       0.837 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.253 s  given to the copy mch_7d5dcff8feec6b602b20: 101 connections, held for 454 ms
+       1.986 s  the copy runs on worker-1
+       2.308 s  103 connections from outside need the original no more
+       5.054 s  nobody needs the original any more
+       6.057 s  it is stopped
+      16.475 s  it is started again
+      18.678 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+at-started: FAILED: replace ended with 1
+    then somebody serves there: cut 1: the split of mch_b2bf3341583e8dede537 ends when nobody is connected to its copy, 130 connections at the copy mch_7d5dcff8feec6b602b20; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1282 came one after the other, and were served by box-at-started, then by second
+    the longest that one of them waited was 1.05 s; more than half a second: 0.9 s at 12.3 s, 1.1 s at 13.3 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 781783 answers, each with the right sum; the longest wait was 0.76 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 152376 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_b2bf3341583e8dede537 ends when nobody is connected to its copy, nobody at the copy mch_7d5dcff8feec6b602b20; `cleave drain 1` ends it
 $ cleave drain 1
        1.003 s  whoever comes from now on goes to the original
-       1.012 s  22 connections at the copy
-      25.297 s  nobody at the copy
-      25.698 s  the copy is removed
-narrow-direct: OK
-04:44:01
+       1.012 s  nobody at the copy
+      13.472 s  the copy is removed
+== whoever stays with it is killed at: up
+04:53:51
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_3864473945bc17882d3c…
+│ Creating machine mch_6f76853ec03d0451bf64
+$ cleave replace box-at-up --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
+       0.306 s  101 of 101 connections may leave
+       0.685 s  ready to hold
+       0.907 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.357 s  given to the copy mch_0f672779bc6c481a85eb: 100 connections, held for 503 ms
+       7.135 s  the copy runs on worker-1
+       7.419 s  192 connections from outside need the original no more
+       8.076 s  nobody needs the original any more
+       9.078 s  it is stopped
+      19.498 s  it is started again
+      21.404 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+at-up: FAILED: replace ended with 1
+    then somebody serves there: cut 1: the split of mch_6f76853ec03d0451bf64 ends when nobody is connected to its copy, 130 connections at the copy mch_0f672779bc6c481a85eb; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1281 came one after the other, and were served by box-at-up, then by second
+    the longest that one of them waited was 1.06 s; more than half a second: 1.1 s at 12.8 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 782205 answers, each with the right sum; the longest wait was 0.95 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 152899 answers, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_6f76853ec03d0451bf64 ends when nobody is connected to its copy, nobody at the copy mch_0f672779bc6c481a85eb; `cleave drain 1` ends it
+$ cleave drain 1
+       1.003 s  whoever comes from now on goes to the original
+       1.012 s  nobody at the copy
+      13.459 s  the copy is removed
+== what is new does not serve at first
+04:55:38
+│ Waiting for the disk dsk_a42dfd092fe6e9440835…
+│ Waiting for the disk dsk_9b9dfa07151b8510b5bb…
+│ Creating machine mch_dfd6fb620d30cdf887af
+$ cleave replace box-late --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version; rm /ready --within 20
+       0.323 s  101 of 101 connections may leave
+       0.702 s  ready to hold
+       0.943 s  held: nobody speaks on 100 connections, the other 0 go on
+       1.417 s  given to the copy mch_d5635c57b5ea30e51052: 100 connections, held for 549 ms
+       2.187 s  the copy runs on worker-1
+       2.523 s  102 connections from outside need the original no more
+       5.028 s  nobody needs the original any more
+       6.130 s  it is stopped
+      16.446 s  it is started again
+      18.351 s  it runs, and is waited for
+    Error: nobody serves there after 20 s. Everybody is served by the copy, and whoever comes too, until somebody does: put it right in the machine, or the same command again with something else that is new. What has been written on its disk stays there
+late: FAILED: replace ended with 1
+    then somebody serves there: cut 1: the split of mch_dfd6fb620d30cdf887af ends when nobody is connected to its copy, 100 connections at the copy mch_d5635c57b5ea30e51052; `cleave drain 1` ends it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1693 came one after the other, and were served by box-late, then by second
+    the longest that one of them waited was 1.13 s; more than half a second: 1.1 s at 12.8 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 912661 answers, each with the right sum; the longest wait was 0.98 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 130518 answers, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_dfd6fb620d30cdf887af ends when nobody is connected to its copy, nobody at the copy mch_d5635c57b5ea30e51052; `cleave drain 1` ends it
+$ cleave drain 1
+       0.302 s  whoever comes from now on goes to the original
+       0.311 s  nobody at the copy
+      12.798 s  the copy is removed
+04:57:44
