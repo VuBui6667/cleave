@@ -30,6 +30,8 @@ struct Tcp {
     state: String,
     own: (IpAddr, u16),
     remote: (IpAddr, u16),
+    /// Whether something has come that nobody has read.
+    is_unread: bool,
 }
 
 impl Tcp {
@@ -80,6 +82,7 @@ fn tcp(process: u32) -> Vec<(u64, Tcp)> {
                 state: (*words.get(3)?).to_owned(),
                 own: end(words.get(1)?)?,
                 remote: end(words.get(2)?)?,
+                is_unread: words.get(4)?.split(':').nth(1)?.contains(|one| one != '0'),
             };
             Some((words.get(9)?.parse().ok()?, socket))
         }));
@@ -191,6 +194,13 @@ pub fn not_taken(process: u32) -> Vec<Flow> {
     all.filter_map(|(_, one)| one.open()).collect()
 }
 
+/// Those of them who have said something already.
+pub fn not_heard(process: u32) -> Vec<Flow> {
+    let all = tcp(process).into_iter();
+    let all = all.filter(|(number, one)| *number == 0 && one.is_unread);
+    all.filter_map(|(_, one)| one.open()).collect()
+}
+
 /// The connections of which the kernel knows in the network of a process: those
 /// that nobody holds any more as well, and those that only begin. Of these it is
 /// said: it may be that nobody wants them.
@@ -215,7 +225,50 @@ pub fn is_open(process: u32, port: u16) -> bool {
     all.any(|(_, one)| is_open(&one) && one.own.0.is_unspecified())
 }
 
+/// Who has said something last on a connection.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Last {
+    /// Nobody has said anything.
+    Nobody,
+    /// Its holder has.
+    Own,
+    /// The other end has.
+    Other,
+    /// The other end has, and its holder has not read all of it.
+    Unread,
+    /// Both, in the same tick of the kernel's clock, and so long ago.
+    Both(Duration),
+}
+
 impl Open {
+    pub fn last(&self) -> io::Result<Last> {
+        let mine = self.mine()?;
+        let (mut unread, mut long) = (0_i32, size_of::<Info>() as libc::socklen_t);
+        let mut info: Info = [0; 40];
+        // SAFETY: there is room for each, as much as said.
+        unsafe {
+            done(libc::ioctl(mine.as_raw_fd(), libc::FIONREAD as _, &raw mut unread).into())?;
+            let (of, what) = (libc::IPPROTO_TCP, libc::TCP_INFO);
+            let at = info.as_mut_ptr().cast();
+            done(libc::getsockopt(mine.as_raw_fd(), of, what, at, &raw mut long).into())?;
+        }
+        if (long as usize) < size_of::<Info>() {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
+        // Since when, in milliseconds, and in how many segments.
+        let (said, heard) = (info[11], info[13]);
+        let (has_heard, has_said) = (info[38] > 0, info[39] > 0);
+        Ok(match (has_heard, has_said) {
+            _ if unread > 0 => Last::Unread,
+            (false, false) => Last::Nobody,
+            (true, false) => Last::Other,
+            (false, true) => Last::Own,
+            _ if said == heard => Last::Both(Duration::from_millis(said.into())),
+            _ if said < heard => Last::Own,
+            _ => Last::Other,
+        })
+    }
+
     /// Ends the connection in both directions, as its holder could: whoever
     /// reads there, at either end, is told that it is over.
     pub fn end(&self) -> io::Result<()> {
@@ -280,6 +333,10 @@ pub fn ask(all: &[Open]) {
         let _ = set_option(&mine, AFTER, after).and_then(|()| set_option(&mine, ASKS, asks));
     }
 }
+
+/// What the kernel says of a connection: its `struct tcp_info`, as far as Linux 4.6
+/// has it, in words of four bytes.
+type Info = [u32; 40];
 
 /// How long a socket has to want something for the kernel to do it: its clock
 /// ticks a hundred times a second, or more often.
@@ -387,6 +444,46 @@ mod tests {
         for end in [&mut one, &mut other] {
             assert_eq!(io::Read::read(end, &mut [0]).unwrap(), 0);
         }
+    }
+
+    #[test]
+    fn it_is_known_who_has_said_something_last() {
+        let at = TcpListener::bind("127.0.0.76:0").unwrap();
+        let mut one = TcpStream::connect(at.local_addr().unwrap()).unwrap();
+        let to: Ipv4Addr = "127.0.0.76".parse().unwrap();
+        let ours = std::process::id();
+        let port = at.local_addr().unwrap().port();
+        let unheard = || {
+            let all = not_heard(ours).into_iter();
+            all.filter(|flow| flow.machine.port() == port).count()
+        };
+        assert_eq!(unheard(), 0);
+        io::Write::write_all(&mut one, b"what?").unwrap();
+        assert_eq!(unheard(), 1, "it has not been taken, and has asked");
+        let (mut other, _) = at.accept().unwrap();
+        assert_eq!(unheard(), 0);
+        let last = || {
+            let found = open(|_, remote| remote == to);
+            assert_eq!(found.len(), 1);
+            // This finds the client, from whose side it is the other way round.
+            found[0].last().unwrap()
+        };
+        let tick = Duration::from_millis(30);
+        assert_eq!(last(), Last::Own);
+        thread::sleep(tick);
+        io::Read::read_exact(&mut other, &mut [0; 5]).unwrap();
+        io::Write::write_all(&mut other, b"that").unwrap();
+        assert_eq!(last(), Last::Unread);
+        io::Read::read_exact(&mut one, &mut [0; 4]).unwrap();
+        assert_eq!(last(), Last::Other);
+        thread::sleep(tick);
+        io::Write::write_all(&mut one, b"more?").unwrap();
+        assert_eq!(last(), Last::Own);
+        let another = TcpStream::connect(at.local_addr().unwrap()).unwrap();
+        let name = another.local_addr().unwrap().port();
+        let found = open(|_, remote| remote == to);
+        let found = found.iter().find(|one| one.flow.machine.port() == name);
+        assert_eq!(found.unwrap().last().unwrap(), Last::Nobody);
     }
 
     #[test]

@@ -170,6 +170,15 @@ struct {
 	__type(value, struct flow);
 } FARS SEC(".maps");
 
+// Until when, by the clock of this node, nobody may ask the machine anything by
+// this door: what it has been asked before comes to its end.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 1024);
+	__type(key, struct door);
+	__type(value, __u64);
+} LATER SEC(".maps");
+
 // The taps of copies that are machines of their own by now, and their addresses.
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
@@ -224,6 +233,16 @@ static __always_inline __u32 end_of(struct headers *headers)
 	__u32 around = headers->ip.ihl * 4 + headers->tcp.doff * 4, all = bpf_ntohs(headers->ip.tot_len);
 
 	return all > around ? bpf_ntohl(headers->tcp.seq) + all - around : 0;
+}
+
+// Whether somebody asks the machine something, and has to wait with it. He may
+// begin a connection, hear what is said to him, and leave.
+static __always_inline int asks_too_early(struct headers *headers, struct flow *flow)
+{
+	struct door door = {.machine = flow->machine, .port = flow->machine_port};
+	__u64 *until = bpf_map_lookup_elem(&LATER, &door);
+
+	return until && bpf_ktime_get_ns() < *until && end_of(headers);
 }
 
 // The machine or its copy says something on a connection that nobody owns.
@@ -658,6 +677,10 @@ int original_in(struct __sk_buff *skb)
 	if (has)
 		return from_far(skb, headers, &flow, has);
 	cut = heard_on(headers, &flow, &id);
+	if ((!cut || cut->owner == ORIGINAL) && asks_too_early(headers, &flow)) {
+		id = skb->ifindex;
+		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
+	}
 	if (!cut) {
 		__be16 flags = flags_of(headers);
 

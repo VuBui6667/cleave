@@ -16,7 +16,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
 use serde::{Deserialize, Serialize};
 
-use crate::clients::{self, Chosen, Who};
+use crate::clients::{self, Chosen, Waits, Who};
 use crate::cut::{self, Clock, Cut, Work, step};
 use crate::edge::{self, Caller};
 use crate::far;
@@ -38,6 +38,9 @@ const TO_SERVE: Duration = Duration::from_secs(5);
 const LAST_WORDS_NOW: Duration = Duration::from_secs(3);
 /// How often a copy is asked whom it has.
 const NOW_AND_THEN: Duration = Duration::from_secs(5);
+/// How much longer than it may take a machine may be with its answer, or the
+/// kernel with letting everybody ask again.
+const A_WHILE: Duration = Duration::from_secs(1);
 /// How long it may take to say so.
 const TO_SAY: Duration = Duration::from_secs(10);
 /// How long after the time that they had, in seconds, those may still take whose
@@ -74,6 +77,11 @@ pub struct Order {
     /// without the original, and without its worker. Once for each ingress node
     #[arg(long, value_name = "COMMAND", requires = "to")]
     edge: Vec<String>,
+    /// The servers first answer whoever has asked them something, and nobody may ask
+    /// anything new meanwhile: so nothing is done twice. If that takes more than this
+    /// many seconds everything stays as it was
+    #[arg(long, value_name = "SECONDS")]
+    finish: Option<u64>,
     /// Give up, and leave everything as it was, when the connections have been
     /// held for this many seconds
     #[arg(long, value_name = "SECONDS", default_value_t = 10)]
@@ -96,6 +104,7 @@ impl Order {
             then: None,
             to: Some(order.to.clone()),
             edge: order.edge.clone(),
+            finish: order.finish,
             patience: order.patience,
         })
     }
@@ -403,6 +412,10 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     clock.say("ready to hold");
     step("ready");
 
+    let patience = Duration::from_secs(order.patience);
+    if let Some(limit) = order.finish {
+        finish(clock, cut, Duration::from_secs(limit), patience)?;
+    }
     // Others may have come meanwhile, and some have gone.
     let chosen = away.choose(id, &order.who)?;
     let flows: &[Flow] = &chosen.leave;
@@ -411,7 +424,6 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         "nobody of them is connected any more"
     );
     may_have_its_own(order, &chosen)?;
-    let patience = Duration::from_secs(order.patience);
     if !chosen.homes.is_empty() {
         valve::expect(cut.number, &away.doors, &chosen.homes)?;
     }
@@ -453,6 +465,41 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     Ok(())
 }
 
+/// Has the servers answer whoever has asked them something, while nobody may ask
+/// anything new. So nothing is in the middle of its work when the machine is
+/// copied, and nothing is done by both of the two.
+fn finish(clock: &Clock, cut: &Cut, limit: Duration, patience: Duration) -> Result<()> {
+    let away = what(cut);
+    let begun = Instant::now();
+    valve::ask_later(&away.doors, limit + A_WHILE + patience)?;
+    step("asked");
+    let within = limit.as_millis().to_string();
+    let words = ["finish", "--within", &within];
+    let waits = away.ask_of(&cut.machine, limit + A_WHILE, &words)??;
+    let waits: Waits = serde_json::from_str(&waits)?;
+    let took = begun.elapsed();
+    let (clients, servers) = (&waits.clients, &waits.servers);
+    ensure!(
+        clients.is_empty(),
+        "after {} s these have no answer yet: {}",
+        limit.as_secs(),
+        replace::names(clients)
+    );
+    ensure!(
+        servers.is_empty(),
+        "after {} s the server has none itself, from {}",
+        limit.as_secs(),
+        replace::names(servers)
+    );
+    ensure!(took < limit + A_WHILE, "the machine was too slow to say so");
+    clock.say(format_args!(
+        "everybody has his answer, and may ask again in a moment: that took {} ms",
+        took.as_millis()
+    ));
+    step("finished");
+    Ok(())
+}
+
 /// Says what follows from it that there are two of the servers, or refuses.
 fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen, is_whole: bool) -> Result<()> {
     if chosen.leave.is_empty() && !is_whole {
@@ -484,6 +531,12 @@ fn may_divide(order: &Order, clock: &Clock, chosen: &Chosen, is_whole: bool) -> 
         if !server.asks.is_empty() {
             let asks = server.asks.join(", ");
             note!("{who} is itself connected to {asks}: the copy has to connect again");
+            if order.finish.is_none() {
+                note!(
+                    "a request that is under way may be done twice there: --finish 3 lets those that \
+                     there are come to their end first, for 3 s at most"
+                );
+            }
         }
     }
     if !chosen.others.is_empty() {
@@ -525,6 +578,9 @@ fn hand_over(
     let point = vx::make(&["machine", "capture", &cut.machine, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
     step("captured");
+    if order.finish.is_some() {
+        valve::ask_now(&away.doors)?;
+    }
     let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
     let copy = &fenced.copy;
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
@@ -832,6 +888,7 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
     if valve::owner(cut.number) == Some(Owner::Nobody) {
         valve::home(cut.number)?;
     }
+    valve::ask_now(&away.doors)?;
     valve::stay_after_all(cut.number)?;
     clean(cut, away)
 }

@@ -31,12 +31,14 @@ const SEEN: &str = "SEEN";
 const SHARES: &str = "SHARES";
 const OWN: &str = "OWN";
 const HOMES: &str = "HOMES";
-const MAPS: [&str; 8] = [
+const LATER: &str = "LATER";
+const MAPS: [&str; 9] = [
     FLOWS,
     CUTS,
     SEEN,
     SHARES,
     HOMES,
+    LATER,
     OWN,
     ways::WAYS,
     ways::FARS,
@@ -388,6 +390,34 @@ pub fn owner(cut: u32) -> Option<Owner> {
         1 => Owner::Nobody,
         _ => Owner::Copy,
     })
+}
+
+/// For this time nobody may ask the machine anything by these doors, by the
+/// kernel's own clock: whoever does has to say it again. What it says is heard.
+pub fn ask_later(doors: &Doors, within: Duration) -> Result<()> {
+    let _turn = turn()?;
+    let until = pins::now() + u64::try_from(within.as_nanos()).expect("some seconds");
+    let mut later = table::<Door, u64>(LATER)?;
+    for door in doors.all() {
+        later.insert(&door, &until, 0)?;
+    }
+    Ok(())
+}
+
+/// Everybody may ask again.
+pub fn ask_now(doors: &Doors) -> Result<()> {
+    let _turn = turn()?;
+    let Ok(mut later) = table::<Door, u64>(LATER) else {
+        return Ok(()); // this node has started again, or never had to wait
+    };
+    for door in doors.all() {
+        if let Err(error) = later.remove(&door)
+            && later.get(&door, 0).is_ok()
+        {
+            return Err(error.into());
+        }
+    }
+    Ok(())
 }
 
 /// Holds connections: from now on nobody speaks on them. If there is no decision
