@@ -48,7 +48,8 @@
 # that begin one, and one that breaks it off.
 # REPLACE=1, with OUTSIDE=1, TO=1 and EDGE=1: `cleave replace`. The server starts again with something new on it, and
 # then answers by another name. One comes after the other all the while. NEW: what is done then, WORDS: more for the
-# command. A STEP is one of the process that stays, if AFTER is set.
+# command. A STEP is one of the process that stays, if AFTER is set. LATE=1: what is new does not serve, and the command
+# has to say so; then it does, and gets whoever comes.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -272,12 +273,17 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
     [ -z "${EDGE:-}" ] || WORDS+=(--edge "docker exec -i ingress-0")
-    HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}"); }
+    HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${LATE:+; rm /ready}" ${LATE:+--within 20}); }
     echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
     if [ -n "${AFTER:-}" ]; then export CLEAVE_DIE_AFTER=$DIE; DIE=; fi
     CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
-    [ -n "$DIE" ] || [ $CODE = 0 ] || fail "split ended with $CODE"
+    [ -n "$DIE" ] || [ $CODE = "${LATE:-0}" ] || fail "$HOW ended with $CODE"
+    [ -z "${LATE:-}" ] || {
+        grep -q "nobody serves there after 20 s" "$R/split-$time" || fail "it does not say that nobody serves"
+        sleep 8; run "$SERVER" touch /ready; for _ in $(seq 60); do as_root settle 2>&1 | grep -q "ends when nobody" && break; sleep 0.5; done
+        echo "    then somebody serves there: $(as_root settle 2>&1 | tail -n 1)"
+    }
     [ -z "$DIE" ] || grep -q "^killed at: $DIE$" "$R/split-$time" || fail "it was not killed at $DIE: it did not come that far"
 done
 if [ -n "${INSTEAD:-}" ]; then
@@ -339,7 +345,7 @@ if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep 
         run "$COPY" python3 -c 'import socket; socket.create_connection(("1.1.1.1", 443), 5)' && echo "    the copy speaks to the outside" || fail "the copy does not reach the outside"
     fi
 fi
-[ ! -e "$R/comers" ] || sed 's/^/    /' "$R/comers"
+[ ! -e "$R/comers" ] || { sed 's/^/    /' "$R/comers"; grep -q "were served by box-$NAME, then by second$" "$R/comers" || fail "not first the old one, and then what is new"; }
 if [ "$KIND" = sums ]; then sed 's/^/    /' "$R/crowd"; else
     mkdir "$R/seen"; for one in "${CLIENTS[@]}"; do run "$one" tar -C "$W" -c . | tar -C "$R/seen" -x; done
     python3 "$HERE/crowd.py" sum "$R/seen" "$BEGINS" "$ENDS" ${LIKE:+"$LAB/crowd/$LIKE/seen"} >"$R/sum" 2>&1 || fail "somebody has not got everything"

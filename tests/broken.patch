@@ -4076,7 +4076,7 @@
          Self {
 
 # Whoever has only begun is counted as connected to the copy
-# not run yet
+# noticed by split: and nobody counts him: no ' 8 connections at the copy' in 'cut 1: the split of mch_0 ends when nobody is connected to its copy, 9 connections at the copy mch_5; `cleave drain 1` ends it\n'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -895,3 +895,3 @@

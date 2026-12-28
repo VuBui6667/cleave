@@ -1,4 +1,7 @@
-echo "== without Cleave: does Virtax pass on what a router says?"; date +%T
-WITHOUT=1 OUTSIDE=1 NARROW=1 MANY=20 LATER=10 EACH=20 lab/split.sh narrow-without sums 2>&1
-echo "== divided, by the direct way"; date +%T
-OUTSIDE=1 TO=1 EDGE=1 NARROW=1 MANY=20 LATER=20 EACH=60 lab/split.sh narrow-direct sums 2>&1; date +%T
+for at in left new stopped started up; do
+    echo "== whoever stays with it is killed at: $at"; date +%T
+    AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=80 MANY=100 LATER=30 lab/split.sh "at-$at" sums $at 2>&1
+    sudo cat /var/lib/cleave/*.log 2>/dev/null | tail -n 5
+done
+echo "== what is new does not serve at first"; date +%T
+LATE=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=100 MANY=100 LATER=30 lab/split.sh late sums 2>&1; date +%T
