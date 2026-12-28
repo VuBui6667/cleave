@@ -14,7 +14,9 @@ lab/count.py docs/trials/2[56]-*.log                          # Virtax 0.1.23, a
 lab/count.py docs/trials/2[89]-*.log                          # split --edge
 lab/count.py docs/trials/30-*.log                             # everything else, with the same program
 lab/count.py docs/trials/31-*.log                             # cleave replace, while it was made
-lab/count.py docs/trials/3[23]-*.log                          # Virtax 0.1.24
+lab/count.py docs/trials/3[2-4]-*.log                         # Virtax 0.1.24
+lab/count.py docs/trials/3[56]-*.log                          # Virtax 0.1.25
+lab/count.py docs/trials/37-*.log                             # the same, with release 0.1.6
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -52,6 +54,10 @@ lab/count.py docs/trials/3[23]-*.log                          # Virtax 0.1.24
 | `31-replace.log` | 28 December 2026, 04:33 to 06:07 | the same | `cleave replace` while it was made: `a4c90b4`, and from the lines that say so on `e1a9628`, `fc58a7a` and `d232c22`. Between them some trials that were to explain something, without Cleave or with `split`. Put together from what the lab had printed |
 | `32-virtax-0.1.24.log` | 28 December 2026, 06:38 to 08:43 | two workers and an ingress node on a runner of GitHub's, with **Virtax 0.1.24** | `814049f`: `replace`, every kind of trial of `split`, `off`, `lift` and `try.sh`, and then the search for what was wrong in `model-2` |
 | `33-virtax-0.1.24.log` | 28 December 2026, 08:49 to 09:26 | the same, in a new lab | `187ad41`, whose program is that of release 0.1.5: every kind of trial of `replace` |
+| `34-release-0.1.5.log` | 28 December 2026, 16:40 to 16:56 | the same, in a new lab | **release 0.1.5**, as anybody gets it: `try.sh`, one trial of `replace` with each of two servers, and then the search for what was wrong, with somebody who comes every 0.04 s |
+| `35-virtax-0.1.25.log` | 28 December 2026, 17:07 to 17:50 | the same, in a new lab, with **Virtax 0.1.25** | `258245f`: every kind of trial of `replace`, with that mended |
+| `36-virtax-0.1.25.log` | 28 December 2026, 17:51 to 18:59, and 19:07 to 20:07 | the same lab, and then a new one | what became release 0.1.6, from commit to commit, as it says: with `--finish`, with a clock in the kernel for when nobody is left, and with two more servers, a chat room and one before a database. At the end an hour of new versions, one after the other. `36-replace.tsv` and `36-restart.tsv` are what the clients of two of them have written down: `lab/draw.py` made [the picture](../replace.svg) of them |
+| `37-release-0.1.6.log` | 28 December 2026, 20:07 to 22:03 | the same, in the lab of the hour before and in a new one, with Virtax 0.1.25 | the program of **release 0.1.6**: every kind of trial of `split` and of `replace`, `off`, `lift` and `try.sh`, and twelve times somebody who comes every 0.04 s. The sum of the program that is printed at the beginning of each part is the same in all of them |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -66,24 +72,25 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-944 trials on Virtax 0.1.19 and 0.1.21 to 0.1.24, with clients who were busy all the while. Most were in labs on
+1,050 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4 and 21 with that of release 0.1.5,
-which were built from the same sources but for their numbers. `lab/count.py` counts.
+version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4, 25 with that of release 0.1.5 and 60
+with that of release 0.1.6, which were built from the same sources but for their numbers. **All of the last 60 were
+right.** `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
-| `split` | 0.1.21 to 0.1.24 | 452 | 422 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 15 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
-| `replace` | 0.1.23 and 0.1.24 | 81 | 66 | 0.5 s as a rule, 1.2 s at most | Eight by the script and one of the servers, six by faults that are mended, and what became of one we do not know. Nobody lost a connection in them |
+| `split` | 0.1.21 to 0.1.25 | 474 | 441 | 0.8 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 18 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
+| `replace` | 0.1.23 to 0.1.25 | 160 | 137 | 0.5 s as a rule, 1.3 s at most | Twelve by the script and some of the servers, and eleven by faults that are mended. Nobody lost a connection in them |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
 | `lift`, a whole `pg_dump -j` | 0.1.19 | 26 | 24 | 1.4 s as a rule, 1.8 s at most | Twice the dump was faster than Cleave, and ended with an error, as it does without |
-| `off` and `lift` | 0.1.21 to 0.1.24 | 106 | 106 | 0.4 to 0.7 s between the two servers | |
+| `off` and `lift` | 0.1.21 to 0.1.25 | 111 | 111 | 0.4 to 0.7 s between the two servers | |
 
-In 245 of those that were right the command or its second process was killed, at every step there is, and in 26 of these
+In 270 of those that were right the command or its second process was killed, at every step there is, and in 29 of these
 both. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
 nothing was left. 59 trials were with [our change](../../patches/README.md) to Virtax, and all others with Virtax as it
 is.
@@ -111,16 +118,38 @@ Four smaller faults that the review showed are mended too, and only the tests be
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
-`Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
+`Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
+
+In the thirty-sixth:
+
+- **`try`, `room-1`, `room-2` and `nobody-held`, before the line that says `3923ce6`: `FAILED`**: nothing was divided.
+  An earlier version of Cleave had been in this lab, and what that keeps in the kernel had grown since. Cleave said so,
+  and everybody stayed connected to the original, but whoever takes a newer version should not have to clear away
+  anything. Now it is made anew, if nothing is open ([commands.md](../commands.md#install)). The tests had only known a
+  kernel in which no other version had been, and one of them does now. In the two chat rooms the script then waited for
+  those who came last to be in a room of their own, and they were in the same.
+- **`rows-2` and `rows-3`: `FAILED`**, and wrongly: two of those who came were told by the server that it has lost its
+  database (503), and the script took that for the door being closed. No row was there twice, and everybody got
+  everything.
+- **`nobody-held`, `nobody-captured` and `nobody-replaces`, after that line: `FAILED`**, and wrongly: the script, which
+  looks for a second process of Cleave's by its name, had found itself. All 300 were still connected, with every answer
+  right.
+- **`room-2`, after that line: no trial**. The server for the chat room lets ten wait at its door, 30 came at once, and
+  one of them had been sent away before `replace` was asked for. Now they come one after the other.
+
+In the thirty-fourth:
+
+- **`released-model` and `hunt-2`: `FAILED`**: a fault of ours, in release 0.1.5, and the same as in `model-2` of the
+  thirty-second. Somebody new was led to the copy, as he came by the port of another one who had gone
+  ([more](../replace.md#what-was-found-before-that)). Of those who came after the new version was there six got the old
+  one in the first, and one in the second. All were served, and nobody lost a connection.
 
 In the thirty-second:
 
 - **`model-2: OK`** is wrong, and `lab/count.py` counts it as failed. Whoever came after the new version was there got
   that, then for a moment the old one again, and then the new one. All were served, and nobody lost a connection. The
   script had only asked whether both versions were heard. It minds the order now, and `order-1` to `order-6` and
-  `whole-1` to `whole-8` are the same trial with that: all right. So we do not know what it was. Two things in the
-  program could have led to it, and both are mended, each with a test
-  ([more](../replace.md#what-was-found-before-that)).
+  `whole-1` to `whole-8` are the same trial with that: all right. What it was the thirty-fourth shows.
 
 In the thirty-first:
 
