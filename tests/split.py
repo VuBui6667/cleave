@@ -374,7 +374,8 @@ class Client:
     wide = b""  # as many zeros before each number, which make what they send longer
 
     def __init__(self, all, address=ORIGINAL, port=PORT, source=None, own=0):
-        self.sock = socket.create_connection((address, port), timeout=10, source_address=(source or "", own))
+        # Asked again after 1, 3, 7 and 15 seconds: with many worlds at a time it takes ten until everybody is let go.
+        self.sock = socket.create_connection((address, port), timeout=30, source_address=(source or "", own))
         self.sock.setblocking(False)
         self.name = "%s:%s" % self.sock.getsockname()
         self.sent, self.total, self.ahead, self.got = 0, 0, [], b""
