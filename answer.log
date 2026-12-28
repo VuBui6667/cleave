@@ -1,45 +1,12 @@
-   Compiling clap v4.6.10
-   Compiling object v0.41.1
-    Finished `release` profile [optimized] target(s) in 39.53s
+hello
 error: unexpected argument '--version' found
-error: vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API
-Mem:              15           2           9           0           4          13
-/dev/root       145G   20G  125G  14% /
-04:35:00
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_ddf91710d8dac8bc7a6c…
-│ Creating machine mch_abbeff594ebd9547c160
-│ Waiting for the disk dsk_a42dfd092fe6e9440835…
-│ Waiting for the disk dsk_d871d56576c895461a44…
-│ Creating machine mch_0ffefec2347fba5668fa
-$ cleave replace box-new --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
-       0.351 s  200 of 200 connections may leave
-       0.770 s  ready to hold
-       1.058 s  held: nobody speaks on 201 connections, the other 0 go on
-       1.534 s  given to the copy mch_75a92d9baf983ab10fbe: 200 connections, held for 581 ms
-       7.614 s  the copy runs on worker-1
-       7.961 s  297 connections from outside need the original no more
-       8.362 s  nobody needs the original any more
-       9.464 s  it is stopped
-      19.886 s  it is started again
-      21.795 s  it runs, and is waited for
-      26.004 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    the copy is on worker-1
-    cut 1: owned by the copy, by the far way
-    the copy speaks to the outside
-    2090 came one after the other, and were served by box-new, then by second
-    the longest that one of them waited was 1.03 s; more than half a second: 1.0 s at 12.6 s
-    ok   nobody was refused
-    60 more came at once, and each was connected within 0.04 s
-    200 clients: 200 still connected, 1283431 answers, each with the right sum; the longest wait was 1.09 s
-    ok   everybody has got everything
-    60 clients: 60 still connected, 174731 answers, each with the right sum; the longest wait was 0.06 s
-    ok   everybody has got everything
-    cut 1: the split of mch_0ffefec2347fba5668fa ends when nobody is connected to its copy, nobody at the copy mch_75a92d9baf983ab10fbe; `cleave drain 1` ends it
-$ cleave drain 1
-       0.753 s  whoever comes from now on goes to the original
-       0.764 s  nobody at the copy
-      13.246 s  the copy is removed
-new: OK
-04:37:38
+LICENSE.txt
+activate-global-python-argcomplete
+aws
+aws_completer
+azcopy
+azcopy10
+bazel
+bazelisk
+bicep
+bin-proxy
