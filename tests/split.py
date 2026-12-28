@@ -2225,7 +2225,14 @@ def world_replace():
     is_replaced(ended, said, clients, comers, "original")
     for what in ("nobody needs the original any more", "it is stopped", "it is started again"):
         has("it says how far it is", said, what)
-    has("who asks hears of it", cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy")
+    # Whoever has just left may not be gone yet, but he does not stay.
+    asked, right = cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy"
+    if right not in asked:
+        others = lambda: {who: how for who, how in known(copy()).items() if who not in [one.name for one in clients.all]}
+        print("somebody else is still there:", asked, others(), cleave("show")[1], sep="\n")
+        wait(lambda: right in cleave("settle")[1], 10)
+        asked = f"{cleave('settle')[1]}{others()}"
+    has("who asks hears of it", asked, right)
     news = come(12)
     same("whoever comes gets what is new", count(news.by()), {"second": 12})
     ended, said = replace(come, "third")
@@ -2296,8 +2303,9 @@ def witness(come):
         words = [*there, "tcpdump", "-i", card, "-s", 120, "-U", "-w", f"{PLAY}/{where}.pcap", "tcp or ip proto 4 or arp"]
         subprocess.Popen(list(map(str, words)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    copy.last = ""
+
     def hear_the_copy():
-        copy.last = None
         if wait(lambda: copy() and os.path.exists(f"{PLAY}/pid-{copy.last}"), 30):
             hear("copy", "any", *inside(copy.last))
 
