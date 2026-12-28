@@ -348,24 +348,27 @@ def wall(address, many, pieces):
 
 def asks(address, kind, seconds):
     """One after the other asks what the server is, each by a connection of his own."""
+    trace = open("/trace", "w")
     said, refused, longest, begun = [], [], 0.0, time.monotonic()
     while time.monotonic() < begun + seconds:
         since = time.monotonic()
         try:
             with socket.create_connection(door(address, 8080 if kind == "answers" else 22), 30) as line:
+                port = line.getsockname()[1]
                 line.settimeout(30)
                 if kind == "answers":
                     line.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
                 else:
                     is_ = line.makefile("rb").readline().decode().strip()
+            print(f"{time.time():.3f} {port} {is_}", file=trace, flush=True)
             if not said or said[-1][0] != is_:
                 said.append([is_, since - begun, 0])
             said[-1][2] += 1
         except (OSError, ValueError, LookupError) as error:
             refused.append(f"{error!r} at {since - begun:.1f} s")
         longest = max(longest, time.monotonic() - since)
-        time.sleep(0.2)
+        time.sleep(0.04)
     print(f"{sum(many for *_, many in said) + len(refused)} came one after the other, and heard that it is", ", then ".join(is_ for is_, *_ in said))
     print(f"the longest that one of them waited was {longest:.2f} s;", f"{len(refused)} were refused: {refused[0]}, ... {refused[-1]}" if refused else "nobody was refused")
     if len(said) != 2:
