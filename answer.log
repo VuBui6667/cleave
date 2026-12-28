@@ -1,1 +1,368 @@
-the lab is ready
+    Finished `release` profile [optimized] target(s) in 39.07s
+c163c1101ab6
+vx 0.1.24, built from f7e1cdbd367136525934cd8ce0f84f4637a5a61b.
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=200 ./split.sh again-1 sums
+$ cleave replace box-again-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.333 s  201 of 201 connections may leave
+       0.746 s  ready to hold
+       0.982 s  held: nobody speaks on 201 connections, the other 0 go on
+       1.516 s  given to the copy mch_af7cd1d9156a9848578d: 201 connections, held for 587 ms
+       2.723 s  the copy runs on worker-1
+       3.075 s  203 connections from outside need the original no more
+       3.732 s  nobody needs the original any more
+       4.734 s  it is stopped
+      15.153 s  it is started again
+      17.158 s  it runs, and is waited for
+      21.267 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    744 came one after the other, and were served by box-again-1, then by second
+    the longest that one of them waited was 1.21 s; more than half a second: 1.2 s at 12.0 s, 1.2 s at 13.3 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    200 clients: 200 still connected, 511079 answers, 2541 or more each, each with the right sum; the longest wait was 1.30 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 60613 answers, 2020 or more each, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_e394eabfcfabeccb6a54 ends when nobody is connected to its copy, nobody at the copy mch_af7cd1d9156a9848578d; `cleave drain 1` ends it
+$ cleave drain 1
+       0.603 s  whoever comes from now on goes to the original
+       0.613 s  nobody at the copy
+      13.096 s  the copy is removed
+again-1: OK
+    (125 GiB free, 06:40:45)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=200 ./split.sh again-2 sums
+$ cleave replace box-again-2 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.310 s  201 of 201 connections may leave
+       0.699 s  ready to hold
+       0.942 s  held: nobody speaks on 201 connections, the other 0 go on
+       1.399 s  given to the copy mch_3e4a5a610838c714c6a6: 201 connections, held for 505 ms
+       2.439 s  the copy runs on worker-1
+       2.789 s  202 connections from outside need the original no more
+       3.189 s  nobody needs the original any more
+       4.293 s  it is stopped
+      14.715 s  it is started again
+      16.619 s  it runs, and is waited for
+      20.827 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    734 came one after the other, and were served by box-again-2, then by second
+    the longest that one of them waited was 1.15 s; more than half a second: 1.2 s at 12.3 s, 1.0 s at 13.6 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    200 clients: 200 still connected, 538825 answers, 2677 or more each, each with the right sum; the longest wait was 1.01 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 63509 answers, 2116 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_824bab38f2ec7afbb2c5 ends when nobody is connected to its copy, nobody at the copy mch_3e4a5a610838c714c6a6; `cleave drain 1` ends it
+$ cleave drain 1
+       0.452 s  whoever comes from now on goes to the original
+       0.462 s  nobody at the copy
+      12.938 s  the copy is removed
+again-2: OK
+    (125 GiB free, 06:42:01)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 EACH=70 MANY=1000 ./split.sh many-1 sums
+$ cleave replace box-many-1 --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.446 s  1000 of 1000 connections may leave
+       0.834 s  ready to hold
+       1.164 s  held: nobody speaks on 1001 connections, the other 0 go on
+       1.791 s  given to the copy mch_3dd112e40a6b6457af41: 1001 connections, held for 703 ms
+       3.965 s  the copy runs on worker-1
+       4.666 s  1006 connections from outside need the original no more
+       5.168 s  nobody needs the original any more
+       6.370 s  it is stopped
+      16.807 s  it is started again
+      18.812 s  it runs, and is waited for
+      23.021 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    1011 came one after the other, and were served by box-many-1, then by second
+    the longest that one of them waited was 2.92 s; more than half a second: 2.9 s at 12.1 s, 0.5 s at 15.6 s, 1.1 s at 16.2 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    1000 clients: 1000 still connected, 750317 answers, 741 or more each, each with the right sum; the longest wait was 2.79 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 85458 answers, 2846 or more each, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_61a8971246cb6d3c2a4e ends when nobody is connected to its copy, nobody at the copy mch_3dd112e40a6b6457af41; `cleave drain 1` ends it
+$ cleave drain 1
+       0.903 s  whoever comes from now on goes to the original
+       0.920 s  nobody at the copy
+      13.400 s  the copy is removed
+many-1: OK
+    (125 GiB free, 06:43:39)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-left sums left
+$ cleave replace box-dies-left --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.305 s  101 of 101 connections may leave
+       0.694 s  ready to hold
+       0.902 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.343 s  given to the copy mch_f42aca4070a604684c0b: 100 connections, held for 480 ms
+       7.319 s  the copy runs on worker-1
+       7.712 s  196 connections from outside need the original no more
+       9.226 s  nobody needs the original any more
+      10.328 s  it is stopped
+      20.751 s  it is started again
+      22.657 s  it runs, and is waited for
+      26.866 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: left
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    770 came one after the other, and were served by box-dies-left, then by second
+    the longest that one of them waited was 1.02 s; more than half a second: 1.0 s at 12.8 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 465184 answers, 4620 or more each, each with the right sum; the longest wait was 0.97 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 91335 answers, 3039 or more each, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    cut 1: the split of mch_cf62bd3f1c19975fa5f7 ends when nobody is connected to its copy, nobody at the copy mch_f42aca4070a604684c0b; `cleave drain 1` ends it
+$ cleave drain 1
+       0.252 s  whoever comes from now on goes to the original
+       0.262 s  nobody at the copy
+      12.833 s  the copy is removed
+dies-left: OK
+    (125 GiB free, 06:44:56)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-new sums new
+$ cleave replace box-dies-new --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.319 s  100 of 100 connections may leave
+       0.682 s  ready to hold
+       0.925 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.365 s  given to the copy mch_db6ab66b4fc75588b31c: 101 connections, held for 504 ms
+       2.357 s  the copy runs on worker-1
+       2.705 s  102 connections from outside need the original no more
+       3.347 s  nobody needs the original any more
+       5.752 s  it is stopped
+      16.074 s  it is started again
+      17.980 s  it runs, and is waited for
+      22.188 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: new
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    783 came one after the other, and were served by box-dies-new, then by second
+    the longest that one of them waited was 1.07 s; more than half a second: 0.7 s at 12.7 s, 1.1 s at 13.5 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 457146 answers, 4555 or more each, each with the right sum; the longest wait was 0.82 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 93496 answers, 3110 or more each, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_d4cba08f9993dfa01916 ends when nobody is connected to its copy, nobody at the copy mch_db6ab66b4fc75588b31c; `cleave drain 1` ends it
+$ cleave drain 1
+       1.004 s  whoever comes from now on goes to the original
+       1.013 s  nobody at the copy
+      13.478 s  the copy is removed
+dies-new: OK
+    (125 GiB free, 06:46:13)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-stopped sums stopped
+$ cleave replace box-dies-stopped --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.316 s  101 of 101 connections may leave
+       0.691 s  ready to hold
+       0.911 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.384 s  given to the copy mch_f84a6e434cc4b9b5ca54: 101 connections, held for 534 ms
+       2.317 s  the copy runs on worker-1
+       2.667 s  102 connections from outside need the original no more
+       3.069 s  nobody needs the original any more
+       4.172 s  it is stopped
+      15.222 s  it is started again
+      17.129 s  it runs, and is waited for
+      21.337 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: stopped
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    784 came one after the other, and were served by box-dies-stopped, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.7 s at 12.6 s, 1.0 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 430650 answers, 4293 or more each, each with the right sum; the longest wait was 0.98 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 67553 answers, 2251 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_6c08deb93db529a33c45 ends when nobody is connected to its copy, nobody at the copy mch_f84a6e434cc4b9b5ca54; `cleave drain 1` ends it
+$ cleave drain 1
+       0.954 s  whoever comes from now on goes to the original
+       0.964 s  nobody at the copy
+      13.477 s  the copy is removed
+dies-stopped: OK
+    (125 GiB free, 06:47:30)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-started sums started
+$ cleave replace box-dies-started --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.317 s  101 of 101 connections may leave
+       0.691 s  ready to hold
+       0.916 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.335 s  given to the copy mch_9e9563b5ba28ac533b84: 101 connections, held for 460 ms
+       2.297 s  the copy runs on worker-1
+       2.638 s  102 connections from outside need the original no more
+       3.039 s  nobody needs the original any more
+       4.141 s  it is stopped
+      14.467 s  it is started again
+      17.238 s  it runs, and is waited for
+      19.344 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: started
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    782 came one after the other, and were served by box-dies-started, then by second
+    the longest that one of them waited was 1.05 s; more than half a second: 0.7 s at 12.7 s, 1.1 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    100 clients: 100 still connected, 435354 answers, 4316 or more each, each with the right sum; the longest wait was 0.79 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 65369 answers, 2178 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_eccd15894f8f896c8582 ends when nobody is connected to its copy, nobody at the copy mch_9e9563b5ba28ac533b84; `cleave drain 1` ends it
+$ cleave drain 1
+       0.954 s  whoever comes from now on goes to the original
+       0.965 s  nobody at the copy
+      13.472 s  the copy is removed
+dies-started: OK
+    (125 GiB free, 06:48:47)
+## AFTER=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh dies-up sums up
+$ cleave replace box-dies-up --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.314 s  100 of 100 connections may leave
+       0.678 s  ready to hold
+       0.932 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.373 s  given to the copy mch_6a1a89f2d46d2ade2754: 101 connections, held for 494 ms
+       2.426 s  the copy runs on worker-1
+       2.793 s  102 connections from outside need the original no more
+       3.194 s  nobody needs the original any more
+       4.296 s  it is stopped
+      14.625 s  it is started again
+      16.633 s  it runs, and is waited for
+      23.625 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    whoever stays with it was killed at: up
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    the copy speaks to the outside
+    770 came one after the other, and were served by box-dies-up, then by second
+    the longest that one of them waited was 1.06 s; more than half a second: 0.7 s at 12.7 s, 1.1 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 431101 answers, 4289 or more each, each with the right sum; the longest wait was 0.99 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 93952 answers, 3128 or more each, each with the right sum; the longest wait was 0.05 s
+    ok   everybody has got everything
+    cut 1: the split of mch_42115be7cd1a3db8e0cd ends when nobody is connected to its copy, nobody at the copy mch_6a1a89f2d46d2ade2754; `cleave drain 1` ends it
+$ cleave drain 1
+       0.152 s  whoever comes from now on goes to the original
+       0.162 s  nobody at the copy
+      12.627 s  the copy is removed
+dies-up: OK
+    (125 GiB free, 06:50:03)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-checked sums checked
+$ cleave replace box-gone-checked --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.301 s  101 of 101 connections may leave
+       0.696 s  ready to hold
+       0.893 s  held: nobody speaks on 101 connections, the other 0 go on
+    killed at: checked
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 30528 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-0
+    cut 1: owned by the original
+    779 came one after the other, and were served by box-gone-checked
+    the longest that one of them waited was 0.75 s; more than half a second: 0.7 s at 12.6 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 446943 answers, 4431 or more each, each with the right sum; the longest wait was 0.96 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 95301 answers, 3172 or more each, each with the right sum; the longest wait was 0.04 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+gone-checked: OK
+    (125 GiB free, 06:51:06)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-given sums given
+$ cleave replace box-gone-given --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.304 s  101 of 101 connections may leave
+       0.642 s  ready to hold
+       0.856 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.309 s  given to the copy mch_829b952d2c646c2e75f3: 101 connections, held for 496 ms
+    killed at: given
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 31310 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-0
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    781 came one after the other, and were served by box-gone-given, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.6 s at 12.6 s, 1.0 s at 13.3 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 436075 answers, 4332 or more each, each with the right sum; the longest wait was 0.97 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 64754 answers, 2157 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_a52cea2d68e7b1c3845c ends when nobody is connected to its copy, nobody at the copy mch_829b952d2c646c2e75f3; `cleave drain 1` ends it
+$ cleave drain 1
+       0.151 s  whoever comes from now on goes to the original
+       0.161 s  nobody at the copy
+      12.633 s  the copy is removed
+gone-given: OK
+    (125 GiB free, 06:52:22)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-moved sums moved
+$ cleave replace box-gone-moved --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.294 s  101 of 101 connections may leave
+       0.681 s  ready to hold
+       0.893 s  held: nobody speaks on 102 connections, the other 0 go on
+       1.332 s  given to the copy mch_b0f77215bf32fae73f5b: 101 connections, held for 480 ms
+       2.183 s  the copy runs on worker-1
+    killed at: moved
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 32841 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    781 came one after the other, and were served by box-gone-moved, then by second
+    the longest that one of them waited was 1.04 s; more than half a second: 0.7 s at 12.7 s, 1.0 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 450655 answers, 4475 or more each, each with the right sum; the longest wait was 0.95 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 65633 answers, 2186 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_ba2e683d3f821738ddb4 ends when nobody is connected to its copy, nobody at the copy mch_b0f77215bf32fae73f5b; `cleave drain 1` ends it
+$ cleave drain 1
+       0.252 s  whoever comes from now on goes to the original
+       0.262 s  nobody at the copy
+      12.737 s  the copy is removed
+gone-moved: OK
+    (125 GiB free, 06:53:38)
+## REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30 MANY=100 ./split.sh gone-direct sums direct
+$ cleave replace box-gone-direct --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.312 s  101 of 101 connections may leave
+       0.693 s  ready to hold
+       0.913 s  held: nobody speaks on 101 connections, the other 0 go on
+       1.377 s  given to the copy mch_04ecc8c8ade1fc9ad7ee: 101 connections, held for 519 ms
+       2.391 s  the copy runs on worker-1
+       2.773 s  103 connections from outside need the original no more
+    killed at: direct
+    /home/runner/work/_temp/in/lab/here.sh: line 20: 34330 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the copy of cut 1, all of them
+    the copy speaks to the outside
+    788 came one after the other, and were served by box-gone-direct, then by second
+    the longest that one of them waited was 1.07 s; more than half a second: 0.6 s at 12.6 s, 1.1 s at 13.4 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 431227 answers, 4294 or more each, each with the right sum; the longest wait was 0.98 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 65514 answers, 2183 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    cut 1: the split of mch_806a5d40d06d5c66470a ends when nobody is connected to its copy, nobody at the copy mch_04ecc8c8ade1fc9ad7ee; `cleave drain 1` ends it
+$ cleave drain 1
+       0.603 s  whoever comes from now on goes to the original
+       0.612 s  nobody at the copy
+      13.073 s  the copy is removed
+gone-direct: OK
+    (125 GiB free, 06:54:55)
