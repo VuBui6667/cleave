@@ -113,14 +113,19 @@ Four smaller faults that the review showed are mended too, and only the tests be
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped.
 
+In the thirty-fourth:
+
+- **`released-model` and `hunt-2`: `FAILED`**: a fault of ours, in release 0.1.5, and the same as in `model-2` of the
+  thirty-second. Somebody new was led to the copy, as he came by the port of another one who had gone
+  ([more](../replace.md#what-was-found-before-that)). Of those who came after the new version was there six got the old
+  one in the first, and one in the second. All were served, and nobody lost a connection.
+
 In the thirty-second:
 
 - **`model-2: OK`** is wrong, and `lab/count.py` counts it as failed. Whoever came after the new version was there got
   that, then for a moment the old one again, and then the new one. All were served, and nobody lost a connection. The
   script had only asked whether both versions were heard. It minds the order now, and `order-1` to `order-6` and
-  `whole-1` to `whole-8` are the same trial with that: all right. So we do not know what it was. Two things in the
-  program could have led to it, and both are mended, each with a test
-  ([more](../replace.md#what-was-found-before-that)).
+  `whole-1` to `whole-8` are the same trial with that: all right. What it was the thirty-fourth shows.
 
 In the thirty-first:
 
