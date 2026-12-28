@@ -925,7 +925,6 @@ def world_finish():
     print("== the server answers everybody first, and nothing is done twice")
     Client.most = 1  # who asks waits for the answer
     clients = world(6)
-    keepers = lambda: [int(one) for one in run("pgrep", "-f", "settle --until-done", check=False).split()]
 
     def works(seconds):
         """From now on each request takes so long."""
@@ -1005,8 +1004,12 @@ def world_finish():
     order("mch_0", "wake")
     settled()
     same("then he is served", waits.by(), {waits.all[0].name: "original"})
-    clients = others([clients, waits])
 
+
+def world_finish_killed():
+    print("== the command is killed while the server answers everybody")
+    clients = world(6)
+    keepers = lambda: [int(one) for one in run("pgrep", "-f", "settle --until-done", check=False).split()]
     for step in ("asked", "finished"):
         has("it is killed", split("--finish", 3, die_at=step)[1], f"killed at: {step}")
         settled()
