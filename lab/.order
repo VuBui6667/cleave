@@ -1,6 +1,2 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12
-cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-t "./replace.sh rows-4 rows"
-t "FINISH=0 ./replace.sh rows-5 rows"
-t "APART=1 ./replace.sh rows-apart-3 rows"
-t "vx machine stop --help"
+cd lab; OF=rows REPLACE=1 ./long.sh rows-hour-1 12; for one in ~/.cleave-lab/crowd/rows-hour-1/[1-9]; do echo "== $one"; cut -c1-300 $one; done
