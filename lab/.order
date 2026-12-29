@@ -1,6 +1,5 @@
-vx machine --help 2>&1 | sed -n 1,60p
-echo "== move"; vx machine move --help 2>&1 | head -30
-echo "== services"; systemctl list-units --type=service --state=running --no-legend 2>/dev/null | grep -i virt | cut -c1-120; docker exec worker-1 systemctl list-units --type=service --state=running --no-legend 2>/dev/null | grep -i virt | cut -c1-120
-M=mch_1b6e462d909ca06e5752
-echo "== here"; sudo journalctl --no-pager -o short-precise --since "-90 min" 2>/dev/null | grep -i "$M" | cut -c1-420 | head -60
-echo "== there"; docker exec worker-1 journalctl --no-pager -o short-precise --since "-90 min" 2>/dev/null | grep -i "$M" | cut -c1-420 | head -40
+echo "== control"; sudo journalctl -u virtax-control --no-pager -o short-precise --since "12:25:40" --until "12:27:20" 2>/dev/null | grep -i "mch_1b6e462d909ca06e5752\|plac\|room\|pick\|choos" | cut -c60-520 | head -60
+echo "== there"; docker exec worker-1 journalctl --no-pager -o short-precise --since "12:26:20" --until "12:27:20" 2>/dev/null | grep -i "mch_1b6e462d909ca06e5752" | cut -c1-300 | head -12
+echo "== nodes"; export VIRTAX_API VIRTAX_API_KEY; cd lab 2>/dev/null; . ./here.sh >/dev/null 2>&1; vx node list 2>&1 | head -8; vx node --help 2>&1 | sed -n 1,30p; N=$(vx node list --json 2>/dev/null | jq -c '.[] | .[]? | {name, room, capacity, given, free, processors, memory, memory_mib}' 2>/dev/null | head -5); echo "$N"
+vx node get worker-0 2>&1 | head -40; vx node get worker-1 2>&1 | head -40
+grep -n "machine()" -A22 ./here.sh | head -40
