@@ -2400,3 +2400,13 @@
 +        if away.drains {
              // At once: whoever comes is the original's, and its tap may have the valve.
 
+# Whoever breaks off what he hears of a copy is taken for one who answers the original
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -203,3 +203,3 @@
+ 	// The original has begun another one by the port of one that is over, and this answers it.
+-	if (with && answers(headers) && with->ending.over) {
++	if (with && is_answer(headers) && with->ending.over) {
+ 		bpf_map_delete_elem(&EDGE_WITH, &caller);
+

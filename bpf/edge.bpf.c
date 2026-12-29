@@ -201,7 +201,7 @@ int edge_in(struct __sk_buff *skb)
 		with = NULL;
 	}
 	// The original has begun another one by the port of one that is over, and this answers it.
-	if (with && is_answer(headers) && with->ending.over) {
+	if (with && answers(headers) && with->ending.over) {
 		bpf_map_delete_elem(&EDGE_WITH, &caller);
 		with = NULL;
 	}

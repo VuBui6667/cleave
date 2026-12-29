@@ -2049,6 +2049,29 @@ def world_direct_ends():
     same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 
 
+def world_direct_breaks():
+    print("== they have said that nothing more comes, and the copy has not: they break off what they hear of it")
+    world(0)
+    come = edge()
+    clients = divided(come)
+    those = [one for one in clients.all if one.by == copy().encode()]
+    ports = "{ " + ", ".join(one.name.split(":")[1] for one in those) + " }"
+    comes = f"chain comes {{ type filter hook input priority 0; tcp dport {ports} drop; }}"
+    come.out_there(lambda: run("nft", f"table ip deaf {{ {comes}; }}"))
+    time.sleep(0.3)
+    for one in those:
+        one.leaves = True
+    wait(lambda: all(one.over for one in those))
+    time.sleep(0.5)
+    left = lambda: {one.name for one in those} & set(known(copy()))
+    same("the copy has something to say to them yet", len(left()), len(those))
+    come.out_there(lambda: run("nft", "delete table ip deaf"))
+    same("and hears at once that they are gone", [wait(lambda: not left(), 8), left()], [True, set()])
+    same("the others go on", go_on([one for one in clients.all if one not in those]), [])
+    same("it can end", cleave("drain", 1)[0], 0)
+    settled()
+
+
 def world_direct_again():
     print("== one who came directly has left, and comes again by the port that he had")
     world(0)

@@ -160,6 +160,13 @@ static __always_inline int is_answer(struct headers *headers)
 	return headers->tcp.syn || headers->tcp.rst;
 }
 
+// Somebody answers one who begins: he may, or nobody is there. He who breaks off
+// what he has heard of names the number after it, which is not 0.
+static __always_inline int answers(struct headers *headers)
+{
+	return headers->tcp.ack && (headers->tcp.syn || (headers->tcp.rst && !headers->tcp.seq));
+}
+
 // Something that looks like chance, and is the same when it is said again.
 static __always_inline __u32 mixed(__u32 what)
 {

@@ -74,6 +74,12 @@ def fails(test, tree):
     done = run(*TESTS[test], cwd=tree)
     if done.returncode == 0:
         return None
+    # What fails only once, with a hundred worlds at a time on a small machine, says nothing of a mistake.
+    if worlds := re.findall(r"^BAD  ([a-z_]+) ended with", done.stdout, re.M):
+        again = (run("timeout", "400", "tests/split.py", PROGRAM, *worlds[:8], cwd=tree) for _ in range(3))
+        done = next((one for one in again if one.returncode), None)
+        if not done:
+            return None
     lines = [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
     said = [line for line in lines if re.match("BAD|test .*FAILED|.*panicked|(?!ok ).*wrong", line)]
     if said:
