@@ -3397,8 +3397,13 @@ def world_replace_waits():
     same("that is an error", ended, 1)
     has("and it says why, and who", said, f"they have not come to the copy without the original yet: {clients.all[0].name}")
     same("the original has not been stopped", [os.path.exists(f"{PLAY}/done"), vx("machine", "list").count("running")], [False, 2])
+    talk = f"import socket; s = socket.socket(); s.settimeout(2); s.connect(('{OUTSIDE}', 9))"
+    speaks = lambda id: subprocess.run(inside(id, "python3", "-c", talk), capture_output=True, text=True).stderr.splitlines()[-1]
+    has("it says nothing to anybody any more: what it does goes on in the copy", speaks("mch_0"), "timed out")
+    has("which may speak", speaks(copy()), "refused")
     speak()
     is_replaced(*replace(come), clients, comers, "original")
+    has("and what is new may speak as well", speaks("mch_0"), "refused")
 
 
 def world_replace_meanwhile():
