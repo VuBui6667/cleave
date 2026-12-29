@@ -218,6 +218,17 @@ Cleave keeps both silent while Virtax makes the copy, decides once who goes on, 
 **The command may die at any point.** It starts a second process, which only waits. If the command is killed, that
 process reads what was decided, and finishes or undoes the rest.
 
+**What is hard about it, and where to read how it is done:**
+
+| What would go wrong | What is done | Where |
+| --- | --- | --- |
+| Everything that could decide is killed while nobody owns the connections | the kernel sends them home when the time is over, by its own clock. That and the decision are the same instruction, compare and swap: whichever comes first counts | `cut_of` and `decide` in [valve.bpf.c](bpf/valve.bpf.c) |
+| TCP asks again after ever longer times, so for the client a pause of 1.5 s is one of 3 s | whoever is not let through hears "host unreachable" in the name of the other end, and Linux then goes on asking four or five times a second | `not_now` in [valve.bpf.c](bpf/valve.bpf.c) |
+| A stray segment with a client's address and port costs him his connection | the valve does not judge by it, and leaves that to the one kernel that has the connection | `begun` and `heard_on` in [valve.bpf.c](bpf/valve.bpf.c), [segment.h](bpf/segment.h) |
+| The server would have to be prepared to give a client away | from beside it a process takes a second handle to the open socket, and shuts that down: the server reads that the client has hung up | `end` in [sockets.rs](src/sockets.rs) |
+| What a server does for somebody just then is done twice, once in each half | the valve notes who has spoken last on each connection. If the server is itself connected to somebody, or with `--finish`, nothing is held until nobody waits for an answer | `listen` in [valve.bpf.c](bpf/valve.bpf.c), `may_divide` in [split.rs](src/split.rs) |
+| An ingress node is told late who is whose, and somebody new comes by an old port meanwhile | each node keeps who has begun there, with which number and when, and older news does not count | [edge.bpf.c](bpf/edge.bpf.c), [edge.rs](src/edge.rs) |
+
 All of this goes through `vx`, with Virtax as it is released. Only the eBPF programs go where it has no way in for
 others yet: beside its own, with no change to them. What we would like it to do for this, a copy that is silent until it
 may speak, we have built and tried too: [patches/](patches/README.md). Why there are never two that go on:

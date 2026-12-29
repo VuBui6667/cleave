@@ -39,6 +39,13 @@ const LEFT: &str = "left";
 const REST: &str = "rest";
 /// In the copy: who may come directly.
 pub const DIRECT: &str = "direct";
+/// The addresses of the cluster's machines, where everybody leaves: what this one has
+/// with them goes along, whoever has begun it.
+pub const OURS: &str = "ours";
+/// Which connections that is.
+const GIVEN: &str = "given";
+/// How long the other end has to hear that such a connection is over.
+const TO_PART: Duration = Duration::from_secs(2);
 /// How long whoever may come directly has to do so.
 const TO_COME: Duration = Duration::from_secs(4);
 /// How long after a question he is looked at again.
@@ -82,7 +89,7 @@ pub enum Errand {
         all: bool,
     },
     /// In the copy, once it has its address: everybody else's connections are
-    /// over. Gives how many it has
+    /// over. Gives how many clients it has, and how many connections beside them
     Take {
         place: PathBuf,
         #[arg(long)]
@@ -125,8 +132,8 @@ pub enum Errand {
         #[command(flatten)]
         doors: At,
     },
-    /// In the copy: the connections that it has, or null if it has started again
-    /// since it was given them
+    /// In the copy: the connections that it has, and which of them have only begun,
+    /// or null if it has started again since it was given them
     Still {
         #[command(flatten)]
         doors: At,
@@ -137,13 +144,16 @@ pub enum Errand {
         /// say that were opened from here
         #[arg(long, value_name = "PLACE")]
         direct: Option<PathBuf>,
-        /// Not those that have only begun
-        #[arg(long)]
-        stands: bool,
+        /// Those as well that it was given beside its clients
+        #[arg(long, value_name = "PLACE")]
+        given: Option<PathBuf>,
         /// Not those who have left from here
         #[arg(long, value_name = "PLACE")]
         but: Option<PathBuf>,
     },
+    /// In the copy, before it goes: what it was given beside its clients is over, and
+    /// the other end hears it
+    Part { place: PathBuf },
     /// In the copy: all the connections that it has are over
     Close {
         #[command(flatten)]
@@ -287,6 +297,9 @@ pub struct Server {
     pub adds: Vec<String>,
     /// To whom it speaks as a client.
     pub asks: Vec<String>,
+    /// The same, where that goes along when everybody leaves.
+    #[serde(default)]
+    pub keeps: Vec<String>,
 }
 
 /// What the system notes of itself is each machine's own in any case: files in
@@ -321,6 +334,12 @@ fn read(place: &Path, what: &str) -> Result<HashSet<Flow>> {
     text.split_whitespace().map(str::parse).collect()
 }
 
+/// The machines of the cluster, if everybody leaves.
+fn ours(place: &Path) -> HashSet<Ipv4Addr> {
+    let text = fs::read_to_string(place.join(OURS)).unwrap_or_default();
+    text.split_whitespace().flat_map(str::parse).collect()
+}
+
 fn write<'a>(place: &Path, what: &str, flows: impl IntoIterator<Item = &'a Flow>) -> Result<()> {
     let flows: Vec<String> = flows.into_iter().map(Flow::to_string).collect();
     fs::write(place.join(what), flows.join("\n"))?;
@@ -350,16 +369,20 @@ fn end_all(mut all: Vec<Open>, find: impl Fn() -> Result<Vec<Open>>) -> Result<(
 }
 
 impl Server {
-    fn of(process: u32, all: &[Open], doors: &BTreeSet<u16>) -> Self {
+    fn of(process: u32, all: &[Open], doors: &BTreeSet<u16>, ours: &HashSet<Ipv4Addr>) -> Self {
         let name = fs::read_to_string(format!("/proc/{process}/comm")).unwrap_or_default();
         let asks = all.iter().filter(|one| one.holders.contains(&process));
         let asks = asks.filter(|one| !doors.contains(&one.flow.machine.port()));
+        let (keeps, asks): (Vec<&Open>, Vec<_>) =
+            asks.partition(|one| ours.contains(one.flow.peer.ip()));
+        let names = |all: Vec<&Open>| all.iter().map(|one| one.flow.peer.to_string()).collect();
         let mut server = Self {
             process,
             name: name.trim().to_owned(),
             writes: vec![],
             adds: vec![],
-            asks: asks.map(|one| one.flow.peer.to_string()).collect(),
+            asks: names(asks),
+            keeps: names(keeps),
         };
         let files = fs::read_dir(format!("/proc/{process}/fd"));
         for file in files.into_iter().flatten().flatten() {
@@ -391,7 +414,12 @@ impl Server {
                 server.writes.push(path.to_owned());
             }
         }
-        for all in [&mut server.writes, &mut server.adds, &mut server.asks] {
+        for all in [
+            &mut server.writes,
+            &mut server.adds,
+            &mut server.asks,
+            &mut server.keeps,
+        ] {
             all.sort_unstable();
             all.dedup();
         }
@@ -474,7 +502,8 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         .collect();
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
-    let others = others.map(|one| Server::of(one, &[], &doors));
+    let ours = ours(place);
+    let others = others.map(|one| Server::of(one, &[], &doors, &ours));
     let others = others.filter(|one| {
         let is_of_the_system = |file: &String| OF_THE_SYSTEM.iter().any(|of| file.starts_with(of));
         !one.writes.iter().all(is_of_the_system)
@@ -485,7 +514,7 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         others: others.map(|one| one.name).collect(),
         servers: servers
             .into_iter()
-            .map(|one| Server::of(one, &all, &doors))
+            .map(|one| Server::of(one, &all, &doors, &ours))
             .collect(),
         leave,
         homes,
@@ -543,6 +572,20 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let waiting = sockets::not_taken(FIRST).into_iter();
     let clients = at.clients()?.into_iter().map(|one| one.flow);
     leave.extend(waiting.chain(clients).filter(is_theirs));
+    if all {
+        // Nobody is served here any more: whoever has only begun goes on in the copy.
+        // So does what the machine has with another one of the cluster, whoever has
+        // begun that, and however far it is.
+        let ours = ours(place);
+        let known = sockets::known(FIRST).filter(|(flow, _)| *flow.machine.ip() == at.address);
+        let (doors, others): (Vec<_>, Vec<_>) = known.partition(|(flow, _)| at.leads(flow));
+        let begun = doors.into_iter().filter(|(_, begins)| *begins);
+        leave.extend(begun.map(|(flow, _)| flow));
+        let given = others.into_iter().map(|(flow, _)| flow);
+        let given: HashSet<Flow> = given.filter(|flow| ours.contains(flow.peer.ip())).collect();
+        write(place, GIVEN, &given)?;
+        leave.extend(given);
+    }
     write(place, LEAVE, &leave)?;
     Ok(leave.into_iter().collect())
 }
@@ -555,9 +598,12 @@ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
         let mut waiting = sockets::not_taken(FIRST);
         waiting.retain(|one| leave.contains(one));
         write(place, REST, &waiting)?;
+        // What it has with others in the cluster it may keep until it starts again:
+        // nobody hears what it says there. It might end by itself without them.
+        let given = read(place, GIVEN).unwrap_or_default();
         let find = || Ok(sockets::open(|_, _| true));
         let mut all = find()?;
-        all.retain(|one| leave.contains(&one.flow));
+        all.retain(|one| leave.contains(&one.flow) && !given.contains(&one.flow));
         end_all(all, find)?;
         fs::rename(place.join(LEAVE), place.join(LEFT))?;
     }
@@ -567,7 +613,7 @@ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
     Ok(there.map(|flow| *flow.peer.ip()).collect())
 }
 
-fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Result<usize> {
+fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Result<(usize, usize)> {
     let mut here = Netlink::open()?;
     loop {
         let has = here.addresses()?;
@@ -592,7 +638,26 @@ fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Resul
     write(place, REST, &rest)?;
     end_all(others, || connections(address))?;
     let came = came.into_iter().map(|one| one.flow).chain(waiting);
-    Ok(came.collect::<HashSet<_>>().len())
+    let given = read(place, GIVEN).unwrap_or_default();
+    let (beside, came): (HashSet<Flow>, HashSet<Flow>) =
+        came.partition(|flow| given.contains(flow));
+    reserve(&beside);
+    Ok((came.len(), beside.len()))
+}
+
+/// Nobody in the copy gets the port of one of these for a connection of his own. If both
+/// had the same at one other machine they would be one there, once that speaks to the
+/// copy by its own address.
+fn reserve(given: &HashSet<Flow>) {
+    const FILE: &str = "/proc/sys/net/ipv4/ip_local_reserved_ports";
+    let before = fs::read_to_string(FILE).unwrap_or_default();
+    let before = before.trim().to_owned();
+    let mut all: BTreeSet<String> = given
+        .iter()
+        .map(|one| one.machine.port().to_string())
+        .collect();
+    all.extend((!before.is_empty()).then_some(before));
+    let _ = fs::write(FILE, all.into_iter().collect::<Vec<_>>().join(","));
 }
 
 /// Ends what a program had not accepted yet, once it does: in the copy those who
@@ -633,23 +698,26 @@ fn still(
     at: &At,
     own: Option<Ipv4Addr>,
     direct: Option<&Path>,
-    stands: bool,
+    given: Option<&Path>,
     but: Option<&Path>,
-) -> Result<Option<Vec<Flow>>> {
+) -> Result<Option<Vec<(Flow, bool)>>> {
     let addresses = Netlink::open()?.addresses()?;
     if !addresses.iter().any(|one| one.own == Some(at.address)) {
         return Ok(None);
     }
     let doors: Vec<At> = at.and(own).collect();
-    let all = sockets::known(FIRST).filter(|(flow, _)| doors.iter().any(|at| at.leads(flow)));
+    let given = given.map(|place| read(place, GIVEN).unwrap_or_default());
+    let given = given.unwrap_or_default();
+    let is_meant = |flow: &Flow| doors.iter().any(|at| at.leads(flow)) || given.contains(flow);
+    let all = sockets::known(FIRST).filter(|(flow, _)| is_meant(flow));
     // Whoever is said to be here by its own address is led here. A stray segment
     // begins a connection as well, and he whose address it bears may be connected
     // to the original.
-    let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
-    let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
+    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
+    let mut all: Vec<(Flow, bool)> = all.collect();
     if let Some(place) = but {
         let left = read(place, LEFT)?;
-        all.retain(|flow| !left.contains(flow));
+        all.retain(|(flow, _)| !left.contains(flow));
     }
     if let Some(place) = direct {
         // The others by that address are the original's, and are only waited for
@@ -657,7 +725,7 @@ fn still(
         // original's worker, which has forgotten them, and get here no more.
         let ways = far::Ways::of(place).ok();
         let may_come = |flow: &Flow| ways.as_ref().is_some_and(|ways| ways.may_come(flow));
-        all.retain(|flow| *flow.machine.ip() != at.address || may_come(flow));
+        all.retain(|(flow, _)| *flow.machine.ip() != at.address || may_come(flow));
     }
     Ok(Some(all))
 }
@@ -673,7 +741,9 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     let mut left = read(place, DIRECT)?;
     let until = Instant::now() + TO_COME;
     loop {
-        let known: HashSet<Flow> = sockets::known(FIRST).map(|(flow, _)| flow).collect();
+        // Whoever has only begun may never be heard of again.
+        let known = sockets::known(FIRST).filter(|(_, begins)| !begins);
+        let known: HashSet<Flow> = known.map(|(flow, _)| flow).collect();
         left.retain(|flow| known.contains(flow) && !ways.is_direct(flow));
         if left.is_empty() || Instant::now() > until {
             break;
@@ -687,6 +757,20 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
         thread::sleep(TO_ANSWER);
     }
     Ok(left.into_iter().collect())
+}
+
+fn part(place: &Path) -> Result<()> {
+    let given = read(place, GIVEN).unwrap_or_default();
+    for one in sockets::open(|_, _| true) {
+        if given.contains(&one.flow) {
+            let _ = one.end(); // or its holder has let go of it
+        }
+    }
+    let until = Instant::now() + TO_PART;
+    while Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {
+        thread::sleep(TICK * 10);
+    }
+    Ok(())
 }
 
 fn loopback(here: &mut Netlink) -> Result<u32> {
@@ -750,7 +834,7 @@ pub fn run(errand: &Errand) -> Result<String> {
             patience,
         } => {
             let until = Instant::now() + Duration::from_secs(*patience);
-            Ok(take(place, *address, *own, until)?.to_string())
+            Ok(serde_json::to_string(&take(place, *address, *own, until)?)?)
         }
         Errand::CanGoFar => far::can().map(|()| String::new()),
         Errand::GoFar {
@@ -766,15 +850,16 @@ pub fn run(errand: &Errand) -> Result<String> {
             doors,
             own,
             direct,
-            stands,
+            given,
             but,
         } => Ok(serde_json::to_string(&still(
             doors,
             *own,
             direct.as_deref(),
-            *stands,
+            given.as_deref(),
             but.as_deref(),
         )?)?),
+        Errand::Part { place } => part(place).map(|()| String::new()),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {

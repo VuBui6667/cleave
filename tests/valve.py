@@ -18,7 +18,7 @@ asks of one connection who may speak on it, and what the valve leaves alone.
 
 import argparse, ctypes, fcntl, os, random, socket, struct, subprocess, sys, time
 
-from repair import SENT, TCP, set_up, take
+from repair import RECEIVED, SENT, TCP, set_up, take
 
 CLIENT, ORIGINAL, COPY = "10.8.0.1", "10.8.0.2", "10.8.0.3"
 RECORD = 16
@@ -255,14 +255,14 @@ SIDES = {}
 WRONG, RIGHT = 77, 78  # how far a frame may still go: tells the ones that may not come by from the ones that have to
 
 
-ACK, RST, SYN = 16, 4, 2
+ACK, RST, SYN, FIN = 16, 4, 2, 1
 
 
-def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK, at=1, what=b""):
+def spoken(address, port, to, to_port, ttl, offset=0, flags=ACK, at=1, heard=1, what=b""):
     """Somebody says something on a connection that need not be theirs."""
     raw = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_RAW)
     ends = socket.inet_aton(address), socket.inet_aton(to)
-    segment = struct.pack("!HHIIBBHHH", port, to_port, at, 1, 5 << 4, flags, 1, 0, 0) + what
+    segment = struct.pack("!HHIIBBHHH", port, to_port, at, heard, 5 << 4, flags, 1, 0, 0) + what
     raw.sendto(struct.pack("!BBHHHBBH4s4s", 0x45, 0, 20 + len(segment), 1, offset, ttl, TCP, 0, *ends) + segment, (to, 0))
 
 
@@ -281,11 +281,11 @@ def answered(address, port, to, to_port):
     ask = lambda what, *words: libc.syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
     flows = ask(7, "Q", ctypes.addressof(path))  # BPF_OBJ_GET
     key = ctypes.create_string_buffer(struct.pack("!4s4sHH", *map(socket.inet_aton, (address, to)), port, to_port))
-    has = ctypes.create_string_buffer(32)
+    has = ctypes.create_string_buffer(40)
     if ask(1, "=IxxxxQQ", flows, ctypes.addressof(key), ctypes.addressof(has)):  # BPF_MAP_LOOKUP_ELEM
         raise Wrong("the valve does not know the connection")
     os.close(flows)
-    return struct.unpack_from("B", has, 16)[0] != 0
+    return struct.unpack_from("B", has, 24)[0] != 0
 
 
 def asks():
@@ -355,6 +355,7 @@ def manners(number, taps, places):
         with places["copy"]:  # whose kernel has the connection, or else it would say that there is none
             made = set_up(state)[0]
         begin, said = state[SENT]
+        heard = sum((state[RECEIVED][0], len(state[RECEIVED][1]))) & 0xFFFFFFFF
         cleave("give", number, taps["copy"], COPY)
         with places["copy"]:
             for more in (b"", b"!"):  # its kernel says again what nobody has heard, and then the server says more
@@ -389,14 +390,16 @@ def manners(number, taps, places):
         if [len(copy_whole.heard()), len(whole.heard())] != [1, 2]:
             raise Wrong("that something was too long does not come to the copy if it was the copy's, and else to the original")
         with places["client"]:  # whether these come from the client the copy can tell, and nobody else
-            for flags in (SYN, RST, ACK, SYN):
-                spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags)
+            for flags in (SYN, RST, SYN, ACK, FIN, SYN):
+                spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags, at=heard + 5)
         time.sleep(0.1)
-        if [len(copy_whole.heard()), len(whole.heard())] != [4, 0]:
+        if [len(copy_whole.heard()), len(whole.heard())] != [6, 0]:
             raise Wrong("a stray segment that begins a connection, or breaks one off, takes it from the copy")
+        with places["copy"]:
+            spoken(ORIGINAL, 5431, CLIENT, port, WRONG, heard=heard)
         with places["client"]:  # by the port of a connection that is over somebody begins another one
             for flags in (RST, SYN, ACK):
-                spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags)
+                spoken(CLIENT, port, ORIGINAL, 5431, RIGHT, flags=flags, at=heard)
         with places["copy"]:
             spoken(ORIGINAL, 5431, CLIENT, port, WRONG)
         time.sleep(0.1)

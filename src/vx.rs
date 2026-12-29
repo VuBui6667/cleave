@@ -380,26 +380,61 @@ pub fn called(kind: &str, name: &str) -> Result<Vec<String>> {
         .collect())
 }
 
-/// The addresses of all machines.
-pub fn addresses() -> Result<HashSet<Ipv4Addr>> {
-    let all = json(&["machine", "list"])?;
-    let all = all["machines"].as_array();
-    let all = all.context("vx machine list has another shape")?;
-    let nets = all
-        .iter()
-        .filter_map(|one| one["shape"]["devices"].as_array());
-    let addresses = nets.flatten().filter_map(|one| one["address"].as_str());
-    addresses.map(|one| Ok(one.parse()?)).collect()
+/// One of all machines, by one of its nets.
+pub struct One {
+    pub name: String,
+    pub id: String,
+    pub net: String,
+    pub address: Ipv4Addr,
+    pub worker: String,
 }
 
-/// The nodes by which somebody may come from outside, and their addresses.
-pub fn ingress() -> Result<Vec<(String, Ipv4Addr)>> {
+/// All machines, once for each net that has an address.
+pub fn machines() -> Result<Vec<One>> {
+    let list = json(&["machine", "list"])?;
+    let list = list["machines"].as_array();
+    let mut all = vec![];
+    for one in list.context("vx machine list has another shape")? {
+        for net in one["shape"]["devices"].as_array().into_iter().flatten() {
+            if let Some(address) = net["address"].as_str() {
+                all.push(One {
+                    name: one["name"].as_str().unwrap_or_default().to_owned(),
+                    id: text(one, "id")?,
+                    net: text(net, "name")?,
+                    address: address.parse()?,
+                    worker: one["on"].as_str().unwrap_or_default().to_owned(),
+                });
+            }
+        }
+    }
+    Ok(all)
+}
+
+/// The addresses of all machines.
+pub fn addresses() -> Result<HashSet<Ipv4Addr>> {
+    Ok(machines()?.into_iter().map(|one| one.address).collect())
+}
+
+/// One of the cluster's nodes.
+pub struct Node {
+    pub name: String,
+    pub address: Ipv4Addr,
+    /// Somebody may come from outside by it.
+    pub is_ingress: bool,
+}
+
+pub fn nodes() -> Result<Vec<Node>> {
     let all = json(&["node", "list"])?;
     let all = all["members"].as_array();
     let all = all.context("vx node list has another shape")?;
-    let all = all.iter().filter(|one| one["kind"] == "ingress");
-    all.map(|one| Ok((text(one, "name")?, text(one, "at")?.parse()?)))
-        .collect()
+    let all = all.iter().map(|one| {
+        Ok(Node {
+            name: text(one, "name")?,
+            address: text(one, "at")?.parse()?,
+            is_ingress: one["kind"] == "ingress",
+        })
+    });
+    all.collect()
 }
 
 /// A public port that leads to a machine.

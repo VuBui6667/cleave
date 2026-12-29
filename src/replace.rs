@@ -13,7 +13,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
-use std::net::Ipv4Addr;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -33,10 +32,14 @@ const TO_LEAVE: Duration = Duration::from_secs(60);
 /// three times: one who still says nothing has come by another way, or nobody has
 /// begun at all.
 const TO_GO_ON: Duration = Duration::from_secs(5);
+/// How long other machines have to come to it without the original's worker.
+const TO_COME: Duration = Duration::from_secs(20);
 /// How often it is looked whether somebody serves there.
 const NOW_AND_THEN: Duration = Duration::from_secs(2);
 /// How often in a row he has to.
 const TO_BE_UP: u32 = 2;
+/// How long the original may take to answer once it has started again.
+const TO_ANSWER: Duration = Duration::from_secs(60);
 /// How long the original has to have served before the copy may go, in seconds.
 const TO_BE_TRUSTED: u64 = 60;
 /// How many are named of those who are in the way.
@@ -56,6 +59,11 @@ pub struct Order {
     /// Once for each ingress node
     #[arg(long, value_name = "COMMAND", required = true)]
     pub edge: Vec<String>,
+    /// The same for another worker, such as "ssh worker-1", if a machine runs there that
+    /// is connected to this one: a database, or a client. Without it what the two say to
+    /// each other waits while the original starts again
+    #[arg(long, value_name = "COMMAND")]
+    pub worker: Vec<String>,
     /// What is done in the machine before it starts again, in a shell, once
     /// nobody is connected to it: such as to install the new version. It may be
     /// done twice
@@ -94,6 +102,11 @@ pub struct Next {
     #[serde(default)]
     ready: Option<String>,
     stage: Stage,
+    /// The original has in its memory what it was doing with others beside its clients.
+    /// The copy goes on with that, and it would be done twice: it says nothing until it
+    /// has started again. If it is to be given something new it starts once more, before.
+    #[serde(default)]
+    pub afresh: bool,
     /// The original serves, and the edge has been told.
     #[serde(default)]
     known: bool,
@@ -120,8 +133,14 @@ impl Next {
             new: order.new.clone(),
             ready: order.ready.clone(),
             stage: Stage::Leaves,
+            afresh: false,
             known: false,
         }
+    }
+
+    /// Whether it starts again before it is given what is new.
+    fn is_first(&self) -> bool {
+        self.afresh && self.new.is_some()
     }
 
     /// Whether whoever comes now is for the original: it is what is new, and is
@@ -215,6 +234,7 @@ impl Goes {
             if let Some(next) = &mut away.next
                 && next.stage == before.stage
             {
+                next.afresh &= before.stage != Stage::Starts;
                 (next.stage, next.known) = (stage, false);
             }
         })
@@ -267,11 +287,14 @@ impl Goes {
         let mut open = valve::open(cut.number)?;
         open.retain(|(flow, _)| has.contains(flow));
         let standing: HashSet<Flow> = valve::standing(cut.number)?.into_iter().collect();
-        let is_led = |flow: &Flow| led.iter().any(|one| one.address == flow.peer);
         let open = open.into_iter().map(|(flow, _)| flow);
-        let (known, others): (Vec<Flow>, Vec<Flow>) = open.partition(is_led);
-        let (others, only_begun): (Vec<Flow>, Vec<Flow>) =
+        let (known, others): (Vec<Flow>, Vec<Flow>) = open.partition(|flow| away.is_led(flow, led));
+        let (mut others, only_begun): (Vec<Flow>, Vec<Flow>) =
             others.into_iter().partition(|flow| standing.contains(flow));
+        // Other machines that are not led go on coming by the original's worker, and what
+        // they say while it is not there they say again.
+        let ours = vx::addresses()?;
+        others.retain(|flow| away.is_clients(flow) && !ours.contains(flow.peer.ip()));
         begun.extend(only_begun);
         self.begun.retain(|flow, _| begun.contains(flow));
         for flow in &begun {
@@ -290,7 +313,10 @@ impl Goes {
         if known.is_empty() {
             return Ok(None);
         }
-        let late = away.are_late()?;
+        // One of them that says nothing at all can do so for a while.
+        let is_new = self.since.is_none_or(|at| at.elapsed() < TO_COME);
+        let mut late = away.are_late()?;
+        late.retain(|flow| away.is_led(flow, led) && (is_new || !ours.contains(flow.peer.ip())));
         Ok((!late.is_empty()).then(|| {
             let names = names(&late);
             format!("they have not come to the copy without the original yet: {names}")
@@ -305,7 +331,11 @@ impl Goes {
             _ if away.drains && !next.is_between() => {}
             Stage::Leaves => {
                 self.is_new = false;
-                if let Some(stage) = self.once_it_may_stop(cut, away, seen, Stage::New) {
+                let then = match next.is_first() {
+                    true => Stage::Stops,
+                    false => Stage::New,
+                };
+                if let Some(stage) = self.once_it_may_stop(cut, away, seen, then) {
                     step("left");
                     self.is_at(cut, next, stage)?;
                 }
@@ -313,8 +343,16 @@ impl Goes {
             Stage::New => {
                 if let Some(new) = next.new.as_ref().filter(|_| !self.is_new) {
                     let does = self.new.take().unwrap_or_else(|| {
+                        // Nothing is under way in it, and it may need others for that.
+                        let may_speak = valve::speaks_again(cut.number);
                         let (machine, new) = (cut.machine.clone(), new.clone());
-                        thread::spawn(move || vx::inside(&machine, &new))
+                        thread::spawn(move || {
+                            may_speak?;
+                            vx::until(TO_ANSWER, Duration::from_millis(200), || {
+                                vx::soon(&machine, "true")
+                            })?;
+                            vx::inside(&machine, &new)
+                        })
                     });
                     if !does.is_finished() {
                         self.new = Some(does);
@@ -333,6 +371,11 @@ impl Goes {
                     self.is_at(cut, next, stage)?;
                 }
             }
+            // Somebody else may have written that down, and been killed.
+            Stage::Stops if seen.is_lost && vx::runs(&cut.machine)? => {
+                let why = "the copy is gone, and who was there with it".to_owned();
+                self.is_at(cut, next, Stage::Waits(why))?;
+            }
             Stage::Stops => {
                 self.is_new = false;
                 vx::halt(&cut.machine).context("stopping the original")?;
@@ -340,10 +383,14 @@ impl Goes {
                 self.is_at(cut, next, Stage::Starts)?;
             }
             Stage::Starts => {
-                vx::boot(&cut.machine).context("starting the original")?;
+                start(cut, away).context("starting the original")?;
                 step("started");
                 (self.looked, self.up) = (None, 0);
-                self.is_at(cut, next, Stage::Started(None))?;
+                let then = match next.is_first() {
+                    true => Stage::New,
+                    false => Stage::Started(None),
+                };
+                self.is_at(cut, next, then)?;
             }
             Stage::Started(since) => {
                 if self.looked.is_some_and(|at| at.elapsed() < NOW_AND_THEN) {
@@ -379,6 +426,38 @@ impl Goes {
     }
 }
 
+/// Starts the original again. Whoever is connected to the copy from another machine
+/// still speaks to the original's address: its tap has the valve before it can say to
+/// them that it knows nothing of that.
+fn start(cut: &Cut, away: &Away) -> Result<()> {
+    if away.is_alone() {
+        return vx::boot(&cut.machine); // nobody comes to the copy by way of it
+    }
+    let mut guard = valve::Guard::ready()?;
+    let machine = cut.machine.clone();
+    let starts = thread::spawn(move || vx::boot(&machine));
+    let mut is_put = false;
+    while !is_put && !starts.is_finished() {
+        if valve::has_another(&away.tap, cut.number)? {
+            let before = guard.put(&away.tap, cut.number)?;
+            step("guarded");
+            if before > 0 {
+                note!(
+                    "the original had said {before} frames before the valve was there: whoever \
+                     comes to the copy from another machine may have been told that it is over"
+                );
+            }
+            is_put = true;
+        }
+        thread::sleep(Duration::from_micros(200));
+    }
+    starts.join().expect("no panic")?;
+    if valve::is_here(&away.tap) {
+        guard.put(&away.tap, cut.number)?; // or it has the same as before
+    }
+    Ok(())
+}
+
 fn is_ready(cut: &Cut, next: &Next) -> bool {
     let ready = next.ready.as_ref();
     ready.is_none_or(|ready| vx::soon(&cut.machine, ready).is_ok())
@@ -395,23 +474,6 @@ pub fn names<'a>(all: impl IntoIterator<Item = &'a Flow>) -> String {
         let _ = write!(some, " and {more} more");
     }
     some
-}
-
-/// Those who come from other machines get to the copy by the original's worker
-/// only, for as long as the original is there.
-pub fn may_all_leave(flows: &[Flow], ours: &HashSet<Ipv4Addr>) -> Result<()> {
-    let inner: Vec<&Flow> = flows
-        .iter()
-        .filter(|flow| ours.contains(flow.peer.ip()))
-        .collect();
-    ensure!(
-        inner.is_empty(),
-        "{} of them come from machines of this cluster, and get to a copy by way of the original \
-         only: {}",
-        inner.len(),
-        names(inner.iter().copied())
-    );
-    Ok(())
 }
 
 /// One of this machine's that somebody has begun, and that may go on.
@@ -448,8 +510,9 @@ fn begun(order: &Order) -> Result<Option<u32>> {
             Stage::Started(None) => Stage::New,
             _ => Stage::Leaves,
         };
+        let afresh = next.afresh;
         *next = Next::of(order);
-        next.stage = stage;
+        (next.stage, next.afresh) = (stage, afresh);
         Ok(())
     });
     changed?.context("somebody else has ended it")?;
@@ -489,6 +552,14 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
         if before.as_ref() != Some(&next.stage) && !next.is_news() {
             match &next.stage {
                 Stage::Leaves => {}
+                Stage::Stops if next.is_first() => clock.say(
+                    "nobody needs the original any more, and the copy goes on with what it was \
+                     doing: it starts afresh before it is given what is new",
+                ),
+                Stage::Starts if next.is_first() => {}
+                Stage::New if matches!(before, Some(Stage::Stops | Stage::Starts)) => {
+                    clock.say("it has started afresh")
+                }
                 Stage::New => clock.say("nobody needs the original any more"),
                 Stage::Stops => clock.say("it is stopped"),
                 Stage::Starts => clock.say("it is started again"),
