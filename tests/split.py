@@ -3587,7 +3587,7 @@ def keeps(many=12, inner=3, is_elsewhere=False, **more):
     words = ["tcpdump", "-Z", "root", "-i", "any", "-s", "100", "-B", "32768", "-w", f"{PLAY}/inner.pcap", f"host {OTHER} or host 10.9.0.101 or icmp"]
     subprocess.Popen(words, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     data = Data(there, **more)
-    come.inner = lambda many: there(lambda: Clients(many))
+    come.inner, come.at_other = lambda many: there(lambda: Clients(many)), there
     return come, data, come(many), there(lambda: Clients(inner)), Comers(come)
 
 
@@ -3843,10 +3843,25 @@ def world_replace_keeps_divided():
     ends_well(come, "other")
 
 
+# Something in the machine that is no server of its: it says something to another one all the time, by a connection of
+# its own, and looks whether its kernel has anything against that.
+SPEAKS = """import socket, time
+sock = socket.create_connection(("%s", %d))
+print("speaks", flush=True)
+while not (error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)):
+    sock.send(b"x")
+    time.sleep(0.01)
+print("hears", error, flush=True)
+"""
+
+
 def world_replace_keeps_nobody_decides():
     print("== whoever could decide is killed when the original has just been silenced, and not been asked yet what it has")
     come, data, clients, inner, comers = keeps()
     stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
+    door = come.at_other(lambda: socket.create_server((OTHER, DATA + 5)))
+    speaks = subprocess.Popen(inside("mch_0", sys.executable, "-c", SPEAKS % (OTHER, DATA + 5)), stdout=subprocess.PIPE, text=True)
+    same("something else in the machine speaks to somebody", speaks.stdout.readline(), "speaks\n")
 
     def alone():
         wait(stays, 30)
@@ -3859,7 +3874,10 @@ def world_replace_keeps_nobody_decides():
     goes_on = lambda: [set(clients.by().values()), set(inner.by().values())] == [{"original"}, {"original"}]
     same("and all go on with the original by themselves", wait(goes_on, 15), True)
     data.goes_on(clients, inner)
-    result("what it has asked the other machine meanwhile it asks again at once", 3 < data.all[0].longest < 5, data.all[0].longest)
+    # Whoever has just begun a connection would take that for a machine that is not there.
+    same("nobody in it has heard that there is no way to somebody", select.select([speaks.stdout], [], [], 0)[0], [])
+    speaks.kill()
+    door.close()
     same("what is left is cleared away", cleave("settle")[0], 0)
     same("nothing is left of it", wait(lambda: not journals(), 30), True)
     same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
