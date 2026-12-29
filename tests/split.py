@@ -92,6 +92,7 @@ class Server:
             self.has_beside(sock)
 
     def has_beside(self, sock):
+        sock.setblocking(False)  # or Python waits for something to read where there is nothing, when its state is taken
         self.beside = sock
         self.select.register(sock, 1, "beside")
 
@@ -3789,6 +3790,7 @@ def gives_up(is_lost):
         else:
             same("it is told to end", cleave("drain", 1, "--detach")[0], 0)
             same("whoever comes is the original's, and is served", count(come(4).by()), {"original": 4})
+            time.sleep(1)
             same("so were all who came one after the other", [comers.end(), comers.wrong], [["original", copy(), "original"], []])
             data.goes_on(clients, inner)
         same("the original's server has heard that its connection is over", "lost end" in log("original"), True)
