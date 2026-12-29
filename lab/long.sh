@@ -94,7 +94,7 @@ new() {
 }
 # Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many hundredths of a second.
 strike() {
-    local after; after=$(printf '%d.%02d' $(($2 / 100)) $(($2 % 100))); sleep "$after"
+    local after; after=$(printf '%d.%02d' $(($2 / 100)) $(($2 % 100))); for _ in $(seq 1500); do grep -q "given to the copy" "$3" 2>/dev/null && break; sleep 0.01; done; sleep "$after"
     sudo sh -c 'for one in $(pgrep -x cleave); do
         case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, after $3 s" ;; esac; done' sh "$1" "$2" "$after"
 }
@@ -128,10 +128,10 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
-        [ -z "$DIE" ] || strike "$DIE" $((70 + RANDOM % 60)) >"$STRUCK" & STRIKE=$!
-        as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
+        [ -z "$DIE" ] || strike "$DIE" $((RANDOM % 80)) "$R/$ROUNDS" >"$STRUCK" & STRIKE=$!
+        CLEAVE_DIE_AT=${AT_STEP:-} as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
-        wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
+        wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "${AT_STEP:-}" ] || DIE="step $AT_STEP"; [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
         case $DIE in all*) sleep 12 ;; esac
     else CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?; fi
     if [ -n "$DIE" ]; then

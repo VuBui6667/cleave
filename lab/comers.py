@@ -143,7 +143,7 @@ there_now = {}
 
 def stalls():
     for visit in list(there_now.values()):
-        if time.monotonic() - visit.last > 5 and not getattr(visit, "told", False):
+        if time.monotonic() < END - 2 and time.monotonic() - visit.last > 5 and not getattr(visit, "told", False):
             visit.told = True
             print(f"STALL port {visit.by} number {visit.number} at {time.strftime('%T', time.gmtime())}, silent for {time.monotonic() - visit.last:.1f} s, rows {written.get(visit.number, 0)}", flush=True)
 

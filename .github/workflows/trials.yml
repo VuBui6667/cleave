@@ -1,4 +1,4 @@
-# An experiment: the command is killed just as it has given the clients to the copy, and whoever waits is looked at.
+# An experiment: the command is killed just after it has given the clients to the copy, and whoever waits is looked at.
 name: trials
 on:
   push:
@@ -27,12 +27,19 @@ jobs:
           sudo apt-get install -y -qq tcpdump "linux-tools-$(uname -r)" linux-tools-common >/dev/null 2>&1; which tcpdump bpftool || true
       - name: Replace it again and again
         run: |
-          set +e; . lab/here.sh; export VX_TIMES=/tmp/vx-times INSIDE=1 OF=rows REPLACE=1; : >/tmp/vx-times; : >/tmp/dumps; chmod 666 /tmp/vx-times
-          [ "$NUMBER" -lt 11 ] || export KILLS=
-          sudo tcpdump -Z root -i any -s 120 -B 32768 -C 100 -W 6 -w /tmp/cap 'tcp port 3000 or icmp' >/tmp/tcpdump.log 2>&1 &
-          lab/long.sh "stall-$NUMBER" 60 >/tmp/out 2>&1 & LONG=$!
+          set +e; export INSIDE=1 OF=rows REPLACE=1 VX_TIMES=/tmp/vx-times; sudo sysctl -q fs.protected_regular=0; : >/tmp/vx-times; chmod 666 /tmp/vx-times; mkdir -p /tmp/stalls
+          STEPS=(given understood far moved doors direct)
+          [ "$NUMBER" -gt 6 ] || export AT_STEP=${STEPS[$((NUMBER - 1))]} KILLS=
+          sudo tcpdump -Z root -U -i any -s 110 -B 65536 -C 60 -W 8 -w /tmp/cap 'net 10.64.0.0/16 and not port 6443' >/tmp/tcpdump.log 2>&1 &
+          lab/long.sh "stall-$NUMBER" 45 >/tmp/out 2>&1 & LONG=$!
           tail -F /tmp/out --pid=$LONG 2>/dev/null | while read -r line; do
               echo "$(date -u +%T) $line"
               case $line in *"STALL port "*) port=${line#*STALL port }; port=${port%% *}; bash lab/dump.sh "$port" & ;; esac
           done
-          wait $LONG; echo "ended with $?"; sleep 15; tail -n 3 /tmp/tcpdump.log; grep -c "^##### client" /tmp/dumps; head -c 900000 /tmp/dumps
+          wait $LONG; echo "ended with $?"; sleep 25; tail -n 3 /tmp/tcpdump.log; ls /tmp/stalls; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stalls-${{ matrix.number }}
+          path: /tmp/stalls
+          retention-days: 3
