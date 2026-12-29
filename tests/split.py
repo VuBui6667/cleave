@@ -3605,6 +3605,26 @@ world_replace_keeps_again_elsewhere = is_replaced_again(True)
 world_replace_keeps_again_unled = is_replaced_again(True, False)
 
 
+def world_replace_keeps_started():
+    print("== somebody else has started again what was replaced, and nobody was there who would have changed its port")
+    come, data, clients, inner, comers = keeps()
+    is_replaced(*replace(come), clients, comers, "original")
+    ends_well(come, "other")
+    same("its connection goes by another port than it has", data.all[-1].port != data.all[0].port, True)
+    many = len(data.all)
+    vx("machine", "stop", "mch_0")
+    vx("machine", "start", "mch_0")
+    result("it has connected again", wait(lambda: len(data.all) > many, 20), len(data.all))
+    same("by the port that it has", data.all[-1].port, data.all[0].port)
+    clients, inner, comers = come(6), come.inner(3), Comers(come)
+    same("it is served", count(clients.by()), {"second": 6})
+    data.all[-1].longest = 0.0
+    is_replaced(*replace(come), clients, comers, "second")
+    same("those who come from there are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 3}, []])
+    data.goes_on(clients, inner, by=many)
+    ends_well(come, "other")
+
+
 def world_replace_keeps_divided():
     print("== what was replaced is divided, and has a connection by another port since then")
     come, data, clients, inner, comers = keeps()

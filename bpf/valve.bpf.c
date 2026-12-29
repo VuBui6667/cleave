@@ -238,19 +238,27 @@ struct {
 
 // An original that has started again begins connections of its own. If one has both
 // ends of one that has gone with the copy, the other machine would take it for that.
-// So it goes out by another port: from its own, and back.
+// So it goes out by another port: from its own, and back. That is so for as long as it
+// runs, and it has this tap. Whoever has its address later may have the same ports, and
+// has begun what he has without this.
+struct other {
+	__be16 port;
+	__u16 pad;
+	__u32 tap;
+};
+
 struct {
 	__uint(type, BPF_MAP_TYPE_LRU_HASH);
 	__uint(max_entries, 65536);
 	__type(key, struct flow);
-	__type(value, struct way);
+	__type(value, struct other);
 } OTHERS SEC(".maps");
 
 struct {
 	__uint(type, BPF_MAP_TYPE_LRU_HASH);
 	__uint(max_entries, 65536);
 	__type(key, struct flow);
-	__type(value, struct way);
+	__type(value, struct other);
 } OWNS SEC(".maps");
 
 // The taps of copies that are machines of their own by now, and their addresses.
@@ -513,7 +521,7 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 // known by the port that the machine knows.
 static __always_inline struct has *by_its_own_port(struct flow *flow)
 {
-	struct way *own = bpf_map_lookup_elem(&OWNS, flow);
+	struct other *own = bpf_map_lookup_elem(&OWNS, flow);
 	__be16 port = flow->machine_port;
 	struct has *has;
 
@@ -809,10 +817,11 @@ static __always_inline int by_another_port(struct __sk_buff *skb, struct headers
 		.machine_port = headers->tcp.source,
 		.peer_port = headers->tcp.dest,
 	};
-	struct way *known = bpf_map_lookup_elem(&OTHERS, &flow), other = {}, own = {.port = flow.machine_port};
+	struct other *known = bpf_map_lookup_elem(&OTHERS, &flow), other = {.tap = skb->ifindex};
+	struct other own = {.port = flow.machine_port, .tap = skb->ifindex};
 	struct flow there = flow;
 
-	if (known && known->port != not_by) {
+	if (known && known->tap == other.tap && known->port != not_by) {
 		other = *known;
 	} else {
 		if (!is_new)
@@ -880,6 +889,7 @@ int original_in(struct __sk_buff *skb)
 	struct has *has;
 	struct way *way;
 	struct cut *cut;
+	struct other *other;
 	__u32 id = 0, owner;
 	__be16 port;
 
@@ -893,8 +903,8 @@ int original_in(struct __sk_buff *skb)
 	owner = cut ? cut->owner : ORIGINAL;
 	own = flow;
 	// What goes out by another port is known by its own here.
-	if (!cut && (way = bpf_map_lookup_elem(&OWNS, &flow)))
-		own.machine_port = way->port;
+	if (!cut && (other = bpf_map_lookup_elem(&OWNS, &flow)) && other->tap == skb->ifindex)
+		own.machine_port = other->port;
 	if (owner == ORIGINAL) {
 		if (asks_too_early(headers, &flow)) {
 			id = skb->ifindex;
