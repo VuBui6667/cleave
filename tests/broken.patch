@@ -2688,3 +2688,12 @@
 +		if (bpf_map_lookup_elem(&SHARES, &door))
  			return 0;
 
+# The original is stopped while another machine that has begun just before still comes by way of it
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -301,3 +301,3 @@
+         let ours = vx::addresses()?;
+-        let is_led = |flow: &Flow| away.leads_machines() || !ours.contains(flow.peer.ip());
++        let is_led = |flow: &Flow| !ours.contains(flow.peer.ip());
+         others.retain(|flow| away.is_clients(flow) && is_led(flow));
+

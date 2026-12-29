@@ -3017,6 +3017,13 @@ def nobody_there():
     return longest
 
 
+def away():
+    """For how long the original was not there, from when it was to stop."""
+    calls = [line.split(maxsplit=1) for line in open(f"{PLAY}/calls")]
+    at = lambda what: next(float(when) for when, call in calls if call.startswith(what))
+    return at("machine move mch_0") - at("machine stop mch_0")
+
+
 def is_replaced(ended, said, clients, comers, *before, slack=3.2):
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("and says so", said, "it serves: whoever comes from now on goes to it")
@@ -4124,6 +4131,29 @@ def world_replace_alone():
     result("somebody goes on", wait(lambda: "ends when nobody" in cleave("settle")[1], 45), cleave("settle")[1])
     is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
     ends_well(come)
+
+
+def world_replace_inner_late():
+    print("== the command is killed, and one more comes from another machine just before the edge is told by whoever goes on")
+    world(0)
+    come, there = edge(), another()
+    clients, inner, comers = come(4), there(lambda: Clients(2)), Comers(come)
+    same("it is killed", replace(come, die_at="given")[0], -9)
+    with open(f"{PLAY}/slow-machine-start", "w") as file:
+        file.write("8")
+    # He has looked who is there, and says it to the copy first.
+    with open(f"{PLAY}/waits", "w") as file:
+        file.write("may-be-direct")
+    result("somebody goes on", wait(lambda: os.path.exists(f"{PLAY}/waited"), 30), cleave("settle")[1])
+    late = there(lambda: Clients(2))
+    same("they get to the copy by way of the original", count(late.by()), {copy(): 2})
+    os.unlink(f"{PLAY}/waited")
+    result("it is done", wait(lambda: "ends when nobody" in cleave("settle")[1], 60), cleave("settle")[1])
+    result("the original was away for long", away() > 8, away())
+    is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
+    same("all from there are with the copy", [count(inner.by()), count(late.by()), inner.wrong() + late.wrong()], [{copy(): 2}, {copy(): 2}, []])
+    has_not_waited("and nobody has waited for the original", *inner.all, *late.all)
+    ends_well(come, "other")
 
 
 def is_killed_at(at, has_data=False):
