@@ -20,7 +20,6 @@ lab/count.py docs/trials/31-*.log                             # cleave replace, 
 lab/count.py docs/trials/3[2-4]-*.log                         # Virtax 0.1.24
 lab/count.py docs/trials/3[56]-*.log                          # Virtax 0.1.25
 lab/count.py docs/trials/38-*.log                             # the same, with release 0.1.6
-lab/count.py docs/trials/39-*.log                             # the same, while release 0.2.0 was made
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -63,7 +62,6 @@ lab/count.py docs/trials/39-*.log                             # the same, while 
 | `36-virtax-0.1.25.log` | 28 December 2026, 17:51 to 18:59, and 19:07 to 20:07 | the same lab, and then a new one | what became release 0.1.6, from commit to commit, as it says: with `--finish`, with a clock in the kernel for when nobody is left, and with two more servers, a chat room and one before a database. At the end an hour of new versions, one after the other. `36-replace.tsv` and `36-restart.tsv` are what the clients of two of them have written down: `lab/draw.py` made [the picture](../replace.svg) of them |
 | `37-virtax-0.1.25.log` | 28 December 2026, 20:07 to 22:03 | the same, in the lab of the hour before and in a new one | `ef1d4ad`: every kind of trial of `split` and of `replace`, `off`, `lift` and `try.sh`, and twelve times somebody who comes every 0.04 s |
 | `38-release-0.1.6.log` | 28 December 2026, 22:32, to 29 December, 02:25 | the same, in three new labs, with Virtax 0.1.25 | the program of **release 0.1.6**, in which a server that is itself connected to somebody answers everybody first without being told: all of that again, ten times more with 1,000 clients, and one server that got a new version again and again for an hour |
-| `39-virtax-0.1.25.log` | 29 December 2026, 06:43 to 14:01 | the same, in seven new labs, with Virtax 0.1.25 | what became release 0.2.0, from commit to commit, as it says. First the program of release 0.1.6 without `off` and `lift`, and then what the server has with other machines goes along with those who are connected. From `long.sh rows-hour-1` on PostgREST gets one version after the other, and Cleave is killed at any moment. The lab had not printed the orders of the first three of these, and they were put in later |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -119,24 +117,6 @@ Four smaller faults that the review showed are mended too, and only the tests be
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
-
-In the thirty-ninth:
-
-- **`rows-2`, `rows-3` and `rows-apart-2`, after the line that says `cf296f8`: `FAILED`**, and wrongly: the script
-  counted the rows before the long transaction had ended, and so the one row of that was missing. It waits for it now.
-- **`few-2: FAILED`**: a fault that we had made hours before. PostgREST told 29 clients that it could not read what they
-  had sent, and none of their rows was written. What has started again is known on its way by another port, if the copy
-  still has the one that it wants. Cleave remembered that by the machine's address, and kept it when the machine was
-  gone. The next trial's machine had been given the same address, and its connections with the database went astray. Now
-  it is remembered with the machine's network card, and `few-4` is the same trial with that.
-- **`few-5: FAILED`**: a fault of ours. Virtax starts a machine on the worker that has most room, and here that was the
-  other one. All went on there, and nobody lost anything. But the next `replace` has to run where the machine is, and so
-  it was refused 119 times. Now Cleave has the machine brought back to where it was, before anybody new is let in.
-- **`few-7: FAILED`**: a fault of the same kind as in `few-2`, which the mend for `few-5` had made more likely, as it
-  gives the machine time to begin before the valve is at its new network card. The server that had started again asked
-  the database for a connection by a port that Cleave took for one of the copy's, and heard no answer for minutes. So
-  the copy went on serving, as it should, until the script ended it after two minutes, and from then on 1,312 were
-  refused. Nobody lost what he had been told was written. `few-8` is the same trial with that mended.
 
 In the thirty-eighth:
 
