@@ -193,6 +193,9 @@ pub struct Away {
     /// Where the copy has yet to go.
     #[serde(default)]
     to: Option<String>,
+    /// The worker of the original, which is this one.
+    #[serde(default)]
+    pub from: Option<String>,
     /// What the copy may send to the outside, as the original may, if it has yet
     /// to be told so: until the decision it may send nothing.
     #[serde(default)]
@@ -417,6 +420,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         copy: None,
         then: order.then.clone(),
         to: order.to.clone(),
+        from: Some(machine.worker.clone()),
         sends: machine.sends()?,
         direct: None,
         next: next.map(Box::new),
@@ -613,8 +617,9 @@ fn goes_on(away: &mut Away, keeps: bool, asks: bool) {
     }
 }
 
-/// Refuses if another machine that goes along is itself about to be somewhere else, and
-/// says so if one is where nobody leads it to the copy.
+/// Refuses if another machine that goes along is itself about to be somewhere else, or is
+/// where nobody leads it to the copy: it would get there by the original's tap, and
+/// Virtax may start that one on another worker.
 fn may_go_along(away: &Away, chosen: &Chosen, own: u32) -> Result<()> {
     let of = |server: &Server| -> Vec<Ipv4Addr> {
         let peers = server.keeps.iter();
@@ -628,16 +633,28 @@ fn may_go_along(away: &Away, chosen: &Chosen, own: u32) -> Result<()> {
     let mut nodes = vx::nodes()?;
     nodes.retain(|node| workers.iter().any(|one| one.is_at(node.address)));
     let machines = vx::machines()?;
-    for one in machines.iter().filter(|one| peers.contains(&one.address)) {
-        if !nodes.iter().any(|node| node.name == one.worker) {
-            note!(
-                "{} is on {}: what it and the copy say to each other waits while the original starts \
-                 again, but not with --worker \"ssh {}\"",
-                one.name,
-                one.worker,
-                one.worker
-            );
-        }
+    let peers_there = machines.iter().filter(|one| {
+        peers.contains(&one.address) && !nodes.iter().any(|node| node.name == one.worker)
+    });
+    let nobody_leads: BTreeSet<(&str, &str)> = peers_there
+        .map(|one| (one.worker.as_str(), one.name.as_str()))
+        .collect();
+    if !nobody_leads.is_empty() {
+        let all: Vec<String> = nobody_leads
+            .iter()
+            .map(|(worker, name)| format!("{name} on {worker}"))
+            .collect();
+        let workers: BTreeSet<&str> = nobody_leads.iter().map(|(worker, _)| *worker).collect();
+        let words: Vec<String> = workers
+            .iter()
+            .map(|worker| format!("--worker \"ssh {worker}\""))
+            .collect();
+        bail!(
+            "{}: connected to this machine, and nobody would lead them to the copy. Say how to run \
+             something as root on their worker, such as {}",
+            all.join(", "),
+            words.join(" ")
+        );
     }
     for cut in cut::all().filter(|cut| cut.number != own) {
         let away = &cut.work.split;

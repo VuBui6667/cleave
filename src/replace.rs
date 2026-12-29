@@ -40,6 +40,8 @@ const NOW_AND_THEN: Duration = Duration::from_secs(2);
 const TO_BE_UP: u32 = 2;
 /// How long its tap may take to be there once Virtax says that it runs.
 const TO_APPEAR: Duration = Duration::from_secs(5);
+/// How long it is tried to have the original on its worker again.
+const TO_COME_BACK: Duration = Duration::from_secs(15);
 /// How long the original may take to answer once it has started again.
 const TO_ANSWER: Duration = Duration::from_secs(60);
 /// How long the original has to have served before the copy may go, in seconds.
@@ -62,8 +64,8 @@ pub struct Order {
     #[arg(long, value_name = "COMMAND", required = true)]
     pub edge: Vec<String>,
     /// The same for another worker, such as "ssh worker-1", if a machine runs there that
-    /// is connected to this one: a database, or a client. Without it what the two say to
-    /// each other waits while the original starts again
+    /// is connected to this one: a database, or a client. It is led to the copy from there,
+    /// and without this nothing is done
     #[arg(long, value_name = "COMMAND")]
     pub worker: Vec<String>,
     /// What is done in the machine before it starts again, in a shell, once
@@ -432,12 +434,19 @@ impl Goes {
 /// still speaks to the original's address: its tap has the valve before it can say to
 /// them that it knows nothing of that.
 fn start(cut: &Cut, away: &Away) -> Result<()> {
+    let (machine, worker) = (cut.machine.clone(), away.from.clone());
+    let starts = move || {
+        vx::boot(&machine)?;
+        if let Some(worker) = &worker {
+            comes_back(&machine, worker);
+        }
+        Ok(())
+    };
     if away.is_alone() {
-        return vx::boot(&cut.machine); // nobody comes to the copy by way of it
+        return starts(); // nobody comes to the copy by way of it
     }
     let mut guard = valve::Guard::ready()?;
-    let machine = cut.machine.clone();
-    let starts = thread::spawn(move || vx::boot(&machine));
+    let starts = thread::spawn(starts);
     let mut runs = None::<Instant>;
     loop {
         if valve::has_another(&away.tap, cut.number)? {
@@ -464,6 +473,16 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
         thread::sleep(Duration::from_micros(200));
     }
     starts.join().expect("no panic")
+}
+
+/// Virtax starts a machine wherever there is most room. The valve is here, and whoever
+/// replaces this one the next time looks for it here: so it goes back, before anybody new
+/// is sent to it.
+fn comes_back(machine: &str, worker: &str) {
+    let often = Duration::from_millis(500);
+    if let Err(error) = vx::until(TO_COME_BACK, often, || vx::go(machine, worker)) {
+        note!("the original has started on another worker, and does not come back: {error:#}");
+    }
 }
 
 fn is_ready(cut: &Cut, next: &Next) -> bool {

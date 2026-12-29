@@ -4,6 +4,9 @@
 Machines, disks, points and networks are names in a file. What happens to a machine is the test's: it is
 called with `play`, what is asked, and of whom.
 
+With `starts-elsewhere` a machine that starts does so on the other worker, as Virtax does if there is more room, and with
+`no-room` none can move to the worker that the file names.
+
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
 and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `kill-KIND-WHAT` whoever asks for it is
 killed. With `late-KIND-WHAT` it is done whatever becomes of the one who asked for it, who is not told, and not before
@@ -202,9 +205,10 @@ match kind, what:
             state["machine"][rest[0]]["phase"] = "paused" if what == "pause" else "running"
         play(what, rest[0])
     case "machine", "start":
+        is_elsewhere = os.path.exists(here("starts-elsewhere"))
         with State() as state:
-            state[kind][rest[0]]["phase"] = "running"
-        play("start", rest[0], state[kind][rest[0]]["address"])
+            state[kind][rest[0]] |= {"phase": "running", "on": f"worker-{int(is_elsewhere)}"}
+        play("start", rest[0], state[kind][rest[0]]["address"], *["elsewhere"] * is_elsewhere)
     case "machine", "stop":
         play("stop", rest[0])
         with State() as state:
@@ -213,6 +217,8 @@ match kind, what:
         with State() as state:
             state[kind][rest[0]]["name"] = option("--name")
     case "machine", "move":
+        if os.path.exists(here("no-room")) and open(here("no-room")).read() == option("--to"):
+            sys.exit(f"error: {option('--to')} has no room for it")
         play("move", rest[0], option("--to")) and sys.exit("error: it does not move")
         with State() as state:
             state[kind][rest[0]]["on"] = option("--to")
