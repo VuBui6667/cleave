@@ -5,16 +5,19 @@
     comers.py files ADDRESS MINUTES MANY FILE   fetch files from a web server, at 1 MB a second, one after the other on
                                                 one connection. FILE has their checksums, as sha256sum writes them
     comers.py answers ADDRESS MINUTES MANY      ask a language model (llama-server), and read its answer
+    comers.py rows ADDRESS MINUTES MANY FILE    have one row after the other written by PostgREST into a PostgreSQL that is
+                                                in another machine. Now and then a transaction is open for some seconds.
+                                                FILE gets who has how many rows, as `psql -At` says what is there
 
-So many are always there. Each stays for between five seconds and a minute, or for one answer of the model, which is as
-long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
+So many are always there. Each stays for between five seconds and a minute (with `rows` 20 s), or for one answer of the
+model, which is as long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
 files, and that no word of an answer is missing. A line for every minute, and one for all of it. It ends with 1 if
 anybody had a wrong answer, lost the connection or did not get one.
 
-If the server of `sums` is called v1, v2 and so on, whoever comes has to get what is at least as new as what anybody had
+If the server of `sums` or `rows` is called v1, v2 and so on, whoever comes has to get what is at least as new as what anybody had
 got before he came, and the same for as long as he stays.
 """
-import hashlib, http.client, random, selectors, socket, sys, threading, time
+import hashlib, http.client, json, random, selectors, socket, sys, threading, time
 
 KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
 HOST, _, DOOR = ADDRESS.partition(":")  # from outside one comes by another port than the server's own
@@ -33,6 +36,11 @@ def minute(now, there):
     said, longest = now, 0.0
 
 
+def news():
+    if versions and not wrong:
+        print(f"    {len(versions)} versions of the server have answered, and nobody got an older one than somebody before him")
+
+
 def total():
     print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, and nobody lost a connection; the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
     sys.exit(bool(wrong))
@@ -44,8 +52,8 @@ def total():
 class Visit:
     """What one of them gets, and how long nothing comes."""
 
-    def __init__(self):
-        self.last, self.by = time.monotonic(), "?"
+    def __init__(self, number):
+        self.last, self.by, self.number = time.monotonic(), "?", number
 
     def tell(self, piece=None, by=None, **_):
         global longest
@@ -99,14 +107,45 @@ def ask(visit, until):
         answers += 1
 
 
+def put(visit, until):
+    """Whoever is told that a row is there finds it there at the end, and once."""
+    global answers, newest
+    line = http.client.HTTPConnection(HOST, int(DOOR or 3000), timeout=PATIENCE)
+    line.connect()
+    line.auto_open = 0  # who is cut off does not come again
+    visit.tell(by=line.sock.getsockname()[1])
+    oldest, version, row = newest, None, 0
+    while not row or time.monotonic() < until:
+        takes = random.choice([0] * 60 + [0.3] * 10 + [2, 4, 8])
+        visit.last = time.monotonic() + takes  # the time that it takes is no wait
+        line.request("POST", "/rpc/put", json.dumps({"who": visit.number, "number": row + 1, "takes": takes}), {"Content-Type": "application/json"})
+        with line.getresponse() as answer:
+            said = answer.read()
+        visit.tell(row)
+        if answer.status != 200:
+            return f"for row {row + 1} the server says {answer.status} {said[:200]!r}"
+        row += 1
+        written[visit.number] = row
+        who = json.loads(said)
+        with turn:
+            answers += 1
+            if who != version:
+                if version or int(who[1:]) < oldest:
+                    return f"{who} after {version or oldest}"
+                version, newest = who, max(newest, int(who[1:]))
+                versions.add(who)
+        time.sleep(random.uniform(0, 0.2))
+    line.close()
+
+
 def place(go):
     global came
     while time.monotonic() < END:
-        visit = Visit()
         with turn:
             came += 1
+            visit = Visit(came)
         try:
-            why = go(visit, min(time.monotonic() + random.uniform(5, 60), END))
+            why = go(visit, min(time.monotonic() + random.uniform(*STAY), END))
         except Exception as error:
             why = f"broken off: {error!r}, {time.monotonic() - visit.last:.0f} s after it had got something"
         if why:
@@ -117,12 +156,13 @@ def place(go):
 
 if KIND != "sums":
     turn = threading.Lock()
-    WHAT, RIGHT = {"files": ("files", "each with the right checksum"), "answers": ("answers", "each of them whole")}[KIND]
+    WHAT, RIGHT = {"files": ("files", "each with the right checksum"), "answers": ("answers", "each of them whole"), "rows": ("rows", "each of them said to be there")}[KIND]
+    STAY, written = (3, 20) if KIND == "rows" else (5, 60), {}
     if KIND == "files":
         FILES = [(line.split()[1].rpartition("/")[2], line.split()[0]) for line in open(sys.argv[5])]
-    else:
+    elif KIND == "answers":
         import crowd
-    places = [threading.Thread(target=place, args=({"files": fetch, "answers": ask}[KIND],)) for _ in range(MANY)]
+    places = [threading.Thread(target=place, args=({"files": fetch, "answers": ask, "rows": put}[KIND],)) for _ in range(MANY)]
     for one in places:
         one.start()
         time.sleep(2 / MANY)  # not all at the same moment
@@ -130,6 +170,10 @@ if KIND != "sums":
         time.sleep(0.2)
         if time.monotonic() > said + 60:
             minute(time.monotonic(), there)
+    if KIND == "rows":
+        with open(sys.argv[5], "w") as file:
+            file.writelines(f"{who}|{rows}|{rows}|{rows}\n" for who, rows in sorted(written.items()))
+        news()
     total()
 
 # --- those of our own server, all in one thread
@@ -214,6 +258,5 @@ while time.monotonic() < END or all:
         for one in [one for one in all if now - one.last > PATIENCE]:
             one.over(f"nothing for {PATIENCE} s")
         minute(now, len(all))
-if versions and not wrong:
-    print(f"    {len(versions)} versions of the server have answered, and nobody got an older one than somebody before him")
+news()
 total()
