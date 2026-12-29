@@ -1,9 +1,1 @@
-cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-t "TO=1 ./split.sh now-sums-1 sums"; t "./split.sh now-here-1 sums"
-t "OUTSIDE=1 TO=1 EDGE=1 ./split.sh now-direct-1 sums"; t "OUTSIDE=1 TO=1 EDGE=1 THEN=off ./split.sh now-off-1 sums"
-t "TO=1 ./split.sh now-ssh-1 shells"; t "TO=1 ./split.sh now-nginx-1 files"; t "TO=1 ./split.sh now-ai-1 answers"
-t "TO=1 PEOPLE=6 ./split.sh now-talks-1 talks"
-t "TO=1 ./split.sh now-given-1 sums given"; t "TO=1 ./split.sh now-far-1 sums far"
-t "TO=1 THEN=home ./split.sh now-home-1 sums"; t "TO=1 THEN=stray ./split.sh now-stray-1 sums"
-t "./clean.sh crowd"
-t "cd .. && TO=1 ./try.sh terminal"
+stop

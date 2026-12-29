@@ -175,7 +175,7 @@ fn main() -> Result<()> {
             within,
         } => {
             let within = within.map(Duration::from_millis);
-            valve::hold(cut, &tap, *flows[0].machine.ip(), &flows, within)?;
+            valve::hold(cut, &tap, *flows[0].machine.ip(), &flows, 0, within)?;
         }
         Command::Give { cut, tap, copy } => valve::give(cut, &tap, None, copy)?,
         Command::Home { cut } => valve::home(cut)?,

@@ -5,7 +5,11 @@
 //! This program does both ends of it: on the worker it says what is to be, and
 //! on the ingress node, where it is started by a command such as `ssh NODE`, it
 //! does so. All of what is to be is said every time, so it can be said again.
+//!
+//! It does the same for other machines of the cluster that are connected to the
+//! original, on their workers and at their taps.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::CString;
 use std::fs::{self, File};
 use std::io::{self, Read};
@@ -22,7 +26,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::netlink::Netlink;
 use crate::pins::{self, attach, table};
-use crate::valve::LAST_WORDS;
+use crate::valve::{Ending, LAST_WORDS};
 use crate::vx;
 
 static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/edge.bpf.o"));
@@ -51,6 +55,17 @@ pub struct Door {
     pub copy: SocketAddrV4,
     /// The port of the machine that both lead to.
     pub port: u16,
+    /// It is one that the machine has taken for a connection of its own: nobody new comes
+    /// by it.
+    #[serde(default)]
+    pub is_own: bool,
+}
+
+/// Where another machine of the cluster comes from.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Tap {
+    pub name: String,
+    pub address: Ipv4Addr,
 }
 
 /// Somebody from outside, and the public port that he knows.
@@ -60,12 +75,18 @@ pub struct Caller {
     pub door: SocketAddrV4,
 }
 
-/// An ingress node.
+/// An ingress node, or a worker.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Node {
-    /// What runs something there, if more words come after it.
+    /// What runs something there, if more words come after it. Nothing: it is this one.
     command: String,
     addresses: Vec<Ipv4Addr>,
+}
+
+impl Node {
+    pub fn is_at(&self, address: Ipv4Addr) -> bool {
+        self.addresses.contains(&address)
+    }
 }
 
 /// What is to be.
@@ -83,6 +104,14 @@ pub struct Order {
     pub shared: bool,
     /// The original is not there: they go to nobody else.
     pub alone: bool,
+    /// On a worker: the taps of all machines, wherever they are. The doors are the
+    /// original's own ports, and whoever comes by them is one of those.
+    #[serde(default)]
+    pub taps: Option<Vec<Tap>>,
+    /// The copy's own address: every door of the kind that leads there is meant when its
+    /// doors are to be nobody's any more.
+    #[serde(default)]
+    pub copy: Option<Ipv4Addr>,
 }
 
 #[derive(Subcommand)]
@@ -152,7 +181,7 @@ fn key(caller: &Caller) -> CallerKey {
 struct With {
     copy: End,
     begun: u32,
-    over: u32,
+    ending: Ending,
     young: u8,
     here: u8,
     came: u8,
@@ -166,7 +195,7 @@ unsafe impl Pod for With {}
 
 impl With {
     fn is_over(&self) -> bool {
-        self.over & 3 == 3
+        self.ending.is_over()
     }
 }
 
@@ -243,15 +272,24 @@ unsafe impl Pod for Answered {}
 fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
     let card = CString::new(card)?;
     let (_, all) = SchedClassifier::query_tcx(card.as_c_str(), TcAttachType::Ingress)?;
-    let ours = all.iter().filter(|one| one.name_as_str() == Some(VIRTAX));
+    let ours: Vec<_> = all
+        .iter()
+        .filter(|one| one.name_as_str() == Some(VIRTAX))
+        .collect();
+    if ours.is_empty() {
+        return Ok(()); // a test, without Virtax
+    }
     let lists = ours
+        .iter()
         .filter_map(|one| one.map_ids().ok().flatten())
         .flatten();
+    let mut is_known = false;
     for list in lists {
         let list = MapData::from_id(list)?;
         if list.info()?.name_as_str() != Some(BY_THE_WORKERS) {
             continue;
         }
+        is_known = true;
         let list: HashMap<_, Answered, u8> = Map::HashMap(list).try_into()?;
         for door in doors {
             let known = Answered {
@@ -268,12 +306,19 @@ fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
             );
         }
     }
+    ensure!(
+        is_known,
+        "this Virtax has no list {BY_THE_WORKERS} at its edge, which says whose answers go out by \
+         there: it is another version than Cleave knows"
+    );
     Ok(())
 }
 
 fn is(order: &Order) -> Result<Vec<Ipv4Addr>> {
-    for card in outside()? {
-        hears_answers(&card, &order.doors)?;
+    if order.taps.is_none() {
+        for card in outside()? {
+            hears_answers(&card, &order.doors)?;
+        }
     }
     let all = Netlink::open()?.addresses()?;
     Ok(all.into_iter().filter_map(|one| one.own).collect())
@@ -281,34 +326,58 @@ fn is(order: &Order) -> Result<Vec<Ipv4Addr>> {
 
 fn set(order: &Order) -> Result<Vec<Caller>> {
     let turn = pins::turn()?;
+    // On a worker only those machines are led that are there.
+    let taps = order.taps.as_ref().map(|taps| {
+        let here = taps.iter().filter(|tap| pins::device(&tap.name).exists());
+        here.map(|tap| (tap.address, tap.name.clone()))
+            .collect::<BTreeMap<_, _>>()
+    });
+    let is_here = |caller: &Caller| {
+        let taps = taps.as_ref();
+        taps.is_none_or(|taps| taps.contains_key(caller.address.ip()))
+    };
+    let meant: Vec<&Caller> = order.with.iter().filter(|one| is_here(one)).collect();
+    if taps.is_some() && meant.is_empty() && !pins::pin(BACK).exists() {
+        return Ok(vec![]); // there is nobody, and nobody has been
+    }
     let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
     let mut back = table::<End, End>(BACK)?;
     for door in &order.doors {
         back.insert(&door.copy.into(), &door.known.into(), 0)?;
     }
+    let wanted: BTreeSet<String> = match &taps {
+        Some(taps) => {
+            let theirs = meant.iter().filter_map(|one| taps.get(one.address.ip()));
+            theirs.cloned().collect()
+        }
+        None => outside()?.into_iter().collect(),
+    };
     for (program, at) in PROGRAMS {
         let there = cards(program, at)?;
-        for card in outside()?.iter().filter(|card| !there.contains(card)) {
+        for card in wanted.iter().filter(|card| !there.contains(card)) {
             attach(&mut ebpf, program, card, at)?;
         }
     }
 
     let mut with = table::<CallerKey, With>(WITH)?;
     let copy = |caller: &Caller| order.doors.iter().find(|door| door.known == caller.door);
-    let is_ours = |with: &With| order.doors.iter().any(|door| with.copy == door.copy.into());
+    let is_ours = |with: &With| {
+        order.copy == Some(with.copy.address.into())
+            || order.doors.iter().any(|door| with.copy == door.copy.into())
+    };
     let first = table::<CallerKey, First>(FIRST)?;
     let begun_since = |caller| {
         let first = first.get(&key(caller), 0);
         first.is_ok_and(|first| first.at > order.since)
     };
-    for caller in order.with.iter().filter(|one| !begun_since(one)) {
+    for caller in meant.into_iter().filter(|one| !begun_since(one)) {
         let copy = copy(caller)
             .context("somebody has come by another door")?
             .copy;
         let is = With {
             copy: copy.into(),
             begun: 0,
-            over: 0,
+            ending: Ending::default(),
             young: 0,
             here: 0,
             came: 0,
@@ -335,13 +404,13 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         let is_gone = is.last <= order.since && order.gone.contains(&caller);
         if is.is_over() && is_old || is_gone {
             let _ = with.remove(&who);
-        } else if !is.is_over() {
+        } else if !is.is_over() && is_here(&caller) {
             left.push(caller);
         }
     }
 
     let mut shares = table::<End, Share>(SHARES)?;
-    for door in &order.doors {
+    for door in order.doors.iter().filter(|door| !door.is_own) {
         share(&mut shares, &back, door, order.shared, order.alone)?;
     }
     Ok(left)
@@ -386,7 +455,21 @@ fn forget(order: &Order) -> Result<()> {
     };
     let mut shares = table::<End, Share>(SHARES)?;
     let mut with = table::<CallerKey, With>(WITH)?;
-    for door in &order.doors {
+    let others = back.iter().filter_map(Result::ok);
+    let others = others.filter(|(own, _)| {
+        order
+            .copy
+            .is_some_and(|copy| SocketAddrV4::from(*own).ip() == &copy)
+    });
+    let others: Vec<Door> = others
+        .map(|(copy, known)| Door {
+            known: known.into(),
+            copy: copy.into(),
+            port: 0,
+            is_own: false,
+        })
+        .collect();
+    for door in order.doors.iter().chain(&others) {
         let _ = back.remove(&door.copy.into());
         let alone = shares.get(&door.known.into(), 0);
         let alone = alone.is_ok_and(|share| share.alone != 0);
@@ -463,8 +546,8 @@ pub fn run(errand: &Errand) -> Result<String> {
 
 // --- on the worker
 
-/// Has a command run on an ingress node, and gives what it says. One that does
-/// not answer keeps nobody waiting for ever.
+/// Has a command run on a node, and gives what it says. One that does not answer keeps
+/// nobody waiting for ever.
 fn on(node: &str, words: &str, input: File) -> Result<Vec<u8>> {
     let mut command = Command::new("sh");
     command.args(["-c", &format!("exec timeout 30 {node} {words}")]);
@@ -482,8 +565,36 @@ fn tell<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &Order) -> Re
 }
 
 fn said<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &str) -> Result<T> {
-    let said = on(node, &format!("{PLACE} edge {what}"), vx::file(order)?)?;
+    let place = match node {
+        "" => format!("'{}'", std::env::current_exe()?.display()),
+        _ => PLACE.to_owned(),
+    };
+    let said = on(node, &format!("{place} edge {what}"), vx::file(order)?)?;
     serde_json::from_slice(&said).with_context(|| format!("{node} answers something else"))
+}
+
+/// Brings this program to a node, and looks whether it can do its work there.
+fn bring_to(command: &str, order: &Order) -> Result<Node> {
+    if !command.is_empty() {
+        let program = File::open("/proc/self/exe")?;
+        let words = format!("install -D -m 755 /dev/stdin {PLACE}");
+        on(command, &words, program).context("bringing cleave to another node")?;
+    }
+    Ok(Node {
+        command: command.to_owned(),
+        addresses: tell(command, "is", order)?,
+    })
+}
+
+/// The workers on which other machines are led to the copy: this one, and those to which
+/// these commands lead.
+pub fn workers(commands: &[String]) -> Result<Vec<Node>> {
+    let order = Order {
+        taps: Some(vec![]),
+        ..Order::default()
+    };
+    let all = [String::new()].into_iter().chain(commands.iter().cloned());
+    all.map(|one| bring_to(&one, &order)).collect()
 }
 
 /// Brings this program to the ingress nodes, and looks whether they are all that
@@ -493,29 +604,19 @@ pub fn bring(commands: &[String], known: &[SocketAddrV4]) -> Result<Vec<Node>> {
         known: *known,
         copy: *known,
         port: 0,
+        is_own: false,
     });
     let order = Order {
         doors: doors.collect(),
         ..Order::default()
     };
-    let mut nodes = vec![];
-    for command in commands {
-        let program = File::open("/proc/self/exe")?;
-        on(
-            command,
-            &format!("install -D -m 755 /dev/stdin {PLACE}"),
-            program,
-        )
-        .context("bringing cleave to the ingress node")?;
-        nodes.push(Node {
-            command: command.clone(),
-            addresses: tell(command, "is", &order)?,
-        });
-    }
-    for (name, address) in vx::ingress()? {
+    let nodes = commands.iter().map(|one| bring_to(one, &order));
+    let nodes: Vec<Node> = nodes.collect::<Result<_>>()?;
+    for one in vx::nodes()?.iter().filter(|one| one.is_ingress) {
         ensure!(
-            nodes.iter().any(|node| node.addresses.contains(&address)),
-            "those from outside may come by {name} as well: --edge has to be given for it, too"
+            nodes.iter().any(|node| node.is_at(one.address)),
+            "those from outside may come by {} as well: --edge has to be given for it, too",
+            one.name
         );
     }
     Ok(nodes)
@@ -531,8 +632,7 @@ fn all<T>(nodes: &[Node], tell: impl Fn(usize, &str) -> Result<T>) -> Result<Vec
         all.push(match said {
             Ok(said) => Some(said),
             Err(error) => {
-                let is_there = |(_, address)| node.addresses.contains(&address);
-                if vx::ingress()?.into_iter().any(is_there) {
+                if vx::nodes()?.iter().any(|one| node.is_at(one.address)) {
                     return Err(error);
                 }
                 None

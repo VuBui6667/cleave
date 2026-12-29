@@ -11,11 +11,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
-use aya::Pod;
 use aya::maps::{HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
+use aya::{Ebpf, Pod};
 use aya::{TestRun, TestRunOptions};
 use serde::{Deserialize, Serialize};
 
@@ -35,7 +35,8 @@ const HOMES: &str = "HOMES";
 const LATER: &str = "LATER";
 const LISTENS: &str = "LISTENS";
 const SPOKEN: &str = "SPOKEN";
-const MAPS: [&str; 11] = [
+const LEAVES: &str = "LEAVES";
+const MAPS: [&str; 14] = [
     FLOWS,
     CUTS,
     SEEN,
@@ -45,6 +46,9 @@ const MAPS: [&str; 11] = [
     LISTENS,
     SPOKEN,
     OWN,
+    LEAVES,
+    "OTHERS",
+    "OWNS",
     ways::WAYS,
     ways::FARS,
 ];
@@ -133,11 +137,35 @@ struct CutValue {
     copy_mac: [u8; 6],
     copy_address: [u8; 4],
     how: u32,
+    is: u32,
+    pad: u32,
     until: u64,
 }
 
-// SAFETY: plain integers, 40 bytes without padding.
+/// What a cut is: whose somebody new is may have been decided at the edge.
+pub const HAS_AN_EDGE: u32 = 1;
+/// The original has started again since: what it had is gone.
+const IS_ANOTHER: u32 = 2;
+
+// SAFETY: plain integers, 48 bytes without padding.
 unsafe impl Pod for CutValue {}
+
+/// How a connection that a copy has comes to its end.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct Ending {
+    over: u32,
+    heard: u32,
+    last: u32,
+}
+
+impl Ending {
+    /// Both ends have said that nothing more comes, or the copy has broken off. If
+    /// the client has, the copy is asked as well.
+    pub fn is_over(self) -> bool {
+        self.over & 3 == 3
+    }
+}
 
 /// Who has a connection, and how far it is.
 #[repr(C)]
@@ -145,7 +173,7 @@ unsafe impl Pod for CutValue {}
 struct Has {
     cut: u32,
     begun: u32,
-    over: u32,
+    ending: Ending,
     said: u32,
     served: u8,
     young: u8,
@@ -161,7 +189,7 @@ impl Has {
         Self {
             cut,
             begun: 0,
-            over: 0,
+            ending: Ending::default(),
             said: 0,
             served: 0,
             young: 0,
@@ -170,10 +198,8 @@ impl Has {
         }
     }
 
-    /// Both ends have said that nothing more comes, or the copy has broken off. If
-    /// it only looks as if the client had, the copy has to be asked.
     fn is_over(&self) -> bool {
-        self.over & 3 == 3
+        self.ending.is_over()
     }
 }
 
@@ -362,8 +388,73 @@ pub fn guard_original(tap: &str, cut: Option<u32>) -> Result<()> {
         }
         done => done?,
     };
-    attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
-    attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
+    guard_with(&mut ebpf, tap)
+}
+
+const OUT: &str = "original_out";
+const IN: &str = "original_in";
+
+fn guard_with(ebpf: &mut Ebpf, tap: &str) -> Result<()> {
+    attach(ebpf, IN, tap, TcAttachType::Egress)?;
+    attach(ebpf, OUT, tap, TcAttachType::Ingress)
+}
+
+/// The machine on this tap leaves as a whole, with this cut: from when that is held it
+/// says nothing by itself any more.
+pub fn leaves(tap: &str, cut: u32) -> Result<()> {
+    let _turn = turn()?;
+    table::<u32, u32>(LEAVES)?.insert(&index(tap)?, &cut, 0)?;
+    Ok(())
+}
+
+/// The original of this cut may speak again, whatever it is.
+pub fn speaks_again(cut: u32) -> Result<()> {
+    let _turn = turn()?;
+    let Ok(mut leaves) = table::<u32, u32>(LEAVES) else {
+        return Ok(()); // this node has started again
+    };
+    let all: Vec<(u32, u32)> = leaves.iter().filter_map(Result::ok).collect();
+    for (tap, _) in all.iter().filter(|(_, with)| *with == cut) {
+        leaves.remove(tap)?;
+    }
+    Ok(())
+}
+
+/// Whether the original of this cut has another tap by this name than the one that is
+/// known, as it has when it has started again.
+pub fn has_another(tap: &str, cut: u32) -> Result<bool> {
+    let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+    Ok(index(tap).is_ok_and(|index| index != value.original_tap))
+}
+
+/// The valve for an original that starts again, ready before it does.
+pub struct Guard(Ebpf);
+
+impl Guard {
+    pub fn ready() -> Result<Self> {
+        let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+        for one in [IN, OUT] {
+            pins::taken(&mut ebpf, one)?;
+        }
+        Ok(Self(ebpf))
+    }
+
+    /// What is said to the original on a connection that its copy has still goes there,
+    /// and to it only what is its own. Gives how many frames it has said by then: they
+    /// may have told somebody that there is no such connection. May be done twice.
+    pub fn put(&mut self, tap: &str, cut: u32) -> Result<u64> {
+        guard_with(&mut self.0, tap)?;
+        let before = number(tap, "statistics/rx_packets")?;
+        let turn = turn()?;
+        let mut cuts = table::<u32, CutValue>(CUTS)?;
+        let mut value = cuts.get(&cut, 0)?;
+        value.original_tap = index(tap)?;
+        value.is |= IS_ANOTHER;
+        cuts.insert(&cut, &value, 0)?;
+        drop(turn);
+        speaks_again(cut)?;
+        Ok(before)
+    }
 }
 
 /// What the fence found when it went up.
@@ -540,6 +631,7 @@ pub fn hold(
     tap: &str,
     address: Ipv4Addr,
     flows: &[Flow],
+    is: u32,
     within: Option<Duration>,
 ) -> Result<()> {
     let _turn = turn()?;
@@ -556,16 +648,16 @@ pub fn hold(
         copy_mac: [0; 6],
         copy_address: [0; 4],
         how: 0,
+        is,
+        pad: 0,
         until: 0,
     };
     cuts.insert(&cut, &value, 0)?;
-    let mut table = table::<FlowKey, Has>(FLOWS)?;
-    for flow in flows {
-        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
-            cuts.remove(&cut)?;
-            bail!("{flow} belongs to cut {other} already");
-        }
+    if let Err(error) = are_nobodys(flows, cut) {
+        cuts.remove(&cut)?;
+        return Err(error);
     }
+    let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
     }
@@ -577,10 +669,22 @@ pub fn hold(
     Ok(())
 }
 
+/// None of them belongs to another cut.
+fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
+    let table = table::<FlowKey, Has>(FLOWS)?;
+    for flow in flows {
+        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
+            ensure!(other == cut, "{flow} belongs to cut {other} already");
+        }
+    }
+    Ok(())
+}
+
 /// Holds more connections with those that a cut holds.
 pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
+    are_nobodys(flows, cut)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
@@ -633,7 +737,7 @@ pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<
 /// The decision has been made, and then this node has forgotten everything: it
 /// has started again. A copy that is reached without it is known here again,
 /// but nothing leads to it from here any more.
-pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
+pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr, is: u32) -> Result<()> {
     let _ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
     let value = CutValue {
         owner: Owner::Copy as u32,
@@ -643,6 +747,8 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
         copy_mac: hardware(copy),
         copy_address: copy.octets(),
         how: ways::FAR,
+        is,
+        pad: 0,
         until: 0,
     };
     table::<u32, CutValue>(CUTS)?.insert(&cut, &value, BPF_NOEXIST)?;
@@ -714,7 +820,7 @@ pub fn lose<'a>(which: impl IntoIterator<Item = &'a Flow> + Clone) -> Result<()>
 pub fn all_are_served(cut: u32) -> Result<bool> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
     let mut all = flows.iter().filter_map(Result::ok);
-    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.over != 0))
+    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.ending.over != 0))
 }
 
 /// Removes those that are over, and have been for as long, and gives how many
@@ -926,6 +1032,7 @@ pub fn are_there(cut: u32) -> Result<(bool, bool)> {
 /// Forgets a cut whose connections are over.
 pub fn forget(cut: u32) -> Result<()> {
     unshare(cut)?;
+    speaks_again(cut)?;
     let _turn = turn()?;
     lose(&flows(cut)?)?;
     ways::sweep()?;

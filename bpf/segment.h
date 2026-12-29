@@ -77,21 +77,52 @@ static __always_inline int begins(struct headers *headers)
 #define CLIENT_ENDS 1
 #define MACHINE_ENDS 2
 #define BOTH_END (CLIENT_ENDS | MACHINE_ENDS)
-#define CLIENT_BREAKS 4 // it looks so: whether it counts, only the copy's kernel knows
+#define CLIENT_BREAKS 4
 
-// Whoever has said all, or breaks off, has nothing more to say. Not before both
-// have, and some time after, is a connection over: something may have been lost.
-// That the client breaks off may be a stray segment that the copy takes no
-// notice of. Then he speaks on, or the copy still has him when it is asked.
-static __always_inline __u32 still_over(__u32 over, struct headers *headers, __u32 who)
+// How a connection that a copy has comes to its end. Whoever has said all, or
+// breaks off, has nothing more to say. Not before both have, and some time after,
+// is it over: something may have been lost.
+struct ending {
+	__u32 over;
+	__u32 heard; // so much has the copy heard of the client, as it says itself, or 0
+	__u32 last;  // the number after the client's last word, if he has said that it is, or 0
+};
+
+// Where the next segment of whoever has said this begins.
+static __always_inline __u32 next_after(struct headers *headers)
 {
+	__u32 around = headers->ip.ihl * 4 + headers->tcp.doff * 4, all = bpf_ntohs(headers->ip.tot_len);
+
+	return bpf_ntohl(headers->tcp.seq) + (all > around ? all - around : 0) + headers->tcp.syn + headers->tcp.fin;
+}
+
+// What the client says may be a stray segment that he has not sent. That nothing
+// more comes is so once the copy says that it has heard it. That he breaks off a
+// kernel believes only if it is said exactly where it has heard him last, and
+// says nothing of it: so it is believed here if that is so. If it is more than was
+// known here the copy has to be asked, which is done now and then.
+static __always_inline void client_ends(struct ending *ending, struct headers *headers)
+{
+	if (headers->tcp.rst) {
+		if (ending->heard && bpf_ntohl(headers->tcp.seq) == ending->heard)
+			ending->over |= CLIENT_BREAKS;
+		return;
+	}
+	ending->over &= ~CLIENT_BREAKS;
+	if (headers->tcp.fin)
+		ending->last = next_after(headers);
+}
+
+static __always_inline void machine_ends(struct ending *ending, struct headers *headers)
+{
+	if (headers->tcp.ack)
+		ending->heard = bpf_ntohl(headers->tcp.ack_seq);
+	if (ending->last && ending->heard == ending->last)
+		ending->over |= CLIENT_ENDS;
 	if (headers->tcp.rst)
-		over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
+		ending->over |= BOTH_END;
 	else if (headers->tcp.fin)
-		over |= who;
-	if (who == CLIENT_ENDS && !headers->tcp.rst)
-		over &= ~CLIENT_BREAKS;
-	return over;
+		ending->over |= MACHINE_ENDS;
 }
 
 // Somebody begins a connection by the port of one that a copy had, and that is
