@@ -118,7 +118,8 @@ class Server:
                     self.select.unregister(key.fileobj)
                     continue
                 if key.data == "door":
-                    self.keep(key.fileobj.accept()[0], [0, 0, b"", b"", []])
+                    while select.select([key.fileobj], [], [], 0)[0]:  # all of them, or a thousand busy ones keep the last out
+                        self.keep(key.fileobj.accept()[0], [0, 0, b"", b"", []])
                     continue
                 try:
                     self.serve(key.fileobj, self.all[key.fileobj], events)
