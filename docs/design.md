@@ -254,8 +254,10 @@ not a part of them, and what comes back in the original's place may be something
    has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
    stopped. All of this is looked at again when it has got what is new, just before it is stopped: that may have taken a
    while.
-3. **It gets what is new, and starts again.** Virtax may start it on another worker. It keeps its address and its public
-   port, and the ingress nodes send them on to wherever it is. Nothing of the valve is needed there.
+3. **It gets what is new, and starts again.** Virtax starts a machine wherever there is most room, and that may be
+   another worker. The valve is here, and the next `cleave replace` is said here. So the original is moved back, live,
+   before anybody new is sent to it. If it cannot be, for want of room, it stays there, and the command goes on: it
+   keeps its address and its public port, and the ingress nodes send them on to wherever it is.
 4. **It has to serve** before anybody is sent there: its ports, and what `--ready` asks, twice in a row and two seconds
    apart. From then on whoever comes is the original's. Who is connected to the copy stays there. If no answer comes, or
    not all of it, from the original or from the copy, new ones go where they went before.
@@ -292,9 +294,9 @@ things follow from that:
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
 hardware address that belongs to the copy's. That goes for a database that the server is connected to, for clients that
 are machines of the cluster, and for whoever comes new from there. On its own worker Cleave does that by itself, and on
-the others if `--worker "ssh worker-1"` says how to get there. Whoever is led nowhere is told of by name, and goes on by
-way of the original's worker, as with `split`. While the original starts again nothing goes that way, and TCP says it
-again later.
+the others if `--worker "ssh worker-1"` says how to get there. If somebody is connected to it on a worker that nobody
+has named, `replace` says so, and changes nothing. He would get to the copy by the original's tap, and that is gone if
+Virtax starts the original elsewhere.
 
 When the copy goes it ends what it has open there first, so that nobody waits for a machine that is not there any more.
 
@@ -444,14 +446,20 @@ There are other ways, and most of them are better where they fit.
   is lost when that stops, as whenever it is started again.
 - Two versions serve at the same time, for as long as somebody stays with the copy. If both use a database elsewhere it
   has to suit both.
-- A machine of the cluster on a worker that nobody has named with `--worker` gets to the copy by the original's worker
-  only. If it comes new in the seconds in which the original is being stopped it loses its connection, as whenever a
-  machine starts again.
+- A machine of the cluster that is not connected yet, on a worker that nobody has named with `--worker`, gets to the
+  copy by the original's worker only. If it comes new in the seconds in which the original starts again it may lose its
+  connection, as whenever a machine starts again.
 - If a machine that the server is connected to is itself divided just then, `replace` refuses, and names it. The other
   way round it is the same: a machine that is led to the copy of another one, a database say, cannot be divided or
   replaced before that copy has gone.
 - Somebody who has vanished without a word, as when a computer has been switched off, keeps the original from being
   stopped: nobody can tell him from one who is late. The command names him after a minute.
+- If it stops halfway like that, and you end it with `cleave drain`, the original goes on as it is. What its server had
+  open with other machines is over then, because the copy has gone on with it, and the server has to connect again.
+- What has started again may want a port that the copy still has, and then goes by another one
+  ([above](#the-original-starts-again)). Such a connection needs the valve for as long as it stands, also when the copy
+  has gone. If the machine is moved to another worker, or a new version of Cleave makes its lists in the kernel anew, it
+  breaks, and the server has to connect again. What a router says of too long a packet on it does not reach the server.
 - Whoever begins while the connections are held waits until the copy has them, and knows how to reach everybody. TCP
   asks again every second.
 - Nothing is taken back on the original's disk if the new version does not come up. A capture of the machine (`vx

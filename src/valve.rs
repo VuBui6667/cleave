@@ -455,6 +455,11 @@ pub fn has_another(tap: &str, cut: u32) -> Result<bool> {
     Ok(index(tap).is_ok_and(|index| index != value.original_tap))
 }
 
+/// Whether the original of this cut has started again since, as far as the valve has been told.
+pub fn is_another(cut: u32) -> Result<bool> {
+    Ok(table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.is & IS_ANOTHER != 0)
+}
+
 /// The valve for an original that starts again, ready before it does.
 pub struct Guard(Ebpf);
 

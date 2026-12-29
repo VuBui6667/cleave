@@ -34,8 +34,9 @@ static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/ed
 const WITH: &str = "EDGE_WITH";
 const SHARES: &str = "EDGE_SHARES";
 const BACK: &str = "EDGE_BACK";
+const OWN: &str = "EDGE_OWN";
 const FIRST: &str = "EDGE_FIRST";
-const MAPS: [&str; 4] = [WITH, SHARES, BACK, FIRST];
+const MAPS: [&str; 5] = [WITH, SHARES, BACK, OWN, FIRST];
 const PROGRAMS: [(&str, TcAttachType); 2] = [
     // What goes out is understood before anybody is led to where it comes from.
     ("edge_out", TcAttachType::Egress),
@@ -55,10 +56,6 @@ pub struct Door {
     pub copy: SocketAddrV4,
     /// The port of the machine that both lead to.
     pub port: u16,
-    /// It is one that the machine has taken for a connection of its own: nobody new comes
-    /// by it.
-    #[serde(default)]
-    pub is_own: bool,
 }
 
 /// Where another machine of the cluster comes from.
@@ -73,6 +70,16 @@ pub struct Tap {
 pub struct Caller {
     pub address: SocketAddrV4,
     pub door: SocketAddrV4,
+}
+
+/// A connection that the machine has begun, with another one of the cluster: nobody new
+/// comes by its port.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Own {
+    /// The other end, and by which door it knows the machine.
+    pub who: Caller,
+    /// The copy's end.
+    pub copy: SocketAddrV4,
 }
 
 /// An ingress node, or a worker.
@@ -98,6 +105,9 @@ pub struct Order {
     pub doors: Vec<Door>,
     /// These are with the copy.
     pub with: Vec<Caller>,
+    /// Those among them that the machine has begun itself.
+    #[serde(default)]
+    pub own: Vec<Own>,
     /// These are not any more: the copy does not know them.
     pub gone: Vec<Caller>,
     /// New ones go to the copy as well.
@@ -239,9 +249,20 @@ fn has(card: &str, program: &str, at: TcAttachType) -> bool {
     there.is_ok_and(|(_, all)| all.iter().any(|one| one.name_as_str() == Some(program)))
 }
 
-/// Whether the machine on this tap is led there to the copy of another one.
-pub fn is_led(tap: &str) -> bool {
-    PROGRAMS.iter().any(|(program, at)| has(tap, program, *at))
+/// Whether the machine on this tap, with this address, is led there to the copy of another
+/// one, or may be when it connects to that one next.
+pub fn is_led(tap: &str, address: Ipv4Addr) -> Result<bool> {
+    if !PROGRAMS.iter().any(|(program, at)| has(tap, program, *at)) {
+        return Ok(false);
+    }
+    let with = table::<CallerKey, With>(WITH)?;
+    let shares = table::<End, Share>(SHARES)?;
+    let mut with = with.iter().filter_map(Result::ok);
+    let mut shares = shares.iter().filter_map(Result::ok);
+    Ok(
+        with.any(|(who, is)| who[0].address == address.octets() && !is.is_over())
+            || shares.any(|(_, share)| share.copies > 0),
+    )
 }
 
 /// Those by which somebody may come from outside.
@@ -351,6 +372,12 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
     for door in &order.doors {
         back.insert(&door.copy.into(), &door.known.into(), 0)?;
     }
+    let mut own = table::<CallerKey, End>(OWN)?;
+    for one in order.own.iter().filter(|one| meant.contains(&&one.who)) {
+        let known = End::from(one.who.door);
+        own.insert(&[one.who.address.into(), one.copy.into()], &known, 0)?;
+        back.insert(&one.copy.into(), &known, 0)?;
+    }
     let wanted: BTreeSet<String> = match &taps {
         Some(taps) => {
             let theirs = meant.iter().filter_map(|one| taps.get(one.address.ip()));
@@ -366,7 +393,15 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
     }
 
     let mut with = table::<CallerKey, With>(WITH)?;
-    let copy = |caller: &Caller| order.doors.iter().find(|door| door.known == caller.door);
+    let copy = |caller: &Caller| {
+        let own = order.own.iter().find(|one| one.who == *caller);
+        let own = own.map(|one| one.copy);
+        own.or_else(|| {
+            let mut doors = order.doors.iter();
+            let door = doors.find(|door| door.known == caller.door);
+            door.map(|door| door.copy)
+        })
+    };
     let is_ours = |with: &With| {
         order.copy == Some(with.copy.address.into())
             || order.doors.iter().any(|door| with.copy == door.copy.into())
@@ -377,9 +412,7 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         first.is_ok_and(|first| first.at > order.since)
     };
     for caller in meant.into_iter().filter(|one| !begun_since(one)) {
-        let copy = copy(caller)
-            .context("somebody has come by another door")?
-            .copy;
+        let copy = copy(caller).context("somebody has come by another door")?;
         let is = With {
             copy: copy.into(),
             begun: 0,
@@ -410,13 +443,14 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         let is_gone = is.last <= order.since && order.gone.contains(&caller);
         if is.is_over() && is_old || is_gone {
             let _ = with.remove(&who);
+            let _ = own.remove(&[who[0], is.copy]);
         } else if !is.is_over() && is_here(&caller) {
             left.push(caller);
         }
     }
 
     let mut shares = table::<End, Share>(SHARES)?;
-    for door in order.doors.iter().filter(|door| !door.is_own) {
+    for door in &order.doors {
         share(&mut shares, &back, door, order.shared, order.alone)?;
     }
     Ok(left)
@@ -472,9 +506,15 @@ fn forget(order: &Order) -> Result<()> {
             known: known.into(),
             copy: copy.into(),
             port: 0,
-            is_own: false,
         })
         .collect();
+    let mut own = table::<CallerKey, End>(OWN)?;
+    let all: Vec<CallerKey> = own.keys().filter_map(Result::ok).collect();
+    for one in all {
+        if order.copy == Some(one[1].address.into()) {
+            let _ = own.remove(&one);
+        }
+    }
     for door in order.doors.iter().chain(&others) {
         let _ = back.remove(&door.copy.into());
         let alone = shares.get(&door.known.into(), 0);
@@ -612,7 +652,6 @@ pub fn bring(commands: &[String], known: &[SocketAddrV4]) -> Result<Vec<Node>> {
         known: *known,
         copy: *known,
         port: 0,
-        is_own: false,
     });
     let order = Order {
         doors: doors.collect(),

@@ -1,5 +1,6 @@
-echo "== control"; sudo journalctl -u virtax-control --no-pager -o short-precise --since "12:25:40" --until "12:27:20" 2>/dev/null | grep -i "mch_1b6e462d909ca06e5752\|plac\|room\|pick\|choos" | cut -c60-520 | head -60
-echo "== there"; docker exec worker-1 journalctl --no-pager -o short-precise --since "12:26:20" --until "12:27:20" 2>/dev/null | grep -i "mch_1b6e462d909ca06e5752" | cut -c1-300 | head -12
-echo "== nodes"; export VIRTAX_API VIRTAX_API_KEY; cd lab 2>/dev/null; . ./here.sh >/dev/null 2>&1; vx node list 2>&1 | head -8; vx node --help 2>&1 | sed -n 1,30p; N=$(vx node list --json 2>/dev/null | jq -c '.[] | .[]? | {name, room, capacity, given, free, processors, memory, memory_mib}' 2>/dev/null | head -5); echo "$N"
-vx node get worker-0 2>&1 | head -40; vx node get worker-1 2>&1 | head -40
-grep -n "machine()" -A22 ./here.sh | head -40
+cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -2
+cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
+t "FEW=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh few-7 12"
+echo "== its first rounds"; for one in 1 2 3; do cat ~/.cleave-lab/crowd/few-7/$one; done
+echo "== moved back"; docker exec worker-1 journalctl --no-pager -o cat --since "-20 min" 2>/dev/null | grep -c "virtax.machine.start"
+t "INSIDE=1 OF=rows REPLACE=1 ./long.sh rows-i 6"
