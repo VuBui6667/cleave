@@ -7,10 +7,9 @@ enough ([README](../README.md#try-it)).
 
 Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room for a second machine
 of the same size, for as long as the copy is there. One server is enough for everything but a move to another worker. We
-have used Virtax 0.1.19 and 0.1.21 to 0.1.25, and no other. Three things that Cleave relies on are not in Virtax's
-documentation, and may change: how a tap is named, the hardware address that follows from a machine's address, and the
-page of memory with the counter. [What happens then](design.md#limits) differs, so try another release with `./try.sh`
-first.
+have used Virtax 0.1.19 and 0.1.21 to 0.1.25, and no other. Two things that Cleave relies on are not in Virtax's
+documentation, and may change: how a tap is named, and the hardware address that follows from a machine's address. [What
+happens then](design.md#limits) differs, so try another release with `./try.sh` first.
 
 ## Install
 
@@ -24,8 +23,8 @@ sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/
 ```
 
 It works through `vx`, Virtax's own command. That has to be of the same release as your cluster, and to know where the
-cluster is: signed in, or with `VIRTAX_API` and `VIRTAX_API_KEY`. `split` and `lift` run on the machine's worker as
-root, because they work on the taps. Root does not have your sign-in, so pass it on:
+cluster is: signed in, or with `VIRTAX_API` and `VIRTAX_API_KEY`. It runs on the machine's worker as root, because it
+works on the taps. Root does not have your sign-in, so pass it on:
 
 ```
 export VIRTAX_API=ADDRESS VIRTAX_API_KEY=KEY CLEAVE_VX="$(command -v vx)"
@@ -111,22 +110,6 @@ not become one by that: what each half has come to know stays its own
 **`cleave settle`** finishes or undoes what is left if a command was killed together with its second process. **`cleave
 show`** says who owns which connection.
 
-## `cleave off`, `cleave part`
-
-**`cleave off MACHINE SERVICE...`** runs on any x86-64 Linux where `vx` works. The services are those of a compose
-project, or containers by name, and leave together. `--to WORKER` then moves the copy there, live. The machine needs
-Docker with cgroup v2. **`cleave part MACHINE`** ends the tunnel that is left between the two. It refuses to as long as
-a connection is open through it, unless you add `--cut`.
-
-## `cleave lift`
-
-**`cleave lift MACHINE --app NAME`** takes all sessions that have this `application_name`, by one decision, or `--pid
-98,99` those of these backends. They have to be in a `READ ONLY` transaction, over TCP and IPv4, on PostgreSQL 14 or
-later. Anything else is refused before anything is changed. When the transaction ends, the session ends too. For this
-`lift` overwrites one function in the memory of that one PostgreSQL process, in the copy ([why](design.md#lift)). Lift a
-`pg_dump -j` before you send the `ALTER TABLE`, not after: such a dump ends with an error when it comes to a table that
-somebody waits for.
-
 ## More to look at, in a cluster of your own
 
 For these `cleave` has to be installed, and they need what [`try.sh`](../README.md#try-it) needs:
@@ -134,11 +117,6 @@ For these `cleave` has to be installed, and they need what [`try.sh`](../README.
 ```
 lab/split.sh first shells                  # eight people at work over SSH, and the machine divides; TO=1: across two workers
 lab/clean.sh                               # takes these machines away again
-lab/world.sh && lab/lift.sh first          # a pg_dump leaves its database
-lab/clean.sh
-lab/town.sh && LAST=60 lab/off.sh first    # wherever vx works: a database leaves its app
-lab/live.sh on-air                         # and a server for live video, on air
-lab/clean.sh
 ```
 
 The scripts give their machines a label, by which `clean.sh` finds them, and touch no others. Each trial ends with a

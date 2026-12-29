@@ -1,3 +1,7 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -2
 cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-t "REPLACE=1 ./long.sh again-and-again 60"
+for one in 1 2 3; do t "MANY=30 ./replace.sh room-$one rooms"; t "./replace.sh rows-$one rows"; done
+t "FINISH=0 ./replace.sh rows-unfinished rows"
+for step in held captured; do t "BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-$step sums $step"; done
+t "BOTH=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 MANY=100 LATER=30 ./split.sh nobody-replaces sums held"
+t "cd .. && ./try.sh replace"

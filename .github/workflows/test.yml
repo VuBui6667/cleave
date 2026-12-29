@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables tcpdump busybox-static
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev jq nftables tcpdump
       - run: cargo fmt --check
         if: ${{ !inputs.worlds }}
       - run: cargo clippy --release --all-targets -- -D warnings
@@ -32,17 +32,9 @@ jobs:
       - run: cargo test --release
         if: ${{ !inputs.worlds }}
       - run: cargo build --release
-      - run: sudo tests/halves.sh
-        if: ${{ !inputs.worlds }}
       - run: sudo tests/valve.py 300
         if: ${{ !inputs.worlds }}
-      - run: sudo tests/backend.sh
-        if: ${{ !inputs.worlds }}
-      - run: sudo tests/lift.sh
-        if: ${{ !inputs.worlds }}
       - run: sudo tests/split.py
-        if: ${{ !inputs.worlds }}
-      - run: sudo tests/off.sh
         if: ${{ !inputs.worlds }}
       - run: for _ in 1 2 3; do sudo tests/split.py target/x86_64-unknown-linux-musl/release/cleave $WORLDS || BAD=1; done; [ -z "$BAD" ]
         if: ${{ inputs.worlds }}
@@ -59,7 +51,7 @@ jobs:
         part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev postgresql jq nftables tcpdump busybox-static
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev jq nftables tcpdump
       - run: cargo build --release
       - run: |
           [ "$MISTAKES" = all ] && MISTAKES=

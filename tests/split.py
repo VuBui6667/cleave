@@ -62,6 +62,15 @@ class Server:
         self.all[sock] = state
         self.select.register(sock, 3 if state[3] else 1, "client")
 
+    def let_in(self, door):
+        """All who wait there: if it were one each time, a thousand busy clients would keep the last ones out for long."""
+        door.setblocking(False)
+        while True:
+            try:
+                self.keep(door.accept()[0], [0, 0, b"", b"", []])
+            except BlockingIOError:
+                return
+
     def orders(self):
         """What the test wants of it."""
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
@@ -118,8 +127,7 @@ class Server:
                     self.select.unregister(key.fileobj)
                     continue
                 if key.data == "door":
-                    while select.select([key.fileobj], [], [], 0)[0]:  # all of them, or a thousand busy ones keep the last out
-                        self.keep(key.fileobj.accept()[0], [0, 0, b"", b"", []])
+                    self.let_in(key.fileobj)
                     continue
                 try:
                     self.serve(key.fileobj, self.all[key.fileobj], events)
@@ -2828,7 +2836,7 @@ def world_replace_rush():
         line = b""
         while not line.endswith(b"\n"):
             line += sock.recv(1000) or b"over\n"
-        return next((who for who in ("original", copy.last) if line == answer(who.encode(), number, 7 * number)), line)
+        return next((who for who in ("original", copy.last or "") if line == answer(who.encode(), number, 7 * number)), line)
 
     def rush():
         took = 0

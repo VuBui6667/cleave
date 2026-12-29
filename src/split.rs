@@ -2,7 +2,7 @@
 //! with a copy of it, on their open connections, and whoever comes later goes
 //! to one or the other.
 //!
-//! The decision is one write into the valve, as with `lift`. What comes after it
+//! The decision is one write into the valve. What comes after it
 //! can be done by whoever finds it there, and again: so the one who stays with
 //! the copy, and removes it when it is not needed any more, is the same who
 //! comes after a crash.
@@ -17,11 +17,10 @@ use clap::Args;
 use serde::{Deserialize, Serialize};
 
 use crate::clients::{self, Chosen, Server, Talk, Who};
-use crate::cut::{self, Clock, Cut, Work, step};
+use crate::cut::{self, Clock, Cut, step};
 use crate::edge::{self, Caller};
 use crate::far;
 use crate::held::Held;
-use crate::lift::errand;
 use crate::pins;
 use crate::replace::{self, Goes, Next, Seen};
 use crate::sockets::Last;
@@ -359,10 +358,10 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
             closed: false,
         });
     }
-    let (mut cut, _own) = Cut::begin(&machine.id, Work::Split(away))?;
+    let (mut cut, _own) = Cut::begin(&machine.id, away)?;
     step("journal");
     let crossed = cross(order, clock, &mut cut, &machine);
-    let away = what(&cut);
+    let away = &cut.work.split;
     if let Err(error) = crossed {
         return Err(match undo(&cut, away) {
             Ok(()) => {
@@ -379,22 +378,15 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
 
 /// Whether a machine is the copy of this split.
 fn is_copy_of(cut: &Cut, machine: &str) -> bool {
-    matches!(&cut.work, Work::Split(away) if away.copy.as_deref() == Some(machine))
-}
-
-fn what(cut: &Cut) -> &Away {
-    match &cut.work {
-        Work::Split(away) => away,
-        _ => unreachable!("it is a split"),
-    }
+    cut.work.split.copy.as_deref() == Some(machine)
 }
 
 /// Up to the decision, and the decision.
 fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Result<()> {
-    let away = what(cut);
+    let away = &cut.work.split;
     let (id, name) = (&*cut.machine, &*cut.name);
     let tap = &valve::tap_name("virtax-x", id, &machine.net);
-    vx::bring(id, &away.place, "")?;
+    vx::bring(id, &away.place)?;
     let chosen = away.choose(id, &order.who)?;
     let is_whole = away.next.is_some();
     may_divide(order, clock, &chosen, is_whole)?;
@@ -425,8 +417,8 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     };
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connections with it.
-    let keep = ["keep", &machine.address.to_string(), &away.place];
-    errand(id, &away.place, LONG, &keep)
+    let keep = ["clients", "keep", &machine.address.to_string(), &away.place];
+    vx::ask(id, &away.place, LONG, &keep)
         .flatten()
         .context("giving the machine its address a second time")?;
     // One capture while everything runs, so that the next has little to save.
@@ -503,7 +495,7 @@ fn finish(
     limit: Duration,
     end: Duration,
 ) -> Result<Until> {
-    let away = what(cut);
+    let away = &cut.work.split;
     // Whatever is done within the limit has begun by now while somebody listened,
     // or has ended.
     thread::sleep(limit.saturating_sub(since.elapsed()));
@@ -654,7 +646,7 @@ fn hand_over(
     held: &Held,
     quiet: Option<(Until, Until)>,
 ) -> Result<(String, usize)> {
-    let away = what(cut);
+    let away = &cut.work.split;
     let name = &*cut.name;
     let point = vx::make(&["machine", "capture", &cut.machine, "--name", name])?;
     vx::run(&["point", "wait", &point])?;
@@ -684,9 +676,7 @@ fn hand_over(
     if let Some(first) = &order.first {
         vx::inside(&copy.id, first).context("what the copy does first")?;
     }
-    if let Work::Split(away) = &mut cut.work {
-        away.copy = Some(copy.id.clone());
-    }
+    cut.work.split.copy = Some(copy.id.clone());
     cut.write()?;
     step("checked");
     Ok((held.give(fenced)?, came))
@@ -695,9 +685,7 @@ fn hand_over(
 /// Writes into the journal that something is done which must not be done again.
 pub fn is_done(cut: &Cut, change: impl FnOnce(&mut Away)) -> Result<()> {
     let done = Cut::change(cut.number, |cut| {
-        if let Work::Split(away) = &mut cut.work {
-            change(away);
-        }
+        change(&mut cut.work.split);
         Ok(())
     });
     done?.context("somebody else has ended it")
@@ -772,14 +760,14 @@ fn lead(
     has: &HashSet<Flow>,
     gone: Vec<Caller>,
 ) -> Result<Vec<Caller>> {
-    let mut away = what(cut);
+    let mut away = &cut.work.split;
     let ours = vx::addresses()?;
     if away.direct.as_ref().is_some_and(|one| one.doors.is_empty()) {
         open_doors(cut, away, copy)?;
     }
     // It may have got them just now.
     let cut = &Cut::read(cut.number)?.context("somebody else has ended it")?;
-    away = what(cut);
+    away = &cut.work.split;
     let direct = away.direct.as_ref().context("it has no edge")?;
     let since = edge::now(&direct.edges)?;
     // Who has gone already is not led anywhere: there his end was not seen, and the
@@ -999,8 +987,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
 
 /// Whether a split stands: it is not something that is open.
 pub fn stands(cut: &Cut) -> Result<bool> {
-    let is_split = matches!(cut.work, Work::Split(_));
-    Ok(is_split && valve::owner(cut.number)? == Some(Owner::Copy))
+    Ok(valve::owner(cut.number)? == Some(Owner::Copy))
 }
 
 /// The copy's own address, if somebody may come by that.
@@ -1144,7 +1131,7 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
         })?;
         note!("this worker has started again; whoever comes from outside is with the copy still");
         let cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
-        return settle(&cut, what(&cut), stay);
+        return settle(&cut, &cut.work.split, stay);
     }
     after(cut, away, None)?;
     if stay {
@@ -1316,9 +1303,7 @@ fn tend(cut: &Cut) -> Result<()> {
     loop {
         // Whoever wants it to end writes that there.
         let now_is = Cut::read(cut.number)?.context("somebody else has ended it")?;
-        let Work::Split(away) = &now_is.work else {
-            bail!("another cut has its number");
-        };
+        let away = &now_is.work.split;
         if away.drains {
             valve::unshare(cut.number)?;
             is_shared = false;
@@ -1478,9 +1463,7 @@ pub fn drain(order: &Drain) -> Result<()> {
     let number = order.cut;
     let ends = Cut::change(number, |cut| {
         let stands = stands(cut)?;
-        let Work::Split(away) = &mut cut.work else {
-            bail!("cut {number} is not a split");
-        };
+        let away = &mut cut.work.split;
         ensure!(
             stands,
             "cut {number} is not divided: `cleave settle {number}`"
@@ -1497,7 +1480,7 @@ pub fn drain(order: &Drain) -> Result<()> {
     // and what somebody else said there might come after that.
     let (begun, mut looked) = (Instant::now(), None::<Instant>);
     while let Some(cut) = Cut::read(number)?
-        && let Some(direct) = &what(&cut).direct
+        && let Some(direct) = &cut.work.split.direct
         && !direct.closed
     {
         ensure!(
@@ -1519,7 +1502,7 @@ pub fn drain(order: &Drain) -> Result<()> {
     while Cut::read(number)?.is_some() {
         look_after(number)?;
         let left = Cut::read(number)?.and_then(|cut| {
-            let away = what(&cut);
+            let away = &cut.work.split;
             let state = match away.direct {
                 Some(_) => state(&cut, away),
                 None => State::Unknown,

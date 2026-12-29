@@ -130,24 +130,25 @@ has gone by itself. In every fifth round the command is killed, at another step 
 | | |
 | --- | --- |
 | in 60 minutes | 41 rounds, and 37 new versions. In 8 rounds the command was killed, in 4 of these so early that nothing changed |
-| came | 22,216 clients, and nobody was refused or lost a connection |
-| got | 266,700,001 answers, each with the right sum, and nobody an older version than somebody before him |
-| went on with a copy | 7,406, held for 380 to 732 ms, 439 ms as a rule |
-| the longest that one of them waited | 1.12 s |
+| came | 22,260 clients, and nobody was refused or lost a connection |
+| got | 266,779,925 answers, each with the right sum, and nobody an older version than somebody before him |
+| went on with a copy | 7,403, held for 358 to 426 ms, 404 ms as a rule |
+| the longest that one of them waited | 1.25 s |
 
-This was with the program just before release 0.1.6 ([log](trials/36-virtax-0.1.25.log)). What has changed since is not
-in the way of this: `--finish`, and what is done when another version of Cleave has something open.
+This was with the program of release 0.1.6 ([log](trials/38-release-0.1.6.log)). An hour with the one just before it
+went the same way: 37 new versions, 22,216 clients, and nobody lost a connection ([log](trials/36-virtax-0.1.25.log)).
 
 ## How many trials
 
-With the program as it is released there were 35, and all of them were right ([log](trials/38-release-0.1.6.log)): those
-above, one with PostgREST and `--finish 0`, and six more with the language model, in which not four but twenty come in a
-second. These were 8,562, and nobody was refused or got the old version once more. The lab was a faster one that time,
-and nobody was held for longer than 0.7 s. The numbers in the tables are from the 41 with the program as it was some
-hours before, all of them right as well ([log](trials/37-virtax-0.1.25.log)). On the same Virtax there were 25 with an
-earlier one, all right ([log](trials/35-virtax-0.1.25.log)), and 9 while this one was made, of which 3 were: the script
-was new, and so were two of the servers ([log](trials/36-virtax-0.1.25.log)). On Virtax 0.1.24 there were 58, of which
-55 were right, and 27 while the first version of it was made, of which 13 were. What was wrong in those is [written
+With the program as it is released there were 45, and all of them were right ([log](trials/38-release-0.1.6.log)): those
+above, one with PostgREST and `--finish 0`, six more with the language model, in which not four but twenty come in a
+second, and ten more with 1,000 clients. The twenty in a second were 8,562, and nobody was refused or got the old
+version once more. The 1,000 were held for 0.63 to 0.83 s, and the others for 0.24 to 0.68 s, as these labs were faster.
+The numbers in the tables are from the 41 with the program as it was some hours before, all of them right as well
+([log](trials/37-virtax-0.1.25.log)). On the same Virtax there were 25 with an earlier one, all right
+([log](trials/35-virtax-0.1.25.log)), and 9 while this one was made, of which 3 were: the script was new, and so were
+two of the servers ([log](trials/36-virtax-0.1.25.log)). On Virtax 0.1.24 there were 58, of which 55 were right, and 27
+while the first version of it was made, of which 13 were. What was wrong in those is [written
 down](trials/README.md#what-is-not-well-in-them), and most of it here:
 
 ## What was found before that

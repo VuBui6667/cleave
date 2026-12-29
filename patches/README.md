@@ -53,9 +53,9 @@ yet.
 
 ## What Cleave does with it
 
-If `vx` knows the word, `split` and `lift` ask for a silent copy. They attach their program as before, and tell Virtax
-then that the copy may speak, while they wait for it to wake. It does not matter any more who was quicker. With a `vx`
-or a cluster that does not know it, everything is as before (`tests/split.py PROGRAM silent` goes through both, without
+If `vx` knows the word, Cleave asks for a silent copy. They attach their program as before, and tell Virtax then that
+the copy may speak, while they wait for it to wake. It does not matter any more who was quicker. With a `vx` or a
+cluster that does not know it, everything is as before (`tests/split.py PROGRAM silent` goes through both, without
 Virtax).
 
 We have tried it on two servers at AWS, with the patched Virtax on both. First with 0.1.21, which was the newest then
@@ -63,8 +63,9 @@ We have tried it on two servers at AWS, with the patched Virtax on both. First w
 
 - `silent.sh`, three times, with the neighbour on the same worker and on the other one: he hears nothing of a silent
   copy, and the first word 17 to 21 ms after `vx machine egress` began, which takes that long itself.
-- `split` 17 times and `lift` 22 times, with the same servers and clients as in our other trials; five times the command
-  was killed on the way. All were right. The connections were held about as long as with a Virtax as it is released.
+- `split` 17 times and [`lift`](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/lift.md), an experiment of that
+  time, 22 times, with the same servers and clients as in our other trials; five times the command was killed on the
+  way. All were right. The connections were held about as long as with a Virtax as it is released.
 - One server for 25 minutes, whose machine divided and came together again in 22 rounds while clients came and went, two
   hundred at a time; in four of the rounds the command was killed. 9,369 clients had 85 million answers, each of them
   right, and nobody lost a connection.

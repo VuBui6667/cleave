@@ -73,7 +73,7 @@ which looks whether it gets everything. One after the other came all the while, 
 | all of them | whoever came meanwhile | 3,264 came, and nobody was refused | 75 of 3,306 were refused |
 
 Nobody who was connected waited longer than 2.4 s. **And for an hour, again and again**: a small server of ours got 37
-new versions while 200 people at a time came, stayed for a while and left. 22,216 came, all of their 267 million answers
+new versions while 200 people at a time came, stayed for a while and left. 22,260 came, all of their 267 million answers
 were right, and nobody lost a connection.
 
 **What one pays for it.** The new version comes 5 to 17 s later than if one just starts the machine again. There are two
@@ -183,11 +183,10 @@ again and again, and in every fifth round the command is killed. nginx divided 6
 times. 47,125 files, 4,700 answers and 215 million sums came, all of them whole and right, and nobody lost a connection
 ([more](docs/trials/README.md#all-of-them-in-one-table)).
 
-**With the program as it is released there were 54 trials on a real Virtax, and all of them were right.** With what it
+**With the program as it is released there were 64 trials on a real Virtax, and all of them were right.** With what it
 was before, from the first day on, there were 1,050 more. Connections were lost in five of all these, by two faults that
-are mended. In 286 the command or its second process was killed, at every step there is, and each connection and each
-service ended up in one place. [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not
-well in them.
+are mended. In 286 the command or its second process was killed, at every step there is, and each connection ended up in
+one place. [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not well in them.
 
 ## How it works
 
@@ -227,7 +226,7 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
 ## What it does not do
 
 - **It is young.** We have had two servers, small ones, for some hours at a time. It has not been tried with more, or
-  with bigger ones, or for days. Three things that it relies on are [not in Virtax's
+  with bigger ones, or for days. Two things that it relies on are [not in Virtax's
   documentation](docs/design.md#limits), and may change.
 - **Without `--edge` the work leaves, not the traffic.** The packets of those who have moved go by way of the original,
   and if that stops they hear nothing more. With it that holds only for clients inside the cluster. Whoever has stayed
@@ -247,18 +246,6 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
 
 The whole list is in [docs/design.md](docs/design.md#limits).
 
-## Two experiments: containers and databases
-
-With the same hand-over other things can leave a machine too. `replace` and `split` do not need any of this:
-
-- **`cleave off shop live`** takes whole Docker containers out of a machine, with all that they have open, also between
-  each other. A server for live video left in the middle of a broadcast: who was on air stayed on air, by the same
-  connection, and in 20 of 22 broadcasts nobody missed a picture. It has moved PostgreSQL and Redis as well:
-  [docs/off.md](docs/off.md), and [beside CRIU](docs/criu.md).
-- **`cleave lift db --app pg_dump`** takes a client's session out of a PostgreSQL server, as long as it only reads: a
-  backup that is hours from its end, say. The locks that it held are free then, whoever waited for them goes on, and the
-  backup is the same byte for byte: [docs/lift.md](docs/lift.md).
-
 ## What is new here
 
 **A new version under those who are connected.** As a rule the new process takes over the door, and the old one gets
@@ -273,23 +260,20 @@ clients that come next. Those who are connected stay with the original. Its auth
 hand these off to the clone", where every connection drops. That hand-over is what Cleave is.
 
 What we have found nowhere is a server that divides together with those who are connected to it, and is the usual build
-that knows nothing of it. Who did what, and how far it went, also a [patent of VMware's][vmware] that comes closest to
-`off`: [docs/design.md](docs/design.md#earlier-work).
+that knows nothing of it. Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work).
 
 [chang]: https://doi.org/10.1002/spe.808
 [Mvedsua]: https://doi.org/10.1145/3297858.3304063
 [switch]: https://docs.virtax.dev/build/switch-traffic
 [zdr]: https://doi.org/10.1145/3387514.3405885
 [Kaleidoscope]: https://doi.org/10.1145/1966445.1966471
-[vmware]: https://patents.google.com/patent/US9817695B2/en
 
 ## Tests
 
-`sudo tests/split.py` is all of `split`, also to another worker, with the command killed at every step. `cargo test
---release` takes the rules by which the two halves of an `off` agree through all 1,533 states that they can reach. They
-need no Virtax, and neither do the others: [tests/README.md](tests/README.md). To see whether they would notice a
-mistake, `tests/broken.py` makes 424 small ones in the program, one at a time: 413 were noticed, and of the other eleven
-[it says why not](tests/broken.patch).
+`sudo tests/split.py` is all of `split`, also to another worker, with the command killed at every step. It needs no
+Virtax, and neither do the others: [tests/README.md](tests/README.md). To see whether they would notice a mistake,
+`tests/broken.py` makes 424 small ones in the program, one at a time: 413 were noticed, and of the other eleven [it says
+why not](tests/broken.patch).
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 
@@ -297,6 +281,10 @@ mistake, `tests/broken.py` makes 424 small ones in the program, one at a time: 4
 
 All of it, from the first commit on 24 December 2026. `exp1/` is where it began: the same idea with plain QEMU, before
 there was a lab with Virtax. What we learned about Virtax on the way: [docs/found.md](docs/found.md). Libraries by
-others: aya (eBPF), clap, anyhow, serde, object, libc.
+others: aya (eBPF), clap, anyhow, serde, libc.
+
+Until release 0.1.6 there were two experiments beside it, which take single containers or a database session out of a
+machine by the same hand-over. They are [there](https://github.com/VuBui6667/cleave/tree/v0.1.6) and not here, so that
+this is one thing.
 
 Apache-2.0, except the eBPF programs in `bpf/` and `exp1/`, which are GPL-2.0-only.
