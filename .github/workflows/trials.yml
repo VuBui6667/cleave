@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3, 4, 5, 6]
+        number: [1, 2, 3]
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
@@ -29,29 +29,22 @@ jobs:
         run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
       - name: Build Cleave
         run: |
-          # The first two have the program as it was before.
-          [ "$NUMBER" -gt 2 ] || { git fetch -q --depth 1 origin 16720df668042ec3e999acf909e324bda37fdfa9 && git checkout -q FETCH_HEAD -- src bpf; }
           cargo build --release
           sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
-          [ $((NUMBER % 2)) = 1 ] || export APART=1
-          VX_TIMES=/tmp/vx-times MANY=32 YOUNG=1 OF=rows REPLACE=1 lab/long.sh "young-$NUMBER" 30
-      - name: Where everybody was held for long
-        if: always()
-        run: |
-          nproc; uptime; sudo python3 -I - <<'X'
-          import glob, os, re
-          calls = sorted((float(b), float(e), what) for b, e, what in (l.rstrip("\n").split(" ", 2) for l in open("/tmp/vx-times") if l.count(" ") > 1))
-          for at, (began, end, what) in enumerate(calls):
-              if not what.startswith("machine capture"): continue
-              given = [one for one in calls[at:at + 60] if "clients take" in one[2]]
-              if not given or given[-1][1] - began < 1.5 or given[0][0] - began > 12: continue
-              print(f"== a capture at {began:.3f}, and everybody had come {given[-1][1] - began:.2f} s later")
-              for b, e, w in calls[max(0, at - 6):at + 60]:
-                  if b < given[-1][1] + 0.5: print(f"   {b - began:7.3f} to {e - began:7.3f}  {w[:130]}")
-          for file in glob.glob(os.path.expanduser("~runner/.cleave-lab/crowd/*/[0-9]*")):
-              said = open(file, errors="replace").read(); held = re.search(r"held for (\d+) ms", said)
-              if held and int(held[1]) > 1500: print("== " + file); print(said[:3000])
-          X
+          . lab/here.sh
+          if [ "$NUMBER" = 1 ]; then
+            vx disk from-image docker.io/library/python:3-alpine --name py --json | jq -r .id >/tmp/d; vx disk wait "$(cat /tmp/d)"
+            M=$(vx machine create "$(cat /tmp/d)" --name half --cpus 1 --memory 512M --wait --json --command sh -- -c 'sleep 100000' | jq -r .id); echo "machine $M"; ls -l /usr/local/bin/cleave
+            for n in $(seq 60); do
+              run "$M" rm -rf /x/split; after=$(printf '0.%03d' $((n / 2)))
+              vx machine exec --no-terminal --input "$M" -- sh -c 'mkdir -p "$0" && cat >"$0/cleave" && chmod 700 "$0/cleave"' /x/split </usr/local/bin/cleave & P=$!
+              sleep "$after"; kill -9 $P 2>/dev/null; wait $P 2>/dev/null; sleep 0.3
+              echo "killed after $after: $(run "$M" sh -c 'cd /x/split 2>/dev/null || { echo nothing is there; exit; }; ls -l cleave 2>&1; [ ! -x cleave ] || { ./cleave clients release 10.0.0.1 /x/split; echo "it ends with $?"; }' 2>&1 | tr '\n' ' ')"
+            done
+          else
+            [ "$NUMBER" = 3 ] || export INSIDE=1 APART=1
+            YOUNG=1 MANY=32 OF=rows REPLACE=1 lab/long.sh "short-$NUMBER" 8
+          fi

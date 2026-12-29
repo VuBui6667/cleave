@@ -12,6 +12,8 @@ and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With
 killed. With `late-KIND-WHAT` it is done whatever becomes of the one who asked for it, who is not told, and not before
 somebody asks for what the file says, such as `disk list`.
 
+With `half-input` the next `vx machine exec --input` passes on the first half of what it is given, and then whoever asked for
+it is killed.
 With `cut-short` the next `vx machine exec` that has in it what the file says does nothing, and says that all went well.
 With `mute` the machine that the file names runs, and does not answer whoever asks the word there that follows its name.
 
@@ -148,14 +150,20 @@ match kind, what:
             os.unlink(here("cut-short"))
             sys.exit()
         given = here(f"input-{os.getpid()}") if "--input" in rest[:at] else "/dev/null"
-        if "--input" in rest[:at]:
+        is_half = given != "/dev/null" and os.path.exists(here("half-input"))
+        if given != "/dev/null":
+            what = sys.stdin.buffer.read()
             with open(given, "wb") as file:
-                file.write(sys.stdin.buffer.read())
+                file.write(what[: len(what) // 2] if is_half else what)
+        if is_half:
+            os.unlink(here("half-input"))
         # Each command has a file system of its own to mount something in, as with Virtax.
         own = ("unshare", "--mount", "--propagation", "private")
         ended = play("exec", id, *own, *rest[at + 1 :], env=os.environ | {"PLAY_INPUT": given})
         if given != "/dev/null":
             os.unlink(given)
+        if is_half:
+            os.kill(os.getppid(), 9)
         sys.exit(ended)
     case "machine", "capture":
         play("capture", rest[0]) and sys.exit("error: no capture")
