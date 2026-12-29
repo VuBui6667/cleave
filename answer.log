@@ -1,734 +1,322 @@
     Finished `release` profile [optimized] target(s) in 0.03s
 cleave 0.2.0
 befb21d3c731
-    round 1: 16 went on with the copy, held for 482 ms; killed: second, after 22.28 s
-    minute 1: 16 are there, 84 have come, 2,778 rows; the longest wait of this minute 0.67 s
-    round 2: 16 went on with the copy, held for 353 ms; killed: all, after 26.12 s
-    minute 2: 16 are there, 165 have come, 5,751 rows; the longest wait of this minute 0.46 s
-    round 3: 16 went on with the copy, held for 348 ms; killed: command, after 1.36 s
-    round 4: nobody went on with the copy; killed: all, after 0.14 s
-    minute 3: 16 are there, 234 have come, 8,866 rows; the longest wait of this minute 0.43 s
-    round 5: 16 went on with the copy, held for 344 ms
-    round 6: nobody went on with the copy; killed: command, after 0.73 s
-    minute 4: 16 are there, 307 have come, 11,883 rows; the longest wait of this minute 0.46 s
-    round 7: 16 went on with the copy, held for 338 ms; killed: second, after 1.45 s
-    round 8: nobody went on with the copy; killed: all, after 0.98 s
-    minute 5: 16 are there, 373 have come, 14,789 rows; the longest wait of this minute 0.49 s
-    round 9: nobody went on with the copy; killed: command, after 1.02 s
-    minute 6: 16 are there, 448 have come, 17,787 rows; the longest wait of this minute 0.44 s
-    round 10: 16 went on with the copy, held for 359 ms; killed: all, after 18.64 s
-    round 11: 16 went on with the copy, held for 342 ms
-    minute 7: 16 are there, 515 have come, 21,054 rows; the longest wait of this minute 0.91 s
-    round 12: 17 went on with the copy, held for 487 ms
-    minute 8: 16 are there, 584 have come, 23,841 rows; the longest wait of this minute 0.47 s
-    round 13: 16 went on with the copy, held for 343 ms; killed: second, after 5.85 s
-    round 14: nobody went on with the copy; killed: all, after 0.02 s
-    minute 9: 16 are there, 657 have come, 26,827 rows; the longest wait of this minute 0.63 s
-    round 15: 16 went on with the copy, held for 419 ms; killed: command, after 21.95 s
-    minute 10: 9 are there, 729 have come, 29,372 rows; the longest wait of this minute 0.02 s
-    11 versions of the server have answered, and nobody got an older one than somebody before him
-    729 clients in 10 minutes, 16 at a time: 29,378 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.91 s
-    the database has 29378 rows of 729 clients, 0 of them twice, written by 11 versions of the server, by 175 processes of the database; they are just those that somebody was told of
-    15 rounds, in 12 of them the command was killed; 161 clients went on with a copy, held for 338 to 487 ms, 353 in the middle
-rows-in-1: OK
-== 1
-   0.321 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.704 s  ready to hold
-   0.849 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.284 s  given to the copy mch_08c0788877ee0cf5a799: 16 connections, and 17 beside them with machines of the cluster, held for 482 ms
-   6.866 s  the copy runs on worker-1
-   8.409 s  nobody from outside need the original no more, nor 33 with other machines
-   8.810 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.527 s  it has started afresh
-  21.629 s  it is stopped
-  21.830 s  it is started again
-  24.402 s  it runs, and is waited for
-  26.605 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 22.28 s
-cut 1: the split of mch_070d39344a9ae3da0c06 ends when nobody is connected to its copy, 16 connections at the copy mch_08c0788877ee0cf5a799; `cleave drain 1` ends it
-   0.904 s  whoever comes from now on goes to the original
-   0.915 s  15 connections at the copy
-   1.925 s  14 connections at the copy
-   2.940 s  11 connections at the copy
-   3.953 s  10 connections at the copy
-   4.965 s  7 connections at the copy
-   5.980 s  4 connections at the copy
-   6.995 s  1 connection at the copy
-  11.044 s  nobody at the copy
-  13.064 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 2
-   0.324 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.673 s  ready to hold
-   0.806 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.133 s  given to the copy mch_7898e49a121f2afb99a0: 16 connections, and 17 beside them with machines of the cluster, held for 353 ms
-   7.030 s  the copy runs on worker-1
-   8.108 s  nobody from outside need the original no more, nor 33 with other machines
-   8.509 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.225 s  it has started afresh
-  21.326 s  it is stopped
-  21.527 s  it is started again
-  22.829 s  it runs, and is waited for
-/home/runner/work/_temp/in/lab/here.sh: line 24: 74240 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 26.12 s
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_7898e49a121f2afb99a0; `cleave drain 1` ends it
-   1.004 s  whoever comes from now on goes to the original
-   1.014 s  15 connections at the copy
-   2.025 s  14 connections at the copy
-   3.041 s  13 connections at the copy
-   4.053 s  9 connections at the copy
-   5.066 s  6 connections at the copy
-   9.111 s  5 connections at the copy
-  10.123 s  3 connections at the copy
-  11.137 s  2 connections at the copy
-  12.149 s  nobody at the copy
-  14.120 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 3
-   0.317 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.635 s  ready to hold
-   0.783 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   1.101 s  given to the copy mch_97dcb662b37349a6a7f3: 16 connections, and 16 beside them with machines of the cluster, held for 348 ms
-/home/runner/work/_temp/in/lab/here.sh: line 24: 76406 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 1.36 s
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until nobody needs the original, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until nobody needs the original, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until nobody needs the original, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_97dcb662b37349a6a7f3; `cleave drain 1` ends it
-   1.055 s  whoever comes from now on goes to the original
-   1.064 s  15 connections at the copy
-   2.075 s  12 connections at the copy
-   5.113 s  11 connections at the copy
-   6.124 s  10 connections at the copy
-   8.145 s  9 connections at the copy
-   9.158 s  7 connections at the copy
-  10.168 s  5 connections at the copy
-  11.182 s  4 connections at the copy
-  14.216 s  2 connections at the copy
-  17.251 s  1 connection at the copy
-  18.271 s  nobody at the copy
-  19.437 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 4
-/home/runner/work/_temp/in/lab/here.sh: line 24: 78981 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 0.14 s
-nothing is open in /var/lib/cleave
-nothing is open in /var/lib/cleave
-== 5
-   0.299 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.677 s  ready to hold
-   0.809 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.118 s  given to the copy mch_b62c5604cf8ddb8e728c: 16 connections, and 17 beside them with machines of the cluster, held for 344 ms
-   6.757 s  the copy runs on worker-1
-   8.087 s  nobody from outside need the original no more, nor 33 with other machines
-   8.735 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.652 s  it has started afresh
-  21.753 s  it is stopped
-  21.953 s  it is started again
-  23.155 s  it runs, and is waited for
-  27.660 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-   1.004 s  whoever comes from now on goes to the original
-   1.012 s  14 connections at the copy
-   2.025 s  13 connections at the copy
-   3.037 s  12 connections at the copy
-   4.051 s  8 connections at the copy
-   5.070 s  7 connections at the copy
-   8.104 s  5 connections at the copy
-   9.114 s  4 connections at the copy
-  10.125 s  3 connections at the copy
-  11.136 s  1 connection at the copy
-  14.179 s  nobody at the copy
-  15.131 s  the copy is removed
-== 6
-   0.303 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.688 s  ready to hold
-/home/runner/work/_temp/in/lab/here.sh: line 24: 81220 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 0.73 s
-cut 1: somebody is at it
-Error: 1 not settled
-nothing is open in /var/lib/cleave
-== 7
-   0.487 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.742 s  ready to hold
-   0.917 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   1.219 s  given to the copy mch_ebfa4e686a0dfac374df: 16 connections, and 16 beside them with machines of the cluster, held for 338 ms
-   6.995 s  the copy runs on worker-1
-   7.829 s  nobody from outside need the original no more, nor 32 with other machines
-   8.409 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.624 s  it has started afresh
-  21.625 s  it is stopped
-  21.926 s  it is started again
-  23.128 s  it runs, and is waited for
-  27.633 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 1.45 s
-cut 1: the split of mch_070d39344a9ae3da0c06 ends when nobody is connected to its copy, 16 connections at the copy mch_ebfa4e686a0dfac374df; `cleave drain 1` ends it
-   0.954 s  whoever comes from now on goes to the original
-   0.966 s  16 connections at the copy
-   1.977 s  14 connections at the copy
-   2.992 s  13 connections at the copy
-   6.030 s  11 connections at the copy
-   7.042 s  10 connections at the copy
-   8.055 s  9 connections at the copy
-   9.066 s  7 connections at the copy
-  10.078 s  5 connections at the copy
-  12.101 s  4 connections at the copy
-  15.136 s  3 connections at the copy
-  18.169 s  2 connections at the copy
-  19.180 s  1 connection at the copy
-  21.208 s  nobody at the copy
-  22.577 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 8
-   0.300 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.666 s  ready to hold
-   0.799 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-/home/runner/work/_temp/in/lab/here.sh: line 24: 83913 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 0.98 s
-nothing is open in /var/lib/cleave
-== 9
-   0.458 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.687 s  ready to hold
-   0.864 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-/home/runner/work/_temp/in/lab/here.sh: line 24: 84427 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 1.02 s
-cut 1: somebody is at it
-Error: 1 not settled
-cut 1: somebody is at it
-Error: 1 not settled
-cut 1: somebody is at it
-Error: 1 not settled
-cut 1: somebody is at it
-Error: 1 not settled
-nothing is open in /var/lib/cleave
-== 10
-   0.488 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.727 s  ready to hold
-   0.884 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.201 s  given to the copy mch_b7b949c11295562ac5bb: 16 connections, and 17 beside them with machines of the cluster, held for 359 ms
-   6.943 s  the copy runs on worker-1
-   8.509 s  nobody from outside need the original no more, nor 33 with other machines
-   8.909 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-/home/runner/work/_temp/in/lab/here.sh: line 24: 85209 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 18.64 s
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_b7b949c11295562ac5bb; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_b7b949c11295562ac5bb; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_b7b949c11295562ac5bb; `cleave drain 1` ends it
-   1.356 s  whoever comes from now on goes to the original
-   1.367 s  14 connections at the copy
-   2.379 s  13 connections at the copy
-   4.400 s  11 connections at the copy
-   5.411 s  8 connections at the copy
-   6.424 s  6 connections at the copy
-   7.437 s  5 connections at the copy
-   8.447 s  2 connections at the copy
-  15.534 s  1 connection at the copy
-  22.624 s  nobody at the copy
-  24.044 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 11
-   0.307 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.639 s  ready to hold
-   0.798 s  held: nobody speaks on 16 connections, and 15 beside them with machines of the cluster
-   1.111 s  given to the copy mch_e3a49f7588b7305b760c: 16 connections, and 15 beside them with machines of the cluster, held for 342 ms
-   6.803 s  the copy runs on worker-1
-   8.111 s  nobody from outside need the original no more, nor 31 with other machines
-   8.512 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.227 s  it has started afresh
-  21.329 s  it is stopped
-  21.529 s  it is started again
-  22.831 s  it runs, and is waited for
-  27.236 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-   0.954 s  whoever comes from now on goes to the original
-   0.967 s  15 connections at the copy
-   2.988 s  13 connections at the copy
-   4.000 s  11 connections at the copy
-   5.011 s  10 connections at the copy
-   8.044 s  8 connections at the copy
-   9.056 s  7 connections at the copy
-  10.066 s  6 connections at the copy
-  11.077 s  3 connections at the copy
-  14.111 s  2 connections at the copy
-  17.146 s  1 connection at the copy
-  20.186 s  nobody at the copy
-  21.404 s  the copy is removed
-== 12
-   0.333 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.711 s  ready to hold
-   0.907 s  held: nobody speaks on 17 connections, and 17 beside them with machines of the cluster
-   1.337 s  given to the copy mch_82b225d95ecbcd68122e: 17 connections, and 17 beside them with machines of the cluster, held for 487 ms
-   7.131 s  the copy runs on worker-1
-   8.455 s  nobody from outside need the original no more, nor 34 with other machines
-   8.856 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.770 s  it has started afresh
-  21.872 s  it is stopped
-  22.073 s  it is started again
-  23.475 s  it runs, and is waited for
-  25.778 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-   0.603 s  whoever comes from now on goes to the original
-   0.613 s  11 connections at the copy
-   1.624 s  8 connections at the copy
-   4.662 s  6 connections at the copy
-   6.688 s  5 connections at the copy
-   7.699 s  3 connections at the copy
-  10.734 s  2 connections at the copy
-  13.767 s  nobody at the copy
-  15.786 s  the copy is removed
-== 13
-   0.297 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.624 s  ready to hold
-   0.786 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   1.096 s  given to the copy mch_295654b035049ef1224e: 16 connections, and 16 beside them with machines of the cluster, held for 343 ms
-   6.772 s  the copy runs on worker-1
-   7.868 s  nobody from outside need the original no more, nor 32 with other machines
-   8.526 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.241 s  it has started afresh
-  21.243 s  it is stopped
-  21.545 s  it is started again
-  22.747 s  it runs, and is waited for
-  27.253 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 5.85 s
-cut 1: the split of mch_070d39344a9ae3da0c06 ends when nobody is connected to its copy, 16 connections at the copy mch_295654b035049ef1224e; `cleave drain 1` ends it
-   0.954 s  whoever comes from now on goes to the original
-   0.965 s  16 connections at the copy
-   1.975 s  15 connections at the copy
-   2.987 s  14 connections at the copy
-   5.012 s  12 connections at the copy
-   6.024 s  10 connections at the copy
-   8.048 s  9 connections at the copy
-  12.091 s  8 connections at the copy
-  15.125 s  5 connections at the copy
-  16.137 s  3 connections at the copy
-  19.177 s  nobody at the copy
-  20.345 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 14
-/home/runner/work/_temp/in/lab/here.sh: line 24: 94832 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 0.02 s
-nothing is open in /var/lib/cleave
-nothing is open in /var/lib/cleave
-== 15
-   0.309 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.697 s  ready to hold
-   0.846 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.229 s  given to the copy mch_0b2d40f1109c2a3a4c64: 16 connections, and 17 beside them with machines of the cluster, held for 419 ms
-   6.921 s  the copy runs on worker-1
-   8.231 s  nobody from outside need the original no more, nor 33 with other machines
-   8.531 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.547 s  it has started afresh
-  21.651 s  it is stopped
-  21.851 s  it is started again
-/home/runner/work/_temp/in/lab/here.sh: line 24: 94938 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 21.95 s
-cut 1: the split of mch_070d39344a9ae3da0c06 starts the original again, 16 connections at the copy mch_0b2d40f1109c2a3a4c64; `cleave drain 1` ends it
-cut 1: the split of mch_070d39344a9ae3da0c06 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_0b2d40f1109c2a3a4c64; `cleave drain 1` ends it
-   0.904 s  whoever comes from now on goes to the original
-   0.912 s  16 connections at the copy
-   1.924 s  13 connections at the copy
-   2.939 s  12 connections at the copy
-   4.966 s  11 connections at the copy
-   5.981 s  8 connections at the copy
-   6.993 s  6 connections at the copy
-   9.015 s  4 connections at the copy
-  10.028 s  3 connections at the copy
-  15.085 s  2 connections at the copy
-  17.107 s  1 connection at the copy
-  21.164 s  nobody at the copy
-  22.532 s  the copy is removed
-nothing is open in /var/lib/cleave
-    round 1: 16 went on with the copy, held for 481 ms; killed: second, after 1.29 s
-    minute 1: 16 are there, 77 have come, 3,122 rows; the longest wait of this minute 0.70 s
-    round 2: 16 went on with the copy, held for 309 ms; killed: all, after 24.33 s
-    round 3: nobody went on with the copy; killed: command, after 0.36 s
-    minute 2: 16 are there, 150 have come, 5,924 rows; the longest wait of this minute 0.22 s
-    round 4: nobody went on with the copy; killed: all, after 0.49 s
-    round 5: 16 went on with the copy, held for 393 ms
-    minute 3: 16 are there, 228 have come, 8,648 rows; the longest wait of this minute 0.69 s
-    round 6: 16 went on with the copy, held for 325 ms; killed: command, after 1.30 s
-    minute 4: 16 are there, 300 have come, 11,583 rows; the longest wait of this minute 0.68 s
-    round 7: 16 went on with the copy, held for 363 ms; killed: second, after 4.13 s
-    minute 5: 16 are there, 368 have come, 14,508 rows; the longest wait of this minute 0.79 s
-    round 8: 16 went on with the copy, held for 407 ms; killed: all, after 3.43 s
-    minute 6: 16 are there, 442 have come, 17,599 rows; the longest wait of this minute 0.63 s
-    round 9: 16 went on with the copy, held for 380 ms; killed: command, after 7.02 s
-    minute 7: 16 are there, 514 have come, 20,074 rows; the longest wait of this minute 0.78 s
-    round 10: 16 went on with the copy, held for 349 ms; killed: all, after 1.15 s
-    minute 8: 16 are there, 584 have come, 22,928 rows; the longest wait of this minute 0.67 s
-    round 11: 16 went on with the copy, held for 329 ms
-    round 12: 16 went on with the copy, held for 395 ms; killed: command, after 10.51 s
-    minute 9: 16 are there, 652 have come, 25,667 rows; the longest wait of this minute 1.22 s
-    round 13: 16 went on with the copy, held for 379 ms; killed: second, after 16.03 s
-    minute 10: 11 are there, 722 have come, 28,887 rows; the longest wait of this minute 0.25 s
-    12 versions of the server have answered, and nobody got an older one than somebody before him
-    722 clients in 10 minutes, 16 at a time: 28,897 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.22 s
-    the database has 28897 rows of 722 clients, 0 of them twice, written by 12 versions of the server, by 191 processes of the database; they are just those that somebody was told of
-    13 rounds, in 11 of them the command was killed; 176 clients went on with a copy, held for 309 to 481 ms, 379 in the middle
-rows-hour-2: OK
-== 1
-   0.220 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.576 s  ready to hold
-   0.726 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   1.162 s  given to the copy mch_ecad78c4e2ff719012c9: 16 connections, and 16 beside them with machines of the cluster, held for 481 ms
-   6.954 s  the copy runs on worker-1
-   7.703 s  16 connections from outside need the original no more, nor 16 with other machines
-   8.192 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.008 s  it has started afresh
-  21.009 s  it is stopped
-  21.209 s  it is started again
-  22.712 s  it runs, and is waited for
-  27.117 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 1.29 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 ends when nobody is connected to its copy, 16 connections at the copy mch_ecad78c4e2ff719012c9; `cleave drain 1` ends it
-   0.903 s  whoever comes from now on goes to the original
-   0.914 s  15 connections at the copy
-   2.936 s  14 connections at the copy
-   3.947 s  9 connections at the copy
-   4.964 s  7 connections at the copy
-   5.977 s  5 connections at the copy
-   6.987 s  4 connections at the copy
-   8.000 s  2 connections at the copy
-  10.022 s  1 connection at the copy
-  14.068 s  nobody at the copy
-  15.835 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 2
-   0.200 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.588 s  ready to hold
-   0.728 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   1.010 s  given to the copy mch_c5781e7558f482e37c3f: 16 connections, and 16 beside them with machines of the cluster, held for 309 ms
-   6.843 s  the copy runs on worker-1
-   8.051 s  16 connections from outside need the original no more, nor 16 with other machines
-   8.351 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.366 s  it has started afresh
-  21.368 s  it is stopped
-  21.668 s  it is started again
-  23.070 s  it runs, and is waited for
-/home/runner/work/_temp/in/lab/here.sh: line 24: 99430 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 24.33 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_c5781e7558f482e37c3f; `cleave drain 1` ends it
-   0.803 s  whoever comes from now on goes to the original
-   0.812 s  15 connections at the copy
-   2.838 s  14 connections at the copy
-   3.850 s  11 connections at the copy
-   4.861 s  10 connections at the copy
-   6.883 s  8 connections at the copy
-   9.918 s  7 connections at the copy
-  10.928 s  6 connections at the copy
-  11.939 s  3 connections at the copy
-  12.950 s  1 connection at the copy
-  18.005 s  nobody at the copy
-  20.026 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 3
-   0.191 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-/home/runner/work/_temp/in/lab/here.sh: line 24: 101191 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 0.36 s
-cut 1: somebody is at it
-Error: 1 not settled
-nothing is open in /var/lib/cleave
-== 4
-   0.318 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.520 s  ready to hold
-/home/runner/work/_temp/in/lab/here.sh: line 24: 101412 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 0.49 s
-nothing is open in /var/lib/cleave
-== 5
-   0.364 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.577 s  ready to hold
-   0.729 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.089 s  given to the copy mch_7c9729a5e724fe93ffb8: 16 connections, and 17 beside them with machines of the cluster, held for 393 ms
-   6.888 s  the copy runs on worker-1
-   8.322 s  16 connections from outside need the original no more, nor 17 with other machines
-   8.623 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.639 s  it has started afresh
-  21.640 s  it is stopped
-  21.841 s  it is started again
-  23.343 s  it runs, and is waited for
-  27.748 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-   0.904 s  whoever comes from now on goes to the original
-   0.912 s  16 connections at the copy
-   2.935 s  14 connections at the copy
-   3.946 s  11 connections at the copy
-   5.974 s  10 connections at the copy
-   6.985 s  9 connections at the copy
-   7.997 s  8 connections at the copy
-  12.041 s  4 connections at the copy
-  13.052 s  2 connections at the copy
-  14.065 s  1 connection at the copy
-  16.093 s  nobody at the copy
-  16.945 s  the copy is removed
-== 6
-   0.198 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.551 s  ready to hold
-   0.686 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   0.983 s  given to the copy mch_0f06fbe2f96adfbad4d9: 16 connections, and 16 beside them with machines of the cluster, held for 325 ms
-/home/runner/work/_temp/in/lab/here.sh: line 24: 103144 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 1.30 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until nobody needs the original, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until nobody needs the original, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until nobody needs the original, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_0f06fbe2f96adfbad4d9; `cleave drain 1` ends it
-   0.904 s  whoever comes from now on goes to the original
-   0.913 s  14 connections at the copy
-   4.958 s  10 connections at the copy
-   5.973 s  9 connections at the copy
-  10.022 s  8 connections at the copy
-  11.034 s  7 connections at the copy
-  12.045 s  5 connections at the copy
-  13.056 s  2 connections at the copy
-  15.081 s  1 connection at the copy
-  16.093 s  nobody at the copy
-  18.011 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 7
-   0.202 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.527 s  ready to hold
-   0.653 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   0.988 s  given to the copy mch_7261e6137bedc09fdf72: 16 connections, and 17 beside them with machines of the cluster, held for 363 ms
-   6.728 s  the copy runs on worker-1
-   7.934 s  16 connections from outside need the original no more, nor 17 with other machines
-   9.396 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  21.210 s  it has started afresh
-  22.312 s  it is stopped
-  22.512 s  it is started again
-  23.914 s  it runs, and is waited for
-  28.319 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 4.13 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 ends when nobody is connected to its copy, 16 connections at the copy mch_7261e6137bedc09fdf72; `cleave drain 1` ends it
-   0.903 s  whoever comes from now on goes to the original
-   0.911 s  15 connections at the copy
-   1.923 s  14 connections at the copy
-   3.945 s  13 connections at the copy
-   6.983 s  11 connections at the copy
-   7.995 s  10 connections at the copy
-   9.006 s  9 connections at the copy
-  10.019 s  7 connections at the copy
-  11.030 s  6 connections at the copy
-  12.042 s  5 connections at the copy
-  13.057 s  2 connections at the copy
-  16.092 s  1 connection at the copy
-  21.148 s  nobody at the copy
-  23.118 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 8
-   0.210 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.584 s  ready to hold
-   0.720 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.095 s  given to the copy mch_32cc15bef606808a8435: 16 connections, and 17 beside them with machines of the cluster, held for 407 ms
-/home/runner/work/_temp/in/lab/here.sh: line 24: 106906 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 3.43 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until nobody needs the original, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_32cc15bef606808a8435; `cleave drain 1` ends it
-   1.054 s  whoever comes from now on goes to the original
-   1.063 s  16 connections at the copy
-   2.074 s  13 connections at the copy
-   3.088 s  11 connections at the copy
-   4.098 s  10 connections at the copy
-   5.115 s  9 connections at the copy
-   6.127 s  8 connections at the copy
-   7.140 s  6 connections at the copy
-   8.150 s  5 connections at the copy
-   9.162 s  4 connections at the copy
-  10.174 s  2 connections at the copy
-  13.208 s  1 connection at the copy
-  17.255 s  nobody at the copy
-  19.127 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 9
-   0.225 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.564 s  ready to hold
-   0.693 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   1.036 s  given to the copy mch_22851a2b012406572d82: 16 connections, and 16 beside them with machines of the cluster, held for 380 ms
-   6.560 s  the copy runs on worker-1
-/home/runner/work/_temp/in/lab/here.sh: line 24: 109020 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 7.02 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until nobody needs the original, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 gives the original what is new, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_22851a2b012406572d82; `cleave drain 1` ends it
-   0.954 s  whoever comes from now on goes to the original
-   0.964 s  14 connections at the copy
-   1.975 s  13 connections at the copy
-   2.986 s  12 connections at the copy
-   3.997 s  11 connections at the copy
-   5.012 s  10 connections at the copy
-   6.023 s  9 connections at the copy
-   7.034 s  8 connections at the copy
-   8.046 s  7 connections at the copy
-   9.057 s  6 connections at the copy
-  12.095 s  5 connections at the copy
-  13.106 s  3 connections at the copy
-  14.118 s  1 connection at the copy
-  15.135 s  nobody at the copy
-  15.836 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 10
-   0.202 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.557 s  ready to hold
-   0.685 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   0.996 s  given to the copy mch_8ba4fa9acb0d63a8c682: 16 connections, and 17 beside them with machines of the cluster, held for 349 ms
-/home/runner/work/_temp/in/lab/here.sh: line 24: 110991 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: all, after 1.15 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until nobody needs the original, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_8ba4fa9acb0d63a8c682; `cleave drain 1` ends it
-   1.055 s  whoever comes from now on goes to the original
-   1.064 s  15 connections at the copy
-   2.079 s  13 connections at the copy
-   3.090 s  12 connections at the copy
-   5.116 s  10 connections at the copy
-   8.152 s  8 connections at the copy
-  10.179 s  7 connections at the copy
-  12.203 s  6 connections at the copy
-  13.214 s  5 connections at the copy
-  14.227 s  4 connections at the copy
-  15.239 s  3 connections at the copy
-  16.251 s  2 connections at the copy
-  18.276 s  1 connection at the copy
-  20.306 s  nobody at the copy
-  21.209 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 11
-   0.224 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.557 s  ready to hold
-   0.689 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
-   0.982 s  given to the copy mch_46c26fb85cba03561677: 16 connections, and 16 beside them with machines of the cluster, held for 329 ms
-   6.596 s  the copy runs on worker-1
-   8.024 s  16 connections from outside need the original no more, nor 16 with other machines
-   8.325 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  20.140 s  it has started afresh
-  21.242 s  it is stopped
-  21.442 s  it is started again
-  22.844 s  it runs, and is waited for
-  27.250 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-   0.954 s  whoever comes from now on goes to the original
-   0.965 s  16 connections at the copy
-   1.978 s  15 connections at the copy
-   2.990 s  14 connections at the copy
-   4.002 s  13 connections at the copy
-   6.029 s  12 connections at the copy
-   7.041 s  10 connections at the copy
-   9.072 s  8 connections at the copy
-  11.095 s  6 connections at the copy
-  12.110 s  5 connections at the copy
-  13.122 s  4 connections at the copy
-  15.145 s  1 connection at the copy
-  23.241 s  nobody at the copy
-  25.211 s  the copy is removed
-== 12
-   0.204 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.571 s  ready to hold
-   0.709 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.071 s  given to the copy mch_63fccfa7f70f13838bc2: 16 connections, and 16 beside them with machines of the cluster, held for 395 ms
-   6.646 s  the copy runs on worker-1
-   8.082 s  16 connections from outside need the original no more, nor 17 with other machines
-   8.382 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-/home/runner/work/_temp/in/lab/here.sh: line 24: 114780 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-killed at: command, after 10.51 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_63fccfa7f70f13838bc2; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_63fccfa7f70f13838bc2; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_63fccfa7f70f13838bc2; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_63fccfa7f70f13838bc2; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 starts the original again, 16 connections at the copy mch_63fccfa7f70f13838bc2; `cleave drain 1` ends it
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_63fccfa7f70f13838bc2; `cleave drain 1` ends it
-   0.853 s  whoever comes from now on goes to the original
-   0.862 s  16 connections at the copy
-   1.873 s  14 connections at the copy
-   4.913 s  12 connections at the copy
-   5.925 s  9 connections at the copy
-   6.940 s  8 connections at the copy
-   7.951 s  7 connections at the copy
-   8.962 s  6 connections at the copy
-   9.973 s  5 connections at the copy
-  10.985 s  3 connections at the copy
-  11.997 s  2 connections at the copy
-  13.008 s  1 connection at the copy
-  15.030 s  nobody at the copy
-  16.898 s  the copy is removed
-nothing is open in /var/lib/cleave
-== 13
-   0.200 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   0.543 s  ready to hold
-   0.660 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   1.013 s  given to the copy mch_7988e333bba4339ed4da: 16 connections, and 17 beside them with machines of the cluster, held for 379 ms
-   6.585 s  the copy runs on worker-1
-   7.335 s  16 connections from outside need the original no more, nor 17 with other machines
-   7.635 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  19.409 s  it has started afresh
-  20.511 s  it is stopped
-  20.711 s  it is started again
-  22.215 s  it runs, and is waited for
-  24.418 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 16.03 s
-cut 1: the split of mch_3d4f5b7aaba83a3ce628 ends when nobody is connected to its copy, 16 connections at the copy mch_7988e333bba4339ed4da; `cleave drain 1` ends it
-   1.004 s  whoever comes from now on goes to the original
-   1.016 s  15 connections at the copy
-   2.027 s  12 connections at the copy
-   5.061 s  11 connections at the copy
-   6.079 s  10 connections at the copy
-   9.118 s  9 connections at the copy
-  11.145 s  8 connections at the copy
-  12.158 s  7 connections at the copy
-  15.190 s  5 connections at the copy
-  17.211 s  4 connections at the copy
-  19.235 s  1 connection at the copy
-  20.246 s  nobody at the copy
-  22.116 s  the copy is removed
-nothing is open in /var/lib/cleave
+vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
+## MANY=30 ./replace.sh room-1 rooms
+$ cleave replace box-room-1 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
+       0.185 s  30 of 30 connections may leave
+       0.517 s  ready to hold
+       0.632 s  held: nobody speaks on 30 connections
+       0.948 s  given to the copy mch_607529a126f751f69447: 30 connections, held for 344 ms
+       1.825 s  the copy runs on worker-1
+       2.314 s  30 connections from outside need the original no more
+       2.614 s  nobody needs the original any more
+       3.615 s  it is stopped
+       3.816 s  it is started again
+       5.117 s  it runs, and is waited for
+       7.220 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    293 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 1.05 s; nobody was refused
+    port 38338: whole, 13050 pieces, 148.39 pieces a second before, 145.31 after, longest wait 0.19 s before, 0.57 s while it divides
+    port 38354: whole, 13050 pieces, 147.96 pieces a second before, 145.35 after, longest wait 0.18 s before, 0.59 s while it divides
+    port 38366: whole, 13050 pieces, 147.17 pieces a second before, 145.25 after, longest wait 0.18 s before, 0.59 s while it divides
+    port 38378: whole, 13050 pieces, 147.98 pieces a second before, 145.34 after, longest wait 0.18 s before, 0.62 s while it divides
+    port 38384: whole, 13050 pieces, 146.65 pieces a second before, 145.33 after, longest wait 0.19 s before, 0.57 s while it divides
+    port 38410: whole, 13050 pieces, 146.83 pieces a second before, 145.29 after, longest wait 0.16 s before, 0.59 s while it divides
+    port 38418: whole, 13050 pieces, 148.61 pieces a second before, 145.32 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38430: whole, 13050 pieces, 148.70 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38440: whole, 13050 pieces, 148.38 pieces a second before, 145.33 after, longest wait 0.19 s before, 0.62 s while it divides
+    port 38464: whole, 13050 pieces, 148.68 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.59 s while it divides
+    port 38472: whole, 13050 pieces, 148.31 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.57 s while it divides
+    port 38496: whole, 13050 pieces, 148.38 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38512: whole, 13050 pieces, 148.06 pieces a second before, 145.31 after, longest wait 0.18 s before, 0.61 s while it divides
+    port 38534: whole, 13050 pieces, 148.75 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.62 s while it divides
+    port 38540: whole, 13050 pieces, 148.83 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.57 s while it divides
+    port 38554: whole, 13050 pieces, 147.98 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.60 s while it divides
+    port 38564: whole, 13050 pieces, 148.50 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.57 s while it divides
+    port 38586: whole, 13050 pieces, 147.90 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.58 s while it divides
+    port 38590: whole, 13050 pieces, 148.37 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.58 s while it divides
+    port 38604: whole, 13050 pieces, 147.93 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38606: whole, 13050 pieces, 147.74 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38618: whole, 13050 pieces, 147.83 pieces a second before, 145.31 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38632: whole, 13050 pieces, 147.64 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38660: whole, 13050 pieces, 147.54 pieces a second before, 145.28 after, longest wait 0.18 s before, 0.58 s while it divides
+    port 38662: whole, 13050 pieces, 148.14 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38682: whole, 13050 pieces, 147.77 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.58 s while it divides
+    port 38694: whole, 13050 pieces, 145.51 pieces a second before, 145.27 after, longest wait 0.18 s before, 0.58 s while it divides
+    port 38710: whole, 13050 pieces, 148.70 pieces a second before, 145.33 after, longest wait 0.19 s before, 0.58 s while it divides
+    port 38714: whole, 13050 pieces, 147.95 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.58 s while it divides
+    port 38732: whole, 13050 pieces, 148.72 pieces a second before, 145.33 after, longest wait 0.19 s before, 0.57 s while it divides
+    port 60276: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 60284: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 60294: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 60306: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 148.00 pieces a second for each before, 129.98 after, 0.88 times as many; nobody waited longer than 0.62 s
+    30 were there when it began, and had everything 80.9 s after that, the last one 80.9 s
+    4 came later: the first piece after 0.3 s, then 15.08 a second for each
+    the copy has gone by itself, 5 s after the last one
+room-1: OK
+    (121 GiB free, 09:03:48)
+## ./replace.sh rows-1 rows
+$ cleave replace box-rows-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.214 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       0.600 s  ready to hold
+       0.712 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+       1.010 s  given to the copy mch_815cea7fe0c67867af8f: 9 connections, and 11 beside them with machines of the cluster, held for 330 ms
+       6.538 s  the copy runs on worker-1
+       7.045 s  9 connections from outside need the original no more, nor 11 with other machines
+       7.345 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.061 s  it has started afresh
+      20.263 s  it is stopped
+      20.463 s  it is started again
+      21.965 s  it runs, and is waited for
+      26.170 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    263 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.07 s; nobody was refused
+    port 36496: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.71 s while it divides
+    port 36498: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 36504: whole, 350 pieces,  4.89 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.73 s while it divides
+    port 36512: whole, 350 pieces,  4.89 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 36536: whole, 350 pieces,  4.90 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.71 s while it divides
+    port 36524: whole, 350 pieces,  4.90 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 36548: whole, 350 pieces,  4.90 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 36558: whole, 350 pieces,  4.90 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 47142: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 47130: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 47160: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 47150: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.89 pieces a second for each before, 4.86 after, 0.99 times as many; nobody waited longer than 0.74 s
+    8 were there when it began, and had everything 60.8 s after that, the last one 60.8 s
+    4 came later: the first piece after 0.2 s, then 4.88 a second for each
+    one transaction was open before, by process 73; it was when all was done, by process 73, for 27 s; and it ended by process 73: 200 1 after 70.0 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 9 processes for the first 8 when it began: they wrote 1304 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 21 s after the last one
+rows-1: OK
+    (121 GiB free, 09:05:38)
+## MANY=30 ./replace.sh room-2 rooms
+$ cleave replace box-room-2 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
+       0.195 s  30 of 30 connections may leave
+       0.541 s  ready to hold
+       0.667 s  held: nobody speaks on 30 connections
+       0.953 s  given to the copy mch_f4223ab99c8be033815b: 30 connections, held for 322 ms
+       1.549 s  the copy runs on worker-1
+       2.034 s  31 connections from outside need the original no more
+       2.406 s  nobody needs the original any more
+       3.508 s  it is stopped
+       3.708 s  it is started again
+       5.010 s  it runs, and is waited for
+       7.113 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    293 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 1.04 s; nobody was refused
+    port 56744: whole, 13050 pieces, 148.16 pieces a second before, 145.31 after, longest wait 0.18 s before, 0.35 s while it divides
+    port 56750: whole, 13050 pieces, 148.16 pieces a second before, 145.36 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56766: whole, 13050 pieces, 147.93 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.35 s while it divides
+    port 56772: whole, 13050 pieces, 148.53 pieces a second before, 145.36 after, longest wait 0.20 s before, 0.35 s while it divides
+    port 56776: whole, 13050 pieces, 147.08 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56788: whole, 13050 pieces, 148.12 pieces a second before, 145.35 after, longest wait 0.18 s before, 0.35 s while it divides
+    port 56790: whole, 13050 pieces, 148.06 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.35 s while it divides
+    port 56804: whole, 13050 pieces, 148.01 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56812: whole, 13050 pieces, 148.08 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.34 s while it divides
+    port 56836: whole, 13050 pieces, 148.19 pieces a second before, 145.27 after, longest wait 0.18 s before, 0.35 s while it divides
+    port 56844: whole, 13050 pieces, 147.99 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56850: whole, 13050 pieces, 148.21 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56862: whole, 13050 pieces, 148.90 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56868: whole, 13050 pieces, 147.81 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.41 s while it divides
+    port 56870: whole, 13050 pieces, 148.28 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.41 s while it divides
+    port 56886: whole, 13050 pieces, 148.29 pieces a second before, 145.29 after, longest wait 0.16 s before, 0.35 s while it divides
+    port 56894: whole, 13050 pieces, 146.35 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.34 s while it divides
+    port 56906: whole, 13050 pieces, 148.06 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56908: whole, 13050 pieces, 148.12 pieces a second before, 145.34 after, longest wait 0.18 s before, 0.34 s while it divides
+    port 56928: whole, 13050 pieces, 146.70 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56934: whole, 13050 pieces, 148.14 pieces a second before, 145.29 after, longest wait 0.16 s before, 0.41 s while it divides
+    port 56944: whole, 13050 pieces, 147.16 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56950: whole, 13050 pieces, 148.20 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56956: whole, 13050 pieces, 148.00 pieces a second before, 145.31 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56962: whole, 13050 pieces, 148.05 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 56984: whole, 13050 pieces, 148.06 pieces a second before, 145.32 after, longest wait 0.19 s before, 0.41 s while it divides
+    port 56992: whole, 13050 pieces, 147.74 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.35 s while it divides
+    port 57010: whole, 13050 pieces, 148.16 pieces a second before, 145.31 after, longest wait 0.19 s before, 0.34 s while it divides
+    port 57014: whole, 13050 pieces, 147.54 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.35 s while it divides
+    port 57032: whole, 13050 pieces, 148.75 pieces a second before, 145.35 after, longest wait 0.20 s before, 0.41 s while it divides
+    port 32844: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 32848: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 32866: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 32870: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 147.96 pieces a second for each before, 129.99 after, 0.88 times as many; nobody waited longer than 0.41 s
+    30 were there when it began, and had everything 80.9 s after that, the last one 80.9 s
+    4 came later: the first piece after 0.3 s, then 15.08 a second for each
+    the copy has gone by itself, 5 s after the last one
+room-2: OK
+    (121 GiB free, 09:07:21)
+## ./replace.sh rows-2 rows
+$ cleave replace box-rows-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.215 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       0.588 s  ready to hold
+       0.705 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+       1.004 s  given to the copy mch_eb249f8b320cc994e859: 9 connections, and 11 beside them with machines of the cluster, held for 334 ms
+       6.823 s  the copy runs on worker-1
+       7.339 s  9 connections from outside need the original no more, nor 11 with other machines
+       7.639 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.353 s  it has started afresh
+      20.454 s  it is stopped
+      20.755 s  it is started again
+      22.157 s  it runs, and is waited for
+      26.362 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    263 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.05 s; nobody was refused
+    port 58264: whole, 350 pieces,  4.90 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.73 s while it divides
+    port 58198: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 58234: whole, 350 pieces,  4.89 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.49 s while it divides
+    port 58230: whole, 350 pieces,  4.89 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 58210: whole, 350 pieces,  4.88 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 58216: whole, 350 pieces,  4.88 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.71 s while it divides
+    port 58246: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 58254: whole, 350 pieces,  4.90 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 37078: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37060: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37070: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37068: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.89 pieces a second for each before, 4.89 after, 1.00 times as many; nobody waited longer than 0.74 s
+    8 were there when it began, and had everything 60.6 s after that, the last one 60.7 s
+    4 came later: the first piece after 0.2 s, then 4.90 a second for each
+    one transaction was open before, by process 73; it was when all was done, by process 73, for 27 s; and it ended by process 73: 200 1 after 70.0 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 9 processes for the first 8 when it began: they wrote 1303 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 21 s after the last one
+rows-2: OK
+    (121 GiB free, 09:09:11)
+## FINISH=0 ./replace.sh rows-unfinished rows
+$ cleave replace box-rows-unfinished --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --finish 0
+       0.228 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       0.567 s  ready to hold
+       0.712 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+       1.091 s  given to the copy mch_793286a09feff601c86b: 9 connections, and 11 beside them with machines of the cluster, held for 415 ms
+       6.663 s  the copy runs on worker-1
+       7.171 s  9 connections from outside need the original no more, nor 11 with other machines
+       7.471 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.086 s  it has started afresh
+      20.288 s  it is stopped
+      20.588 s  it is started again
+      21.990 s  it runs, and is waited for
+      26.195 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    263 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.04 s; nobody was refused
+    port 35028: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.71 s while it divides
+    port 35044: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 35014: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 35034: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.69 s while it divides
+    port 35050: whole, 350 pieces,  4.91 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.70 s while it divides
+    port 35056: whole, 350 pieces,  4.89 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 35068: whole, 350 pieces,  4.89 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.70 s while it divides
+    port 35046: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.69 s while it divides
+    port 55336: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 55334: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 55354: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 55332: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.90 pieces a second for each before, 4.88 after, 1.00 times as many; nobody waited longer than 0.74 s
+    8 were there when it began, and had everything 60.7 s after that, the last one 60.7 s
+    4 came later: the first piece after 0.2 s, then 4.89 a second for each
+    one transaction was open before, by process 68; it was when all was done, by process 68, for 27 s; and it ended by process 68: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1307 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 21 s after the last one
+rows-unfinished: OK
+    (121 GiB free, 09:11:02)
+## BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-held sums held
+$ cleave split box-nobody-held --port 7000 --patience 3 --to worker-1
+       0.120 s  50 of 100 connections may leave
+       0.470 s  ready to hold
+       0.634 s  held: nobody speaks on 50 connections, the other 50 go on
+    killed at: held
+    /home/runner/work/_temp/in/lab/here.sh: line 24: 132686 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    both are killed, and 4.13 s later the connections are owned by the original
+    30 more came at once, and each was connected within 0.03 s
+    100 clients: 100 still connected, 193151 answers, 1711 or more each, each with the right sum; the longest wait was 4.35 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 37882 answers, 1257 or more each, each with the right sum; the longest wait was 0.06 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+nobody-held: OK
+    (121 GiB free, 09:11:47)
+## BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-captured sums captured
+$ cleave split box-nobody-captured --port 7000 --patience 3 --to worker-1
+       0.129 s  50 of 100 connections may leave
+       0.493 s  ready to hold
+       0.669 s  held: nobody speaks on 50 connections, the other 50 go on
+    killed at: captured
+    /home/runner/work/_temp/in/lab/here.sh: line 24: 133255 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    both are killed, and 3.90 s later the connections are owned by the original
+    30 more came at once, and each was connected within 0.02 s
+    100 clients: 100 still connected, 194286 answers, 1725 or more each, each with the right sum; the longest wait was 4.35 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 39704 answers, 1322 or more each, each with the right sum; the longest wait was 0.10 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+nobody-captured: OK
+    (121 GiB free, 09:12:30)
+## BOTH=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 MANY=100 LATER=30 ./split.sh nobody-replaces sums held
+$ cleave replace box-nobody-replaces --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
+       0.353 s  101 of 101 connections may leave
+       0.768 s  ready to hold
+       0.982 s  held: nobody speaks on 101 connections
+    killed at: held
+    /home/runner/work/_temp/in/lab/here.sh: line 24: 133965 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+    both are killed, and 11.0 s later the connections are owned by the original
+    1598 came one after the other, and were served by box-nobody-replaces
+    the longest that one of them waited was 11.23 s; more than half a second: 11.2 s at 12.7 s
+    ok   nobody was refused
+    30 more came at once, and each was connected within 0.03 s
+    100 clients: 100 still connected, 1060475 answers, 10179 or more each, each with the right sum; the longest wait was 15.51 s
+    ok   everybody has got everything
+    30 clients: 30 still connected, 212696 answers, 7079 or more each, each with the right sum; the longest wait was 0.03 s
+    ok   everybody has got everything
+    nothing is open in /var/lib/cleave
+nobody-replaces: OK
+    (121 GiB free, 09:14:44)
+## cd .. && ./try.sh replace
+with cleave 0.2.0, /usr/local/bin/cleave
+Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
+two models, of 145 and 386 MB: it begins with the small one, and gets the other
+$ cleave replace box-try --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.298 s  8 of 8 connections may leave
+       3.688 s  ready to hold
+       3.871 s  held: nobody speaks on 8 connections
+       4.387 s  given to the copy mch_054b1c756f41c9bcb7c5: 8 connections, held for 563 ms
+       6.997 s  the copy runs on worker-1
+       7.859 s  8 connections from outside need the original no more
+       8.159 s  nobody needs the original any more
+       9.261 s  it is stopped
+      11.063 s  it is started again
+      12.767 s  it runs, and is waited for
+      21.182 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    289 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 1.04 s; nobody was refused
+    port 37936: whole, 901 pieces, 16.07 pieces a second before,  6.37 after, longest wait 0.08 s before, 1.29 s while it divides
+    port 37950: whole, 901 pieces, 16.12 pieces a second before,  6.36 after, longest wait 0.07 s before, 1.23 s while it divides
+    port 37966: whole, 898 pieces, 16.12 pieces a second before,  6.33 after, longest wait 0.07 s before, 1.24 s while it divides
+    port 37976: whole, 901 pieces, 16.12 pieces a second before,  6.36 after, longest wait 0.07 s before, 1.25 s while it divides
+    port 37984: whole, 901 pieces, 16.10 pieces a second before,  6.36 after, longest wait 0.07 s before, 1.27 s while it divides
+    port 37992: whole, 901 pieces, 16.12 pieces a second before,  6.36 after, longest wait 0.07 s before, 1.26 s while it divides
+    port 38008: whole, 901 pieces, 16.10 pieces a second before,  6.36 after, longest wait 0.07 s before, 1.26 s while it divides
+    port 38016: whole, 901 pieces, 16.10 pieces a second before,  6.36 after, longest wait 0.07 s before, 1.28 s while it divides
+    port 42702: whole, 226 pieces,    -  pieces a second before, 12.05 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 42692: whole, 226 pieces,    -  pieces a second before, 12.04 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 42676: whole, 226 pieces,    -  pieces a second before, 12.04 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 42688: whole, 226 pieces,    -  pieces a second before, 12.19 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.11 pieces a second for each before, 8.27 after, 0.51 times as many; nobody waited longer than 1.29 s
+    8 were there when it began, and had everything 105.9 s after that, the last one 105.9 s
+    4 came later: the first piece after 0.6 s, then 12.08 a second for each
+    the copy has gone by itself, 5 s after the last one
+try: OK
+the crowd is gone
+    (120 GiB free, 09:17:43)
