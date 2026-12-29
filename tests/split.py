@@ -44,7 +44,7 @@ class Server:
     def __init__(self, who, come=()):
         self.who, self.all, self.asleep = who, {}, False
         self.select = selectors.DefaultSelector()
-        self.left, self.data, self.beside, self.begun = [], None, None, None
+        self.left, self.data, self.beside, self.points = [], None, None, 0
         come, data, beside, begun = come or ((), None, None, None)
         for state, number, total, heard, unsaid, work in come:
             sock, unsent = set_up(state)
@@ -100,17 +100,17 @@ class Server:
 
     def begins(self, to, own=None):
         """It connects to somebody, and does everything else until he answers."""
-        self.begun = sock = socket.socket()
+        sock = socket.socket()
         sock.setblocking(False)
         if own:
             sock.bind(own)
         sock.connect_ex(to)
         self.log("begins", *sock.getsockname())
         self.select.register(sock, 2, "begun")
+        return sock.getsockname()
 
-    def hears_begun(self, events):
+    def hears_begun(self, sock, events):
         """Once he does it says something, and he says something."""
-        sock = self.begun
         try:
             if error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR):
                 raise OSError(error, os.strerror(error))
@@ -179,11 +179,11 @@ class Server:
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
             what = order.rsplit("-", 1)[1]
             if what == "point":  # everything as it is now, and who waits at the door is in it as well
-                begun = None
-                if os.path.exists(f"{PLAY}/begins"):  # and what it has just begun
+                begun, self.points = None, self.points + 1
+                # And what it has just begun. The first time everything goes on meanwhile, and nobody is held yet.
+                if self.points % 2 == 0 and os.path.exists(f"{PLAY}/begins"):
                     address, door = open(f"{PLAY}/begins").read().split()
-                    self.begins(to := (address, int(door)))
-                    begun = to, self.begun.getsockname()
+                    begun = (address, int(door)), self.begins((address, int(door)))
                 while not self.asleep and select.select([self.door], [], [], 0)[0]:
                     self.keep(self.door.accept()[0], [0, 0, b"", b"", []])
                 state = [(take(sock), *state) for sock, state in self.all.items()]
@@ -249,7 +249,7 @@ class Server:
                     self.hears_beside()
                     continue
                 if key.data == "begun":
-                    self.hears_begun(events)
+                    self.hears_begun(key.fileobj, events)
                     continue
                 if key.data == "door":
                     self.let_in(key.fileobj)
@@ -2889,7 +2889,7 @@ def world_comes_waiting():
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
     same("he leaves with both", len(json.loads(ask("again", here, *at))), 2)
-    same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[2,0]")
+    same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[2,0,[]]")
     ask("rest", here)
     order("mch_0", "wake")
     waits.sendall(b"7\n")
@@ -2907,7 +2907,7 @@ def world_not_accepted():
     chosen = json.loads(ask("choose", here, "--address", ORIGINAL, "--port", PORT, "--take", "1/2"))
     same("one that nobody has accepted is not chosen", [chosen["all"], len(chosen["leave"])], [2, 1])
     gone = lambda: [line.split()[1] for line in log("original").splitlines() if line.startswith("over")]
-    same("one is taken", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[1,0]")
+    same("one is taken", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[1,0,[]]")
     wait(lambda: len(gone()) == 1)
     same("the other is over", len(gone()), 1)
     rest = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "rest", here))
@@ -3627,6 +3627,7 @@ def begins_more(is_elsewhere=False):
         ended, said = replace(come, words=("--worker", " ".join(map(str, elsewhere()))) if is_elsewhere else ())
         is_replaced(ended, said, clients, comers, "original")
         has("it goes along as well", said, "and 2 beside them with machines of the cluster")
+        has("and that is said", said, "the server has begun 1 connection since then")
         result("the copy goes on with it, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
         [own] = [int(line.split()[2]) for line in log(copy()).splitlines() if line.startswith("begins")]
         late = [one for one in data.all if one.port == own]

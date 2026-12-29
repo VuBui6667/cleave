@@ -37,7 +37,7 @@ jobs:
       - name: Replace it again and again
         run: |
           [ $((NUMBER % 2)) = 1 ] || export APART=1
-          YOUNG=1 OF=rows REPLACE=1 lab/long.sh "young-$NUMBER" 30
+          MANY=32 YOUNG=1 OF=rows REPLACE=1 lab/long.sh "young-$NUMBER" 30
       - name: What it said where something was wrong
         if: failure()
         run: for one in $(ls -t ~/.cleave-lab/crowd/*/[0-9]* | head -n 12); do echo "== $one"; tail -n 40 "$one"; done
