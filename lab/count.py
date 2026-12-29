@@ -43,11 +43,11 @@ for path in sys.argv[1:]:
         if line.startswith("## "):
             long = None
             if found := LONG.match(line):
-                long = found.groupdict() | dict.fromkeys(("said", "clients", "rows", "twice", "longest", "rounds", "killed", "moved", "held"), "")
+                long = found.groupdict() | dict.fromkeys(("said", "clients", "got", "twice", "longest", "rounds", "killed", "moved", "held"), "")
                 longs.append(long)
         elif long:
             if found := re.match(r"    ([\d,]+) clients in \d+ minutes, .*?: ([\d,]+) ", line):
-                long["clients"], long["rows"] = (int(number.replace(",", "")) for number in found.groups())
+                long["clients"], long["got"] = (int(number.replace(",", "")) for number in found.groups())
                 long["longest"] = (re.search(r"longest wait was ([\d.]+) s", line) or [0, ""])[1]
             if found := re.match(r"    the database has \d+ rows of \d+ clients, (\d+) of them twice", line):
                 long["twice"] = found[1]
@@ -152,7 +152,7 @@ for one in replaced:
 if replaced:
     table("replace", replaced, "name", "kind", "step", "said", "clients", "moved", "held", "longest", "comers", "waited", "up")
 if longs:
-    table("long.sh", longs, "name", "minutes", "said", "clients", "rows", "twice", "longest", "rounds", "killed", "moved", "held")
+    table("long.sh", longs, "name", "minutes", "said", "clients", "got", "twice", "longest", "rounds", "killed", "moved", "held")
 table("lift.sh", lifts, "name", "step", "who", "said", "ready", "held", "silence", "alter")
 table("parallel.sh", parallel, "name", "step", "who", "said", "sessions", "ready", "held", "alter", "since")
 table("lift-many.sh", many, "name", "good", "all", "left")
@@ -187,7 +187,7 @@ if with_it := [one for one in replaced if not one["without"]]:
     print(f"  it served again after {spread([when for one in right for when in one['serves']], 's')}")
 if rows := [one for one in longs if "OF=rows" in one["set"]]:
     print(f"\nagain and again, before a database: {len(rows)} trials of {sum(int(one['minutes']) for one in rows):,} minutes in all, {sum(one['said'] == 'OK' for one in rows)} right")
-    print("  " + ", ".join(f"{sum(one[what] or 0 for one in rows):,} {what}" for what in ("rounds", "killed", "clients", "rows", "moved")) + f", {sum(int(one['twice'] or 0) for one in rows)} rows twice")
+    print("  " + ", ".join(f"{sum(one[what] or 0 for one in rows):,} {name}" for what, name in (("rounds", "rounds"), ("killed", "times killed"), ("clients", "clients"), ("got", "rows"), ("moved", "went on with a copy"))) + f", {sum(int(one['twice'] or 0) for one in rows)} rows twice")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)
 print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")

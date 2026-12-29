@@ -1492,6 +1492,7 @@ Options:
     Finished `release` profile [optimized] target(s) in 0.03s
 cleave 0.2.0
 befb21d3c731
+## OF=rows REPLACE=1 ./long.sh rows-hour-1 12
 │ Waiting for the disk dsk_6f8c5a056237db471dba…
 │ Waiting for the disk dsk_8aef4bb6bdcd0d909cde…
 │ Creating machine mch_a4fd0f6076d066379588
@@ -1794,6 +1795,7 @@ nothing is open in /var/lib/cleave
     Finished `release` profile [optimized] target(s) in 0.03s
 cleave 0.2.0
 befb21d3c731
+## APART=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh rows-in-1 10
     round 1: 16 went on with the copy, held for 482 ms; killed: second, after 22.28 s
     minute 1: 16 are there, 84 have come, 2,778 rows; the longest wait of this minute 0.67 s
     round 2: 16 went on with the copy, held for 353 ms; killed: all, after 26.12 s
@@ -2152,6 +2154,7 @@ cut 1: the split of mch_070d39344a9ae3da0c06 waits until the original serves, an
   21.164 s  nobody at the copy
   22.532 s  the copy is removed
 nothing is open in /var/lib/cleave
+## OF=rows REPLACE=1 ./long.sh rows-hour-2 10
     round 1: 16 went on with the copy, held for 481 ms; killed: second, after 1.29 s
     minute 1: 16 are there, 77 have come, 3,122 rows; the longest wait of this minute 0.70 s
     round 2: 16 went on with the copy, held for 309 ms; killed: all, after 24.33 s
