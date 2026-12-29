@@ -1,95 +1,167 @@
-== round 1
-   0.195 s  16 of 16 connections may leave
-server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
-   0.473 s  ready to hold
-   0.550 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-   0.797 s  given to the copy mch_2c3c42c72f483f6f88ad: 16 connections, and 17 beside them with machines of the cluster, held for 262 ms
-   6.276 s  the copy runs on worker-1
-   6.978 s  nobody from outside need the original no more, nor 33 with other machines
-   7.309 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  23.835 s  it has started afresh
-  25.037 s  it is stopped
-  35.253 s  it is started again
-  41.562 s  it runs, and is waited for
-  43.866 s  it serves: whoever comes from now on goes to it
-those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-killed at: second, after 0.70 s
-cut 1: the split of mch_1b6e462d909ca06e5752 ends when nobody is connected to its copy, 16 connections at the copy mch_2c3c42c72f483f6f88ad; `cleave drain 1` ends it
-   0.955 s  whoever comes from now on goes to the original
-   0.961 s  16 connections at the copy
-   1.972 s  14 connections at the copy
-   2.986 s  12 connections at the copy
-   3.997 s  11 connections at the copy
-   8.041 s  8 connections at the copy
-   9.052 s  7 connections at the copy
-  11.074 s  6 connections at the copy
-  12.084 s  5 connections at the copy
-  13.094 s  4 connections at the copy
-  18.147 s  2 connections at the copy
-  19.157 s  1 connection at the copy
-  20.172 s  nobody at the copy
-  21.025 s  the copy is removed
-nothing is open in /var/lib/cleave
-== round 2
-Error: the machine runs on worker-1, and this has to run there
-== start
-Start a stopped machine
+Machines, and what reaches inside them
 
-Usage: vx machine start [OPTIONS] <MACHINE>
+Usage: vx machine [OPTIONS] <COMMAND>
+
+Commands:
+  create     Create a machine and start it
+  get        Show a machine
+  list       List machines
+  update     Change a machine's name, labels or tags
+  remove     Remove a stopped or hibernated machine; its disks stay unless --disks says otherwise
+  start      Start a stopped machine
+  stop       Stop a machine: it loses its memory and keeps its disks
+  pause      Pause a running machine, keeping its memory
+  resume     Resume a paused machine
+  hibernate  Hibernate a running or paused machine: its memory is put away and it stops using a worker
+  wake       Wake a hibernated machine where it left off
+  wait       Wait until a machine is in a phase, such as stopped once its command has ended
+  capture    Capture a point: the machine's memory and disks at one instant
+  move       Move a running machine to another worker without stopping it
+  back       Bring back a machine that was moved to a worker which has not run it
+  resize     Change how many processors and how much memory a running machine has
+  plug       Give a machine one more disk or net
+  unplug     Take a disk or a net away from a machine; the disk stays
+  egress     Say what a machine may send to the outside through one of its nets
+  names      Say the names other machines on the same network find one of a machine's nets by
+  console    Connect to a running machine's serial port
+  exec       Run a command inside a running machine
+  logs       Show what a machine's command has written
+  tunnel     Connect to a port inside a machine, over its own channel, without a net
+  fs         The files inside a running machine, as the machine's user sees them
+  call       Call an operation of a guest service the machine has
+  env        Set a machine's variables and secret files; what starts from then on gets them
+  services   Set the guest services a machine has, each with its config
+
+Options:
+      --json  print the answer as JSON in place of the view
+      --help  print the usage
+== move
+Move a running machine to another worker without stopping it
+
+Usage: vx machine move [OPTIONS] <MACHINE>
 
 Arguments:
   <MACHINE>  the machine
 
 Options:
-      --json  print the answer as JSON in place of the view
-      --wait  wait until it is done
-      --help  print the usage
-== create
-          the arguments for the command, in place of the image's own; put -- before them when one starts with -
-
-Options:
       --json
           print the answer as JSON in place of the view
-
-      --kind <KIND>
-          oci, to run a command from the files of an image with virtax's init; or efi, to boot the system on the disk through firmware. oci unless given
---
-          a word of the command to run, in place of what the image says to run first; give it once for each word
-
-      --workdir <WORKDIR>
-          the directory the command starts in, in place of the image's
-
-      --user <USER>
-          the user the command runs as, by name or number, in place of the image's; root when neither names one
-
-      --when-it-ends <WHEN_IT_ENDS>
-          what happens when the command ends: the machine stops, which is what happens unless said; or init starts the command again in the same machine, always or only when it failed
---
-          the signal that asks the command to end when the machine is stopped, by its name, such as TERM or RTMIN+3, in place of the one the image names; TERM when the image names none
-
-      --service <SERVICE>
-          a guest service it has; give it once for each
---
-          the worker it goes on; the one the cluster picks, unless given
-
-      --architecture <ARCHITECTURE>
-          for an efi machine, the architecture of the system on its disk: x86-64 or arm64. An oci machine is of its boot disk's architecture, and a machine made from a point of the point's, so neither takes it
---
-          for an oci machine of arm64, the interrupt controller it has for life: gic-v3, or gic-v2 for a machine of at most 8 processors, which runs only on workers that give one. What the cluster chooses, unless given. A machine made from a point has the point's, so it does not take it
-          
-          [possible values: gic-v3, gic-v2]
-
-== workers
-error: 'worker' is not one of the commands of vx
-  nearest: key, node, port
-error: vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API
-== events
-error: 'events' is not one of the commands of vx
-  nearest: point
-== logs
--- crowd
--- ingress-0
--- worker-1
-               total        used        free      shared  buff/cache   available
-Mem:           15701        3891        2401          49        9795       11809
-Swap:           3071           0        3071
+      --to <TO>
+          the worker; the one the cluster picks, unless given
+      --held-still-at-most <HELD_STILL_AT_MOST>
+          the longest the machine may be held still for the switch, such as 50ms; what the cluster is set to, unless given
+      --help
+          print the usage
+      --wait
+          wait until it is done
+== services
+  virtax-console.service       loaded active running Virtax web console
+  virtax-control.service       loaded active running Virtax control plane
+  virtax-storage.service       loaded active running Virtax worker storage server
+  virtax-worker.service        loaded active running Virtax worker node
+  virtax-storage.service   loaded active running Virtax worker storage server
+  virtax-worker.service    loaded active running Virtax worker node
+== here
+Dec 29 12:25:50.645586 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:25:50.645555Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2249}: virtax_worker::link: ordering the storage server order=Warm(VolumeName("dsk_7d665e1750f3bb4aa15c"))
+Dec 29 12:25:50.680281 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:25:50.680255Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2249}: virtax_network::network: the tap carries its net tap=virtax-x6271189 index=95 scope=Cluster address=10.64.0.4 made=true made_us=2456 netlink_us=1305 attach_us=4968
+Dec 29 12:25:50.707340 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:25:50.707285Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2249}: virtax_worker::work: the machine runs id=mch_1b6e462d909ca06e5752
+Dec 29 12:25:50.714749 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:25:50.714691Z  INFO virtax.machine.alter{otel.name="virtax.machine.alter" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2249}: virtax_worker::work::alter: the volume is served at its size id=mch_1b6e462d909ca06e5752 volume=dsk_7d665e1750f3bb4aa15c size=10737418240
+Dec 29 12:25:50.714749 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:25:50.714708Z  INFO virtax.machine.alter{otel.name="virtax.machine.alter" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2249}: virtax_worker::link: ordering the storage server order=Grow { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), size: 10737418240 }
+Dec 29 12:25:51.778894 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:25:51.778862Z  INFO virtax_worker::inside: init began what the machine runs machine=mch_1b6e462d909ca06e5752 began="mch_1b6e462d909ca06e5752" tries=1 took_ms=1071
+Dec 29 12:26:08.193114 ip-10-0-139-51 sudo[68674]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:26:08.465212 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.465072Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f2b2e256e0a2012addd6 virtax.raft.position=2255}: virtax_worker::services::hooks: the guest services were told machine=mch_1b6e462d909ca06e5752 moment="HOOK_BEFORE_CAPTURE" answered=[]
+Dec 29 12:26:08.496584 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.496471Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f2b2e256e0a2012addd6 virtax.raft.position=2255}: virtax_worker::link: ordering the storage server order=Freeze { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), live: LayerName("dsk_7d665e1750f3bb4aa15c.18
+Dec 29 12:26:08.498159 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.498136Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f2b2e256e0a2012addd6 virtax.raft.position=2255}: virtax_worker::work: the disks of a machine held still are frozen, those not written since kept as they are id=mch_1b6e462d909ca06e5752 disks=1 kept=0 tenth
+Dec 29 12:26:08.504916 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.504522Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f2b2e256e0a2012addd6 virtax.raft.position=2255}: virtax_worker::link: ordering the storage server order=Save(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3"))
+Dec 29 12:26:08.505138 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:08.505048Z  INFO virtax_storage::orders: ordered order=Save(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3"))
+Dec 29 12:26:08.509010 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.508704Z  INFO virtax_worker::link: answered a layer of memory question=22292 layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3 segments=0
+Dec 29 12:26:08.514124 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.514099Z  INFO virtax_worker::link: granted a segment question=22293 layer=memory layer mch_1b6e462d909ca06e5752.18f5b91aba3396e3 on=shared at=805306368
+Dec 29 12:26:08.517893 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.517596Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f2b2e256e0a2012addd6 virtax.raft.position=2255}: virtax_worker::link: ordering the storage server to keep a point's state point=pnt_f2b2e256e0a2012addd6 bytes=33065 assets=Some("73b67e43053e108178b4aa57634
+Dec 29 12:26:08.518582 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.518549Z  INFO virtax_worker::work: captured point=pnt_f2b2e256e0a2012addd6 machine=mch_1b6e462d909ca06e5752
+Dec 29 12:26:08.525313 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.525288Z  INFO virtax_worker::link: granted a segment question=22294 layer=memory layer mch_1b6e462d909ca06e5752.18f5b91aba3396e3 on=shared at=872415232
+Dec 29 12:26:08.535775 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.535608Z  INFO virtax_worker::link: granted a segment question=22297 layer=memory layer mch_1b6e462d909ca06e5752.18f5b91aba3396e3 on=shared at=939524096
+Dec 29 12:26:08.659950 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:08.659903Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="save"}: virtax_storage::engine::memory: a layer of memory is whole in the pool layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3 bytes=168157184 runs=30 resumed_at=0 took=150.695915ms module_read_ms=52 pool_wait_ms=22 buffers_wait_ms=0
+Dec 29 12:26:08.660132 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:08.660116Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="save"}: virtax_storage::orders: saved layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3
+Dec 29 12:26:08.660177 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.660018Z  INFO virtax_worker::link: answered a layer of memory question=22302 layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3 segments=3
+Dec 29 12:26:08.753568 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.753481Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f68c194b042cb567ad82 virtax.raft.position=2268}: virtax_worker::services::hooks: the guest services were told machine=mch_1b6e462d909ca06e5752 moment="HOOK_BEFORE_CAPTURE" answered=[]
+Dec 29 12:26:08.760489 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.760466Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f68c194b042cb567ad82 virtax.raft.position=2268}: virtax_worker::link: ordering the storage server order=Freeze { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), live: LayerName("dsk_7d665e1750f3bb4aa15c.18
+Dec 29 12:26:08.761566 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.761547Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f68c194b042cb567ad82 virtax.raft.position=2268}: virtax_worker::work: the disks of a machine held still are frozen, those not written since kept as they are id=mch_1b6e462d909ca06e5752 disks=1 kept=0 tenth
+Dec 29 12:26:08.764753 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.764580Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f68c194b042cb567ad82 virtax.raft.position=2268}: virtax_worker::link: ordering the storage server order=Save(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b"))
+Dec 29 12:26:08.768492 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:08.768465Z  INFO virtax_storage::orders: ordered order=Save(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b"))
+Dec 29 12:26:08.770039 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.769547Z  INFO virtax_worker::link: answered a layer of memory question=22306 layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b segments=0
+Dec 29 12:26:08.771803 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.771778Z  INFO virtax.machine.capture{otel.name="virtax.machine.capture" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.point.id=pnt_f68c194b042cb567ad82 virtax.raft.position=2268}: virtax_worker::link: ordering the storage server to keep a point's state point=pnt_f68c194b042cb567ad82 bytes=33065 assets=Some("73b67e43053e108178b4aa57634
+Dec 29 12:26:08.771947 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.771860Z  INFO virtax_worker::work: captured point=pnt_f68c194b042cb567ad82 machine=mch_1b6e462d909ca06e5752
+Dec 29 12:26:08.776794 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.776772Z  INFO virtax_worker::link: granted a segment question=22307 layer=memory layer mch_1b6e462d909ca06e5752.18f5b91ee044438b on=shared at=1207959552
+Dec 29 12:26:08.792583 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:08.792549Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="save"}: virtax_storage::engine::memory: a layer of memory is whole in the pool layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b bytes=7680000 runs=928 resumed_at=0 took=21.779605ms module_read_ms=3 pool_wait_ms=1 buffers_wait_ms=0
+Dec 29 12:26:08.793059 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:08.792921Z  INFO virtax_worker::link: answered a layer of memory question=22311 layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b segments=1
+Dec 29 12:26:08.793166 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:08.793053Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="save"}: virtax_storage::orders: saved layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b
+Dec 29 12:26:15.469438 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:15.469403Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2297}: virtax_worker::work: init is asked to shut the machine down id=mch_1b6e462d909ca06e5752 grace_ms=10000
+Dec 29 12:26:25.511615 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.511536Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2297}: virtax_worker::work: init shut the machine down id=mch_1b6e462d909ca06e5752 took_ms=10042
+Dec 29 12:26:25.567108 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.567064Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2297}: virtax_worker::vmm: a vmm is ended pid=68469 socket=/run/virtax/vmm/vmm.18f5b91a13f91110.sock
+Dec 29 12:26:25.567852 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.567835Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2297}: virtax_worker::work: a region is given up id=mch_1b6e462d909ca06e5752 region=region-80 outcome=Done
+Dec 29 12:26:25.572113 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.572085Z  INFO virtax_worker::work: a layer of memory only a region given up here had is given up with it layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3
+Dec 29 12:26:25.572507 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.572500Z  INFO virtax_worker::work: a layer of memory only a region given up here had is given up with it layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b
+Dec 29 12:26:25.572568 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.572520Z  INFO virtax_worker::link: ordering the storage server order=Forget([Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3")), Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b"))])
+Dec 29 12:26:25.573132 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:25.572781Z  INFO virtax_storage::orders: ordered order=Forget([Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3")), Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b"))])
+Dec 29 12:26:25.573132 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:25.572959Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="forget"}: virtax_storage::engine::engine: a layer the cluster has forgotten is forgotten here layer=memory layer mch_1b6e462d909ca06e5752.18f5b91aba3396e3
+Dec 29 12:26:25.573132 ip-10-0-139-51 virtax-worker[11591]: 2026-12-29T12:26:25.572972Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="forget"}: virtax_storage::engine::engine: a layer the cluster has forgotten is forgotten here layer=memory layer mch_1b6e462d909ca06e5752.18f5b91ee044438b
+Dec 29 12:26:25.594581 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.594359Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2297}: virtax_network::network: the tap is gone tap=virtax-x6271189
+Dec 29 12:26:25.596136 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.595974Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2297}: virtax_worker::link: ordering the storage server order=Drop { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), removed: false }
+Dec 29 12:26:25.620062 ip-10-0-139-51 virtax-worker[11654]: 2026-12-29T12:26:25.620042Z  INFO virtax_worker::work: the machine is no longer on this worker id=mch_1b6e462d909ca06e5752
+Dec 29 12:27:13.181683 ip-10-0-139-51 sudo[70573]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:27:25.339966 ip-10-0-139-51 sudo[70639]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:27:26.900803 ip-10-0-139-51 sudo[70694]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:27:27.526676 ip-10-0-139-51 sudo[70746]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:27:27.595625 ip-10-0-139-51 sudo[70795]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:27:28.230605 ip-10-0-139-51 sudo[70848]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:27:52.220239 ip-10-0-139-51 sudo[70911]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:27:53.325574 ip-10-0-139-51 sudo[70964]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:28:04.042581 ip-10-0-139-51 sudo[71018]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:28:05.171357 ip-10-0-139-51 sudo[71070]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:28:05.242347 ip-10-0-139-51 sudo[71119]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:28:05.791082 ip-10-0-139-51 sudo[71172]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+Dec 29 12:28:06.748580 ip-10-0-139-51 sudo[71225]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-16.8 /server;
+Dec 29 12:28:29.095128 ip-10-0-139-51 sudo[71289]:   runner : PWD=/home/runner/work/_temp/in/lab ; USER=root ; ENV=VIRTAX_API=192.168.77.2 VIRTAX_API_KEY=(the key) CLEAVE_VX=/home/runner/.local/bin/vx ; COMMAND=/usr/local/bin/cleave replace mch_1b6e462d909ca06e5752 --port 3000 --to worker-1 --edge 'docker exec -i ingress-0' --new 'ln -sf /server-18.0 /server;
+cut: write error: Broken pipe
+grep: write error: Broken pipe
+== there
+Dec 29 12:26:14.197280 worker-1 virtax-worker[866]: 2026-12-29T12:26:14.197235Z  INFO virtax_worker::link: ordering the storage server order=Bring([MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3"), MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b")])
+Dec 29 12:26:14.197351 worker-1 virtax-worker[803]: 2026-12-29T12:26:14.197328Z  INFO virtax_storage::orders: ordered order=Bring([MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3"), MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b")])
+Dec 29 12:26:14.197508 worker-1 virtax-worker[866]: 2026-12-29T12:26:14.197497Z  INFO virtax_worker::link: answered a layer of memory question=19792 layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b segments=1
+Dec 29 12:26:14.197564 worker-1 virtax-worker[866]: 2026-12-29T12:26:14.197545Z  INFO virtax_worker::link: answered a layer of memory question=19791 layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3 segments=3
+Dec 29 12:26:14.356606 worker-1 virtax-worker[803]: 2026-12-29T12:26:14.356546Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="bring"}: virtax_storage::engine::memory: a layer of memory was brought layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b bytes=7680000 took=159.11792ms pool_wait_ms=157 module_write_ms=0 buffers_wait_ms=0 finish_ms=0 from="the pool"
+Dec 29 12:26:14.356606 worker-1 virtax-worker[803]: 2026-12-29T12:26:14.356600Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="bring"}: virtax_storage::orders: brought layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b
+Dec 29 12:26:14.380924 worker-1 virtax-worker[803]: 2026-12-29T12:26:14.380894Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="bring"}: virtax_storage::engine::memory: a layer of memory was brought layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3 bytes=168157184 took=183.474314ms pool_wait_ms=171 module_write_ms=10 buffers_wait_ms=0 finish_ms=0 from="the pool"
+Dec 29 12:26:14.380924 worker-1 virtax-worker[803]: 2026-12-29T12:26:14.380925Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="bring"}: virtax_storage::orders: brought layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3
+Dec 29 12:26:25.790247 worker-1 virtax-worker[866]: 2026-12-29T12:26:25.789845Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2307}: virtax_worker::link: ordering the storage server order=Warm(VolumeName("dsk_7d665e1750f3bb4aa15c"))
+Dec 29 12:26:25.813284 worker-1 virtax-worker[866]: 2026-12-29T12:26:25.813258Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2307}: virtax_network::network: the tap carries its net tap=virtax-x6271189 index=31 scope=Cluster address=10.64.0.4 made=true made_us=2873 netlink_us=1240 attach_us=5260
+Dec 29 12:26:25.825684 worker-1 virtax-worker[866]: 2026-12-29T12:26:25.825663Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2307}: virtax_worker::work: the machine runs id=mch_1b6e462d909ca06e5752
+Dec 29 12:26:25.827649 worker-1 virtax-worker[866]: 2026-12-29T12:26:25.827632Z  INFO virtax.machine.alter{otel.name="virtax.machine.alter" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2307}: virtax_worker::work::alter: the volume is served at its size id=mch_1b6e462d909ca06e5752 volume=dsk_7d665e1750f3bb4aa15c size=10737418240
+Dec 29 12:26:25.827901 worker-1 virtax-worker[866]: 2026-12-29T12:26:25.827888Z  INFO virtax.machine.alter{otel.name="virtax.machine.alter" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2307}: virtax_worker::link: ordering the storage server order=Grow { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), size: 10737418240 }
+Dec 29 12:26:26.863215 worker-1 virtax-worker[866]: 2026-12-29T12:26:26.862434Z  INFO virtax_worker::inside: init began what the machine runs machine=mch_1b6e462d909ca06e5752 began="mch_1b6e462d909ca06e5752" tries=1 took_ms=1035
+Dec 29 12:26:33.198910 worker-1 virtax-worker[866]: 2026-12-29T12:26:33.198664Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2315}: virtax_worker::work: init is asked to shut the machine down id=mch_1b6e462d909ca06e5752 grace_ms=10000
+Dec 29 12:26:43.213499 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.213451Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2315}: virtax_worker::work: init shut the machine down id=mch_1b6e462d909ca06e5752 took_ms=10014
+Dec 29 12:26:43.273925 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.273886Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2315}: virtax_worker::vmm: a vmm is ended pid=5247 socket=/run/virtax/vmm/vmm.18f5b92040348202.sock
+Dec 29 12:26:43.277559 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.277528Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2315}: virtax_worker::work: a region is given up id=mch_1b6e462d909ca06e5752 region=region-27 outcome=Done
+Dec 29 12:26:43.294352 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.294311Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2315}: virtax_network::network: the tap is gone tap=virtax-x6271189
+Dec 29 12:26:43.294763 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.294746Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2315}: virtax_worker::link: ordering the storage server order=Drop { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), removed: false }
+Dec 29 12:26:43.315565 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.315402Z  INFO virtax_worker::work: the machine is no longer on this worker id=mch_1b6e462d909ca06e5752
+Dec 29 12:26:43.530355 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.530273Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2322}: virtax_worker::link: ordering the storage server order=Warm(VolumeName("dsk_7d665e1750f3bb4aa15c"))
+Dec 29 12:26:43.552289 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.552260Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2322}: virtax_network::network: the tap carries its net tap=virtax-x6271189 index=32 scope=Cluster address=10.64.0.4 made=true made_us=2633 netlink_us=1156 attach_us=8814
+Dec 29 12:26:43.566946 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.566904Z  INFO virtax.machine{otel.name="virtax.machine.start" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2322}: virtax_worker::work: the machine runs id=mch_1b6e462d909ca06e5752
+Dec 29 12:26:43.568764 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.568745Z  INFO virtax.machine.alter{otel.name="virtax.machine.alter" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2322}: virtax_worker::work::alter: the volume is served at its size id=mch_1b6e462d909ca06e5752 volume=dsk_7d665e1750f3bb4aa15c size=10737418240
+Dec 29 12:26:43.568764 worker-1 virtax-worker[866]: 2026-12-29T12:26:43.568756Z  INFO virtax.machine.alter{otel.name="virtax.machine.alter" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2322}: virtax_worker::link: ordering the storage server order=Grow { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), size: 10737418240 }
+Dec 29 12:26:44.558830 worker-1 virtax-worker[866]: 2026-12-29T12:26:44.558796Z  INFO virtax_worker::inside: init began what the machine runs machine=mch_1b6e462d909ca06e5752 began="mch_1b6e462d909ca06e5752" tries=1 took_ms=991
+Dec 29 12:27:11.805615 worker-1 virtax-worker[866]: 2026-12-29T12:27:11.805589Z  INFO virtax_worker::work: a layer of memory only a region given up here had is given up with it layer=mch_1b6e462d909ca06e5752.18f5b91aba3396e3
+Dec 29 12:27:11.805892 worker-1 virtax-worker[866]: 2026-12-29T12:27:11.805883Z  INFO virtax_worker::work: a layer of memory only a region given up here had is given up with it layer=mch_1b6e462d909ca06e5752.18f5b91ee044438b
+Dec 29 12:27:11.805931 worker-1 virtax-worker[866]: 2026-12-29T12:27:11.805897Z  INFO virtax_worker::link: ordering the storage server order=Forget([Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3")), Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b"))])
+Dec 29 12:27:11.806624 worker-1 virtax-worker[803]: 2026-12-29T12:27:11.806426Z  INFO virtax_storage::orders: ordered order=Forget([Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91aba3396e3")), Memory(MemoryLayerName("mch_1b6e462d909ca06e5752.18f5b91ee044438b"))])
+Dec 29 12:27:11.806624 worker-1 virtax-worker[803]: 2026-12-29T12:27:11.806570Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="forget"}: virtax_storage::engine::engine: a layer the cluster has forgotten is forgotten here layer=memory layer mch_1b6e462d909ca06e5752.18f5b91aba3396e3
+Dec 29 12:27:11.806624 worker-1 virtax-worker[803]: 2026-12-29T12:27:11.806583Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="forget"}: virtax_storage::engine::engine: a layer the cluster has forgotten is forgotten here layer=memory layer mch_1b6e462d909ca06e5752.18f5b91ee044438b
+Dec 29 12:40:59.786454 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.786426Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2390}: virtax_worker::work: init is asked to shut the machine down id=mch_1b6e462d909ca06e5752 grace_ms=10000
+Dec 29 12:40:59.799630 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.799605Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2390}: virtax_worker::work: init shut the machine down id=mch_1b6e462d909ca06e5752 took_ms=13
+Dec 29 12:40:59.851124 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.851096Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2390}: virtax_worker::vmm: a vmm is ended pid=5325 socket=/run/virtax/vmm/vmm.18f5b922ea4c79c8.sock
+Dec 29 12:40:59.855444 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.855422Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2390}: virtax_worker::work: a region is given up id=mch_1b6e462d909ca06e5752 region=region-28 outcome=Done
+Dec 29 12:40:59.876421 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.876253Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2390}: virtax_network::network: the tap is gone tap=virtax-x6271189
+Dec 29 12:40:59.876690 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.876666Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_1b6e462d909ca06e5752 virtax.raft.position=2390}: virtax_worker::link: ordering the storage server order=Drop { volume: VolumeName("dsk_7d665e1750f3bb4aa15c"), removed: false }
+Dec 29 12:40:59.901689 worker-1 virtax-worker[866]: 2026-12-29T12:40:59.899916Z  INFO virtax_worker::work: the machine is no longer on this worker id=mch_1b6e462d909ca06e5752
