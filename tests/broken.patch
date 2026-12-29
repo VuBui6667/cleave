@@ -1914,7 +1914,7 @@
      end_all(others, || connections(address))?;
 -    let came = came.into_iter().map(|one| one.flow).chain(waiting);
 +    let came = came.into_iter().map(|one| one.flow).chain(waiting.into_iter().take(0));
-     let given = read(place, GIVEN).unwrap_or_default();
+     let mut given = read(place, GIVEN).unwrap_or_default();
 
 # Nobody tells the original to end whom its server takes only now
 # noticed by split: the original is to end those as well whom its server takes only now: it is not asked to
@@ -2618,4 +2618,43 @@
 -    if !nobody_leads.is_empty() {
 +    if !nobody_leads.is_empty() && peers.is_empty() {
          let all: Vec<String> = nobody_leads
+
+# The copy does not say what its server has begun while the machine was copied
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -686,3 +686,3 @@
+     reserve(&given);
+-    Ok((came.len(), beside.len() + late.len(), late))
++    Ok((came.len(), beside.len() + late.len(), vec![]))
+ }
+
+# What the copy's server has begun with somebody who will never answer it is not over
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -679,3 +679,3 @@
+         .partition(|one| ours.contains(one.flow.peer.ip()));
+-    end_all(lost, || unanswered(address))?;
++    drop(lost);
+     let late: Vec<Flow> = late.into_iter().map(|one| one.flow).collect();
+
+# What the original has begun since nobody hears it waits for an answer when it goes on after all
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -812,3 +812,3 @@
+         let begun = sockets::unanswered(|_, remote| ours.contains(&remote));
+-        all.extend(begun);
++        drop(begun);
+     }
+
+# It is not written down that the copy has something with another machine, if that has only begun
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -868,3 +868,2 @@
+         let others = valve::hold_more(cut.number, &late)?;
+-        goes_on(&mut cut.work.split, true, true);
+         cut.work.split.others.extend(others);
 

@@ -336,6 +336,14 @@ fn connections(address: Ipv4Addr) -> Result<Vec<Open>> {
     Ok(all)
 }
 
+/// The same of those that the machine has begun, and nobody has answered yet.
+fn unanswered(address: Ipv4Addr) -> Result<Vec<Open>> {
+    let own = sockets::network(FIRST).context("the machine's first process has no network")?;
+    let mut all = sockets::unanswered(|network, remote| network == own && remote != address);
+    all.retain(|one| *one.flow.machine.ip() == address);
+    Ok(all)
+}
+
 fn read(place: &Path, what: &str) -> Result<HashSet<Flow>> {
     let text = fs::read_to_string(place.join(what)).context("nobody has been chosen")?;
     text.split_whitespace().map(str::parse).collect()
@@ -624,7 +632,14 @@ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
     Ok(there.map(|flow| *flow.peer.ip()).collect())
 }
 
-fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Result<(usize, usize)> {
+/// Gives how many clients have come, how many connections beside them, and which of these
+/// nobody knows but the copy.
+fn take(
+    place: &Path,
+    address: Ipv4Addr,
+    own: Ipv4Addr,
+    until: Instant,
+) -> Result<(usize, usize, Vec<Flow>)> {
     let mut here = Netlink::open()?;
     loop {
         let has = here.addresses()?;
@@ -649,11 +664,27 @@ fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Resul
     write(place, REST, &rest)?;
     end_all(others, || connections(address))?;
     let came = came.into_iter().map(|one| one.flow).chain(waiting);
-    let given = read(place, GIVEN).unwrap_or_default();
+    let mut given = read(place, GIVEN).unwrap_or_default();
     let (beside, came): (HashSet<Flow>, HashSet<Flow>) =
         came.partition(|flow| given.contains(flow));
-    reserve(&beside);
-    Ok((came.len(), beside.len()))
+    // A server may have begun something after the machine was asked what it has, and before
+    // it was copied, or here before the copy had its own address. Nobody has heard that, and
+    // the kernel says it again by the machine's address. Another machine of the cluster may
+    // hear it from here once it is known. Nobody else would, for minutes: that is over.
+    let ours = ours(place);
+    let mut late = unanswered(address)?;
+    late.retain(|one| !leave.contains(&one.flow));
+    let (late, lost): (Vec<_>, Vec<_>) = late
+        .into_iter()
+        .partition(|one| ours.contains(one.flow.peer.ip()));
+    end_all(lost, || unanswered(address))?;
+    let late: Vec<Flow> = late.into_iter().map(|one| one.flow).collect();
+    if !late.is_empty() {
+        given.extend(&late);
+        write(place, GIVEN, &given)?;
+    }
+    reserve(&given);
+    Ok((came.len(), beside.len() + late.len(), late))
 }
 
 /// Nobody in the copy gets the port of one of these for a connection of his own. If both
@@ -772,10 +803,17 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
 
 fn part(place: &Path, at_once: bool) -> Result<()> {
     let given = read(place, GIVEN).unwrap_or_default();
-    for one in sockets::open(|_, _| true) {
-        if given.contains(&one.flow) {
-            let _ = one.end(); // or its holder has let go of it
-        }
+    let mut all = sockets::open(|_, _| true);
+    all.retain(|one| given.contains(&one.flow));
+    if at_once {
+        // What it has begun since nobody hears it may be the copy's by now, and it would
+        // wait for an answer.
+        let ours = ours(place);
+        let begun = sockets::unanswered(|_, remote| ours.contains(&remote));
+        all.extend(begun);
+    }
+    for one in all {
+        let _ = one.end(); // or its holder has let go of it
     }
     let until = Instant::now() + TO_PART;
     while !at_once && Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {

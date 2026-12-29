@@ -298,6 +298,12 @@ the others if `--worker "ssh worker-1"` says how to get there. If somebody is co
 has named, `replace` says so, and changes nothing. He would get to the copy by the original's tap, and that is gone if
 Virtax starts the original elsewhere.
 
+**What the server begins just then.** While everybody is held the machine is asked what it has, and then it is copied.
+In between its server goes on, and may begin one more connection. Its first word is dropped, as all that the original
+says by then, so nobody has heard of it but the copy, whose kernel says it again and again. So the copy is asked once
+more, when it has its own address: what its server has begun with a machine of the cluster is held and handed over with
+the rest. What it has begun with anybody else is ended there, and the server hears that at once and begins anew.
+
 When the copy goes it ends what it has open there first, so that nobody waits for a machine that is not there any more.
 
 ## The one who comes after
@@ -359,6 +365,8 @@ There are other ways, and most of them are better where they fit.
   not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's program on
   an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is not there
   `--edge` refuses.
+- A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
+  there is no room for those who are to leave, nothing changes.
 - If the command and its second process are both killed while connections are held, these are the original's again a
   second after the time that the command had for it (`--patience`), by the kernel's clock. What was made for the
   hand-over is left then, and `cleave settle` clears it away.
@@ -428,6 +436,9 @@ There are other ways, and most of them are better where they fit.
 - It is refused if the server listens at one address only, for whoever is led to the copy comes by another; and for a
   range of public ports whose answers the workers send out themselves (`answers = "from-worker"`), for those never pass
   the ingress node.
+- What a router says to the machine of too long a packet does not follow whoever is led to the copy. Through a public
+  port of Virtax's such a client hears nothing without Cleave either, as we have seen
+  ([`narrow-without2`](trials/README.md#what-is-not-well-in-them)).
 - A public port that carries TCP, not one of Virtax's *hosts*: there a proxy on the ingress node ends the connection.
 - An ingress node knows 262,144 of the copies' connections. One that has only begun is forgotten when the copy gives it
   up, after a minute or so. If somebody sends that many beginnings and never goes on, whoever comes next is sent to the
@@ -455,7 +466,8 @@ There are other ways, and most of them are better where they fit.
 - Somebody who has vanished without a word, as when a computer has been switched off, keeps the original from being
   stopped: nobody can tell him from one who is late. The command names him after a minute.
 - If it stops halfway like that, and you end it with `cleave drain`, the original goes on as it is. What its server had
-  open with other machines is over then, because the copy has gone on with it, and the server has to connect again.
+  open with other machines is over then, because the copy has gone on with it, and the server has to connect again. One
+  that then does by itself once more what it had not heard the end of does it twice.
 - What has started again may want a port that the copy still has, and then goes by another one
   ([above](#the-original-starts-again)). Such a connection needs the valve for as long as it stands, also when the copy
   has gone. If the machine is moved to another worker, or a new version of Cleave makes its lists in the kernel anew, it
@@ -464,7 +476,9 @@ There are other ways, and most of them are better where they fit.
   asks again every second.
 - Nothing is taken back on the original's disk if the new version does not come up. A capture of the machine (`vx
   machine capture`) before that is a way back.
-- `--new` runs while the original's server still does. It takes nobody new any more, but it may have work of its own.
+- `--new` runs while the original's server still does. It takes nobody new any more, but it may have work of its own. It
+  may take as long as it likes: the command waits, and whoever comes gets the old version, until it is done or `cleave
+  drain` ends it.
 - If the original's worker stops before the original has started again, nobody goes on with it until that worker is
   back. Everybody is served by the copy meanwhile.
 

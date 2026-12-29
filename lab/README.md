@@ -65,8 +65,9 @@ own copy of Virtax's kernel module; the ingress node is another; the pool is one
 NVMe/TCP. So a machine that moves from one to the other does leave its host as far as Virtax is concerned, but not the
 computer. Timings are those of a small and busy host.
 
-**The long trials of `replace`** are ten such runners at once: `git push origin HEAD:lab-trials` in your fork. Each of
-them has a page of its own under Actions, and says at its end what came of it.
+**The long trials of `replace`** are twelve such runners at once: `git push origin HEAD:lab-trials` in your fork. Each
+of them has a page of its own under Actions, and says at its end what came of it: `rows-1: OK`. The colour of the page
+says only that it came to its end.
 
 ## The scripts
 
@@ -77,7 +78,7 @@ them has a page of its own under Actions, and says at its end what came of it.
 | `watch.sh` | the same as a page in your browser, with a button that divides the machine: what each client has got so far, and which machine it comes from. `watch.py --record FILE.html` makes a page of it that plays without a machine |
 | `clean.sh` | takes the machines of `split.sh` and `replace.sh` away again |
 | `count.py LOG…` | counts what the trials' own words come to; the logs behind our numbers are in [docs/trials](../docs/trials) |
-| `long.sh NAME MINUTES` | one server, clients who come and go, and the machine divides and comes together again and again, with the command killed in every fifth round. `OF=files` (nginx), `OF=answers` (llama.cpp), or else one of ours. `WITHOUT=1`: the same clients, and nothing divides. `REPLACE=1`, with two workers and an ingress node: `cleave replace` again and again, to v1, v2 and so on, and nobody may get an older one than somebody before him. With `OF=rows` that is PostgREST with a PostgreSQL in another machine, on the other worker with `APART=1`; the command is killed at random moments, alone or with everything else of Cleave, and at the end the database is compared with what everybody was told. `INSIDE=1`: the clients are a machine of the cluster. `comers.py` is the clients |
+| `long.sh NAME MINUTES` | one server, clients who come and go, and the machine divides and comes together again and again, with the command killed in every fifth round. `OF=files` (nginx), `OF=answers` (llama.cpp), or else one of ours. `WITHOUT=1`: the same clients, and nothing divides. `REPLACE=1`, with two workers and an ingress node: `cleave replace` again and again, to v1, v2 and so on, and nobody may get an older one than somebody before him. With `OF=rows` that is PostgREST with a PostgreSQL in another machine, on the other worker with `APART=1`; the command is killed at random moments, alone or with everything else of Cleave, and at the end the database is compared with what everybody was told. `INSIDE=1`: the clients are a machine of the cluster. `YOUNG=1`: no connection of the server's gets older than a second. `comers.py` is the clients |
 | `draw.py WITH WITHOUT GIVEN` | the picture at the top of the [README](../README.md), from what two trials of `replace.sh` have written down |
 | `silent.sh NAME` | what a neighbour hears of a copy in its first seconds, with `vx` and nothing else; the second half wants a Virtax with [our patch](../patches/README.md). `TO=1`: he is on the other worker |
 | `queue.sh` | runs what is written into `~/.cleave-lab/queue`, line after line, so that the lab is never idle |
