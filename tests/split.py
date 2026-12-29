@@ -2889,7 +2889,7 @@ def world_comes_waiting():
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
     same("he leaves with both", len(json.loads(ask("again", here, *at))), 2)
-    same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[2,0]")
+    same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[2,0,[]]")
     ask("rest", here)
     order("mch_0", "wake")
     waits.sendall(b"7\n")
@@ -2907,7 +2907,7 @@ def world_not_accepted():
     chosen = json.loads(ask("choose", here, "--address", ORIGINAL, "--port", PORT, "--take", "1/2"))
     same("one that nobody has accepted is not chosen", [chosen["all"], len(chosen["leave"])], [2, 1])
     gone = lambda: [line.split()[1] for line in log("original").splitlines() if line.startswith("over")]
-    same("one is taken", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[1,0]")
+    same("one is taken", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[1,0,[]]")
     wait(lambda: len(gone()) == 1)
     same("the other is over", len(gone()), 1)
     rest = subprocess.Popen(inside("mch_0", f"{PLAY}/cleave", "clients", "rest", here))
