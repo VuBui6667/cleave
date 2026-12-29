@@ -3627,6 +3627,7 @@ def begins_more(is_elsewhere=False):
         ended, said = replace(come, words=("--worker", " ".join(map(str, elsewhere()))) if is_elsewhere else ())
         is_replaced(ended, said, clients, comers, "original")
         has("it goes along as well", said, "and 2 beside them with machines of the cluster")
+        has("and that is said", said, "the server has begun 1 connection since then")
         result("the copy goes on with it, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
         [own] = [int(line.split()[2]) for line in log(copy()).splitlines() if line.startswith("begins")]
         late = [one for one in data.all if one.port == own]

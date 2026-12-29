@@ -868,6 +868,10 @@ fn hand_over(
         let others = valve::hold_more(cut.number, &late)?;
         goes_on(&mut cut.work.split, true, true);
         cut.work.split.others.extend(others);
+        clock.say(format_args!(
+            "the server has begun {} since then, which nobody has heard of: that goes along as well",
+            some(late.len())
+        ));
     }
     if let Some(first) = &order.first {
         vx::inside(&copy.id, first).context("what the copy does first")?;
