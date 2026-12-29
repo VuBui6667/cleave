@@ -2836,7 +2836,7 @@ def world_replace_rush():
         line = b""
         while not line.endswith(b"\n"):
             line += sock.recv(1000) or b"over\n"
-        return next((who for who in ("original", copy.last) if line == answer(who.encode(), number, 7 * number)), line)
+        return next((who for who in ("original", copy.last or "") if line == answer(who.encode(), number, 7 * number)), line)
 
     def rush():
         took = 0
