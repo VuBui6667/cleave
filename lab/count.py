@@ -25,18 +25,37 @@ MORE = re.compile(r"(?P<name>app|two|twice|part|restart|first|second|sleeps|stor
 CRIU = re.compile(r"(?P<name>[\w.-]+) \((?P<kind>\w+), with CRIU\): (?P<said>OK|BAD(?: BAD)?|BAD 1)(?:, away for (?P<away>\d+) ms)?; ")
 # A divided machine: its order, and what the command and the clients said until the next one.
 SPLIT = re.compile(r"## .*\./(?:split|replace)\.sh (?P<name>[\w.-]+) (?P<kind>\w+)(?: (?P<step>\w+))?$")
+# One server for a long time, whose machine divides or is replaced again and again.
+LONG = re.compile(r"## (?P<set>.*)\./long\.sh (?P<name>[\w.-]+) (?P<minutes>\d+)$")
 WRONG = re.compile(r"[\w.-]+(?: killed at \w+ \(\w+\)| \(\w+, with CRIU\))?: (?:BAD|FAILED|NO TRIAL)|BAD|Terminated|Traceback")
 
 # What a viewer of a broadcast saw, when the server moved and when it was started anew.
 ONE = re.compile(r"    (?P<anew>started anew: )?(?P<who>copy|hls|play): .*?(?:(?P<missing>\d+) missing.*?)?(?:(?:none|still) for (?P<none>[\d.]+) s|$)")
 
 lifts, parallel, offs, live, many, more, criu, splits, wrong, refused = [], [], [], [], [], [], [], [], [], 0
+longs = []
 viewers = {}
 ready, held, away, room = None, None, [], True
 for path in sys.argv[1:]:
-    split = None
+    split = long = None
     for number, line in enumerate(open(path, errors="replace"), 1):
         line = line.rstrip()
+        if line.startswith("## "):
+            long = None
+            if found := LONG.match(line):
+                long = found.groupdict() | dict.fromkeys(("said", "clients", "rows", "twice", "longest", "rounds", "killed", "moved", "held"), "")
+                longs.append(long)
+        elif long:
+            if found := re.match(r"    ([\d,]+) clients in \d+ minutes, .*?: ([\d,]+) ", line):
+                long["clients"], long["rows"] = (int(number.replace(",", "")) for number in found.groups())
+                long["longest"] = (re.search(r"longest wait was ([\d.]+) s", line) or [0, ""])[1]
+            if found := re.match(r"    the database has \d+ rows of \d+ clients, (\d+) of them twice", line):
+                long["twice"] = found[1]
+            if found := re.match(r"    (\d+) rounds, in (\d+) of them the command was killed; (\d+) clients went on with a copy(?:, held for (\d+) to (\d+) ms)?", line):
+                long["rounds"], long["killed"], long["moved"] = map(int, found.groups()[:3])
+                long["held"] = "-".join(filter(None, found.groups()[3:]))
+            if found := re.match(rf"{re.escape(long['name'])}: (OK|FAILED|NO TRIAL)", line):
+                long["said"] = long["said"] or found[1]
         if line.startswith("## "):
             split = None
             if (found := SPLIT.match(line)) and "WATCH=" not in line:
@@ -48,7 +67,7 @@ for path in sys.argv[1:]:
                 split |= {"comers": 0, "waited": "", "serves": []}
                 splits.append(split)
         if split:
-            if found := re.search(r"given to the copy \w+: (\d+) connections?, held for (\d+) ms", line):
+            if found := re.search(r"given to the copy \w+: (\d+) connections?(?:, and \d+ beside them with machines of the cluster)?, held for (\d+) ms", line):
                 split["moved"] += int(found[1])
                 split["holds"].append(int(found[2]))
             if found := re.match(r"    (\d+) came one after the other", line):
@@ -132,6 +151,8 @@ for one in replaced:
     one["up"] = "+".join(map(str, one["serves"]))
 if replaced:
     table("replace", replaced, "name", "kind", "step", "said", "clients", "moved", "held", "longest", "comers", "waited", "up")
+if longs:
+    table("long.sh", longs, "name", "minutes", "said", "clients", "rows", "twice", "longest", "rounds", "killed", "moved", "held")
 table("lift.sh", lifts, "name", "step", "who", "said", "ready", "held", "silence", "alter")
 table("parallel.sh", parallel, "name", "step", "who", "said", "sessions", "ready", "held", "alter", "since")
 table("lift-many.sh", many, "name", "good", "all", "left")
@@ -164,6 +185,9 @@ if with_it := [one for one in replaced if not one["without"]]:
     print(f"  {sum(one['clients'] for one in right):,} clients in them, {sum(one['moved'] for one in right):,} went on with a copy, and {sum(one['comers'] for one in right):,} came one after the other")
     print(f"  held {spread([ms for one in right for ms in one['holds']], 'ms')}; the longest wait of the clients {spread([float(one['longest']) for one in right if one['longest']], 's')}, and of a comer {spread([float(one['waited']) for one in right if one['waited']], 's')}")
     print(f"  it served again after {spread([when for one in right for when in one['serves']], 's')}")
+if rows := [one for one in longs if "OF=rows" in one["set"]]:
+    print(f"\nagain and again, before a database: {len(rows)} trials of {sum(int(one['minutes']) for one in rows):,} minutes in all, {sum(one['said'] == 'OK' for one in rows)} right")
+    print("  " + ", ".join(f"{sum(one[what] or 0 for one in rows):,} {what}" for what in ("rounds", "killed", "clients", "rows", "moved")) + f", {sum(int(one['twice'] or 0) for one in rows)} rows twice")
 right = [one for one in lifts if one["said"] == "OK"]
 streams = sum(int(one["good"]) for one in many)
 print(f"\nlift: {len(lifts) + sum(int(one['all']) for one in many)} trials, {len(right) + streams} right")

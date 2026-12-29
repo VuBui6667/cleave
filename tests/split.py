@@ -92,6 +92,7 @@ class Server:
             self.has_beside(sock)
 
     def has_beside(self, sock):
+        sock.setblocking(False)  # or Python waits for something to read where there is nothing, when its state is taken
         self.beside = sock
         self.select.register(sock, 1, "beside")
 
@@ -3093,13 +3094,13 @@ class Data:
         except OSError as error:
             one.over = error.strerror
 
-    def goes_on(self, *clients, by=0):
+    def goes_on(self, *clients, by=0, is_late=False):
         """What the original had asked is done, once each, and the copy goes on by the same connection."""
         its = self.all[by]
         before = its.many
         same("the copy has the connection that the original had", [wait(lambda: its.many > before + 20), its.over], [True, None])
         # One after the other comes, asks for one thing, and after a minute or so there may be one by the same port again.
-        done = [line for line in self.done if not by or not line.endswith(b" 1 7\n")]
+        done = [line for line in self.done if not (by or is_late) or not line.endswith(b" 1 7\n")]
         same("nothing has been done twice", [line for line, often in collections.Counter(done).items() if often > 1], [])
         those = [(one.name, number) for all in clients for one in all.all for number in range(1, one.answers + 1)]
         done = {(who, int(number)) for who, number, _ in (line.decode().split() for line in list(self.done))}
@@ -3628,9 +3629,9 @@ def world_replace_returns_not():
         file.write("worker-0")
     is_replaced(*replace(come), clients, comers, "original")
     same("it is served from there", [on(), count(come(6).by())], ["worker-1", {"second": 6}])
+    ends_well(come)
     ended, said = replace(come)
     same("whoever wants to replace it here once more hears that", [ended, "the machine runs on worker-1, and this has to run there" in said], [1, True])
-    ends_well(come)
 
 
 def world_replace_keeps_led():
@@ -3789,8 +3790,9 @@ def gives_up(is_lost):
         else:
             same("it is told to end", cleave("drain", 1, "--detach")[0], 0)
             same("whoever comes is the original's, and is served", count(come(4).by()), {"original": 4})
+            time.sleep(1)
             same("so were all who came one after the other", [comers.end(), comers.wrong], [["original", copy(), "original"], []])
-            data.goes_on(clients, inner)
+            data.goes_on(clients, inner, is_late=True)
         same("the original's server has heard that its connection is over", "lost end" in log("original"), True)
         speak()
         ends_well(come, "other")

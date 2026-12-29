@@ -545,6 +545,10 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 	flow->machine_port = headers->tcp.dest;
 	flow->peer_port = headers->tcp.source;
 	has = bpf_map_lookup_elem(&FLOWS, flow);
+	// The copy's is known here by another port. By this one the original has begun one
+	// since it has started again.
+	if (has && has->goes_by && has->goes_by != flow->machine_port)
+		has = NULL;
 	if (!has)
 		has = by_its_own_port(flow);
 	if (!has)
@@ -807,9 +811,8 @@ static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *h
 
 // The original has started again, and says something on a connection of its own. If
 // that has both ends of one of the copy's it goes by another port from its first
-// segment on, and stays there when the copy's is over. If the copy's goes by another
-// one itself, not by that.
-static __always_inline int by_another_port(struct __sk_buff *skb, struct headers *headers, int is_new, __be16 not_by)
+// segment on, and stays there when the copy's is over.
+static __always_inline int by_another_port(struct __sk_buff *skb, struct headers *headers, int is_new)
 {
 	struct flow flow = {
 		.machine = headers->ip.saddr,
@@ -821,7 +824,7 @@ static __always_inline int by_another_port(struct __sk_buff *skb, struct headers
 	struct other own = {.port = flow.machine_port, .tap = skb->ifindex};
 	struct flow there = flow;
 
-	if (known && known->tap == other.tap && known->port != not_by) {
+	if (known && known->tap == other.tap) {
 		other = *known;
 	} else {
 		if (!is_new)
@@ -860,11 +863,11 @@ int original_out(struct __sk_buff *skb)
 	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
 		listen_out(headers);
 	if (!cut)
-		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0, 0);
+		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_SAID);
-		return by_another_port(skb, headers, 0, 0);
+		return by_another_port(skb, headers, 0);
 	case NOBODY:
 		says_in_vain(has, headers);
 		saw(skb, id, HELD_SAID);
@@ -873,8 +876,9 @@ int original_out(struct __sk_buff *skb)
 		// As long as he only seems to have begun he may wait for this.
 		if (has->young && !is_answer(headers))
 			return TCX_NEXT;
+		// If the copy's goes by another port itself, this one is free.
 		if (cut->is & IS_ANOTHER)
-			return by_another_port(skb, headers, 1, has->goes_by);
+			return has->goes_by ? TCX_NEXT : by_another_port(skb, headers, 1);
 		saw(skb, id, LATE_SAID);
 		return TCX_DROP;
 	}

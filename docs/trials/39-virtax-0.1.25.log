@@ -3941,3 +3941,722 @@ cut 1: somebody is at it
 Error: 1 not settled
 nothing is open in /var/lib/cleave
 [exit 0]
+=== 421b19c, in a new lab: the same, with what few-2 showed mended
+    Finished `release` profile [optimized] target(s) in 25.05s
+cleave 0.2.0
+0e2275f76123
+vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
+## FEW=1 OF=rows REPLACE=1 ./long.sh few-3 6
+    round 1: 16 went on with the copy, held for 255 ms; killed: second, after 7.79 s
+    minute 1: 16 are there, 84 have come, 3,036 rows; the longest wait of this minute 0.64 s
+    round 2: 16 went on with the copy, held for 249 ms; killed: all, after 28.19 s
+    round 3: nobody went on with the copy; killed: command, after 0.62 s
+    minute 2: 16 are there, 157 have come, 5,608 rows; the longest wait of this minute 0.34 s
+    round 4: 16 went on with the copy, held for 258 ms; killed: all, after 8.59 s
+    minute 3: 16 are there, 227 have come, 8,658 rows; the longest wait of this minute 0.39 s
+    round 5: 16 went on with the copy, held for 243 ms
+    minute 4: 16 are there, 302 have come, 11,304 rows; the longest wait of this minute 0.24 s
+    round 6: 16 went on with the copy, held for 247 ms; killed: command, after 23.02 s
+    round 7: 16 went on with the copy, held for 262 ms; killed: second, after 0.90 s
+    minute 5: 16 are there, 371 have come, 14,125 rows; the longest wait of this minute 0.65 s
+    round 8: 16 went on with the copy, held for 250 ms; killed: all, after 25.28 s
+    minute 6: 15 are there, 443 have come, 17,109 rows; the longest wait of this minute 0.03 s
+    8 versions of the server have answered, and nobody got an older one than somebody before him
+    443 clients in 6 minutes, 16 at a time: 17,116 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.65 s
+    the database has 17116 rows of 443 clients, 0 of them twice, written by 8 versions of the server, by 129 processes of the database; they are just those that somebody was told of
+    35 of these processes had a server that went by another port than it knew, and wrote 4914 rows
+    8 rounds, in 7 of them the command was killed; 112 clients went on with a copy, held for 243 to 262 ms, 250 in the middle
+few-3: OK
+    (127 GiB free, 12:10:35)
+## FEW=1 APART=1 OF=rows REPLACE=1 ./long.sh few-4 15
+    round 1: 16 went on with the copy, held for 259 ms; killed: second, after 12.78 s
+    minute 1: 16 are there, 79 have come, 2,791 rows; the longest wait of this minute 0.65 s
+    round 2: 16 went on with the copy, held for 253 ms; killed: all, after 0.84 s
+    minute 2: 16 are there, 148 have come, 6,023 rows; the longest wait of this minute 0.63 s
+    round 3: 16 went on with the copy, held for 251 ms
+    minute 3: 16 are there, 226 have come, 8,656 rows; the longest wait of this minute 0.63 s
+    round 4: 16 went on with the copy, held for 253 ms; killed: all, after 1.03 s
+    minute 4: 16 are there, 291 have come, 11,455 rows; the longest wait of this minute 0.62 s
+    round 5: 16 went on with the copy, held for 245 ms
+    minute 5: 16 are there, 364 have come, 13,975 rows; the longest wait of this minute 0.62 s
+    round 6: 16 went on with the copy, held for 245 ms; killed: command, after 1.01 s
+    round 7: 16 went on with the copy, held for 242 ms; killed: second, after 26.96 s
+    minute 6: 16 are there, 433 have come, 16,465 rows; the longest wait of this minute 0.62 s
+    round 8: 16 went on with the copy, held for 243 ms; killed: all, after 7.41 s
+    minute 7: 16 are there, 507 have come, 19,430 rows; the longest wait of this minute 0.62 s
+    round 9: 16 went on with the copy, held for 266 ms; killed: command, after 19.09 s
+    minute 8: 16 are there, 577 have come, 22,493 rows; the longest wait of this minute 0.66 s
+    round 10: 16 went on with the copy, held for 262 ms; killed: all, after 8.05 s
+    round 11: 16 went on with the copy, held for 266 ms
+    round 12: nobody went on with the copy; killed: command, after 0.21 s
+    minute 9: 16 are there, 649 have come, 25,279 rows; the longest wait of this minute 0.63 s
+    round 13: 16 went on with the copy, held for 264 ms; killed: second, after 26.59 s
+    round 14: nobody went on with the copy; killed: all, after 0.33 s
+    minute 10: 16 are there, 728 have come, 28,376 rows; the longest wait of this minute 0.33 s
+    round 15: 16 went on with the copy, held for 251 ms; killed: command, after 1.00 s
+    minute 11: 16 are there, 793 have come, 31,048 rows; the longest wait of this minute 0.62 s
+    round 16: 16 went on with the copy, held for 252 ms; killed: all, after 15.84 s
+    minute 12: 16 are there, 867 have come, 34,088 rows; the longest wait of this minute 0.62 s
+    round 17: 16 went on with the copy, held for 273 ms
+    round 18: nobody went on with the copy; killed: command, after 0.72 s
+    minute 13: 16 are there, 940 have come, 36,721 rows; the longest wait of this minute 0.25 s
+    round 19: 16 went on with the copy, held for 269 ms; killed: second, after 21.89 s
+    round 20: nobody went on with the copy; killed: all, after 0.21 s
+    minute 14: 16 are there, 1,015 have come, 39,381 rows; the longest wait of this minute 0.65 s
+    round 21: 16 went on with the copy, held for 257 ms; killed: command, after 16.44 s
+    round 22: nobody went on with the copy; killed: all, after 0.31 s
+    minute 15: 7 are there, 1,087 have come, 42,141 rows; the longest wait of this minute 0.09 s
+    18 versions of the server have answered, and nobody got an older one than somebody before him
+    1,087 clients in 15 minutes, 16 at a time: 42,148 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.66 s
+    the database has 42148 rows of 1087 clients, 0 of them twice, written by 18 versions of the server, by 287 processes of the database; they are just those that somebody was told of
+    75 of these processes had a server that went by another port than it knew, and wrote 11665 rows
+    22 rounds, in 18 of them the command was killed; 272 clients went on with a copy, held for 242 to 273 ms, 253 in the middle
+few-4: OK
+    (125 GiB free, 12:25:46)
+## FEW=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh few-5 15
+    minute 1: 16 are there, 78 have come, 2,792 rows; the longest wait of this minute 0.43 s
+    round 1: 16 went on with the copy, held for 262 ms; killed: second, after 0.70 s
+few-5: FAILED: round 2: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 2: nobody went on with the copy
+few-5: FAILED: round 3: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 3: nobody went on with the copy
+few-5: FAILED: round 4: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 4: nobody went on with the copy
+few-5: FAILED: round 5: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 5: nobody went on with the copy
+few-5: FAILED: round 6: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 6: nobody went on with the copy
+few-5: FAILED: round 7: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 7: nobody went on with the copy
+few-5: FAILED: round 8: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 8: nobody went on with the copy
+    minute 2: 16 are there, 150 have come, 5,557 rows; the longest wait of this minute 19.60 s
+few-5: FAILED: round 9: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 9: nobody went on with the copy
+few-5: FAILED: round 10: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 10: nobody went on with the copy
+few-5: FAILED: round 11: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 11: nobody went on with the copy
+few-5: FAILED: round 12: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 12: nobody went on with the copy
+few-5: FAILED: round 13: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 13: nobody went on with the copy
+few-5: FAILED: round 14: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 14: nobody went on with the copy
+few-5: FAILED: round 15: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 15: nobody went on with the copy
+few-5: FAILED: round 16: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 16: nobody went on with the copy
+few-5: FAILED: round 17: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 17: nobody went on with the copy
+few-5: FAILED: round 18: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 18: nobody went on with the copy
+few-5: FAILED: round 19: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 19: nobody went on with the copy
+    minute 3: 16 are there, 222 have come, 8,269 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 20: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 20: nobody went on with the copy
+few-5: FAILED: round 21: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 21: nobody went on with the copy
+few-5: FAILED: round 22: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 22: nobody went on with the copy
+few-5: FAILED: round 23: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 23: nobody went on with the copy
+few-5: FAILED: round 24: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 24: nobody went on with the copy
+few-5: FAILED: round 25: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 25: nobody went on with the copy
+few-5: FAILED: round 26: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 26: nobody went on with the copy
+few-5: FAILED: round 27: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 27: nobody went on with the copy
+few-5: FAILED: round 28: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 28: nobody went on with the copy
+few-5: FAILED: round 29: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 29: nobody went on with the copy
+few-5: FAILED: round 30: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 30: nobody went on with the copy
+few-5: FAILED: round 31: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 31: nobody went on with the copy
+    minute 4: 16 are there, 299 have come, 11,279 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 32: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 32: nobody went on with the copy
+few-5: FAILED: round 33: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 33: nobody went on with the copy
+few-5: FAILED: round 34: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 34: nobody went on with the copy
+few-5: FAILED: round 35: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 35: nobody went on with the copy
+few-5: FAILED: round 36: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 36: nobody went on with the copy
+few-5: FAILED: round 37: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 37: nobody went on with the copy
+    minute 5: 16 are there, 370 have come, 14,032 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 38: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 38: nobody went on with the copy
+few-5: FAILED: round 39: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 39: nobody went on with the copy
+few-5: FAILED: round 40: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 40: nobody went on with the copy
+few-5: FAILED: round 41: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 41: nobody went on with the copy
+few-5: FAILED: round 42: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 42: nobody went on with the copy
+few-5: FAILED: round 43: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 43: nobody went on with the copy
+few-5: FAILED: round 44: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 44: nobody went on with the copy
+few-5: FAILED: round 45: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 45: nobody went on with the copy
+few-5: FAILED: round 46: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 46: nobody went on with the copy
+few-5: FAILED: round 47: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 47: nobody went on with the copy
+few-5: FAILED: round 48: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 48: nobody went on with the copy
+few-5: FAILED: round 49: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 49: nobody went on with the copy
+    minute 6: 16 are there, 443 have come, 17,188 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 50: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 50: nobody went on with the copy
+few-5: FAILED: round 51: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 51: nobody went on with the copy
+few-5: FAILED: round 52: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 52: nobody went on with the copy
+few-5: FAILED: round 53: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 53: nobody went on with the copy
+few-5: FAILED: round 54: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 54: nobody went on with the copy
+few-5: FAILED: round 55: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 55: nobody went on with the copy
+few-5: FAILED: round 56: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 56: nobody went on with the copy
+few-5: FAILED: round 57: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 57: nobody went on with the copy
+few-5: FAILED: round 58: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 58: nobody went on with the copy
+few-5: FAILED: round 59: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 59: nobody went on with the copy
+few-5: FAILED: round 60: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 60: nobody went on with the copy
+    minute 7: 16 are there, 518 have come, 19,911 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 61: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 61: nobody went on with the copy
+few-5: FAILED: round 62: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 62: nobody went on with the copy
+few-5: FAILED: round 63: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 63: nobody went on with the copy
+few-5: FAILED: round 64: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 64: nobody went on with the copy
+few-5: FAILED: round 65: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 65: nobody went on with the copy
+    minute 8: 16 are there, 588 have come, 22,616 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 66: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 66: nobody went on with the copy
+few-5: FAILED: round 67: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 67: nobody went on with the copy
+few-5: FAILED: round 68: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 68: nobody went on with the copy
+few-5: FAILED: round 69: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 69: nobody went on with the copy
+    minute 9: 16 are there, 660 have come, 25,445 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 70: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 70: nobody went on with the copy
+few-5: FAILED: round 71: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 71: nobody went on with the copy
+few-5: FAILED: round 72: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 72: nobody went on with the copy
+few-5: FAILED: round 73: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 73: nobody went on with the copy
+few-5: FAILED: round 74: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 74: nobody went on with the copy
+few-5: FAILED: round 75: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 75: nobody went on with the copy
+    minute 10: 16 are there, 737 have come, 28,219 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 76: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 76: nobody went on with the copy
+few-5: FAILED: round 77: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 77: nobody went on with the copy
+few-5: FAILED: round 78: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 78: nobody went on with the copy
+few-5: FAILED: round 79: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 79: nobody went on with the copy
+few-5: FAILED: round 80: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 80: nobody went on with the copy
+few-5: FAILED: round 81: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 81: nobody went on with the copy
+few-5: FAILED: round 82: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 82: nobody went on with the copy
+few-5: FAILED: round 83: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 83: nobody went on with the copy
+few-5: FAILED: round 84: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 84: nobody went on with the copy
+few-5: FAILED: round 85: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 85: nobody went on with the copy
+few-5: FAILED: round 86: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 86: nobody went on with the copy
+    minute 11: 16 are there, 807 have come, 30,854 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 87: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 87: nobody went on with the copy
+few-5: FAILED: round 88: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 88: nobody went on with the copy
+few-5: FAILED: round 89: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 89: nobody went on with the copy
+few-5: FAILED: round 90: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 90: nobody went on with the copy
+few-5: FAILED: round 91: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 91: nobody went on with the copy
+few-5: FAILED: round 92: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 92: nobody went on with the copy
+few-5: FAILED: round 93: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 93: nobody went on with the copy
+few-5: FAILED: round 94: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 94: nobody went on with the copy
+few-5: FAILED: round 95: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 95: nobody went on with the copy
+few-5: FAILED: round 96: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 96: nobody went on with the copy
+few-5: FAILED: round 97: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 97: nobody went on with the copy
+    minute 12: 16 are there, 877 have come, 33,589 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 98: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 98: nobody went on with the copy
+few-5: FAILED: round 99: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 99: nobody went on with the copy
+few-5: FAILED: round 100: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 100: nobody went on with the copy
+few-5: FAILED: round 101: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 101: nobody went on with the copy
+few-5: FAILED: round 102: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 102: nobody went on with the copy
+few-5: FAILED: round 103: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 103: nobody went on with the copy
+few-5: FAILED: round 104: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 104: nobody went on with the copy
+few-5: FAILED: round 105: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 105: nobody went on with the copy
+    minute 13: 16 are there, 950 have come, 36,641 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 106: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 106: nobody went on with the copy
+few-5: FAILED: round 107: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 107: nobody went on with the copy
+few-5: FAILED: round 108: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 108: nobody went on with the copy
+few-5: FAILED: round 109: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 109: nobody went on with the copy
+few-5: FAILED: round 110: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 110: nobody went on with the copy
+few-5: FAILED: round 111: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 111: nobody went on with the copy
+few-5: FAILED: round 112: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 112: nobody went on with the copy
+few-5: FAILED: round 113: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 113: nobody went on with the copy
+few-5: FAILED: round 114: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 114: nobody went on with the copy
+few-5: FAILED: round 115: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 115: nobody went on with the copy
+few-5: FAILED: round 116: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 116: nobody went on with the copy
+    minute 14: 16 are there, 1,024 have come, 39,612 rows; the longest wait of this minute 0.01 s
+few-5: FAILED: round 117: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 117: nobody went on with the copy
+few-5: FAILED: round 118: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 118: nobody went on with the copy
+few-5: FAILED: round 119: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 119: nobody went on with the copy
+few-5: FAILED: round 120: replace ended with 1: Error: the machine runs on worker-1, and this has to run there
+    round 120: nobody went on with the copy
+    minute 15: 9 are there, 1,097 have come, 42,582 rows; the longest wait of this minute 0.01 s
+    2 versions of the server have answered, and nobody got an older one than somebody before him
+    1,097 clients in 15 minutes, 16 at a time: 42,591 rows, each of them said to be there, and nobody lost a connection; the longest wait was 19.60 s
+    the database has 42591 rows of 1097 clients, 0 of them twice, written by 2 versions of the server, by 34 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    120 rounds, in 1 of them the command was killed; 16 clients went on with a copy, held for 262 to 262 ms, 262 in the middle
+    (125 GiB free, 12:41:10)
+## FEW=1 INSIDE=1 APART=1 OF=rows REPLACE=1 ./long.sh few-6 15
+    minute 1: 16 are there, 78 have come, 2,794 rows; the longest wait of this minute 0.42 s
+    round 1: 16 went on with the copy, held for 239 ms; killed: second, after 0.91 s
+    round 2: nobody went on with the copy; killed: all, after 0.67 s
+    round 3: nobody went on with the copy; killed: command, after 0.58 s
+    round 4: nobody went on with the copy; killed: all, after 0.59 s
+    minute 2: 16 are there, 141 have come, 4,702 rows; the longest wait of this minute 11.07 s
+    round 5: 16 went on with the copy, held for 254 ms
+    minute 3: 16 are there, 209 have come, 7,153 rows; the longest wait of this minute 0.42 s
+    round 6: 16 went on with the copy, held for 245 ms; killed: command, after 2.52 s
+    minute 4: 16 are there, 280 have come, 10,104 rows; the longest wait of this minute 0.42 s
+    round 7: 16 went on with the copy, held for 248 ms; killed: second, after 1.06 s
+    minute 5: 16 are there, 346 have come, 12,764 rows; the longest wait of this minute 0.43 s
+    round 8: 16 went on with the copy, held for 248 ms; killed: all, after 4.86 s
+    round 9: 16 went on with the copy, held for 254 ms
+    minute 6: 16 are there, 414 have come, 15,675 rows; the longest wait of this minute 0.44 s
+    round 10: 16 went on with the copy, held for 251 ms; killed: all, after 4.46 s
+    minute 7: 16 are there, 483 have come, 18,286 rows; the longest wait of this minute 0.43 s
+    round 11: 16 went on with the copy, held for 245 ms
+    minute 8: 16 are there, 549 have come, 21,280 rows; the longest wait of this minute 0.42 s
+    round 12: 16 went on with the copy, held for 262 ms; killed: command, after 15.70 s
+    round 13: 16 went on with the copy, held for 258 ms; killed: second, after 4.67 s
+    minute 9: 16 are there, 624 have come, 24,060 rows; the longest wait of this minute 0.43 s
+    round 14: 16 went on with the copy, held for 262 ms; killed: all, after 8.96 s
+    minute 10: 16 are there, 696 have come, 27,215 rows; the longest wait of this minute 0.44 s
+    round 15: 16 went on with the copy, held for 260 ms; killed: command, after 10.27 s
+    minute 11: 16 are there, 767 have come, 30,161 rows; the longest wait of this minute 0.42 s
+    round 16: 16 went on with the copy, held for 251 ms; killed: all, after 0.85 s
+    minute 12: 16 are there, 836 have come, 32,755 rows; the longest wait of this minute 0.44 s
+    round 17: 16 went on with the copy, held for 258 ms
+    minute 13: 16 are there, 909 have come, 35,368 rows; the longest wait of this minute 0.43 s
+    round 18: 16 went on with the copy, held for 245 ms; killed: command, after 1.38 s
+    round 19: 16 went on with the copy, held for 257 ms; killed: second, after 0.84 s
+    minute 14: 16 are there, 973 have come, 37,845 rows; the longest wait of this minute 0.43 s
+    round 20: nobody went on with the copy; killed: all, after 0.66 s
+    minute 15: 6 are there, 1,048 have come, 40,656 rows; the longest wait of this minute 11.08 s
+    17 versions of the server have answered, and nobody got an older one than somebody before him
+    1,048 clients in 15 minutes, 16 at a time: 40,659 rows, each of them said to be there, and nobody lost a connection; the longest wait was 11.08 s
+    the database has 40659 rows of 1048 clients, 0 of them twice, written by 17 versions of the server, by 272 processes of the database; they are just those that somebody was told of
+    79 of these processes had a server that went by another port than it knew, and wrote 12125 rows
+    20 rounds, in 16 of them the command was killed; 256 clients went on with a copy, held for 239 to 262 ms, 254 in the middle
+few-6: OK
+    (124 GiB free, 12:56:30)
+## OF=rows REPLACE=1 ./long.sh rows-h 8
+    round 1: 16 went on with the copy, held for 256 ms; killed: second, after 1.01 s
+    minute 1: 16 are there, 78 have come, 2,771 rows; the longest wait of this minute 0.64 s
+    round 2: 16 went on with the copy, held for 243 ms; killed: all, after 0.89 s
+    minute 2: 16 are there, 155 have come, 5,545 rows; the longest wait of this minute 0.63 s
+    round 3: 16 went on with the copy, held for 246 ms; killed: command, after 9.20 s
+    minute 3: 16 are there, 231 have come, 7,969 rows; the longest wait of this minute 0.69 s
+    round 4: 16 went on with the copy, held for 253 ms; killed: all, after 7.31 s
+    minute 4: 16 are there, 306 have come, 10,831 rows; the longest wait of this minute 0.62 s
+    round 5: 16 went on with the copy, held for 261 ms
+    round 6: 16 went on with the copy, held for 253 ms; killed: command, after 1.48 s
+    minute 5: 16 are there, 374 have come, 13,739 rows; the longest wait of this minute 0.65 s
+    round 7: 16 went on with the copy, held for 263 ms; killed: second, after 22.93 s
+    minute 6: 16 are there, 441 have come, 16,492 rows; the longest wait of this minute 0.63 s
+    round 8: 16 went on with the copy, held for 259 ms; killed: all, after 0.97 s
+    minute 7: 16 are there, 508 have come, 19,161 rows; the longest wait of this minute 0.64 s
+    round 9: 16 went on with the copy, held for 263 ms; killed: command, after 1.08 s
+    minute 8: 14 are there, 577 have come, 21,894 rows; the longest wait of this minute 0.02 s
+    10 versions of the server have answered, and nobody got an older one than somebody before him
+    577 clients in 8 minutes, 16 at a time: 21,906 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.69 s
+    the database has 21906 rows of 577 clients, 0 of them twice, written by 10 versions of the server, by 160 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    9 rounds, in 8 of them the command was killed; 144 clients went on with a copy, held for 243 to 263 ms, 256 in the middle
+rows-h: OK
+    (124 GiB free, 13:04:43)
+[exit 0]
+=== c4740a0, in a new lab: the original comes back if Virtax has started it on another worker
+    Finished `release` profile [optimized] target(s) in 33.16s
+cleave 0.2.0
+575cb82e2168
+vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
+## FEW=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh few-7 12
+    minute 1: 16 are there, 76 have come, 2,922 rows; the longest wait of this minute 0.69 s
+    round 1: 16 went on with the copy, held for 468 ms; killed: second, after 1.11 s
+    minute 2: 16 are there, 147 have come, 5,671 rows; the longest wait of this minute 0.45 s
+    minute 3: 16 are there, 215 have come, 8,341 rows; the longest wait of this minute 0.02 s
+    minute 4: 16 are there, 384 have come, 10,857 rows; the longest wait of this minute 0.03 s
+    round 2: 16 went on with the copy, held for 449 ms; killed: all, after 24.71 s
+few-7: FAILED: round 3: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 3: nobody went on with the copy
+few-7: FAILED: round 4: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 4: nobody went on with the copy
+few-7: FAILED: round 5: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 5: nobody went on with the copy
+few-7: FAILED: round 6: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 6: nobody went on with the copy
+few-7: FAILED: round 7: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 7: nobody went on with the copy
+    round 8: nobody went on with the copy; killed: all, after 0.46 s
+    round 9: nobody went on with the copy; killed: command, after 0.91 s
+    round 10: nobody went on with the copy; killed: all, after 1.07 s
+few-7: FAILED: round 11: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 11: nobody went on with the copy
+    round 12: nobody went on with the copy; killed: command, after 0.27 s
+    round 13: nobody went on with the copy; killed: second, after 0.80 s
+    minute 5: 16 are there, 1,339 have come, 10,860 rows; the longest wait of this minute 0.02 s
+    round 14: nobody went on with the copy; killed: all, after 0.40 s
+few-7: FAILED: round 15: replace ended with 1: Caused by:     nobody listens on port 3000 of the machine
+    round 15: nobody went on with the copy
+    minute 6: 16 are there, 1,639 have come, 13,103 rows; the longest wait of this minute 0.48 s
+    round 16: 16 went on with the copy, held for 446 ms; killed: all, after 12.55 s
+    round 17: 16 went on with the copy, held for 446 ms
+    round 18: nobody went on with the copy; killed: command, after 0.60 s
+    minute 7: 16 are there, 1,712 have come, 15,701 rows; the longest wait of this minute 0.75 s
+    round 19: 16 went on with the copy, held for 520 ms; killed: second, after 20.41 s
+    minute 8: 16 are there, 1,792 have come, 18,620 rows; the longest wait of this minute 0.70 s
+    round 20: 16 went on with the copy, held for 482 ms; killed: all, after 15.75 s
+    minute 9: 16 are there, 1,870 have come, 21,417 rows; the longest wait of this minute 0.65 s
+    round 21: 16 went on with the copy, held for 436 ms; killed: command, after 14.85 s
+    minute 10: 16 are there, 1,940 have come, 24,137 rows; the longest wait of this minute 0.67 s
+    round 22: 16 went on with the copy, held for 470 ms; killed: all, after 22.95 s
+    minute 11: 16 are there, 2,012 have come, 27,007 rows; the longest wait of this minute 0.68 s
+    round 23: 16 went on with the copy, held for 443 ms
+    minute 12: 5 are there, 2,075 have come, 29,946 rows; the longest wait of this minute 0.03 s
+    2,075 clients in 12 minutes, 16 at a time: 29,950 rows, 1312 wrong: ["13:26:11 port ?: broken off: ConnectionRefusedError(111, 'Connection refused'), 0 s after it had got something", "13:26:12 port ?: broken off: ConnectionRefusedError(111, 'Connection refused'), 0 s after it had got something", "13:26:12 port ?: broken off: ConnectionRefusedError(111, 'Connection refused'), 0 s after it had got something", "13:26:13 port ?: broken off: ConnectionRefusedError(111, 'Connection refused'), 0 s after it had got something", "13:26:13 port ?: broken off: ConnectionRefusedError(111, 'Connection refused'), 0 s after it had got something"]
+few-7: FAILED: somebody has lost something
+    the database has 29950 rows of 763 clients, 0 of them twice, written by 10 versions of the server, by 160 processes of the database; they are just those that somebody was told of
+    33 of these processes had a server that went by another port than it knew, and wrote 7352 rows
+    23 rounds, in 14 of them the command was killed; 144 clients went on with a copy, held for 436 to 520 ms, 449 in the middle
+    (123 GiB free, 13:34:40)
+== its first rounds
+   0.233 s  16 of 16 connections may leave
+server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+   1.495 s  ready to hold
+   1.608 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+   2.041 s  given to the copy mch_be59c581553159b31bbb: 16 connections, and 17 beside them with machines of the cluster, held for 468 ms
+   7.669 s  the copy runs on worker-1
+   9.086 s  33 connections with other machines need the original no more
+   9.554 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+  21.775 s  it has started afresh
+  22.977 s  it is stopped
+  23.278 s  it is started again
+  24.780 s  it runs, and is waited for
+  29.187 s  it serves: whoever comes from now on goes to it
+those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+killed at: second, after 1.11 s
+cut 1: the split of mch_fd705529f14be3f1f892 ends when nobody is connected to its copy, 16 connections at the copy mch_be59c581553159b31bbb; `cleave drain 1` ends it
+   0.956 s  whoever comes from now on goes to the original
+   0.965 s  15 connections at the copy
+   2.993 s  13 connections at the copy
+   4.011 s  11 connections at the copy
+   6.040 s  10 connections at the copy
+   7.053 s  9 connections at the copy
+   8.068 s  8 connections at the copy
+   9.087 s  6 connections at the copy
+  10.099 s  5 connections at the copy
+  13.141 s  4 connections at the copy
+  14.155 s  2 connections at the copy
+  15.167 s  1 connection at the copy
+  17.193 s  nobody at the copy
+  19.064 s  the copy is removed
+nothing is open in /var/lib/cleave
+   0.199 s  16 of 16 connections may leave
+server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+   1.221 s  ready to hold
+   1.366 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+   1.780 s  given to the copy mch_85e8fc4394c4b342d90a: 16 connections, and 17 beside them with machines of the cluster, held for 449 ms
+   7.326 s  the copy runs on worker-1
+   8.277 s  33 connections with other machines need the original no more
+   8.578 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+  20.900 s  it has started afresh
+  24.305 s  it is stopped
+/home/runner/work/_temp/in/lab/here.sh: line 24: 16424 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+killed at: all, after 24.71 s
+cut 1: the split of mch_fd705529f14be3f1f892 starts the original again, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+cut 1: the split of mch_fd705529f14be3f1f892 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_85e8fc4394c4b342d90a; `cleave drain 1` ends it
+   1.056 s  whoever comes from now on goes to the original
+   1.065 s  16 connections at the copy
+   4.105 s  14 connections at the copy
+   5.119 s  13 connections at the copy
+   6.131 s  10 connections at the copy
+   7.143 s  9 connections at the copy
+   8.155 s  8 connections at the copy
+   9.167 s  6 connections at the copy
+  10.183 s  4 connections at the copy
+  11.198 s  3 connections at the copy
+  13.222 s  2 connections at the copy
+  18.282 s  1 connection at the copy
+  20.305 s  nobody at the copy
+  22.274 s  the copy is removed
+nothing is open in /var/lib/cleave
+Error: nothing has changed: everybody stays connected to the original
+
+Caused by:
+    nobody listens on port 3000 of the machine
+== moved back
+117
+## INSIDE=1 OF=rows REPLACE=1 ./long.sh rows-i 6
+    round 1: 16 went on with the copy, held for 426 ms; killed: second, after 1.47 s
+    minute 1: 16 are there, 78 have come, 2,498 rows; the longest wait of this minute 0.47 s
+    minute 2: 16 are there, 149 have come, 5,238 rows; the longest wait of this minute 0.54 s
+    round 2: 16 went on with the copy, held for 465 ms; killed: all, after 21.57 s
+    round 3: nobody went on with the copy; killed: command, after 1.45 s
+    round 4: nobody went on with the copy; killed: all, after 0.59 s
+    minute 3: 16 are there, 225 have come, 8,254 rows; the longest wait of this minute 0.52 s
+    round 5: 16 went on with the copy, held for 430 ms
+    minute 4: 16 are there, 296 have come, 10,811 rows; the longest wait of this minute 0.53 s
+    round 6: 16 went on with the copy, held for 455 ms; killed: command, after 16.33 s
+    round 7: 16 went on with the copy, held for 456 ms; killed: second, after 8.65 s
+    minute 5: 16 are there, 374 have come, 13,599 rows; the longest wait of this minute 0.79 s
+    round 8: 16 went on with the copy, held for 469 ms; killed: all, after 8.81 s
+    minute 6: 9 are there, 442 have come, 16,363 rows; the longest wait of this minute 0.35 s
+    7 versions of the server have answered, and nobody got an older one than somebody before him
+    442 clients in 6 minutes, 16 at a time: 16,371 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.79 s
+    the database has 16371 rows of 442 clients, 0 of them twice, written by 7 versions of the server, by 113 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    8 rounds, in 7 of them the command was killed; 96 clients went on with a copy, held for 426 to 469 ms, 456 in the middle
+rows-i: OK
+    (123 GiB free, 13:41:06)
+[exit 0]
+=== 407a056, in the same lab: the same, with what few-7 showed mended
+    Finished `release` profile [optimized] target(s) in 12.65s
+cleave 0.2.0
+195eed00308d
+vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
+## FEW=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh few-8 12
+    minute 1: 16 are there, 81 have come, 2,763 rows; the longest wait of this minute 0.49 s
+    round 1: 16 went on with the copy, held for 437 ms; killed: second, after 14.31 s
+    round 2: nobody went on with the copy; killed: all, after 0.86 s
+    round 3: 16 went on with the copy, held for 425 ms; killed: command, after 19.72 s
+    minute 2: 16 are there, 151 have come, 5,643 rows; the longest wait of this minute 0.66 s
+    round 4: nobody went on with the copy; killed: all, after 1.45 s
+    minute 3: 16 are there, 214 have come, 7,862 rows; the longest wait of this minute 11.07 s
+    round 5: 16 went on with the copy, held for 414 ms
+    round 6: nobody went on with the copy; killed: command, after 1.19 s
+    round 7: 16 went on with the copy, held for 436 ms; killed: second, after 0.50 s
+    minute 4: 16 are there, 289 have come, 10,665 rows; the longest wait of this minute 0.53 s
+    round 8: nobody went on with the copy; killed: all, after 0.26 s
+    round 9: nobody went on with the copy; killed: command, after 0.49 s
+    round 10: nobody went on with the copy; killed: all, after 1.03 s
+    minute 5: 16 are there, 353 have come, 13,105 rows; the longest wait of this minute 11.09 s
+    round 11: 16 went on with the copy, held for 470 ms
+    round 12: 16 went on with the copy, held for 483 ms; killed: command, after 13.19 s
+    minute 6: 16 are there, 426 have come, 15,714 rows; the longest wait of this minute 0.65 s
+    round 13: 16 went on with the copy, held for 402 ms; killed: second, after 0.34 s
+    round 14: nobody went on with the copy; killed: all, after 0.32 s
+    minute 7: 16 are there, 489 have come, 18,435 rows; the longest wait of this minute 0.71 s
+    round 15: 16 went on with the copy, held for 465 ms; killed: command, after 19.45 s
+    minute 8: 16 are there, 556 have come, 21,223 rows; the longest wait of this minute 0.76 s
+    round 16: 16 went on with the copy, held for 464 ms; killed: all, after 21.59 s
+    minute 9: 16 are there, 628 have come, 24,004 rows; the longest wait of this minute 0.57 s
+    round 17: 16 went on with the copy, held for 460 ms
+    round 18: nobody went on with the copy; killed: command, after 1.24 s
+    minute 10: 16 are there, 698 have come, 27,052 rows; the longest wait of this minute 0.69 s
+    round 19: 16 went on with the copy, held for 453 ms; killed: second, after 23.63 s
+    minute 11: 16 are there, 775 have come, 30,210 rows; the longest wait of this minute 0.67 s
+    round 20: 16 went on with the copy, held for 496 ms; killed: all, after 13.18 s
+    minute 12: 7 are there, 846 have come, 33,293 rows; the longest wait of this minute 0.04 s
+    13 versions of the server have answered, and nobody got an older one than somebody before him
+    846 clients in 12 minutes, 16 at a time: 33,300 rows, each of them said to be there, and nobody lost a connection; the longest wait was 11.09 s
+    the database has 33300 rows of 846 clients, 0 of them twice, written by 13 versions of the server, by 208 processes of the database; they are just those that somebody was told of
+    44 of these processes had a server that went by another port than it knew, and wrote 7615 rows
+    20 rounds, in 17 of them the command was killed; 192 clients went on with a copy, held for 402 to 496 ms, 460 in the middle
+few-8: OK
+    (122 GiB free, 13:54:01)
+== its first rounds
+   0.226 s  16 of 16 connections may leave
+server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+   1.245 s  ready to hold
+   1.380 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+   1.782 s  given to the copy mch_089f52edfc5543f03369: 16 connections, and 17 beside them with machines of the cluster, held for 437 ms
+   7.487 s  the copy runs on worker-1
+   9.146 s  33 connections with other machines need the original no more
+   9.447 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+  21.450 s  it has started afresh
+  22.782 s  it is stopped
+  23.082 s  it is started again
+  24.788 s  it runs, and is waited for
+  27.091 s  it serves: whoever comes from now on goes to it
+those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+killed at: second, after 14.31 s
+cut 1: the split of mch_350cd1bd77dfd17c8479 ends when nobody is connected to its copy, 16 connections at the copy mch_089f52edfc5543f03369; `cleave drain 1` ends it
+   0.905 s  whoever comes from now on goes to the original
+   0.918 s  16 connections at the copy
+   2.950 s  14 connections at the copy
+   4.981 s  11 connections at the copy
+   7.011 s  10 connections at the copy
+   9.043 s  8 connections at the copy
+  11.068 s  7 connections at the copy
+  13.093 s  6 connections at the copy
+  14.108 s  4 connections at the copy
+  15.121 s  3 connections at the copy
+  16.134 s  1 connection at the copy
+  18.160 s  nobody at the copy
+  20.346 s  the copy is removed
+nothing is open in /var/lib/cleave
+   0.206 s  16 of 16 connections may leave
+server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+/home/runner/work/_temp/in/lab/here.sh: line 24: 54239 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+killed at: all, after 0.86 s
+nothing is open in /var/lib/cleave
+   0.338 s  16 of 16 connections may leave
+server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+   0.774 s  ready to hold
+   0.912 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+   1.298 s  given to the copy mch_f712088cfbdd920f839b: 16 connections, and 17 beside them with machines of the cluster, held for 425 ms
+   6.934 s  the copy runs on worker-1
+   8.355 s  33 connections with other machines need the original no more
+   8.655 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+/home/runner/work/_temp/in/lab/here.sh: line 24: 54436 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+killed at: command, after 19.72 s
+cut 1: the split of mch_350cd1bd77dfd17c8479 starts the original again, 16 connections at the copy mch_f712088cfbdd920f839b; `cleave drain 1` ends it
+cut 1: the split of mch_350cd1bd77dfd17c8479 starts the original again, 16 connections at the copy mch_f712088cfbdd920f839b; `cleave drain 1` ends it
+cut 1: the split of mch_350cd1bd77dfd17c8479 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_f712088cfbdd920f839b; `cleave drain 1` ends it
+   1.107 s  whoever comes from now on goes to the original
+   1.120 s  13 connections at the copy
+   2.133 s  12 connections at the copy
+   4.160 s  10 connections at the copy
+   5.175 s  8 connections at the copy
+   6.195 s  7 connections at the copy
+   7.207 s  5 connections at the copy
+   8.221 s  3 connections at the copy
+  11.264 s  2 connections at the copy
+  12.278 s  1 connection at the copy
+  13.299 s  nobody at the copy
+  14.051 s  the copy is removed
+nothing is open in /var/lib/cleave
+== moved back
+234
+## INSIDE=1 OF=rows REPLACE=1 ./long.sh rows-j 6
+    minute 1: 16 are there, 83 have come, 2,545 rows; the longest wait of this minute 0.45 s
+    round 1: 16 went on with the copy, held for 418 ms; killed: second, after 23.97 s
+    round 2: nobody went on with the copy; killed: all, after 1.21 s
+    round 3: nobody went on with the copy; killed: command, after 0.73 s
+    minute 2: 16 are there, 159 have come, 5,488 rows; the longest wait of this minute 0.68 s
+    round 4: 16 went on with the copy, held for 450 ms; killed: all, after 27.42 s
+    minute 3: 16 are there, 232 have come, 8,312 rows; the longest wait of this minute 0.67 s
+    round 5: 16 went on with the copy, held for 433 ms
+    round 6: nobody went on with the copy; killed: command, after 0.49 s
+    round 7: 16 went on with the copy, held for 410 ms; killed: second, after 0.60 s
+    minute 4: 16 are there, 308 have come, 11,251 rows; the longest wait of this minute 0.69 s
+    round 8: 16 went on with the copy, held for 469 ms; killed: all, after 5.53 s
+    round 9: nobody went on with the copy; killed: command, after 0.87 s
+    minute 5: 16 are there, 392 have come, 14,009 rows; the longest wait of this minute 0.54 s
+    round 10: 16 went on with the copy, held for 439 ms; killed: all, after 6.01 s
+    minute 6: 7 are there, 465 have come, 16,639 rows; the longest wait of this minute 0.15 s
+    7 versions of the server have answered, and nobody got an older one than somebody before him
+    465 clients in 6 minutes, 16 at a time: 16,645 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.69 s
+    the database has 16645 rows of 465 clients, 0 of them twice, written by 7 versions of the server, by 111 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    10 rounds, in 9 of them the command was killed; 96 clients went on with a copy, held for 410 to 469 ms, 439 in the middle
+rows-j: OK
+    (122 GiB free, 14:00:24)
+[exit 0]
