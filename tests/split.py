@@ -107,7 +107,7 @@ class Server:
 
     def go(self):
         if self.who != b"original" and os.path.exists(f"{PLAY}/wakes-slowly"):
-            time.sleep(2)  # its memory comes from the disk
+            time.sleep(3.5)  # its memory comes from the disk
             self.log("awake", time.monotonic())
         while True:
             self.orders()
@@ -2498,6 +2498,7 @@ def world_comes_waiting():
 def world_not_accepted():
     print("== somebody was waiting at the door when the machine was copied")
     clients, ask, here = world(2), *asked()
+    clients.by()  # or else the server may not have taken these either
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT))
     name = "%s:%s" % waits.getsockname()
