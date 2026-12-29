@@ -3587,7 +3587,7 @@ def keeps(many=12, inner=3, is_elsewhere=False, **more):
     words = ["tcpdump", "-Z", "root", "-i", "any", "-s", "100", "-B", "32768", "-w", f"{PLAY}/inner.pcap", f"host {OTHER} or host 10.9.0.101 or icmp"]
     subprocess.Popen(words, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     data = Data(there, **more)
-    come.inner, come.there = lambda many: there(lambda: Clients(many)), there
+    come.inner, come.at_other = lambda many: there(lambda: Clients(many)), there
     return come, data, come(many), there(lambda: Clients(inner)), Comers(come)
 
 
@@ -3859,7 +3859,7 @@ def world_replace_keeps_nobody_decides():
     print("== whoever could decide is killed when the original has just been silenced, and not been asked yet what it has")
     come, data, clients, inner, comers = keeps()
     stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
-    door = come.there(lambda: socket.create_server((OTHER, DATA + 5)))
+    door = come.at_other(lambda: socket.create_server((OTHER, DATA + 5)))
     speaks = subprocess.Popen(inside("mch_0", sys.executable, "-c", SPEAKS % (OTHER, DATA + 5)), stdout=subprocess.PIPE, text=True)
     same("something else in the machine speaks to somebody", speaks.stdout.readline(), "speaks\n")
 
