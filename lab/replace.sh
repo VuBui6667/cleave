@@ -13,10 +13,12 @@
 #   rooms     ngircd: MANY talk with each other in one room, and it gets another name. What each of them says all others
 #             have to hear, so what the server knows of them must not be divided
 #   rows      PostgREST: MANY have one row after the other written into a PostgreSQL that is in another machine, and it
-#             gets a newer version. Each row takes 0.2 s. At the end it is counted what was written twice
+#             gets a newer version. Each row takes 0.2 s, and PostgreSQL keeps a process for each connection that PostgREST
+#             has with it: those that were there before have to write to the end. It is counted what is written twice, what
+#             is missing, and who was told that it went wrong. APART=1: PostgreSQL is on the other worker
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
-# FINISH=0: with --finish 0. Without that, rows waits for everybody by itself.
+# FINISH=3: with --finish 3.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -34,7 +36,7 @@ machine() { # image, memory, what runs in it, and its name if it is not the serv
     local disk; disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $1" '[.disks[] | select(.name == $name)][0].id // empty')
     [ -n "$disk" ] || disk=$(vx disk from-image "$1" --name "of $1" --label $LABEL --json | id)
     vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "${4:-box-$NAME}" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
-    vx machine create "$disk" --name "${4:-box-$NAME}" --label $LABEL --on "$WORKER" --cpus 1 --memory "$2" --net "eth0=$NET" --wait --json --command sh -- -c "$3" | id
+    vx machine create "$disk" --name "${4:-box-$NAME}" --label $LABEL --on "${ON:-$WORKER}" --cpus 1 --memory "$2" --net "eth0=$NET" --wait --json --command sh -- -c "$3" | id
 }
 cached() { [ -s "$LAB/${1##*/}" ] || curl -fsSL "$1" -o "$LAB/${1##*/}"; }
 
@@ -63,18 +65,18 @@ rooms)
     NEW='sed -i s/first.lab/second.lab/ /irc.conf' READY='grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp' ;;
 rows)
     MANY=${MANY:-8} EACH=${EACH:-250} PORT=3000 FROM=https://github.com/PostgREST/postgrest/releases/download
-    BEHIND=$(machine docker.io/library/postgres:17-alpine 512M 'POSTGRES_HOST_AUTH_METHOD=trust exec docker-entrypoint.sh postgres' "behind-$NAME")
+    BEHIND=$(ON=${APART:+$OTHER} machine docker.io/library/postgres:17-alpine 512M 'POSTGRES_HOST_AUTH_METHOD=trust exec docker-entrypoint.sh postgres' "behind-$NAME")
     sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
-    sql "create table rows(who int, number int); create role anon; grant insert, select on rows to anon;
+    sql "create table rows(who int, number int, by int default pg_backend_pid()); create role anon; grant insert, select on rows to anon;
         create function put(who int, number int) returns int language plpgsql volatile as
-        \$\$ begin perform pg_sleep(0.2); insert into rows values (who, number); return number; end \$\$;" >/dev/null || fail "no database"
+        \$\$ begin perform pg_sleep(0.2); insert into rows(who, number) values (who, number); return number; end \$\$;" >/dev/null || fail "no database"
     SERVER=$(machine docker.io/library/python:3-alpine 512M 'until [ -e /ready ]; do sleep 0.1; done; exec /server /server.conf')
     for one in 16.8 18.0; do
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; cached $FROM/v$one/$FILE
         tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
     done
-    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" | give "$SERVER" /server.conf
+    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" 'db-pool-max-idletime = 3600' | give "$SERVER" /server.conf
     run "$SERVER" sh -c 'chmod +x /server-*; ln -s /server-16.8 /server; touch /ready'
     NEW='ln -sf /server-18.0 /server' READY="wget -qO /dev/null http://127.0.0.1:$PORT/" ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
@@ -92,18 +94,20 @@ docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
 there asks "$ADDRESS" $KIND 60 /asks >"$R/asks" 2>&1 & CROWD+=($!)
 sleep 12; BEGINS=$(now)
+[ -z "${BEHIND:-}" ] || BY=$(sql "select string_agg(distinct by::text, ',') from rows")
 if [ -n "${WITHOUT:-}" ]; then
     run "$SERVER" sh -c "$NEW"; vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine start "$SERVER" >/dev/null
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
-    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$INGRESS\" --new \"$NEW\" --ready \"$READY\"${FINISH:+ --finish $FINISH}"
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$INGRESS\" --new \"$NEW\" --ready \"$READY\"${APART:+ --worker \"$SECOND\"}${FINISH:+ --finish $FINISH}"
     # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
     (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$INGRESS" --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)
+[ -z "${BEHIND:-}" ] || LAST=$(sql "select count(*) from rows")
 there $KIND "$ADDRESS" /seen "$NEXT" $((EACH / 4)) "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
 for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the clients: $(cat "$R/crowd" "$R/asks" | tail -n 2 | paste -sd' ')"; done
 sed 's/^/    /' "$R/asks"
@@ -111,8 +115,19 @@ there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || f
 sed 's/^/    /' "$R/sum"
 if [ -n "${BEHIND:-}" ]; then
     read -r ALL TWICE <<<"$(sql "select count(*), count(*) - count(distinct (who, number)) from rows" | tr '|' ' ')"
-    echo "    the database has $ALL rows, and $TWICE of them for the second time"
-    [ -n "${WITHOUT:-}" ] || [ "${FINISH:-}" = 0 ] || [ "$TWICE" = 0 ] || fail "something was done twice"
+    WANTED=$((MANY * EACH + NEXT * (EACH / 4)))
+    echo "    the database has $ALL rows of $WANTED, and $TWICE of them for the second time"
+    # Those who were there before write to the end by the processes that PostgreSQL had for them.
+    read -r BEFORE LATER NEWER <<<"$(sql "select count(distinct by) filter (where was), count(*) filter (where was and at > $LAST), count(distinct by) filter (where not was)
+        from (select by, who < $MANY and by in ($BY) as was, row_number() over (order by ctid) as at from rows) as all_rows" | tr '|' ' ')"
+    STRANGE=$(sql "select count(*) from rows where who < $MANY and by not in ($BY)")
+    echo "    PostgreSQL had $BEFORE processes for the first $MANY when it began: they wrote $LATER rows after it was done, and $STRANGE rows of theirs came by another one"
+    if [ -z "${WITHOUT:-}" ]; then
+        [ "$TWICE" = 0 ] || fail "something was done twice"
+        [ "$ALL" = "$WANTED" ] || fail "something is missing, or too much"
+        [ "$STRANGE" = 0 ] || fail "somebody had to connect to PostgreSQL again"
+        ! grep -q "were told" "$R/sum" || fail "somebody was told that it went wrong"
+    fi
 fi
 there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then

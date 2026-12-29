@@ -1,1 +1,3 @@
-stop
+cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
+t "./replace.sh rows-1 rows"
+t "APART=1 ./replace.sh rows-apart-1 rows"
