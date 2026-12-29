@@ -73,7 +73,7 @@ which looks whether it gets everything. One after the other came all the while, 
 | all of them | whoever came meanwhile | 3,264 came, and nobody was refused | 75 of 3,306 were refused |
 
 Nobody who was connected waited longer than 2.4 s. **And for an hour, again and again**: a small server of ours got 37
-new versions while 200 people at a time came, stayed for a while and left. 22,216 came, all of their 267 million answers
+new versions while 200 people at a time came, stayed for a while and left. 22,260 came, all of their 267 million answers
 were right, and nobody lost a connection.
 
 **What one pays for it.** The new version comes 5 to 17 s later than if one just starts the machine again. There are two

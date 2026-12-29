@@ -130,13 +130,13 @@ has gone by itself. In every fifth round the command is killed, at another step 
 | | |
 | --- | --- |
 | in 60 minutes | 41 rounds, and 37 new versions. In 8 rounds the command was killed, in 4 of these so early that nothing changed |
-| came | 22,216 clients, and nobody was refused or lost a connection |
-| got | 266,700,001 answers, each with the right sum, and nobody an older version than somebody before him |
-| went on with a copy | 7,406, held for 380 to 732 ms, 439 ms as a rule |
-| the longest that one of them waited | 1.12 s |
+| came | 22,260 clients, and nobody was refused or lost a connection |
+| got | 266,779,925 answers, each with the right sum, and nobody an older version than somebody before him |
+| went on with a copy | 7,403, held for 358 to 426 ms, 404 ms as a rule |
+| the longest that one of them waited | 1.25 s |
 
-This was with the program just before release 0.1.6 ([log](trials/36-virtax-0.1.25.log)). What has changed since is not
-in the way of this: `--finish`, and what is done when another version of Cleave has something open.
+This was with the program of release 0.1.6 ([log](trials/38-release-0.1.6.log)). An hour with the one just before it
+went the same way: 37 new versions, 22,216 clients, and nobody lost a connection ([log](trials/36-virtax-0.1.25.log)).
 
 ## How many trials
 
