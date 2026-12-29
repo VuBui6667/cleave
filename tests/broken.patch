@@ -731,20 +731,20 @@
 # not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -573,3 +573,3 @@
+@@ -577,3 +577,3 @@
      let clients = at.clients()?.into_iter().map(|one| one.flow);
--    leave.extend(waiting.chain(clients).filter(is_theirs));
-+    let _ = waiting.chain(clients).filter(is_theirs);
+-    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
++    let _ = begun.chain(waiting).chain(clients).filter(is_theirs);
      if all {
 
 # Whom the server has not accepted yet stays with the original
 # not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -573,3 +573,3 @@
+@@ -577,3 +577,3 @@
      let clients = at.clients()?.into_iter().map(|one| one.flow);
--    leave.extend(waiting.chain(clients).filter(is_theirs));
-+    leave.extend(waiting.take(0).chain(clients).filter(is_theirs));
+-    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
++    leave.extend(begun.chain(waiting.take(0)).chain(clients).filter(is_theirs));
      if all {
 
 # Where the connections of an address go is remembered for ever
@@ -2409,4 +2409,14 @@
 -	if (with && answers(headers) && with->ending.over) {
 +	if (with && is_answer(headers) && with->ending.over) {
  		bpf_map_delete_elem(&EDGE_WITH, &caller);
+
+# Whoever has only begun stays with the original, and all else of his leaves
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -577,3 +577,3 @@
+     let clients = at.clients()?.into_iter().map(|one| one.flow);
+-    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
++    leave.extend(begun.take(0).chain(waiting).chain(clients).filter(is_theirs));
+     if all {
 

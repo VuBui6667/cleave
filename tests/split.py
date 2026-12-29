@@ -1508,6 +1508,36 @@ def world_one_address():
     same("then he comes to the original", set(Clients(3, source=his).by().values()), {"original"})
 
 
+def world_one_begins():
+    print("== somebody leaves with all that he has, and with what he has only begun: he has not heard the answer yet")
+    clients = world(4)
+    [his] = from_addresses(1)
+    own = Clients(3, source=his)
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("2.5")
+    asked = lambda words: len(re.findall(f" {words}", open(f"{PLAY}/calls").read()))
+    run("nft", f"table ip deaf {{ chain comes {{ type filter hook input priority 0; ip daddr {his} tcp flags & (syn | ack) == syn | ack drop; }}; }}")
+    done = []
+    begun = threading.Thread(target=lambda: done.append(split("--peer", his)), daemon=True)
+    begun.start()
+    all = []
+    while not asked("clients again ") and begun.is_alive():
+        all.append(threading.Thread(target=Client, args=(own.all,), kwargs={"source": his}, daemon=True))
+        all[-1].start()
+        time.sleep(0.1)
+    same("they are held", wait(lambda: asked("machine create ")), 1)
+    run("nft", "delete table ip deaf")
+    begun.join()
+    same("it is done", done[0][0], 0)
+    for one in all:
+        one.join()
+    result("some have begun before that", len(all) > 5, len(all))
+    same("all that is his is at the copy", count(own.by()), {copy(): 3 + len(all)})
+    same("and nobody has noticed", clients.wrong() + own.wrong(), [])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
 def world_again():
     print("== it divides again, and they end one after the other")
     clients = world(12)
@@ -2067,8 +2097,10 @@ def world_direct_breaks():
     time.sleep(0.5)
     left = lambda: {one.name for one in those} & set(known(copy()))
     same("the copy has something to say to them yet", len(left()), len(those))
+    run("nft", f"table ip strays {{ chain all {{ type filter hook prerouting priority 0; ip daddr {ORIGINAL} tcp flags & rst == rst counter; }}; }}")
     come.out_there(lambda: run("nft", "delete table ip deaf"))
-    same("and hears at once that they are gone", [wait(lambda: not left(), 8), left()], [True, set()])
+    same("and hears that they are gone", [wait(lambda: not left(), 8), left()], [True, set()])
+    has("which nobody says to the original", run("nft", "list table ip strays"), "counter packets 0 ")
     same("the others go on", go_on([one for one in clients.all if one not in those]), [])
     same("it can end", cleave("drain", 1)[0], 0)
     settled()
