@@ -21,8 +21,6 @@ lab/count.py docs/trials/3[2-4]-*.log                         # Virtax 0.1.24
 lab/count.py docs/trials/3[56]-*.log                          # Virtax 0.1.25
 lab/count.py docs/trials/38-*.log                             # the same, with release 0.1.6
 lab/count.py docs/trials/39-*.log                             # the same, while release 0.2.0 was made
-lab/count.py docs/trials/4[01]-*.log                          # what was to be release 0.2.0, before a last mend
-lab/count.py docs/trials/4[23]-*.log                          # release 0.2.0
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -66,8 +64,6 @@ lab/count.py docs/trials/4[23]-*.log                          # release 0.2.0
 | `37-virtax-0.1.25.log` | 28 December 2026, 20:07 to 22:03 | the same, in the lab of the hour before and in a new one | `ef1d4ad`: every kind of trial of `split` and of `replace`, `off`, `lift` and `try.sh`, and twelve times somebody who comes every 0.04 s |
 | `38-release-0.1.6.log` | 28 December 2026, 22:32, to 29 December, 02:25 | the same, in three new labs, with Virtax 0.1.25 | the program of **release 0.1.6**, in which a server that is itself connected to somebody answers everybody first without being told: all of that again, ten times more with 1,000 clients, and one server that got a new version again and again for an hour |
 | `39-virtax-0.1.25.log` | 29 December 2026, 06:43 to 14:01 | the same, in seven new labs, with Virtax 0.1.25 | what became release 0.2.0, from commit to commit, as it says. First the program of release 0.1.6 without `off` and `lift`, and then what the server has with other machines goes along with those who are connected. From `long.sh rows-hour-1` on PostgREST gets one version after the other, and Cleave is killed at any moment. The lab had not printed the orders of the first three of these, and they were put in later |
-| `40-almost-0.2.0.log` | 29 December 2026, 14:07 to 16:01 | the same, in two new labs, with Virtax 0.1.25 | `16720df`, which was to be release 0.2.0: every kind of trial of `replace`, and the same servers started again without Cleave. The next file showed a fault in it, so all of this was done once more with that mended |
-| `41-almost-0.2.0-ten-runners.log` | 29 December 2026, 14:05 to 17:33 | ten runners of GitHub's at once, each with a Virtax 0.1.25 of its own | the same commit: PostgREST gets one version after the other for 100 minutes on each, and Cleave is killed at random moments. From the lines that say so on it is that program beside the one with the mend, on two runners each, with a server that begins connections all the time |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -123,27 +119,6 @@ Four smaller faults that the review showed are mended too, and only the tests be
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
-
-In the forty-first:
-
-- **`rows-4` and `rows-6`: `FAILED`**: a fault of ours, and the reason why there is a forty-second. Three of 71,875
-  clients got no answer any more and gave up after 30 s: two in the first, one in the second. No row was missing or
-  there twice. All three had sent something in the second in which the machine was copied. While everybody is held
-  Cleave asks the server's machine what it has open, and then has it copied. Between the two its server had begun a new
-  connection with the database. Its first segment was dropped, as it should be, but Cleave knew nothing of it, and the
-  copy's server waited for an answer that could not come. Now the copy is asked once more, and what its server has begun
-  goes along too ([how](../design.md#what-the-server-has-with-other-machines-goes-along)).
-- **`young-1` in the first four, and `young-2` in the second four: `FAILED`**, with the program as it was, and that is
-  what they are for. No connection of the server's gets older than a second or two there, so it begins one at nearly any
-  moment. Before the mend eight clients got no answer any more, in two of four. With the mend all four were right, and
-  twice the command said that such a connection went along.
-
-In the fortieth:
-
-- **`dies-up: FAILED`**, and harmless: nobody was cut off or refused, but the script had not killed anybody. The command
-  looks once in a second whether somebody stays with the hand-over. It had looked in the very moment in which it handed
-  that over itself, and so a third process did the work, which had no order to die. `dies-up-1` to `dies-up-5` are the
-  same trial five times more, and all were right.
 
 In the thirty-ninth:
 
