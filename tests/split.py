@@ -44,7 +44,7 @@ class Server:
     def __init__(self, who, come=()):
         self.who, self.all, self.asleep = who, {}, False
         self.select = selectors.DefaultSelector()
-        self.left, self.data, self.beside, self.begun = [], None, None, None
+        self.left, self.data, self.beside, self.points = [], None, None, 0
         come, data, beside, begun = come or ((), None, None, None)
         for state, number, total, heard, unsaid, work in come:
             sock, unsent = set_up(state)
@@ -100,17 +100,17 @@ class Server:
 
     def begins(self, to, own=None):
         """It connects to somebody, and does everything else until he answers."""
-        self.begun = sock = socket.socket()
+        sock = socket.socket()
         sock.setblocking(False)
         if own:
             sock.bind(own)
         sock.connect_ex(to)
         self.log("begins", *sock.getsockname())
         self.select.register(sock, 2, "begun")
+        return sock.getsockname()
 
-    def hears_begun(self, events):
+    def hears_begun(self, sock, events):
         """Once he does it says something, and he says something."""
-        sock = self.begun
         try:
             if error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR):
                 raise OSError(error, os.strerror(error))
@@ -179,11 +179,11 @@ class Server:
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
             what = order.rsplit("-", 1)[1]
             if what == "point":  # everything as it is now, and who waits at the door is in it as well
-                begun = None
-                if os.path.exists(f"{PLAY}/begins"):  # and what it has just begun
+                begun, self.points = None, self.points + 1
+                # And what it has just begun. The first time everything goes on meanwhile, and nobody is held yet.
+                if self.points % 2 == 0 and os.path.exists(f"{PLAY}/begins"):
                     address, door = open(f"{PLAY}/begins").read().split()
-                    self.begins(to := (address, int(door)))
-                    begun = to, self.begun.getsockname()
+                    begun = (address, int(door)), self.begins((address, int(door)))
                 while not self.asleep and select.select([self.door], [], [], 0)[0]:
                     self.keep(self.door.accept()[0], [0, 0, b"", b"", []])
                 state = [(take(sock), *state) for sock, state in self.all.items()]
@@ -249,7 +249,7 @@ class Server:
                     self.hears_beside()
                     continue
                 if key.data == "begun":
-                    self.hears_begun(events)
+                    self.hears_begun(key.fileobj, events)
                     continue
                 if key.data == "door":
                     self.let_in(key.fileobj)
