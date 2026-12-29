@@ -14,6 +14,7 @@
                                                      every line of all others, and to find all of them there at the end
     crowd.py rows ADDRESS DIRECTORY MANY ROWS        have one row after the other written into a database, by a server that is
                                                      before it (PostgREST). Whoever is told that it went wrong asks again
+    crowd.py long ADDRESS SECONDS                    one request to the same, whose transaction is open for so long
     crowd.py files ADDRESS DIRECTORY MANY SHA256     fetch the same big file over HTTP, and see if it is that one
     crowd.py secure ADDRESS DIRECTORY MANY SHA256    the same over HTTPS, with curl: HTTP/2 and TLS 1.3
     crowd.py films ADDRESS DIRECTORY MANY SHA256     have a film converted, each for himself, and see if it is that one
@@ -592,6 +593,12 @@ if __name__ == "__main__":
         case ["wall", address, many, pieces]:
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the page, and this without a word
             wall(address, int(many), int(pieces))
+        case ["long", address, seconds]:
+            line, begun = http.client.HTTPConnection(*door(address, 3000), timeout=float(seconds) + 60), time.monotonic()
+            line.request("POST", "/rpc/put", json.dumps({"who": 1000, "number": 1, "takes": float(seconds)}), {"Content-Type": "application/json"})
+            with line.getresponse() as answer:
+                print(answer.status, answer.read().decode()[:200], f"after {time.monotonic() - begun:.1f} s")
+            sys.exit(answer.status != 200)
         case ["answers" | "talks" | "ollama" | "notebooks" | "shells" | "rooms" | "rows" | "files" | "secure" | "films" as kind, address, place, many, what, *first]:
             os.makedirs(place, exist_ok=True)
             begin, LATER = (int(first[0]), float(first[1])) if first else (0, 0.0)

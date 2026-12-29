@@ -15,7 +15,8 @@
 #   rows      PostgREST: MANY have one row after the other written into a PostgreSQL that is in another machine, and it
 #             gets a newer version. Each row takes 0.2 s, and PostgreSQL keeps a process for each connection that PostgREST
 #             has with it: those that were there before have to write to the end. It is counted what is written twice, what
-#             is missing, and who was told that it went wrong. APART=1: PostgreSQL is on the other worker
+#             is missing, and who was told that it went wrong. And one request has a transaction open for OPEN seconds: it
+#             begins just before, and ends when what is new serves. APART=1: PostgreSQL is on the other worker
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
 # FINISH=3: with --finish 3.
@@ -64,13 +65,13 @@ rooms)
         exec ngircd -n -f /irc.conf')
     NEW='sed -i s/first.lab/second.lab/ /irc.conf' READY='grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp' ;;
 rows)
-    MANY=${MANY:-8} EACH=${EACH:-250} PORT=3000 FROM=https://github.com/PostgREST/postgrest/releases/download
+    MANY=${MANY:-8} EACH=${EACH:-350} OPEN=${OPEN:-70} PORT=3000 FROM=https://github.com/PostgREST/postgrest/releases/download
     BEHIND=$(ON=${APART:+$OTHER} machine docker.io/library/postgres:17-alpine 512M 'POSTGRES_HOST_AUTH_METHOD=trust exec docker-entrypoint.sh postgres' "behind-$NAME")
     sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
     sql "create table rows(who int, number int, by int default pg_backend_pid()); create role anon; grant insert, select on rows to anon;
-        create function put(who int, number int) returns int language plpgsql volatile as
-        \$\$ begin perform pg_sleep(0.2); insert into rows(who, number) values (who, number); return number; end \$\$;" >/dev/null || fail "no database"
+        create function put(who int, number int, takes float default 0.2) returns int language plpgsql volatile as
+        \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return number; end \$\$;" >/dev/null || fail "no database"
     SERVER=$(machine docker.io/library/python:3-alpine 512M 'until [ -e /ready ]; do sleep 0.1; done; exec /server /server.conf')
     for one in 16.8 18.0; do
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; cached $FROM/v$one/$FILE
@@ -94,7 +95,12 @@ docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
 there asks "$ADDRESS" $KIND 60 /asks >"$R/asks" 2>&1 & CROWD+=($!)
 sleep 12; BEGINS=$(now)
-[ -z "${BEHIND:-}" ] || BY=$(sql "select string_agg(distinct by::text, ',') from rows")
+if [ -n "${BEHIND:-}" ]; then
+    there long "$ADDRESS" "$OPEN" >"$R/long" 2>&1 & LONG=$!; sleep 1
+    # The processes that PostgreSQL has for this machine.
+    opened() { sql "select pid, round(extract(epoch from clock_timestamp() - xact_start)) from pg_stat_activity where query like '%put%' and xact_start < clock_timestamp() - interval '${1} s'"; }
+    BY=$(sql "select string_agg(pid::text, ',') from pg_stat_activity where client_addr = '$(address "$SERVER")'") OPENED=$(opened 0.7)
+fi
 if [ -n "${WITHOUT:-}" ]; then
     run "$SERVER" sh -c "$NEW"; vx machine stop "$SERVER" >/dev/null; vx machine wait "$SERVER" stopped >/dev/null; vx machine start "$SERVER" >/dev/null
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
@@ -107,7 +113,7 @@ else
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)
-[ -z "${BEHIND:-}" ] || LAST=$(sql "select count(*) from rows")
+[ -z "${BEHIND:-}" ] || LAST=$(sql "select count(*) from rows") STILL=$(opened 5)
 there $KIND "$ADDRESS" /seen "$NEXT" $((EACH / 4)) "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
 for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the clients: $(cat "$R/crowd" "$R/asks" | tail -n 2 | paste -sd' ')"; done
 sed 's/^/    /' "$R/asks"
@@ -115,7 +121,10 @@ there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || f
 sed 's/^/    /' "$R/sum"
 if [ -n "${BEHIND:-}" ]; then
     read -r ALL TWICE <<<"$(sql "select count(*), count(*) - count(distinct (who, number)) from rows" | tr '|' ' ')"
-    WANTED=$((MANY * EACH + NEXT * (EACH / 4)))
+    WANTED=$((MANY * EACH + NEXT * (EACH / 4) + 1))
+    if wait "$LONG"; then LONG=; else LONG="$(cat "$R/long")"; fi
+    BY_ONE=$(sql "select by from rows where who = 1000")
+    echo "    one transaction was open before, by process ${OPENED%%|*}; it was when all was done, by process ${STILL%%|*}, for ${STILL##*|} s; and it ended by process $BY_ONE: $(cat "$R/long")"
     echo "    the database has $ALL rows of $WANTED, and $TWICE of them for the second time"
     # Those who were there before write to the end by the processes that PostgreSQL had for them.
     read -r BEFORE LATER NEWER <<<"$(sql "select count(distinct by) filter (where was), count(*) filter (where was and at > $LAST), count(distinct by) filter (where not was)
@@ -125,6 +134,7 @@ if [ -n "${BEHIND:-}" ]; then
     if [ -z "${WITHOUT:-}" ]; then
         [ "$TWICE" = 0 ] || fail "something was done twice"
         [ "$ALL" = "$WANTED" ] || fail "something is missing, or too much"
+        [ -z "$LONG" ] && [ -n "$STILL" ] && [ "${OPENED%%|*} ${STILL%%|*}" = "$BY_ONE $BY_ONE" ] || fail "the open transaction: $LONG"
         [ "$STRANGE" = 0 ] || fail "somebody had to connect to PostgreSQL again"
         ! grep -q "were told" "$R/sum" || fail "somebody was told that it went wrong"
     fi

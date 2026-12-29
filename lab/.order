@@ -1,4 +1,6 @@
-cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -2
+cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12
 cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-t "./replace.sh rows-1 rows"
-t "APART=1 ./replace.sh rows-apart-1 rows"
+t "./replace.sh rows-2 rows"
+t "FINISH=0 ./replace.sh rows-3 rows"
+t "APART=1 ./replace.sh rows-apart-2 rows"
+t "WITHOUT=1 ./replace.sh rows-without rows"
