@@ -2097,7 +2097,7 @@ def world_direct_breaks():
     time.sleep(0.5)
     left = lambda: {one.name for one in those} & set(known(copy()))
     same("the copy has something to say to them yet", len(left()), len(those))
-    run("nft", f"table ip strays {{ chain all {{ type filter hook prerouting priority 0; ip daddr {ORIGINAL} tcp flags & rst == rst counter; }}; }}")
+    run("nft", f"table ip strays {{ chain heard {{ type filter hook prerouting priority 0; ip daddr {ORIGINAL} tcp flags & rst == rst counter; }}; }}")
     come.out_there(lambda: run("nft", "delete table ip deaf"))
     same("and hears that they are gone", [wait(lambda: not left(), 8), left()], [True, set()])
     has("which nobody says to the original", run("nft", "list table ip strays"), "counter packets 0 ")
