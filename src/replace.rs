@@ -333,6 +333,11 @@ impl Goes {
                     self.is_at(cut, next, stage)?;
                 }
             }
+            // Somebody else may have written that down, and been killed.
+            Stage::Stops if seen.is_lost && vx::runs(&cut.machine)? => {
+                let why = "the copy is gone, and who was there with it".to_owned();
+                self.is_at(cut, next, Stage::Waits(why))?;
+            }
             Stage::Stops => {
                 self.is_new = false;
                 vx::halt(&cut.machine).context("stopping the original")?;

@@ -199,6 +199,14 @@ impl Away {
         self.direct.as_ref().is_some_and(|direct| direct.alone)
     }
 
+    /// What the valve has to know of it.
+    fn is(&self) -> u32 {
+        match self.direct {
+            Some(_) => valve::HAS_AN_EDGE,
+            None => 0,
+        }
+    }
+
     /// Has the program do something inside a machine, in time.
     fn ask(&self, machine: &str, patience: Duration, words: &[&str]) -> Result<Result<String>> {
         let words = [&["clients"], words].concat();
@@ -390,7 +398,6 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     let chosen = away.choose(id, &order.who)?;
     let is_whole = away.next.is_some();
     may_divide(order, clock, &chosen, is_whole)?;
-    let limit = order.finish(&chosen.servers);
     let ours = if is_whole {
         vx::addresses()?
     } else {
@@ -411,9 +418,12 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     valve::guard_original(tap, Some(cut.number))?;
     let since = Instant::now();
     let patience = Duration::from_secs(order.patience);
-    let listens = match limit {
-        Some(limit) => valve::listen(away.doors.address, LISTEN + limit + patience)?,
-        None => 0,
+    let listens = match order.finish.unwrap_or(TO_FINISH) {
+        0 => 0,
+        most => valve::listen(
+            away.doors.address,
+            LISTEN + Duration::from_secs(most) + patience,
+        )?,
     };
     // The copy's init wipes the net's addresses for its new one. On the
     // loopback the old one stays, and the connections with it.
@@ -427,15 +437,18 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     clock.say("ready to hold");
     step("ready");
 
-    let quiet = match limit {
-        Some(limit) => {
-            let shut = finish(clock, cut, (since, listens), limit, patience)?;
-            Some((listens, shut))
-        }
-        None => None,
-    };
-    // Others may have come meanwhile, and some have gone.
-    let chosen = away.choose(id, &order.who)?;
+    // Others may have come meanwhile, and some have gone. A server that asked nobody
+    // before may do so now.
+    let mut chosen = away.choose(id, &order.who)?;
+    let mut quiet = None;
+    while let Some(limit) = order.finish(&chosen.servers).filter(|_| quiet.is_none()) {
+        let shut = finish(clock, cut, (since, listens), limit, patience)?;
+        quiet = Some((listens, shut));
+        chosen = away.choose(id, &order.who)?;
+    }
+    if quiet.is_none() {
+        valve::ask_now(&away.doors, 0, 0)?; // nobody has to listen any more
+    }
     let flows: &[Flow] = &chosen.leave;
     ensure!(
         is_whole || !flows.is_empty(),
@@ -448,7 +461,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     if is_whole {
         valve::expect_all(cut.number, &away.doors)?;
     }
-    let held = Held::begin(cut.number, tap, machine.address, flows, patience)?;
+    let held = Held::begin(cut.number, tap, machine.address, flows, away.is(), patience)?;
     let mut many = flows.len();
     if is_whole || !chosen.homes.is_empty() {
         // From now on nobody comes from their addresses, but one may have.
@@ -522,18 +535,18 @@ fn finish(
                 (Last::Own, None) => !one.is_client,
                 (Last::Other, None) => one.is_client,
                 // It has been silent for longer than anybody is waited for.
-                (Last::Both, None) if one.is_client => {
+                (Last::Both, None) => {
                     unsure.push(one.flow);
                     false
                 }
-                (Last::Nobody | Last::Both, None) => false,
+                (Last::Nobody, None) => false,
             });
             if waits.is_empty() {
                 if !unsure.is_empty() {
                     note!(
                         "who has spoken last cannot be told of these, who have been silent since \
                          before that: {}. If the server still works on something for one of them, \
-                         both will do it",
+                         or waits for something from there, both will do it",
                         replace::names(&unsure)
                     );
                 }
@@ -1123,7 +1136,7 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
         let Some(copy) = given else {
             return undo(cut, away);
         };
-        valve::regain(cut.number, away.doors.address, copy)?;
+        valve::regain(cut.number, away.doors.address, copy, away.is())?;
         is_done(cut, |away| {
             if let Some(direct) = &mut away.direct {
                 direct.alone = true;

@@ -133,11 +133,33 @@ struct CutValue {
     copy_mac: [u8; 6],
     copy_address: [u8; 4],
     how: u32,
+    is: u32,
+    pad: u32,
     until: u64,
 }
 
-// SAFETY: plain integers, 40 bytes without padding.
+/// What a cut is: whose somebody new is may have been decided at the edge.
+pub const HAS_AN_EDGE: u32 = 1;
+
+// SAFETY: plain integers, 48 bytes without padding.
 unsafe impl Pod for CutValue {}
+
+/// How a connection that a copy has comes to its end.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct Ending {
+    over: u32,
+    heard: u32,
+    last: u32,
+}
+
+impl Ending {
+    /// Both ends have said that nothing more comes, or the copy has broken off. If
+    /// the client has, the copy is asked as well.
+    pub fn is_over(self) -> bool {
+        self.over & 3 == 3
+    }
+}
 
 /// Who has a connection, and how far it is.
 #[repr(C)]
@@ -145,7 +167,7 @@ unsafe impl Pod for CutValue {}
 struct Has {
     cut: u32,
     begun: u32,
-    over: u32,
+    ending: Ending,
     said: u32,
     served: u8,
     young: u8,
@@ -161,7 +183,7 @@ impl Has {
         Self {
             cut,
             begun: 0,
-            over: 0,
+            ending: Ending::default(),
             said: 0,
             served: 0,
             young: 0,
@@ -170,10 +192,8 @@ impl Has {
         }
     }
 
-    /// Both ends have said that nothing more comes, or the copy has broken off. If
-    /// it only looks as if the client had, the copy has to be asked.
     fn is_over(&self) -> bool {
-        self.over & 3 == 3
+        self.ending.is_over()
     }
 }
 
@@ -540,6 +560,7 @@ pub fn hold(
     tap: &str,
     address: Ipv4Addr,
     flows: &[Flow],
+    is: u32,
     within: Option<Duration>,
 ) -> Result<()> {
     let _turn = turn()?;
@@ -556,16 +577,16 @@ pub fn hold(
         copy_mac: [0; 6],
         copy_address: [0; 4],
         how: 0,
+        is,
+        pad: 0,
         until: 0,
     };
     cuts.insert(&cut, &value, 0)?;
-    let mut table = table::<FlowKey, Has>(FLOWS)?;
-    for flow in flows {
-        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
-            cuts.remove(&cut)?;
-            bail!("{flow} belongs to cut {other} already");
-        }
+    if let Err(error) = are_nobodys(flows, cut) {
+        cuts.remove(&cut)?;
+        return Err(error);
     }
+    let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
     }
@@ -577,10 +598,22 @@ pub fn hold(
     Ok(())
 }
 
+/// None of them belongs to another cut.
+fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
+    let table = table::<FlowKey, Has>(FLOWS)?;
+    for flow in flows {
+        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
+            ensure!(other == cut, "{flow} belongs to cut {other} already");
+        }
+    }
+    Ok(())
+}
+
 /// Holds more connections with those that a cut holds.
 pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
+    are_nobodys(flows, cut)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
@@ -633,7 +666,7 @@ pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<
 /// The decision has been made, and then this node has forgotten everything: it
 /// has started again. A copy that is reached without it is known here again,
 /// but nothing leads to it from here any more.
-pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
+pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr, is: u32) -> Result<()> {
     let _ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
     let value = CutValue {
         owner: Owner::Copy as u32,
@@ -643,6 +676,8 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr) -> Result<()> {
         copy_mac: hardware(copy),
         copy_address: copy.octets(),
         how: ways::FAR,
+        is,
+        pad: 0,
         until: 0,
     };
     table::<u32, CutValue>(CUTS)?.insert(&cut, &value, BPF_NOEXIST)?;
@@ -714,7 +749,7 @@ pub fn lose<'a>(which: impl IntoIterator<Item = &'a Flow> + Clone) -> Result<()>
 pub fn all_are_served(cut: u32) -> Result<bool> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
     let mut all = flows.iter().filter_map(Result::ok);
-    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.over != 0))
+    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.ending.over != 0))
 }
 
 /// Removes those that are over, and have been for as long, and gives how many

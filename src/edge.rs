@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::netlink::Netlink;
 use crate::pins::{self, attach, table};
-use crate::valve::LAST_WORDS;
+use crate::valve::{Ending, LAST_WORDS};
 use crate::vx;
 
 static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/edge.bpf.o"));
@@ -152,7 +152,7 @@ fn key(caller: &Caller) -> CallerKey {
 struct With {
     copy: End,
     begun: u32,
-    over: u32,
+    ending: Ending,
     young: u8,
     here: u8,
     came: u8,
@@ -166,7 +166,7 @@ unsafe impl Pod for With {}
 
 impl With {
     fn is_over(&self) -> bool {
-        self.over & 3 == 3
+        self.ending.is_over()
     }
 }
 
@@ -243,15 +243,24 @@ unsafe impl Pod for Answered {}
 fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
     let card = CString::new(card)?;
     let (_, all) = SchedClassifier::query_tcx(card.as_c_str(), TcAttachType::Ingress)?;
-    let ours = all.iter().filter(|one| one.name_as_str() == Some(VIRTAX));
+    let ours: Vec<_> = all
+        .iter()
+        .filter(|one| one.name_as_str() == Some(VIRTAX))
+        .collect();
+    if ours.is_empty() {
+        return Ok(()); // a test, without Virtax
+    }
     let lists = ours
+        .iter()
         .filter_map(|one| one.map_ids().ok().flatten())
         .flatten();
+    let mut is_known = false;
     for list in lists {
         let list = MapData::from_id(list)?;
         if list.info()?.name_as_str() != Some(BY_THE_WORKERS) {
             continue;
         }
+        is_known = true;
         let list: HashMap<_, Answered, u8> = Map::HashMap(list).try_into()?;
         for door in doors {
             let known = Answered {
@@ -268,6 +277,11 @@ fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
             );
         }
     }
+    ensure!(
+        is_known,
+        "this Virtax has no list {BY_THE_WORKERS} at its edge, which says whose answers go out by \
+         there: it is another version than Cleave knows"
+    );
     Ok(())
 }
 
@@ -308,7 +322,7 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         let is = With {
             copy: copy.into(),
             begun: 0,
-            over: 0,
+            ending: Ending::default(),
             young: 0,
             here: 0,
             came: 0,

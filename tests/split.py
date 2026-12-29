@@ -1053,6 +1053,27 @@ def world_finish_unasked():
     settled()
 
 
+def world_finish_turns():
+    print("== a server that asks nobody turns to somebody just before it is copied")
+    Client.most = 1
+    clients = world(6)
+    first = socket.create_server((OUTSIDE, 7500))
+    works(0.3)
+    with open(f"{PLAY}/slow-point-wait", "w") as file:  # the first copy of its memory
+        file.write("2")
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    result("it has begun", wait(lambda: not os.path.exists(f"{PLAY}/slow-point-wait"), 20), "nothing comes of it")
+    order("mch_0", "ask")
+    first.accept()[0].sendall(b"that")
+    said = begun.communicate(timeout=60)[0]
+    same("it divides", [begun.returncode, said[-600:] if begun.returncode else ""], [0, ""])
+    has("and everybody has had his answer first", said, "everybody has his answer, and may ask again in a moment")
+    same("nothing is done twice", twice(), 0)
+    same("nobody has noticed", clients.wrong(), [])
+    same("it can end", cleave("drain", 1, "--within", 1)[0], 0)
+    settled()
+
+
 def world_finish_unheard():
     print("== who has begun to ask may end, and silence is not taken for an answer")
     Client.most = 1  # who asks waits for the answer
@@ -1431,14 +1452,14 @@ def world_keeper():
     settled()
 
 
-SYN, RST = 2, 4
+FIN, SYN, RST = 1, 2, 4
 
 
-def says(port, flags, other=0, by=OUTSIDE, to=ORIGINAL, door=PORT, number=None):
+def says(port, flags, other=0, by=OUTSIDE, to=ORIGINAL, door=PORT, number=None, bits=0):
     """A segment comes from a client's port that the client has not sent, with a number out of the blue, or another one."""
     number = port * 7919 + other * 104729 if number is None else number % (1 << 32)
     ends = socket.inet_aton(by), socket.inet_aton(to)
-    segment = struct.pack("!HHIIBBHHH", port, door, number, 0, 5 << 4, flags, 64240, 0, 0)
+    segment = struct.pack("!HHIIBBHHH", port, door, number, 0, 5 << 4 | bits, flags, 64240, 0, 0)
     total = sum(struct.unpack("!16H", ends[0] + ends[1] + struct.pack("!HH", 6, 20) + segment))
     total = (total & 0xFFFF) + (total >> 16)
     segment = segment[:16] + struct.pack("!H", ~(total + (total >> 16)) & 0xFFFF) + segment[18:]
@@ -1557,6 +1578,51 @@ def world_stray():
 def world_stray_elsewhere():
     print("== the same, and the copy is on another worker")
     strays("--to", "worker-1")
+
+
+def believed(quiet, door, says):
+    """Whoever has said nothing for a while is said to have gone, and to have come again: he has not. Gives who serves him."""
+    for one in quiet:
+        own, port = one.getsockname()
+        says(port, FIN, 1, own, *door)
+        says(port, RST, 2, own, *door)
+        says(port, SYN, 3, own, *door)
+        says(port, SYN, 4, own, *door, bits=8)  # it is said to have been decided at the edge whose he is
+        says(port, SYN, 5, own, *door)
+    time.sleep(0.5)
+    said = []
+    for one in quiet:
+        one.settimeout(5)
+        try:
+            one.sendall(b"1\n")
+            said.append((one.recv(1 << 16) or b"nobody over").split()[1].decode())
+        except OSError as error:
+            said.append(error.strerror or "nobody")
+    return said
+
+
+def world_stray_believed():
+    print("== segments come that say that a client has gone, and is there again")
+    world(4)
+    quiet = [socket.create_connection((ORIGINAL, PORT), timeout=10) for _ in range(8)]
+    same("it is done", split("--take", "1/1")[0], 0)
+    same("whoever has said nothing meanwhile is still the copy's", believed(quiet, (ORIGINAL, PORT), says), [copy()] * 8)
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_direct_believed():
+    print("== the same, and they come from outside")
+    world(0)
+    come, quiet = edge(), []
+    for _ in range(8):
+        come.out_there(lambda: quiet.append(socket.create_connection(DOOR, timeout=10)))
+    same("it is done", split("--take", "1/1", "--to", "worker-1", "--edge", come.words)[0], 0)
+    says_there = lambda *words, **more: come.out_there(lambda: says(*words, **more))
+    same("whoever has said nothing meanwhile is still the copy's", believed(quiet, DOOR, says_there), [copy()] * 8)
+    same("and so he is when he has said something", believed(quiet, DOOR, says_there), [copy()] * 8)
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
 
 
 def world_told_twice():
@@ -3120,6 +3186,30 @@ def world_replace_lost():
     ends_well(come)
     ended, said = replace(come)
     same("and then it can be done", [ended, said[-900:] if ended else "", count(come(4).by())], [0, "", {"second": 4}])
+
+
+def world_replace_lost_late():
+    print("== the original is to be stopped, and then whoever does so is killed, and the copy is gone")
+    world(0)
+    come = edge()
+    clients = come(8)
+    ended, said = replace(come, None, words=("--new", "exit 3"))
+    same("what is new does not get there", [ended, stage()], [1, "waits"])
+    for one in run("pgrep", "-f", "settle --until-done").split():
+        os.kill(int(one), signal.SIGKILL)
+    same("nobody stays with it", wait(lambda: not run("pgrep", "-f", "settle --until-done", check=False)), True)
+    vx("machine", "stop", copy())
+    with open(f"{JOURNALS}/1.json") as journal:
+        cut = json.load(journal)
+    cut["work"]["split"]["next"]["stage"] = "stops"
+    with open(f"{JOURNALS}/1.json", "w") as journal:
+        json.dump(cut, journal)
+    cleave("settle")
+    result("whoever comes after him sees that", wait(lambda: stage() == "waits", 30), stage())
+    same("and the original goes on", vx("machine", "list").count("running"), 1)
+    same("with whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
+    result("the others hear that it is over", wait(lambda: all(one.over for one in clients.all), 40), [one.over for one in clients.all])
+    ends_well(come)
 
 
 def world_replace_given_up():

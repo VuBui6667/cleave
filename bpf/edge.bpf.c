@@ -32,7 +32,7 @@ struct caller {
 struct with {
 	struct door copy;
 	__be32 begun; // the number that he began with, if he did so here
-	__u32 over;   // who has said that nothing more comes
+	struct ending ending;
 	__u8 young;   // he has begun, and not gone on yet
 	__u8 here;    // he has begun here: the original never had him
 	__u8 came;    // he has said something since he is known here
@@ -88,10 +88,9 @@ struct {
 	__type(value, struct first);
 } EDGE_FIRST SEC(".maps");
 
-static __always_inline void marks(struct with *with, struct headers *headers, __u32 who)
+static __always_inline void ends(struct with *with)
 {
-	with->over = still_over(with->over, headers, who);
-	if (with->over)
+	if (with->ending.over)
 		with->last = bpf_ktime_get_ns();
 }
 
@@ -178,7 +177,7 @@ int edge_in(struct __sk_buff *skb)
 	caller.door.address = headers->ip.daddr;
 	caller.door.port = headers->tcp.dest;
 	with = bpf_map_lookup_elem(&EDGE_WITH, &caller);
-	if (with && (is_another(headers, with->begun, with->over) ||
+	if (with && (is_another(headers, with->begun, with->ending.over) ||
 		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun, with->answer)))) {
 		bpf_map_delete_elem(&EDGE_WITH, &caller);
 		with = NULL;
@@ -186,16 +185,16 @@ int edge_in(struct __sk_buff *skb)
 	if (!with && begins(headers))
 		with = begun(headers, &caller, &decided);
 	if (!with) {
-		__be16 now = flags_of(headers);
+		// Only from here is it said that it has been decided.
+		__be16 now = flags_of(headers), right = decided ? now | DECIDED : now & ~DECIDED;
 
-		if (decided && !(now & DECIDED))
-			return other_port(skb, FLAGS, now, now | DECIDED) ? TCX_DROP : TCX_NEXT;
-		return TCX_NEXT;
+		return now != right && other_port(skb, FLAGS, now, right) ? TCX_DROP : TCX_NEXT;
 	}
 	if (!begins(headers))
 		with->young = 0;
 	with->came = 1;
-	marks(with, headers, CLIENT_ENDS);
+	client_ends(&with->ending, headers);
+	ends(with);
 	copy = with->copy;
 	breaks = headers->tcp.rst;
 	flags = flags_of(headers);
@@ -231,7 +230,8 @@ int edge_out(struct __sk_buff *skb)
 			return TCX_DROP;
 		if (headers->tcp.syn)
 			with->answer = begins_with(headers);
-		marks(with, headers, MACHINE_ENDS);
+		machine_ends(&with->ending, headers);
+		ends(with);
 		return other_door(skb, offsetof(struct headers, ip.saddr), offsetof(struct headers, tcp.source), &from,
 				  &caller.door) ?
 			       TCX_DROP :

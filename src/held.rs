@@ -46,11 +46,12 @@ impl Held {
         tap: &str,
         address: Ipv4Addr,
         flows: &[Flow],
+        is: u32,
         patience: Duration,
     ) -> Result<Self> {
         let silent = vx::knows_silent();
         let within = patience + BY_THE_KERNEL;
-        valve::hold(cut, tap, address, flows, Some(within))?;
+        valve::hold(cut, tap, address, flows, is, Some(within))?;
         let since = Instant::now();
         let over = Arc::new(Mutex::new(false));
         let still = Arc::clone(&over);

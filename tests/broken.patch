@@ -92,10 +92,10 @@
 # not run yet
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -52,3 +52,3 @@
+@@ -53,3 +53,3 @@
          let within = patience + BY_THE_KERNEL;
--        valve::hold(cut, tap, address, flows, Some(within))?;
-+        valve::hold(cut, tap, address, &flows[..1], Some(within))?;
+-        valve::hold(cut, tap, address, flows, is, Some(within))?;
++        valve::hold(cut, tap, address, &flows[..1], is, Some(within))?;
          let since = Instant::now();
 
 # Nobody comes after
@@ -265,14 +265,14 @@
  }
 
 # One connection may be held by two cuts
-# noticed by valve: wrong: hold 1330998 v26331or 10.8.0.2:5431=10.8.0.1:54788: it is done, and not: belongs to cut 1330997 already
+# not run yet
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -402,3 +402,3 @@
-     for flow in flows {
--        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
-+        if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) && other == u32::MAX {
-             cuts.remove(&cut)?;
+@@ -605,3 +605,3 @@
+         if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
+-            ensure!(other == cut, "{flow} belongs to cut {other} already");
++            ensure!(other != u32::MAX, "{flow} belongs to cut {other} already");
+         }
 
 # What is not held can be given, as it says
 # noticed by valve: wrong: give 1762997 v3763co 10.8.0.3: it is done, and not: are not held
@@ -327,14 +327,14 @@
  	headers = segment(skb);
 
 # A new connection by the port of one that has left comes to the copy
-# noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -353,3 +353,3 @@
+@@ -488,3 +488,3 @@
  	// If it was said at the edge that he is new, his end was there as well.
 -	if (cut && cut->owner == COPY &&
 +	if (cut && 0 && cut->owner == COPY &&
- 	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
+ 	    (is_another(headers, has->begun, has->ending.over) ||
 
 # Whoever only waits for the last answer is overlooked
 # noticed by unit: test sockets::tests::one_that_waits_for_the_last_answer_is_open ... FAILED
@@ -658,29 +658,30 @@
              if cuts.len() == COPIES {
 
 # What is said again at the beginning goes elsewhere
-# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -307,3 +307,3 @@
+@@ -440,3 +440,3 @@
  		if (!share->together)
 -			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
 +			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ (__u32)bpf_ktime_get_ns();
  		whose = mixed(what) % (share->copies + 1);
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -353,4 +353,3 @@
+@@ -488,5 +488,3 @@
  	// If it was said at the edge that he is new, his end was there as well.
 -	if (cut && cut->owner == COPY &&
--	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
+-	    (is_another(headers, has->begun, has->ending.over) ||
+-	     (begins(headers) && flags_of(headers) & DECIDED && cut->is & HAS_AN_EDGE))) {
 +	if (cut && cut->owner == COPY && begins(headers)) {
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # A connection is over when one of the two has said all
-# noticed by split: he hears it to the end: [False, ConnectionResetError(104, 'Connection
+# not run yet
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -154,3 +154,3 @@
-     fn is_over(&self) -> bool {
+@@ -159,3 +159,3 @@
+     pub fn is_over(self) -> bool {
 -        self.over & 3 == 3
 +        self.over != 0
      }
@@ -1286,35 +1287,39 @@
  			return TCX_NEXT;
 
 # A stray segment that begins a connection takes it from the copy
-# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -353,4 +353,3 @@
+@@ -488,5 +488,3 @@
  	// If it was said at the edge that he is new, his end was there as well.
 -	if (cut && cut->owner == COPY &&
--	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
+-	    (is_another(headers, has->begun, has->ending.over) ||
+-	     (begins(headers) && flags_of(headers) & DECIDED && cut->is & HAS_AN_EDGE))) {
 +	if (cut && cut->owner == COPY && begins(headers) && headers->tcp.seq != has->begun) {
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # Whoever seems to break off has gone
-# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+# not run yet
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
-@@ -88,3 +88,3 @@
- 	if (headers->tcp.rst)
--		over |= who == CLIENT_ENDS ? CLIENT_BREAKS : BOTH_END;
-+		over |= BOTH_END;
- 	else if (headers->tcp.fin)
+@@ -106,3 +106,2 @@
+ 	if (headers->tcp.rst) {
+-		if (ending->heard && bpf_ntohl(headers->tcp.seq) == ending->heard)
+ 			ending->over |= CLIENT_BREAKS;
 
 # Whoever has seemed to break off has gone, though he speaks on
-# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
+# not run yet
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
-@@ -91,4 +91,2 @@
- 		over |= who;
--	if (who == CLIENT_ENDS && !headers->tcp.rst)
--		over &= ~CLIENT_BREAKS;
- 	return over;
+@@ -106,7 +106,5 @@
+ 	if (headers->tcp.rst) {
+-		if (ending->heard && bpf_ntohl(headers->tcp.seq) == ending->heard)
+-			ending->over |= CLIENT_BREAKS;
++		ending->over |= CLIENT_BREAKS;
+ 		return;
+ 	}
+-	ending->over &= ~CLIENT_BREAKS;
+ 	if (headers->tcp.fin)
 
 # Whoever breaks off and comes again by the same port is with the copy for ever
 # noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
@@ -1469,21 +1474,21 @@
  			with->answer = begins_with(headers);
 
 # By the original's worker nobody has heard the copy's answer
-# noticed by split: whole ended with 1: ConnectionResetError: [Errno 104] Connection reset by peer
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -231,3 +231,3 @@
- 	marks(has, headers, MACHINE_ENDS);
+@@ -349,3 +349,3 @@
+ 	ends(has);
 -	if (headers->tcp.syn)
 +	if (0)
  		has->said = begins_with(headers);
 
 # At the edge a stray segment takes somebody from the original
-# noticed by direct: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:47687': 'mch_5', '10.7.0.2:57617': 'mch_5', '10.7.0.2:42159': 'mch_5', '10.7.0.2:58875': 'mch_5', '10.7.0.2:52043'
+# not run yet
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -178,3 +178,3 @@
- 	if (with && (is_another(headers, with->begun, with->over) ||
+@@ -180,3 +180,3 @@
+ 	if (with && (is_another(headers, with->begun, with->ending.over) ||
 -		     (with->young && !begins(headers) && is_elsewhere(headers, with->begun, with->answer)))) {
 +		     (with->young && 0 && is_elsewhere(headers, with->begun, with->answer)))) {
  		bpf_map_delete_elem(&EDGE_WITH, &caller);
@@ -1999,13 +2004,13 @@
              _ => AT_THE_EDGE,
 
 # Nobody decides, and the kernel does not either
-# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
+# not run yet
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -63,3 +63,3 @@
+@@ -53,3 +53,3 @@
          let within = patience + BY_THE_KERNEL;
--        valve::hold(cut, tap, address, flows, Some(within))?;
-+        valve::hold(cut, tap, address, flows, Some(within * 1000))?;
+-        valve::hold(cut, tap, address, flows, is, Some(within))?;
++        valve::hold(cut, tap, address, flows, is, Some(within * 1000))?;
          let since = Instant::now();
 
 # The copy is given what the original has again, as the time was over
@@ -2258,3 +2263,44 @@
 -        (limit > 0).then(|| Duration::from_secs(limit))
 +        Some(Duration::from_secs(limit))
      }
+
+# Whoever says that he ends is believed before the copy has heard it
+# not run yet
+--- a/bpf/segment.h
++++ b/bpf/segment.h
+@@ -112,3 +112,3 @@
+ 	if (headers->tcp.fin)
+-		ending->last = next_after(headers);
++		ending->over |= BOTH_END;
+ }
+
+# Somebody else than the edge says that it was decided there
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -490,3 +490,3 @@
+ 	    (is_another(headers, has->begun, has->ending.over) ||
+-	     (begins(headers) && flags_of(headers) & DECIDED && cut->is & HAS_AN_EDGE))) {
++	     (begins(headers) && flags_of(headers) & DECIDED))) {
+ 		bpf_map_delete_elem(&FLOWS, flow);
+
+# A server that turns to somebody late is not waited for
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -441,3 +441,3 @@
+     // before may do so now.
+-    let mut chosen = away.choose(id, &order.who)?;
++    let mut chosen = chosen;
+     let mut quiet = None;
+
+# The original is stopped though the copy is gone since
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -336,3 +336,3 @@
+             // Somebody else may have written that down, and been killed.
+-            Stage::Stops if seen.is_lost && vx::runs(&cut.machine)? => {
++            Stage::Stops if false => {
+                 let why = "the copy is gone, and who was there with it".to_owned();
+

@@ -41,8 +41,13 @@ struct cut {
 	__u8 copy_mac[ETH_ALEN];
 	__be32 copy_address;
 	__u32 how;
+	__u32 is;
+	__u32 pad;
 	__u64 until; // nobody owns it for no longer than that, by the clock of this node, or 0
 };
+
+// What a cut is.
+#define HAS_AN_EDGE 1 // whose somebody new is may have been decided there
 
 // What this program is asked from outside, as if it were a frame: who owns a cut
 // from now on that nobody owns.
@@ -75,7 +80,7 @@ struct far {
 struct has {
 	__u32 cut;
 	__be32 begun;  // the number that a client who came by a share began with
-	__u32 over;    // who has said that nothing more comes
+	struct ending ending;
 	__u32 said;    // where the machine was in what it says, while nobody owned it, or as it began
 	__u8 served;   // the copy has said something new
 	__u8 young;    // the client has begun by a share, and not gone on yet
@@ -250,19 +255,18 @@ static __always_inline void saw(struct __sk_buff *skb, __u32 where, __u32 what)
 	seen->last = now;
 }
 
-static __always_inline void marks(struct has *has, struct headers *headers, __u32 who)
+static __always_inline void ends(struct has *has)
 {
-	has->over = still_over(has->over, headers, who);
-	if (has->over)
+	if (has->ending.over)
 		has->last = bpf_ktime_get_ns();
 }
 
 // Where a segment ends in what its sender says, or 0 if it says nothing.
 static __always_inline __u32 end_of(struct headers *headers)
 {
-	__u32 around = headers->ip.ihl * 4 + headers->tcp.doff * 4, all = bpf_ntohs(headers->ip.tot_len);
+	__u32 end = next_after(headers) - headers->tcp.syn - headers->tcp.fin;
 
-	return all > around ? bpf_ntohl(headers->tcp.seq) + all - around : 0;
+	return end != bpf_ntohl(headers->tcp.seq) ? end : 0;
 }
 
 // Somebody says something on a connection that is the machine's.
@@ -341,7 +345,8 @@ static __always_inline void serves(struct has *has, struct __sk_buff *skb, struc
 {
 	__u32 end = end_of(headers);
 
-	marks(has, headers, MACHINE_ENDS);
+	machine_ends(&has->ending, headers);
+	ends(has);
 	if (headers->tcp.syn)
 		has->said = begins_with(headers);
 	if (end && (!has->said || (__s32)(end - has->said) > 0))
@@ -482,7 +487,8 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 	cut = cut_of(id);
 	// If it was said at the edge that he is new, his end was there as well.
 	if (cut && cut->owner == COPY &&
-	    (is_another(headers, has->begun, has->over) || (begins(headers) && flags_of(headers) & DECIDED))) {
+	    (is_another(headers, has->begun, has->ending.over) ||
+	     (begins(headers) && flags_of(headers) & DECIDED && cut->is & HAS_AN_EDGE))) {
 		bpf_map_delete_elem(&FLOWS, flow);
 		leave_way(flow);
 		return begun(headers, flow, id);
@@ -495,8 +501,10 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 		}
 		has->young = 0;
 	}
-	if (cut && cut->owner == COPY)
-		marks(has, headers, CLIENT_ENDS);
+	if (cut && cut->owner == COPY) {
+		client_ends(&has->ending, headers);
+		ends(has);
+	}
 	return cut;
 }
 
