@@ -546,14 +546,14 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1717,3 +1717,3 @@
+@@ -1780,3 +1780,3 @@
+             Some(next) if next.afresh => Ok(()),
+-            _ => valve::unshare(number),
++            _ => Ok(()),
          }
--        valve::unshare(number)
-+        Ok(())
-     });
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1538,3 +1538,2 @@
+@@ -1576,3 +1576,2 @@
              // At once: whoever comes is the original's, and its tap may have the valve.
 -            valve::unshare(cut.number)?;
              is_shared = false;
@@ -1098,13 +1098,13 @@
 # noticed by split: told_twice ended with 1: subprocess.TimeoutExpired: Command '['cleave'
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -704,5 +704,3 @@
+@@ -1774,5 +1774,3 @@
          // Whoever has been told how long they have, is not told that they have for ever.
 -        if let Some(within) = order.within {
 -            away.until = Some(now() + within);
 -        }
 +        away.until = order.within.map(|within| now() + within);
-         valve::unshare(number)
+         // Or once the original can do without what the copy has.
 
 # Whoever goes without a word is kept for ever
 # noticed by split: nothing is kept of those who never come: False, not True
@@ -1510,11 +1510,11 @@
 # not run yet
 --- a/src/edge.rs
 +++ b/src/edge.rs
-@@ -372,3 +372,3 @@
+@@ -413,3 +413,3 @@
      };
 -    for caller in meant.into_iter().filter(|one| !begun_since(one)) {
 +    for caller in meant.into_iter().filter(|one| !begun_since(one) || true) {
-         let copy = copy(caller)
+         let copy = copy(caller).context("somebody has come by another door")?;
 
 # An old list takes somebody from the copy who has begun since
 # noticed by direct: nor away from it: [{'10.7.0.2:44091': 'original', '10.7.0.2:37971': 'over', '10.7.0.2:57937': 'original', '10.7.0.2:48903': 'over', '10.7.0.2:56883': 'over', '10.7.0.2:48631': 'original', '10.7.0.2:38
@@ -2394,11 +2394,11 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1534,3 +1534,3 @@
+@@ -1568,3 +1568,3 @@
          let stands = has_copy && (has_original || away.next.is_some());
 -        let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
 +        let has_enough = away.drains;
-         if has_enough {
+         let is_between = away.next.as_deref().is_some_and(Next::is_between);
 
 # Whoever breaks off what he hears of a copy is taken for one who answers the original
 # not run yet
@@ -2424,8 +2424,8 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1535,3 +1535,3 @@
-         let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
+@@ -1574,3 +1574,3 @@
+         }
 -        if has_enough {
 +        if has_enough || !away.shared {
              // At once: whoever comes is the original's, and its tap may have the valve.
@@ -2453,11 +2453,13 @@
 # not run yet
 --- a/src/edge.rs
 +++ b/src/edge.rs
-@@ -243,3 +243,3 @@
- pub fn is_led(tap: &str) -> bool {
--    PROGRAMS.iter().any(|(program, at)| has(tap, program, *at))
-+    PROGRAMS.iter().any(|(program, at)| has(tap, program, *at) && tap.is_empty())
- }
+@@ -262,4 +262,4 @@
+     Ok(
+-        with.any(|(who, is)| who[0].address == address.octets() && !is.is_over())
+-            || shares.any(|(_, share)| share.copies > 0),
++        with.any(|(who, is)| who[0].address == address.octets() && is.is_over())
++            && shares.any(|(_, share)| share.copies > 0),
+     )
 
 # Nobody has his answer first if the server has just hung up on whom it asks
 # not run yet
@@ -2567,4 +2569,33 @@
 -            && other.tap == tap
 +            && (other.tap == tap || tap > 0)
          {
+
+# A machine cannot divide as long as anybody is led anywhere on its worker
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -263,2 +263,3 @@
+         with.any(|(who, is)| who[0].address == address.octets() && !is.is_over())
++            || true
+             || shares.any(|(_, share)| share.copies > 0),
+
+# An original that does not start again after all goes on with connections that are the copy's
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1571,3 +1571,3 @@
+         let is_over = (away.drains || is_lost) && !is_between;
+-        if is_over && has_original && away.next.as_deref().is_some_and(|next| next.afresh) {
++        if is_over && !has_original && away.next.as_deref().is_some_and(|next| next.afresh) {
+             begins_anew(cut, away)?;
+
+# Of two that the machine has begun by one port the other end knows both by the last one's
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -259,3 +259,3 @@
+ 	known = bpf_map_lookup_elem(&EDGE_BACK, &from);
+-	if (known && (own = bpf_map_lookup_elem(&EDGE_OWN, &caller)))
++	if (known && (own = bpf_map_lookup_elem(&EDGE_OWN, &caller)) && !own->address)
+ 		known = own;
 
