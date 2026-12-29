@@ -32,6 +32,8 @@ const TO_LEAVE: Duration = Duration::from_secs(60);
 /// three times: one who still says nothing has come by another way, or nobody has
 /// begun at all.
 const TO_GO_ON: Duration = Duration::from_secs(5);
+/// How long other machines have to come to it without the original's worker.
+const TO_COME: Duration = Duration::from_secs(20);
 /// How often it is looked whether somebody serves there.
 const NOW_AND_THEN: Duration = Duration::from_secs(2);
 /// How often in a row he has to.
@@ -57,6 +59,11 @@ pub struct Order {
     /// Once for each ingress node
     #[arg(long, value_name = "COMMAND", required = true)]
     pub edge: Vec<String>,
+    /// The same for another worker, such as "ssh worker-1", if a machine runs there that
+    /// is connected to this one: a database, or a client. Without it what the two say to
+    /// each other waits while the original starts again
+    #[arg(long, value_name = "COMMAND")]
+    pub worker: Vec<String>,
     /// What is done in the machine before it starts again, in a shell, once
     /// nobody is connected to it: such as to install the new version. It may be
     /// done twice
@@ -278,18 +285,16 @@ impl Goes {
         let (still, mut begun) = away.still_at(&cut.machine)?;
         // Of those of whom the valve knows, whoever the copy does not is gone.
         let mut open = valve::open(cut.number)?;
-        open.retain(|(flow, _)| has.contains(flow) && away.is_clients(flow));
+        open.retain(|(flow, _)| has.contains(flow));
         let standing: HashSet<Flow> = valve::standing(cut.number)?.into_iter().collect();
         let open = open.into_iter().map(|(flow, _)| flow);
         let (known, others): (Vec<Flow>, Vec<Flow>) = open.partition(|flow| away.is_led(flow, led));
         let (mut others, only_begun): (Vec<Flow>, Vec<Flow>) =
             others.into_iter().partition(|flow| standing.contains(flow));
-        // Those from other machines go on coming by the original's worker, and what they say
-        // while it is not there they say again.
-        if !others.is_empty() {
-            let ours = vx::addresses()?;
-            others.retain(|flow| !ours.contains(flow.peer.ip()));
-        }
+        // Other machines that are not led go on coming by the original's worker, and what
+        // they say while it is not there they say again.
+        let ours = vx::addresses()?;
+        others.retain(|flow| away.is_clients(flow) && !ours.contains(flow.peer.ip()));
         begun.extend(only_begun);
         self.begun.retain(|flow, _| begun.contains(flow));
         for flow in &begun {
@@ -308,7 +313,10 @@ impl Goes {
         if known.is_empty() {
             return Ok(None);
         }
-        let late = away.are_late()?;
+        // One of them that says nothing at all can do so for a while.
+        let is_new = self.since.is_none_or(|at| at.elapsed() < TO_COME);
+        let mut late = away.are_late()?;
+        late.retain(|flow| away.is_led(flow, led) && (is_new || !ours.contains(flow.peer.ip())));
         Ok((!late.is_empty()).then(|| {
             let names = names(&late);
             format!("they have not come to the copy without the original yet: {names}")

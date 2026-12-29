@@ -10,6 +10,11 @@
 // And here it is decided whose a new connection is. If the original does not
 // answer whoever begins one, or refuses him, he asks again, as TCP does, and is
 // the copy's.
+//
+// The same is done on the tap of another machine of the cluster that is connected to
+// the original, whoever of the two has begun that. For it the original's own address is
+// what the public one is for those from outside, and each of the original's ports a
+// door. There a frame also has the hardware address of the machine that it is for.
 
 #include "segment.h"
 
@@ -76,7 +81,8 @@ struct {
 // From a copy's own door to the one that its clients know.
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
-	__uint(max_entries, 1024);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	__uint(max_entries, 65536);
 	__type(key, struct door);
 	__type(value, struct door);
 } EDGE_BACK SEC(".maps");
@@ -139,6 +145,18 @@ static __always_inline struct with *begun(struct headers *headers, struct caller
 	return bpf_map_lookup_elem(&EDGE_WITH, caller);
 }
 
+// Between two machines a frame has their hardware addresses, which Virtax makes from
+// the others. On the card of an ingress node no frame has such a one.
+static __always_inline void other_hardware(__u8 *at, __be32 from, __be32 to)
+{
+	__u8 is[ETH_ALEN] = {2}, wanted[ETH_ALEN] = {2};
+
+	__builtin_memcpy(is + 2, &from, sizeof(from));
+	__builtin_memcpy(wanted + 2, &to, sizeof(to));
+	if (!__builtin_memcmp(at, is, ETH_ALEN))
+		__builtin_memcpy(at, wanted, ETH_ALEN);
+}
+
 static __always_inline long other_door(struct __sk_buff *skb, __u32 address, __u32 port, struct door *from,
 				       struct door *to)
 {
@@ -182,6 +200,11 @@ int edge_in(struct __sk_buff *skb)
 		bpf_map_delete_elem(&EDGE_WITH, &caller);
 		with = NULL;
 	}
+	// The original has begun another one by the port of one that is over, and this answers it.
+	if (with && is_answer(headers) && with->ending.over) {
+		bpf_map_delete_elem(&EDGE_WITH, &caller);
+		with = NULL;
+	}
 	if (!with && begins(headers))
 		with = begun(headers, &caller, &decided);
 	if (!with) {
@@ -198,6 +221,7 @@ int edge_in(struct __sk_buff *skb)
 	copy = with->copy;
 	breaks = headers->tcp.rst;
 	flags = flags_of(headers);
+	other_hardware(headers->ethernet.h_dest, caller.door.address, copy.address);
 	return other_door(skb, offsetof(struct headers, ip.daddr), offsetof(struct headers, tcp.dest), &caller.door,
 			  &copy) ||
 			       (breaks && !(flags & DECIDED) && other_port(skb, FLAGS, flags, flags | DECIDED)) ?
@@ -232,6 +256,7 @@ int edge_out(struct __sk_buff *skb)
 			with->answer = begins_with(headers);
 		machine_ends(&with->ending, headers);
 		ends(with);
+		other_hardware(headers->ethernet.h_source, from.address, caller.door.address);
 		return other_door(skb, offsetof(struct headers, ip.saddr), offsetof(struct headers, tcp.source), &from,
 				  &caller.door) ?
 			       TCX_DROP :

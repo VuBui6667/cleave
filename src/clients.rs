@@ -641,7 +641,23 @@ fn take(place: &Path, address: Ipv4Addr, own: Ipv4Addr, until: Instant) -> Resul
     let given = read(place, GIVEN).unwrap_or_default();
     let (beside, came): (HashSet<Flow>, HashSet<Flow>) =
         came.partition(|flow| given.contains(flow));
+    reserve(&beside);
     Ok((came.len(), beside.len()))
+}
+
+/// Nobody in the copy gets the port of one of these for a connection of his own. If both
+/// had the same at one other machine they would be one there, once that speaks to the
+/// copy by its own address.
+fn reserve(given: &HashSet<Flow>) {
+    const FILE: &str = "/proc/sys/net/ipv4/ip_local_reserved_ports";
+    let before = fs::read_to_string(FILE).unwrap_or_default();
+    let before = before.trim().to_owned();
+    let mut all: BTreeSet<String> = given
+        .iter()
+        .map(|one| one.machine.port().to_string())
+        .collect();
+    all.extend((!before.is_empty()).then_some(before));
+    let _ = fs::write(FILE, all.into_iter().collect::<Vec<_>>().join(","));
 }
 
 /// Ends what a program had not accepted yet, once it does: in the copy those who
