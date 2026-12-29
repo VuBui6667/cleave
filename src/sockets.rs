@@ -2,7 +2,7 @@
 //! Virtax machine has no other way to ask it, and none to end a connection from
 //! outside: so it is ended by one who holds it.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddrV4};
@@ -23,6 +23,8 @@ const NEW: [&str; 2] = ["01", "08"];
 const LISTENS: &str = "0A";
 /// Somebody has begun, and not said yet that he has heard the answer.
 const BEGINS: &str = "03";
+/// It has been ended here, and that is on its way.
+const UNHEARD: [&str; 3] = ["04", "09", "0B"];
 /// Its last segment is on its way, or lost: nobody has anything to say any more.
 const PAST: [&str; 2] = ["06", "07"];
 
@@ -178,6 +180,14 @@ pub fn known(process: u32) -> impl Iterator<Item = (Flow, bool)> {
     let all = tcp(process).into_iter().map(|(_, one)| one);
     all.filter(is_known)
         .filter_map(|one| Some((one.flow()?, one.state == BEGINS)))
+}
+
+/// The connections that have been ended here, while the other end has not said yet that
+/// it has heard that.
+pub fn unheard(process: u32) -> HashSet<Flow> {
+    let all = tcp(process).into_iter().map(|(_, one)| one);
+    let all = all.filter(|one| UNHEARD.contains(&one.state.as_str()));
+    all.filter_map(|one| one.flow()).collect()
 }
 
 /// The ports on which anybody in the network of a process listens.

@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use aya::maps::{HashMap, Map, MapData};
-use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
+use aya::programs::{ProgramError, SchedClassifier};
 use aya::{Ebpf, EbpfLoader, Pod};
 
 pub const PINS: &str = "/sys/fs/bpf/cleave";
@@ -63,16 +63,22 @@ pub fn pin(name: &str) -> PathBuf {
     Path::new(PINS).join(name)
 }
 
-/// Puts a program on a device, ahead of all others, for as long as its pin is
-/// there.
-pub fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Result<()> {
+/// A program that the kernel has taken.
+pub fn taken<'a>(ebpf: &'a mut Ebpf, program: &str) -> Result<&'a mut SchedClassifier> {
     let classifier: &mut SchedClassifier = ebpf
         .program_mut(program)
         .with_context(|| format!("no program {program}"))?
         .try_into()?;
-    classifier
-        .load()
-        .with_context(|| format!("the kernel refuses {program}"))?;
+    match classifier.load() {
+        Ok(()) | Err(ProgramError::AlreadyLoaded) => Ok(classifier),
+        Err(error) => Err(error).with_context(|| format!("the kernel refuses {program}")),
+    }
+}
+
+/// Puts a program on a device, ahead of all others, for as long as its pin is
+/// there.
+pub fn attach(ebpf: &mut Ebpf, program: &str, tap: &str, kind: TcAttachType) -> Result<()> {
+    let classifier = taken(ebpf, program)?;
     let id = classifier
         .attach(
             index(tap)?,

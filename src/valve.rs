@@ -11,11 +11,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
-use aya::Pod;
 use aya::maps::{HashMap, MapData};
 use aya::programs::SchedClassifier;
 use aya::programs::links::{FdLink, LinkOrder};
 use aya::programs::tc::{TcAttach, TcAttachType};
+use aya::{Ebpf, Pod};
 use aya::{TestRun, TestRunOptions};
 use serde::{Deserialize, Serialize};
 
@@ -35,7 +35,8 @@ const HOMES: &str = "HOMES";
 const LATER: &str = "LATER";
 const LISTENS: &str = "LISTENS";
 const SPOKEN: &str = "SPOKEN";
-const MAPS: [&str; 11] = [
+const LEAVES: &str = "LEAVES";
+const MAPS: [&str; 14] = [
     FLOWS,
     CUTS,
     SEEN,
@@ -45,6 +46,9 @@ const MAPS: [&str; 11] = [
     LISTENS,
     SPOKEN,
     OWN,
+    LEAVES,
+    "OTHERS",
+    "OWNS",
     ways::WAYS,
     ways::FARS,
 ];
@@ -140,6 +144,8 @@ struct CutValue {
 
 /// What a cut is: whose somebody new is may have been decided at the edge.
 pub const HAS_AN_EDGE: u32 = 1;
+/// The original has started again since: what it had is gone.
+const IS_ANOTHER: u32 = 2;
 
 // SAFETY: plain integers, 48 bytes without padding.
 unsafe impl Pod for CutValue {}
@@ -382,8 +388,73 @@ pub fn guard_original(tap: &str, cut: Option<u32>) -> Result<()> {
         }
         done => done?,
     };
-    attach(&mut ebpf, "original_out", tap, TcAttachType::Ingress)?;
-    attach(&mut ebpf, "original_in", tap, TcAttachType::Egress)
+    guard_with(&mut ebpf, tap)
+}
+
+const OUT: &str = "original_out";
+const IN: &str = "original_in";
+
+fn guard_with(ebpf: &mut Ebpf, tap: &str) -> Result<()> {
+    attach(ebpf, IN, tap, TcAttachType::Egress)?;
+    attach(ebpf, OUT, tap, TcAttachType::Ingress)
+}
+
+/// The machine on this tap leaves as a whole, with this cut: from when that is held it
+/// says nothing by itself any more.
+pub fn leaves(tap: &str, cut: u32) -> Result<()> {
+    let _turn = turn()?;
+    table::<u32, u32>(LEAVES)?.insert(&index(tap)?, &cut, 0)?;
+    Ok(())
+}
+
+/// The original of this cut may speak again, whatever it is.
+pub fn speaks_again(cut: u32) -> Result<()> {
+    let _turn = turn()?;
+    let Ok(mut leaves) = table::<u32, u32>(LEAVES) else {
+        return Ok(()); // this node has started again
+    };
+    let all: Vec<(u32, u32)> = leaves.iter().filter_map(Result::ok).collect();
+    for (tap, _) in all.iter().filter(|(_, with)| *with == cut) {
+        leaves.remove(tap)?;
+    }
+    Ok(())
+}
+
+/// Whether the original of this cut has another tap by this name than the one that is
+/// known, as it has when it has started again.
+pub fn has_another(tap: &str, cut: u32) -> Result<bool> {
+    let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+    Ok(index(tap).is_ok_and(|index| index != value.original_tap))
+}
+
+/// The valve for an original that starts again, ready before it does.
+pub struct Guard(Ebpf);
+
+impl Guard {
+    pub fn ready() -> Result<Self> {
+        let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+        for one in [IN, OUT] {
+            pins::taken(&mut ebpf, one)?;
+        }
+        Ok(Self(ebpf))
+    }
+
+    /// What is said to the original on a connection that its copy has still goes there,
+    /// and to it only what is its own. Gives how many frames it has said by then: they
+    /// may have told somebody that there is no such connection. May be done twice.
+    pub fn put(&mut self, tap: &str, cut: u32) -> Result<u64> {
+        guard_with(&mut self.0, tap)?;
+        let before = number(tap, "statistics/rx_packets")?;
+        let turn = turn()?;
+        let mut cuts = table::<u32, CutValue>(CUTS)?;
+        let mut value = cuts.get(&cut, 0)?;
+        value.original_tap = index(tap)?;
+        value.is |= IS_ANOTHER;
+        cuts.insert(&cut, &value, 0)?;
+        drop(turn);
+        speaks_again(cut)?;
+        Ok(before)
+    }
 }
 
 /// What the fence found when it went up.
@@ -961,6 +1032,7 @@ pub fn are_there(cut: u32) -> Result<(bool, bool)> {
 /// Forgets a cut whose connections are over.
 pub fn forget(cut: u32) -> Result<()> {
     unshare(cut)?;
+    speaks_again(cut)?;
     let _turn = turn()?;
     lose(&flows(cut)?)?;
     ways::sweep()?;
