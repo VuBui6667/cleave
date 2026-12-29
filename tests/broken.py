@@ -4,9 +4,9 @@
 broken.patch has small ones: in each a rule of the program is wrong or left out.
 Below its title stands which test noticed it when we last ran them all, or why
 none did. This makes one after the other in a copy of the tree, builds it, and
-runs the tests that have to do with that file until one fails. In the end the
-same tests run without any mistake: if one fails then too, what it has noticed
-says nothing.
+runs the tests that have to do with that file until one fails, and fails again
+when only that is run. In the end the same tests run without any mistake: if one
+fails then too, what it has noticed says nothing.
 
     sudo tests/broken.py [--part 1/4] [--new] [WORDS...]
 
@@ -28,9 +28,9 @@ REPLACE = re.findall(r"^def world_(replace\w*)", open(f"{TREE}/tests/split.py").
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
-    "split": ["timeout", "700", "tests/split.py", PROGRAM],
-    "direct": ["timeout", "400", "tests/split.py", PROGRAM, *DIRECT],
-    "replace": ["timeout", "600", "tests/split.py", PROGRAM, *REPLACE],
+    "split": ["timeout", "1500", "tests/split.py", PROGRAM],
+    "direct": ["timeout", "600", "tests/split.py", PROGRAM, *DIRECT],
+    "replace": ["timeout", "900", "tests/split.py", PROGRAM, *REPLACE],
 }
 PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
@@ -74,6 +74,12 @@ def fails(test, tree):
     done = run(*TESTS[test], cwd=tree)
     if done.returncode == 0:
         return None
+    # What fails only once, with a hundred worlds at a time on a small machine, says nothing of a mistake.
+    if worlds := re.findall(r"^BAD  ([a-z_]+) ended with", done.stdout, re.M):
+        again = (run("timeout", "400", "tests/split.py", PROGRAM, *worlds[:8], cwd=tree) for _ in range(3))
+        done = next((one for one in again if one.returncode), None)
+        if not done:
+            return None
     lines = [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
     said = [line for line in lines if re.match("BAD|test .*FAILED|.*panicked|(?!ok ).*wrong", line)]
     if said:

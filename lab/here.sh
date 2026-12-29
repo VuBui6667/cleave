@@ -5,6 +5,8 @@
 LAB=$HOME/.cleave-lab
 # What runs something on the ingress node, as root here and there.
 INGRESS=${INGRESS:-docker exec -i ingress-0}
+# The same for the second worker.
+SECOND=${SECOND:-docker exec -i worker-1}
 for tool in ${NEEDS:-vx jq bc cleave}; do
     command -v "$tool" >/dev/null || { echo "this needs $tool in the PATH" >&2; exit 1; }
 done

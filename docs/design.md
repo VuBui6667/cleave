@@ -265,6 +265,36 @@ Each of these is written into the journal before it is begun, and is something t
 after one that was killed goes on at the same place. The command itself does only the first of them, and then looks on.
 There is one rule for new ones all through: the original's if it serves, and else the copy's.
 
+### What the server has with other machines goes along
+
+A server has connections of its own, to a database say. With `split` they stay with the original, because both halves go
+on and only one can have them. When everybody leaves that is not so: the original starts again, and needs nothing of
+what it had. So `replace` hands these over too, by the same decision as the clients. The copy goes on with them wherever
+they are, also in the middle of a question or of a transaction, and the database notices nothing but the pause. Three
+things follow from that:
+
+- **The original says nothing any more**, from the moment in which everybody is held until it has started again. It has
+  the same work under way as the copy, and what it says of it is dropped at its tap: on the old connections, on new ones
+  and by anything that is not TCP. Only ARP gets through, and what a server says at another port, whose clients were not
+  to leave. So nothing is done twice, whatever the server was doing for whom, and nobody has to have his answer first.
+- **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
+  believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
+  `--new` once is enough, and so it is if the server has nothing with any other machine.
+- **It may want a port that the copy still has.** The machine that has started again connects to the same database, and
+  may take the port of a connection that goes on in the copy: for the database that would be one and the same. So the
+  valve is on its new tap as soon as that is there. It puts another port in the place of that one, there and back, for
+  as long as the connection lasts. Nor does the copy take a port for something new that the original had.
+
+**Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
+anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
+hardware address that belongs to the copy's. That goes for a database that the server is connected to, for clients that
+are machines of the cluster, and for whoever comes new from there. On its own worker Cleave does that by itself, and on
+the others if `--worker "ssh worker-1"` says how to get there. Whoever is led nowhere is told of by name, and goes on by
+way of the original's worker, as with `split`. While the original starts again nothing goes that way, and TCP says it
+again later.
+
+When the copy goes it ends what it has open there first, so that nobody waits for a machine that is not there any more.
+
 ## The one who comes after
 
 All commands begin by writing down what they are about to do, and start a second process that waits for a lock the
@@ -317,11 +347,13 @@ There are other ways, and most of them are better where they fit.
 - The copy needs as much memory as the machine, and on the same worker, for as long as it is there.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
-- Two things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
+- Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
   have used 0.1.19 and 0.1.21 to 0.1.25, and no other. *How a tap is named*: if Cleave finds none of the name that it
-  expects, it says that the machine runs elsewhere, and changes nothing.  *The hardware address* of a machine's network
+  expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's network
   card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy would
-  not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk.
+  not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's program on
+  an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is not there
+  `--edge` refuses.
 - If the command and its second process are both killed while connections are held, these are the original's again a
   second after the time that the command had for it (`--patience`), by the kernel's clock. What was made for the
   hand-over is left then, and `cleave settle` clears it away.
@@ -398,13 +430,21 @@ There are other ways, and most of them are better where they fit.
 
 **`replace`**:
 
-- All that is said of `split` with `--edge`.
+- All that is said of `split` with `--edge`, but for clients that are machines of the cluster and for what the server
+  has open itself: [these go along](#what-the-server-has-with-other-machines-goes-along).
+- What the server has open to somebody outside the cluster does not go along. That is over in the copy, as with `split`,
+  and the server has to connect again. So everybody has his answer first, within three seconds, or nothing is changed.
+- Only TCP is handed over. What the copy says by UDP it says from its own address.
+- What goes on in the machine and concerns nobody outside, such as a job that writes to its own disk, goes on in both
+  until the original has started again.
 - What the copy writes, and what it has come to know, is lost when it goes. What the original's server had in its memory
   is lost when that stops, as whenever it is started again.
 - Two versions serve at the same time, for as long as somebody stays with the copy. If both use a database elsewhere it
   has to suit both.
-- Another machine of the cluster gets to the copy by the original's worker only. If it comes in the seconds in which the
-  original is being stopped it loses its connection, as whenever a machine starts again.
+- A machine of the cluster on a worker that nobody has named with `--worker` gets to the copy by the original's worker
+  only. If it comes new in the seconds in which the original is being stopped it loses its connection, as whenever a
+  machine starts again.
+- If a machine that the server is connected to is itself divided just then, `replace` refuses, and names it.
 - Somebody who has vanished without a word, as when a computer has been switched off, keeps the original from being
   stopped: nobody can tell him from one who is late. The command names him after a minute.
 - Whoever begins while the connections are held waits until the copy has them, and knows how to reach everybody. TCP

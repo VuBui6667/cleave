@@ -1,7 +1,6 @@
-# What can be shown without Virtax: the rules by which the halves decide, the
-# two halves in network namespaces, the valve with real connections, what lift
-# asks of a PostgreSQL backend, and every command from beginning to end, with a
-# real Docker and a real PostgreSQL, on machines that are namespaces.
+# What can be shown without Virtax: the rules by which it is decided who goes on,
+# the valve with real connections, and every command from beginning to end, on
+# machines that are network namespaces.
 name: test
 on:
   push:

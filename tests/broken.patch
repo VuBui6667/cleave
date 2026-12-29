@@ -381,16 +381,6 @@
              }
          }
 
-# The copy of a lift is where the machine's neighbours are
-# not run yet
---- a/src/held.rs
-+++ b/src/held.rs
-@@ -71,3 +71,3 @@
-         for _ in 0..3 {
--            let copy = machine.copy(point, name, network, self.silent)?;
-+            let copy = machine.copy(point, name, if network.is_empty() { network } else { &machine.network }, self.silent)?;
-             step("created");
-
 # Whoever settles does not hear where it was looked
 # not run yet
 --- a/src/cut.rs
@@ -402,11 +392,11 @@
          let at = journals();
 
 # The original keeps those who have left
-# noticed by split: for the original those are gone: [], not ['10.9.0.1:39231', '10.9.0.1:
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -416,3 +416,3 @@
-         all.retain(|one| leave.contains(&one.flow));
+@@ -606,3 +606,3 @@
+         all.retain(|one| leave.contains(&one.flow) && !given.contains(&one.flow));
 -        end_all(all, find)?;
 +        end_all(Vec::new(), find)?;
          fs::rename(place.join(LEAVE), place.join(LEFT))?;
@@ -491,11 +481,11 @@
      }
 
 # New ones go to both when only one client was to leave
-# noticed by split: new ones all go to the original: {'mch_8': 6, 'original': 6}, not {'or
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -177,3 +177,3 @@
-         place: format!("/var/lib/cleave/split-{}", since.as_millis()),
+@@ -398,3 +398,3 @@
+         keeps: false,
 -        shared: order.who.peer.is_empty(),
 +        shared: true,
          copy: None,
@@ -553,18 +543,18 @@
                  is_shared = false;
 
 # While it ends new ones still go to the copy
-# noticed by split: while it ends new ones go to the original: {'mch_5': 6, 'original': 6}
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -707,3 +707,3 @@
+@@ -1717,3 +1717,3 @@
          }
 -        valve::unshare(number)
 +        Ok(())
      });
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -616,3 +616,2 @@
-         if away.drains {
+@@ -1538,3 +1538,2 @@
+             // At once: whoever comes is the original's, and its tap may have the valve.
 -            valve::unshare(cut.number)?;
              is_shared = false;
 
@@ -579,21 +569,14 @@
                  return clean(cut, away);
 
 # Nobody is ever over
-# noticed by split: whole ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dr
+# not run yet
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -534,3 +534,3 @@
+@@ -833,3 +833,3 @@
      for (flow, has) in all.into_iter().filter(|(_, has)| has.cut == cut) {
 -        if has.is_over() && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
 +        if has.is_over() && left > 1000 && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
              let _ = flows.remove(&flow);
---- a/src/split.rs
-+++ b/src/split.rs
-@@ -1094,3 +1094,3 @@
-             let has_none = match &state {
--                State::Has(all) => is_closed && (all.is_empty() || left == 0),
-+                State::Has(_) => is_closed && left == 0,
-                 State::Lost => left == 0,
 
 # Draining waits for ever
 # noticed by split: full ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
@@ -736,33 +719,33 @@
          }
 
 # Who has come from an address since it was chosen is not held
-# noticed by split: and nobody has noticed: ['10.9.0.101:43639: end', '10.9.0.101:34355: e
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -227,3 +227,2 @@
+@@ -544,3 +544,2 @@
          let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
 -        valve::hold_more(cut.number, &more)?;
-         many += more.len();
+         beside = more.iter().filter(|one| !away.is_clients(one)).count();
 
 # Who has come from an address since it was chosen is not written down
-# noticed by split: each address has one machine: {'10.9.0.112': ['mch_5', 'original'], '10.9.0.116': ['mch_5', 'original'], '10.9.0.109': ['mch_5', 'original'], '10.9.0.104': ['mch_5', 'original']}, not {}
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -477,3 +477,3 @@
+@@ -577,3 +577,3 @@
      let clients = at.clients()?.into_iter().map(|one| one.flow);
--    leave.extend(waiting.chain(clients).filter(is_theirs));
-+    let _ = waiting.chain(clients).filter(is_theirs);
-     write(place, LEAVE, &leave)?;
+-    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
++    let _ = begun.chain(waiting).chain(clients).filter(is_theirs);
+     if all {
 
 # Whom the server has not accepted yet stays with the original
-# noticed by split: and that one with him: [1, False], not [2, True]
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -477,3 +477,3 @@
+@@ -577,3 +577,3 @@
      let clients = at.clients()?.into_iter().map(|one| one.flow);
--    leave.extend(waiting.chain(clients).filter(is_theirs));
-+    leave.extend(waiting.take(0).chain(clients).filter(is_theirs));
-     write(place, LEAVE, &leave)?;
+-    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
++    leave.extend(begun.chain(waiting.take(0)).chain(clients).filter(is_theirs));
+     if all {
 
 # Where the connections of an address go is remembered for ever
 # noticed by split: cannot_move ended with 1
@@ -1178,13 +1161,13 @@
          return Ok(None);
 
 # A copy that was paused gets nobody new when it runs again
-# noticed by split: then they are again: cut 1: owned by the copy
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1148,3 +1148,3 @@
+@@ -1581,3 +1581,3 @@
                      }
--                } else if !is_shared && stands && away.shared && !away.drains {
-+                } else if !is_shared && stands && away.shared && away.drains {
+-                } else if !is_shared && stands && away.shared && !has_enough {
++                } else if !is_shared && stands && !away.shared && !has_enough {
                      share(cut, away)?;
 
 # A copy that is paused counts as one that has lost everybody
@@ -1413,14 +1396,14 @@
  		return TCX_DROP;
 
 # Whoever only seems to have begun hears the original no more
-# noticed by split: whoever waits for an answer gets it: ['10.9.0.1:49081', '10.9.0.1:40787', '10.9.0.1:32811', '10.9.0.1:52507', '10.9.0.1:33609', '10.9.0.1:43301'], not []
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -608,4 +608,2 @@
+@@ -839,4 +839,2 @@
  		// As long as he only seems to have begun he may wait for this.
 -		if (has->young && !is_answer(headers))
 -			return TCX_NEXT;
- 		saw(skb, id, LATE_SAID);
+ 		if (cut->is & IS_ANOTHER)
 
 # An answer of the original's that comes too late is heard as long as he has not gone on
 # noticed by split: they are served by the copy: {'original', 'mch_5'}, not {'mch_5'}
@@ -1523,13 +1506,13 @@
  	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 
 # An old list leads somebody to the copy who has begun since
-# noticed by direct: whoever has begun since then is not led to the copy by it: [{'10.7.0.2:39643': 'over', '10.7.0.2:43455': 'over', '10.7.0.2:40115': 'over', '10.7.0.2:36313': 'mch_5', '10.7.0.2:51799': 'mch_5', '10.7.0
+# not run yet
 --- a/src/edge.rs
 +++ b/src/edge.rs
-@@ -302,3 +302,3 @@
+@@ -372,3 +372,3 @@
      };
--    for caller in order.with.iter().filter(|one| !begun_since(one)) {
-+    for caller in order.with.iter().filter(|one| !begun_since(one) || true) {
+-    for caller in meant.into_iter().filter(|one| !begun_since(one)) {
++    for caller in meant.into_iter().filter(|one| !begun_since(one) || true) {
          let copy = copy(caller)
 
 # An old list takes somebody from the copy who has begun since
@@ -1553,14 +1536,14 @@
      } else if before.is_some() {
 
 # The copy's doors at the edge stay when it goes
-# noticed by split: nor at the edge: [['EDGE_BACK', 'EDGE_FIRST', 'EDGE_SHARES', 'EDGE_WITH', 'outside-edge_in', 'outside-edge_out'], ['web']], not [[], ['web']]
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -732,3 +732,3 @@
-         };
--        edge::leave(&direct.edges, &order)?;
-+        let _ = (order, direct);
-     }
+@@ -1181,3 +1181,3 @@
+         if !order.doors.is_empty() {
+-            edge::leave(&direct.edges, &order)?;
++            let _ = &order;
+         }
 
 # An original that runs counts as one that serves
 # noticed by split: it is started again, and that is not enough: 10.7.0.1:20000: 22 are led to 10.7.0.1:20005, and a part of the new ones
@@ -1611,14 +1594,14 @@
              }
 
 # Whoever only seems to begin at the copy is led there
-# noticed by split: one that begins a connection changes nothing for those who are connected: [{'10.7.0.2:46053': 'mch_5', '10.7.0.2:38051': 'mch_5', '10.7.0.2:54495': 'mch_5', '10.7.0.2:59825': 'mch_5', '10.7.0.2:41867'
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -538,3 +538,3 @@
+@@ -715,3 +715,3 @@
      // to the original.
--    let all = all.filter(|(flow, begins)| !begins || !stands && Some(*flow.machine.ip()) != own);
-+    let all = all.filter(|(_, begins)| !begins || !stands);
-     let mut all: Vec<Flow> = all.map(|(flow, _)| flow).collect();
+-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
++    let all = all.filter(|(_, begins)| !begins || own.is_some());
+     let mut all: Vec<(Flow, bool)> = all.collect();
 
 # So is whoever only seems to begin by the original's worker
 # noticed by split: they are the original's all the same: [['10.7.0.2:32903', '10.7.0.2:54289', '10.7.0.2:53633', '10.7.0.2:43621', '10.7.0.2:41097', '10.7.0.2:46623'], {b'original'}], not [[], {b'original'}]
@@ -1650,24 +1633,24 @@
  	path->directly = DOES;
 
 # An ingress node that was not named is not missed
-# noticed by direct: another node has none of its addresses: no 'those from outside may come by ingress-0 as well' in 'Error: nothing has changed: everybody stays connected to the original\n\nCaused by:\n    nobody is con
+# not run yet
 --- a/src/edge.rs
 +++ b/src/edge.rs
-@@ -514,3 +514,3 @@
+@@ -616,3 +616,3 @@
          ensure!(
--            nodes.iter().any(|node| node.addresses.contains(&address)),
-+            nodes.iter().any(|node| node.addresses.contains(&address)) || !nodes.is_empty(),
-             "those from outside may come by {name} as well: --edge has to be given for it, too"
+-            nodes.iter().any(|node| node.is_at(one.address)),
++            nodes.iter().any(|node| node.is_at(one.address)) || !nodes.is_empty(),
+             "those from outside may come by {} as well: --edge has to be given for it, too",
 
 # The original is stopped before everybody has come to the copy without it
-# noticed by replace: that is an error: 0, not 1
+# not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -285,3 +285,3 @@
-         }
--        let late = away.are_late()?;
-+        let late: Vec<Flow> = vec![];
-         Ok((!late.is_empty()).then(|| {
+@@ -319,3 +319,3 @@
+         let is_new = self.since.is_none_or(|at| at.elapsed() < TO_COME);
+-        let mut late = away.are_late()?;
++        let mut late: Vec<Flow> = vec![];
+         late.retain(|flow| away.is_led(flow, led) && (is_new || !ours.contains(flow.peer.ip())));
 
 # With nobody there it asks for those who have never come
 # noticed by replace: replace_nobody ended with 1: `cleave replace` had not ended after 40 s
@@ -1680,43 +1663,43 @@
              return Ok(None);
 
 # Whoever has only begun is waited for until the kernel gives him up
-# noticed by replace: what is new is on its way: leaves
+# not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -34,3 +34,3 @@
+@@ -33,3 +33,3 @@
  /// begun at all.
 -const TO_GO_ON: Duration = Duration::from_secs(5);
 +const TO_GO_ON: Duration = Duration::from_secs(500);
- /// How often it is looked whether somebody serves there.
+ /// How long other machines have to come to it without the original's worker.
 
 # What is new is put there though somebody is still connected to the original
-# noticed by replace: the valve knows of him: no '10.9.0.77:4002' in 'cut 1: owned by nobody\n  10.9.0.2:7000=10.7.0.2:51857\n  10.9.0.2:7000=10.7.0.2:35393\n  10.9.0.2:7000=10.7.0.2:58483\n  10.9.0.2:7000=10.7.0.2:34843\n
+# not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -110,3 +110,3 @@
+@@ -136,3 +136,3 @@
              ready: order.ready.clone(),
 -            stage: Stage::Leaves,
 +            stage: Stage::New,
-             known: false,
+             afresh: false,
 
 # Whoever comes from another machine loses his connection when the original stops
-# noticed by replace: replace_inner ended with 1: `cleave replace` had not ended after 40 s
---- a/src/replace.rs
-+++ b/src/replace.rs
-@@ -292,3 +292,3 @@
-         .iter()
--        .filter(|flow| ours.contains(flow.peer.ip()))
-+        .filter(|flow| ours.contains(flow.peer.ip()) && false)
-         .collect();
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -586,3 +586,2 @@
+         write(place, GIVEN, &given)?;
+-        leave.extend(given);
+     }
 
 # The original is not started again
-# noticed by replace: replace_nobody ended with 1: `cleave replace` had not ended after 40 s
+# not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -230,3 +230,2 @@
-             Stage::Starts => {
--                vx::boot(&cut.machine).context("starting the original")?;
-                 step("started");
+@@ -439,3 +439,3 @@
+     let machine = cut.machine.clone();
+-    let starts = thread::spawn(move || vx::boot(&machine));
++    let starts = thread::spawn(move || vx::runs(&machine).map(drop));
+     let mut runs = None::<Instant>;
 
 # What is new counts as there though it did not get there
 # noticed by replace: that is an error: 0, not 1
@@ -1793,14 +1776,14 @@
  /// How many are named of those who are in the way.
 
 # The copy stays though nobody needs it
-# noticed by split: but after a minute: cut 1: the split of mch_0 ends when nobody is connected to its copy, nobody at the copy mch_5; `cleave drain 1` ends it
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1201,3 +1201,3 @@
+@@ -1647,3 +1647,3 @@
              && !away.drains
 -            && next.is_trusted()
 +            && next.is_trusted() && next.is_between()
-             && (is_lost || left == 0 && matches!(&state, State::Has(_)))
+             && (is_lost || left == 0 && matches!(&state, State::Has(..)))
 
 # The same command does not go on where it was
 # noticed by replace: the same command goes on from there: no 'cut 1 goes on where it was' in 'Error: somebody is at it: `cleave settle 1` says how far it is\n'
@@ -1893,11 +1876,11 @@
          Self {
 
 # Whoever has only begun is counted as connected to the copy
-# noticed by split: and nobody counts him: no ' 8 connections at the copy' in 'cut 1: the split of mch_0 ends when nobody is connected to its copy, 9 connections at the copy mch_5; `cleave drain 1` ends it\n'
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -895,3 +895,3 @@
-     let begun = known.filter(|flow| all.contains(flow) && !stand.contains(flow));
+@@ -1258,3 +1258,3 @@
+     });
 -    Ok(left.saturating_sub(begun.count()))
 +    Ok(left.saturating_sub(begun.count().min(0)))
  }
@@ -1913,24 +1896,24 @@
              let is = fs::metadata(format!("/proc/{process}/root{path}"));
 
 # The original does not remember who has left and was at its door
-# noticed by split: and this one when it takes him: [0, False], not [0, True]
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -489,3 +489,3 @@
+@@ -599,3 +599,3 @@
          waiting.retain(|one| leave.contains(one));
 -        write(place, REST, &waiting)?;
 +        write(place, REST, &waiting[..0])?;
-         let find = || Ok(sockets::open(|_, _| true));
+         // What it has with others in the cluster it may keep until it starts again:
 
 # Of those who come with the copy whoever waits at its door is not counted
-# noticed by split: and has come with both: '1', not '2'
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -526,3 +526,3 @@
+@@ -639,3 +639,3 @@
      end_all(others, || connections(address))?;
 -    let came = came.into_iter().map(|one| one.flow).chain(waiting);
 +    let came = came.into_iter().map(|one| one.flow).chain(waiting.into_iter().take(0));
-     Ok(came.collect::<HashSet<_>>().len())
+     let given = read(place, GIVEN).unwrap_or_default();
 
 # Nobody tells the original to end whom its server takes only now
 # noticed by split: the original is to end those as well whom its server takes only now: it is not asked to
@@ -1943,12 +1926,12 @@
          && vx::runs(&cut.machine)?
 
 # Whoever has left counts as still at the original while its kernel knows him
-# noticed by split: it is done: [1, '   0.857 s  9 of 9 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.nsz3kmx8/replace_hangs_up/said-mch_0: each machine has its own from now on\n   1.507 s  ready t
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -579,3 +579,3 @@
+@@ -719,3 +719,3 @@
          let left = read(place, LEFT)?;
--        all.retain(|flow| !left.contains(flow));
+-        all.retain(|(flow, _)| !left.contains(flow));
 +        let _ = left;
      }
 
@@ -1984,14 +1967,14 @@
          };
 
 # The edge is told of somebody who has gone already, and leads the next one by his port to the copy
-# noticed by split: whoever comes by the port of somebody who went before gets what is new: 97
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -648,3 +648,3 @@
+@@ -963,3 +963,3 @@
      let mut flows = valve::standing(cut.number)?;
--    flows.retain(|flow| open.contains(flow) && !ours.contains(flow.peer.ip()));
-+    flows.retain(|flow| !open.is_empty() && !ours.contains(flow.peer.ip()));
-     let others = known_to_the_copy(away, has);
+-    flows.retain(|flow| open.contains(flow));
++    flows.retain(|_| !open.is_empty());
+     if direct.workers.is_empty() {
 
 # Who went just as the edge was told of him is known there for as long as anybody else
 # noticed by split: the edge forgets those who went meanwhile: 10.7.0.1:20000: 16 are led to 10.7.0.1:20005, and nobody new
@@ -2303,4 +2286,147 @@
 -            Stage::Stops if seen.is_lost && vx::runs(&cut.machine)? => {
 +            Stage::Stops if false => {
                  let why = "the copy is gone, and who was there with it".to_owned();
+
+# An original that everybody has left goes on speaking
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -528,3 +528,2 @@
+         valve::expect_all(cut.number, &away.doors)?;
+-        valve::leaves(tap, cut.number)?;
+         let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
+
+# An original that has started again gets no valve
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -443,3 +443,3 @@
+         if valve::has_another(&away.tap, cut.number)? {
+-            let before = guard.put(&away.tap, cut.number)?;
++            let before = 0;
+             step("guarded");
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -455,3 +455,3 @@
+             if valve::is_here(&away.tap) {
+-                guard.put(&away.tap, cut.number)?; // it has the same as before
++                let _ = &mut guard;
+                 break;
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1550,3 +1550,3 @@
+             // Somebody else has started it again.
+-            valve::Guard::ready()?.put(&away.tap, cut.number)?;
++            let _ = valve::Guard::ready()?;
+         }
+
+# An original that has started again takes the port of a connection that its copy has
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -841,3 +841,3 @@
+ 			return TCX_NEXT;
+-		if (cut->is & IS_ANOTHER)
++		if (cut->is & IS_ANOTHER && 0)
+ 			return by_another_port(skb, headers, 1);
+
+# The answer to an original that goes by another port comes by that
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -878,3 +878,3 @@
+ 			return TCX_DROP;
+-		return by_its_own_port(skb, &flow);
++		return skb->ifindex ? TCX_NEXT : by_its_own_port(skb, &flow);
+ 	}
+
+# Another machine does not hear that the copy has gone
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1173,3 +1173,3 @@
+         // they are told by the original, which has none of them.
+-        let _ = away.ask(copy, A_WHILE * 5, &["part", &away.place]);
++        let _ = away.ask(copy, A_WHILE * 5, &["can-go-far"]);
+     }
+
+# Nobody leads the other machines
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -995,3 +995,3 @@
+     if !direct.workers.is_empty() {
+-        led.extend(edge::order(&direct.workers, &since_there, there?)?);
++        let _ = (there?, since_there);
+     }
+
+# What is new is put there while the original still does what the copy goes on with
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -144,3 +144,3 @@
+     fn is_first(&self) -> bool {
+-        self.afresh && self.new.is_some()
++        self.afresh && self.new.is_none()
+     }
+
+# Whoever is led on a worker keeps the original's hardware address
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -155,3 +155,3 @@
+ 	__builtin_memcpy(wanted + 2, &to, sizeof(to));
+-	if (!__builtin_memcmp(at, is, ETH_ALEN))
++	if (!__builtin_memcmp(at, is, ETH_ALEN) && !from)
+ 		__builtin_memcpy(at, wanted, ETH_ALEN);
+
+# What the copy's worker has been told stays when the copy goes
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1189,3 +1189,3 @@
+             };
+-            edge::leave(&direct.workers, &order)?;
++            let _ = &order;
+         }
+
+# Whoever comes goes on to the copy for a while when what is new serves
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1534,3 +1534,3 @@
+         let stands = has_copy && (has_original || away.next.is_some());
+-        let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
++        let has_enough = away.drains;
+         if has_enough {
+
+# Whoever breaks off what he hears of a copy is taken for one who answers the original
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -203,3 +203,3 @@
+ 	// The original has begun another one by the port of one that is over, and this answers it.
+-	if (with && answers(headers) && with->ending.over) {
++	if (with && is_answer(headers) && with->ending.over) {
+ 		bpf_map_delete_elem(&EDGE_WITH, &caller);
+
+# Whoever has only begun stays with the original, and all else of his leaves
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -577,3 +577,3 @@
+     let clients = at.clients()?.into_iter().map(|one| one.flow);
+-    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
++    leave.extend(begun.take(0).chain(waiting).chain(clients).filter(is_theirs));
+     if all {
+
+# What somebody begins later is the original's again, though all that he has was to leave
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1535,3 +1535,3 @@
+         let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
+-        if has_enough {
++        if has_enough || !away.shared {
+             // At once: whoever comes is the original's, and its tap may have the valve.
 

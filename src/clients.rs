@@ -566,21 +566,20 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
     let homes: HashSet<Ipv4Addr> = homes.split_whitespace().flat_map(str::parse).collect();
     let is_theirs = |flow: &Flow| at.leads(flow) && (all || homes.contains(flow.peer.ip()));
     let mut leave = read(place, LEAVE)?;
-    // Whom the server has not accepted yet leaves as well: he waits in the copy as
-    // he does here. In this order: who is accepted between the two is among the
-    // second.
+    // Whoever has only begun leaves as well, and so does he whom the server has not
+    // accepted yet: he waits in the copy as he does here. In this order: who gets
+    // further between two of them is among the next.
+    let known = sockets::known(FIRST).filter(|(flow, _)| *flow.machine.ip() == at.address);
+    let (doors, others): (Vec<_>, Vec<_>) = known.partition(|(flow, _)| at.leads(flow));
+    let begun = doors.into_iter().filter(|(_, begins)| *begins);
+    let begun = begun.map(|(flow, _)| flow);
     let waiting = sockets::not_taken(FIRST).into_iter();
     let clients = at.clients()?.into_iter().map(|one| one.flow);
-    leave.extend(waiting.chain(clients).filter(is_theirs));
+    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
     if all {
-        // Nobody is served here any more: whoever has only begun goes on in the copy.
         // So does what the machine has with another one of the cluster, whoever has
         // begun that, and however far it is.
         let ours = ours(place);
-        let known = sockets::known(FIRST).filter(|(flow, _)| *flow.machine.ip() == at.address);
-        let (doors, others): (Vec<_>, Vec<_>) = known.partition(|(flow, _)| at.leads(flow));
-        let begun = doors.into_iter().filter(|(_, begins)| *begins);
-        leave.extend(begun.map(|(flow, _)| flow));
         let given = others.into_iter().map(|(flow, _)| flow);
         let given: HashSet<Flow> = given.filter(|flow| ours.contains(flow.peer.ip())).collect();
         write(place, GIVEN, &given)?;

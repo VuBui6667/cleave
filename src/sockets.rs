@@ -440,7 +440,9 @@ mod tests {
         let port = at.local_addr().unwrap().port();
         let unheard = || {
             let all = not_heard(ours).into_iter();
-            all.filter(|flow| flow.machine.port() == port).count()
+            let all = all.filter(|flow| flow.machine.port() == port);
+            // While other tests begin and end theirs the kernel may show one twice.
+            all.collect::<HashSet<_>>().len()
         };
         assert_eq!(unheard(), 0);
         io::Write::write_all(&mut one, b"what?").unwrap();

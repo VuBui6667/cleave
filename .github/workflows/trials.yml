@@ -1,0 +1,43 @@
+# `cleave replace` again and again for a PostgREST that writes into a PostgreSQL, on several runners at once, each with a
+# Virtax of its own on two workers: `OF=rows REPLACE=1 lab/long.sh`. One commit, and what came of it is in the log of the
+# run. In a fork: git push origin HEAD:lab-trials
+name: trials
+on:
+  push:
+    branches: [lab-trials]
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: For how long, on each runner
+        default: "100"
+permissions:
+  contents: read
+jobs:
+  replace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      NUMBER: ${{ matrix.number }}
+      MINUTES: ${{ inputs.minutes || '100' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Virtax
+        run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
+      - name: Build Cleave
+        run: |
+          cargo build --release
+          sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+          cleave --version; sha256sum /usr/local/bin/cleave; vx version
+      - name: Replace it again and again
+        run: |
+          # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
+          [ $((NUMBER % 2)) = 1 ] || export APART=1
+          [ "$NUMBER" -lt 7 ] || export INSIDE=1
+          OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
+      - name: What it said where something was wrong
+        if: failure()
+        run: for one in $(ls -t ~/.cleave-lab/crowd/*/[0-9]* | head -n 12); do echo "== $one"; tail -n 40 "$one"; done

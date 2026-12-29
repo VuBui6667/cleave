@@ -38,6 +38,8 @@ const TO_COME: Duration = Duration::from_secs(20);
 const NOW_AND_THEN: Duration = Duration::from_secs(2);
 /// How often in a row he has to.
 const TO_BE_UP: u32 = 2;
+/// How long its tap may take to be there once Virtax says that it runs.
+const TO_APPEAR: Duration = Duration::from_secs(5);
 /// How long the original may take to answer once it has started again.
 const TO_ANSWER: Duration = Duration::from_secs(60);
 /// How long the original has to have served before the copy may go, in seconds.
@@ -436,8 +438,8 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
     let mut guard = valve::Guard::ready()?;
     let machine = cut.machine.clone();
     let starts = thread::spawn(move || vx::boot(&machine));
-    let mut is_put = false;
-    while !is_put && !starts.is_finished() {
+    let mut runs = None::<Instant>;
+    loop {
         if valve::has_another(&away.tap, cut.number)? {
             let before = guard.put(&away.tap, cut.number)?;
             step("guarded");
@@ -447,15 +449,21 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
                      comes to the copy from another machine may have been told that it is over"
                 );
             }
-            is_put = true;
+            break;
+        }
+        if starts.is_finished() {
+            if valve::is_here(&away.tap) {
+                guard.put(&away.tap, cut.number)?; // it has the same as before
+                break;
+            }
+            if runs.get_or_insert_with(Instant::now).elapsed() > TO_APPEAR {
+                note!("the original's tap is not here any more: it may run on another worker");
+                break;
+            }
         }
         thread::sleep(Duration::from_micros(200));
     }
-    starts.join().expect("no panic")?;
-    if valve::is_here(&away.tap) {
-        guard.put(&away.tap, cut.number)?; // or it has the same as before
-    }
-    Ok(())
+    starts.join().expect("no panic")
 }
 
 fn is_ready(cut: &Cut, next: &Next) -> bool {

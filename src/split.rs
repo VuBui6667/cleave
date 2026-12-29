@@ -803,7 +803,7 @@ fn hand_over(
              command has been at it, or that took too long"
         );
     }
-    let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
+    let fenced = held.copy(clock, machine, &point, name)?;
     let copy = &fenced.copy;
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
     let left = (held.left().as_secs() + 1).to_string();
@@ -1532,9 +1532,8 @@ fn tend(cut: &Cut) -> Result<()> {
         // One that is to start again is away for a while, and those who come go on being
         // the copy's: its new tap has the valve before it says anything.
         let stands = has_copy && (has_original || away.next.is_some());
-        let is_wanted =
-            away.shared && !away.drains && !away.next.as_deref().is_some_and(Next::serves);
-        if !is_wanted {
+        let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
+        if has_enough {
             // At once: whoever comes is the original's, and its tap may have the valve.
             valve::unshare(cut.number)?;
             is_shared = false;
@@ -1580,7 +1579,7 @@ fn tend(cut: &Cut) -> Result<()> {
                             "one of the two is not here any more: nobody new is sent to the copy"
                         );
                     }
-                } else if !is_shared && stands && is_wanted {
+                } else if !is_shared && stands && away.shared && !has_enough {
                     share(cut, away)?;
                     is_shared = true;
                     if away.next.is_none() {

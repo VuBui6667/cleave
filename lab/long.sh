@@ -13,11 +13,18 @@
 # WITHOUT=1: the same clients, and nothing divides.
 # REPLACE=1, on two workers and an ingress node: `cleave replace` instead, for clients who are outside. In each round the
 # machine starts again with a new version, and the next begins when the copy has gone by itself.
+# OF=rows, with REPLACE=1: PostgREST (16), which writes into a PostgreSQL in another machine, with APART=1 on the other
+# worker. One version of it and another take turns. As soon as the new one serves the copy is told to end when nobody is
+# there any more. In five of six rounds a part of Cleave is killed, or all of it: every second time at any moment of the
+# first 30 s, and else of the first 1.5 s, in which it is decided who goes on. If all of it was killed nobody comes to
+# help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1: the clients are a machine of
+# the cluster, on the same worker as the database.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
 LABEL=cleave-lab=crowd PYTHON=docker.io/library/python:3-alpine STEPS=(journal ready held captured created fenced checked given understood far moved ended)
 [ -z "${REPLACE:-}" ] || { TO=1 STEPS=(captured given direct checked moved held); }
+[ $OF != rows ] || [ -n "${REPLACE:-}" ] || { echo "$NAME: NO TRIAL: rows needs REPLACE=1"; exit 1; }
 R=$LAB/crowd/$NAME; rm -rf "$R"; mkdir -p "$R"
 fail() { echo "$NAME: FAILED: $*"; BAD=1; }
 id() { jq -r .id; }
@@ -26,6 +33,7 @@ WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "
 OTHER=$(vx node list --json | jq -r --arg here "$WORKER" '[.members[] | select(.kind == "worker" and .name != $here) | .name][0] // empty')
 [ -z "${TO:-}" ] || [ -n "$OTHER" ] || { echo "$NAME: NO TRIAL: there is no other worker"; exit 1; }
 NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+HERE_IS=$WORKER
 machine() { # name, image, memory, and what runs in it, once there is /ready
     local disk name=$1 image=$2 memory=$3; shift 3
     disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $image" '[.disks[] | select(.name == $name)][0].id // empty')
@@ -33,8 +41,8 @@ machine() { # name, image, memory, and what runs in it, once there is /ready
     vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "$name" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
     vx machine create "$disk" --name "$name" --label $LABEL --on "$WORKER" --cpus 1 --memory "$memory" --net "eth0=$NET" --wait --json --command sh -- -c "until [ -e /ready ]; do sleep 0.1; done; exec $*" | id
 }
-if [ -z "${REPLACE:-}" ]; then
-    CLIENTS=$(machine "comers-$NAME" $PYTHON 512M sleep 1000000); there() { run "$CLIENTS" "$@"; }; there touch /ready
+if [ -z "${REPLACE:-}" ] || [ -n "${INSIDE:-}" ]; then
+    CLIENTS=$(WORKER=${APART:+$OTHER} && WORKER=${WORKER:-$HERE_IS} && machine "comers-$NAME" $PYTHON 512M sleep 1000000); there() { run "$CLIENTS" "$@"; }; there touch /ready
     bring() { give "$CLIENTS" "$1"; }
 else # they live in a container, which there is once somebody knows by which door they come
     there() { docker exec crowd "$@"; }; bring() { docker exec -i crowd sh -c "cat >$1"; }
@@ -57,14 +65,44 @@ answers)
     SERVER=$(machine "box-$NAME" ghcr.io/ggml-org/llama.cpp:server 1G "/app/llama-server -m /model.gguf --host 0.0.0.0 --port 8080 --parallel $MANY --kv-unified -c $((MANY * 400)) -t 1 --cache-ram 0")
     give "$SERVER" /model.gguf <"$LAB/$FILE"
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
+rows)
+    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all "") FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
+    BEHIND=$(WORKER=${APART:+$OTHER} && WORKER=${WORKER:-$HERE_IS} && machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
+    run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
+    for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
+    sql "create table rows(who int, number int, by int default pg_backend_pid(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
+        create function put(who int, number int, takes float) returns text language plpgsql volatile as
+        \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return current_setting('app.settings.version'); end \$\$;" >/dev/null || fail "no database"
+    SERVER=$(machine "box-$NAME" $PYTHON 512M '/server /server.conf')
+    for one in "${ANY[@]}"; do
+        FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
+        tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
+    done
+    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" 'app.settings.version = "v1"' | give "$SERVER" /server.conf
+    run "$SERVER" sh -c 'chmod +x /server-*; ln -s /server-16.8 /server'
+    READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
 esac
+# What the machine gets in this round.
+new() {
+    [ $OF != rows ] || { echo "ln -sf /server-${ANY[$((ROUNDS % 2))]} /server; sed -i 's/^\(app.settings.version\).*/\1 = \"v$((ROUNDS + 1))\"/' /server.conf"; return; }
+    echo "echo v$((ROUNDS + 1)) >/version"
+}
+# Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many hundredths of a second.
+strike() {
+    local after; after=$(printf '%d.%02d' $(($2 / 100)) $(($2 % 100))); sleep "$after"
+    sudo sh -c 'for one in $(pgrep -x cleave); do
+        case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, after $3 s" ;; esac; done' sh "$1" "$2" "$after"
+}
+# How far the replacement is, as the journal has it.
+stage() { sudo sh -c 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -r '.. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }
 run "$SERVER" touch /ready
 for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
-ADDRESS=$(address "$SERVER"); [ -z "${REPLACE:-}" ] || ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd $PYTHON 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
+ADDRESS=$(address "$SERVER") ADDRESS_INSIDE=$(address "$SERVER"); [ -z "${REPLACE:-}" ] || ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd $PYTHON 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
+[ -z "${INSIDE:-}" ] || ADDRESS=$ADDRESS_INSIDE:$PORT
 for file in tests/split.py tests/repair.py lab/comers.py lab/crowd.py; do bring "/${file##*/}" <"$HERE/../$file"; done; [ $OF != files ] || bring /sums <"$R/sums"
-there python3 -u /comers.py "$OF" "$ADDRESS" "$MINUTES" "$MANY" $([ $OF != files ] || echo /sums) & CROWD=$!
+there python3 -u /comers.py "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums & CROWD=$!
 sleep 15
 
 ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
@@ -72,24 +110,44 @@ left() { for k in machine disk point network; do vx $k list --json; done | grep 
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
     HOW=(split "$SERVER" --port $PORT ${TO:+--to "$OTHER"})
-    [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" --new "echo v$((ROUNDS + 1)) >/version")
-    CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
+    [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$(new)" ${READY:+--ready "$READY"})
+    if [ $OF = rows ]; then
+        DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
+        [ -z "$DIE" ] || strike "$DIE" $((RANDOM % 2 ? RANDOM % 150 : RANDOM % 3000)) >"$STRUCK" & STRIKE=$!
+        as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
+        # Whom nobody has found was not there yet, or no more.
+        wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
+        case $DIE in all*) sleep 12 ;; esac
+    else CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?; fi
     if [ -n "$DIE" ]; then
         KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; as_root settle >>"$R/$ROUNDS" 2>&1
     elif [ $CODE != 0 ]; then fail "round $ROUNDS: ${HOW[0]} ended with $CODE: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; fi
     read -r MOVED MS <<<"$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*held for \([0-9]*\) ms.*/\1 \2/p' "$R/$ROUNDS")"
     if [ -n "$MOVED" ]; then WENT=$((WENT + MOVED)); HELD+=("$MS"); fi
-    sleep 10
+    [ $OF = rows ] || sleep 10
+    # Whoever has been killed is not there to do this: so it is told to end only when what is new serves.
+    [ $OF != rows ] || for one in $(seq 400); do
+        case $(stage) in "started null") ;; "" | started*) break ;; esac
+        [ $((one % 10)) != 0 ] || as_root settle >>"$R/$ROUNDS" 2>&1; sleep 0.3
+    done
+    [ $OF != rows ] || for cut in $(sudo sh -c 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     # None of them stays longer than a minute, and the copy goes with the last, when the new version has served for as long.
     [ -z "${REPLACE:-}" ] || for _ in $(seq 170); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
     # Whoever comes after a killed command may take longer: a machine whose program does not end when it is asked to has ten seconds.
     [ -z "$DIE" ] || for _ in $(seq 40); do as_root settle >>"$R/$ROUNDS" 2>&1 && break; sleep 0.5; done
     for cut in $(sudo sh -c 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "round $ROUNDS: left behind: $LEFT"
-    echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; the command was killed at \"$DIE\"}"
+    echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; killed: $DIE}"
 done
 wait $CROWD || fail "somebody has lost something"
+if [ $OF = rows ]; then
+    there cat /sums >"$R/told"; sql "select who, count(*), count(distinct number), max(number) from rows group by who order by who" >"$R/there"
+    cmp -s "$R/told" "$R/there" || fail "not what they were told: $(diff "$R/told" "$R/there" | head -n 5 | paste -sd' ')"
+    echo "    the database has $(sql "select count(*) || ' rows of ' || count(distinct who) || ' clients, ' || count(*) - count(distinct (who, number)) || ' of them twice, written by ' || count(distinct version) || ' versions of the server, by ' || count(distinct by) || ' processes of the database' from rows"); $(cmp -s "$R/told" "$R/there" && echo "they are" || echo "they are not") just those that somebody was told of"
+    # Nobody hangs there for a server that is gone.
+    HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "$HANG" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
+fi
 HELD=($(printf '%s\n' "${HELD[@]}" | sort -n))
 [ $ROUNDS = 0 ] || echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[${#HELD[@]} ? ${#HELD[@]} - 1 : 0]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"
-for one in "$SERVER" ${CLIENTS:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
+for one in "$SERVER" ${CLIENTS:-} ${BEHIND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
 [ -n "$BAD" ] || echo "$NAME: OK"

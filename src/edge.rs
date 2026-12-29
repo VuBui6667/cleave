@@ -578,7 +578,8 @@ fn bring_to(command: &str, order: &Order) -> Result<Node> {
     if !command.is_empty() {
         let program = File::open("/proc/self/exe")?;
         let words = format!("install -D -m 755 /dev/stdin {PLACE}");
-        on(command, &words, program).context("bringing cleave to another node")?;
+        on(command, &words, program)
+            .with_context(|| format!("bringing cleave to where `{command}` leads"))?;
     }
     Ok(Node {
         command: command.to_owned(),
