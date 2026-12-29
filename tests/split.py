@@ -487,7 +487,9 @@ class Client:
 
     def __init__(self, all, address=ORIGINAL, port=PORT, source=None, own=0):
         # Asked again after 1, 3, 7 and 15 seconds: with many worlds at a time it takes ten until everybody is let go.
+        self.begun = time.time()
         self.sock = socket.create_connection((address, port), timeout=30, source_address=(source or "", own))
+        self.met = time.time()
         self.sock.setblocking(False)
         self.name = "%s:%s" % self.sock.getsockname()
         self.sent, self.total, self.ahead, self.got = 0, 0, [], b""
@@ -1498,7 +1500,17 @@ def world_one_address():
     time.sleep(0.5)
     over.set()
     come.join()
-    same("all that is his is at the copy", set(own.by().values()), {copy()})
+    by = own.by()
+    for one in own.all:
+        if by.get(one.name) == "original":
+            print(f"{one.name} began {one.begun:.3f}, was let in {one.met:.3f}, and the original knows {known('mch_0').get(one.name)}")
+            print("".join(line for line in open(f"{PLAY}/calls") if abs(float(line.split()[0]) - one.met) < 1.5))
+            [place] = glob.glob(f"/proc/{pid('mch_0')}/root{JOURNALS}/split-*")
+            for file in ("homes", "leave", "rest", "given"):
+                if os.path.exists(f"{place}/{file}"):
+                    text = open(f"{place}/{file}").read()
+                    print(f"{file}: {one.name in text}, {len(text.split())}: {text[:300]}")
+    same("all that is his is at the copy", set(by.values()), {copy()})
     same("nobody else, and nobody new", [count(clients.by()), count(Clients(12).by())], [{"original": 4}, {"original": 12}])
     asked = re.search(r"exec .* mch_0 -- \S* clients rest ", open(f"{PLAY}/calls").read())
     result("the original is to end those as well whom its server takes only now", asked, "it is not asked to")
@@ -1515,6 +1527,7 @@ def world_one_begins():
     own = Clients(3, source=his)
     with open(f"{PLAY}/slow-machine-create", "w") as file:
         file.write("2.5")
+    open(f"{PLAY}/calls", "a").close()
     asked = lambda words: len(re.findall(f" {words}", open(f"{PLAY}/calls").read()))
     run("nft", f"table ip deaf {{ chain comes {{ type filter hook input priority 0; ip daddr {his} tcp flags & (syn | ack) == syn | ack drop; }}; }}")
     done = []
