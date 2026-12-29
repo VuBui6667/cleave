@@ -1511,6 +1511,8 @@ def world_one_address():
                     text = open(f"{place}/{file}").read()
                     print(f"{file}: {one.name in text}, {len(text.split())}: {text[:300]}")
     same("all that is his is at the copy", set(by.values()), {copy()})
+    time.sleep(2)
+    same("and what he begins when it has been done for a while", count(Clients(4, source=his).by()), {copy(): 4})
     same("nobody else, and nobody new", [count(clients.by()), count(Clients(12).by())], [{"original": 4}, {"original": 12}])
     asked = re.search(r"exec .* mch_0 -- \S* clients rest ", open(f"{PLAY}/calls").read())
     result("the original is to end those as well whom its server takes only now", asked, "it is not asked to")
@@ -3412,15 +3414,20 @@ def world_replace_fails():
     ends_well(come)
 
 
+# The kernel of a real copy remembers how far its clients are. The connections of ours are new to theirs: what was lost it
+# says again after one second, and then after three.
+SAYS_AGAIN = 4.4
+
+
 def has_not_waited(what, *all):
     """For the original, while it started. If somebody has: when, and what was done then."""
     longest = max(all, key=lambda one: one.longest)
-    limit, said = nobody_there() + 3.2, ""
+    limit, said = nobody_there() + SAYS_AGAIN, ""
     if longest.longest >= limit and getattr(longest, "when", None):
         end = longest.when
         calls = [line[:230].rstrip() for line in open(f"{PLAY}/calls") if end - longest.longest - 1 < float(line.split()[0]) < end + 1]
         stands = [one for one in cleave("show")[1].splitlines() if longest.name in one]
-        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {limit - 3.2:.2f} s", *calls, *stands, *went_by(longest.name, stands, end - longest.longest - 0.05, end + 0.02)])
+        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {limit - SAYS_AGAIN:.2f} s", *calls, *stands, *went_by(longest.name, stands, end - longest.longest - 0.05, end + 0.02)])
     result(what, longest.longest < limit, f"{[one.longest for one in all]}\n{said}")
 
 

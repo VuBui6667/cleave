@@ -1164,10 +1164,10 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1582,3 +1582,3 @@
+@@ -1581,3 +1581,3 @@
                      }
--                } else if !is_shared && stands && is_wanted {
-+                } else if !is_shared && stands && !is_wanted {
+-                } else if !is_shared && stands && away.shared && !has_enough {
++                } else if !is_shared && stands && !away.shared && !has_enough {
                      share(cut, away)?;
 
 # A copy that is paused counts as one that has lost everybody
@@ -2394,11 +2394,11 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1536,3 +1536,3 @@
-             away.shared && !away.drains && !away.next.as_deref().is_some_and(Next::serves);
--        if !is_wanted {
-+        if away.drains {
-             // At once: whoever comes is the original's, and its tap may have the valve.
+@@ -1534,3 +1534,3 @@
+         let stands = has_copy && (has_original || away.next.is_some());
+-        let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
++        let has_enough = away.drains;
+         if has_enough {
 
 # Whoever breaks off what he hears of a copy is taken for one who answers the original
 # not run yet
@@ -2419,4 +2419,14 @@
 -    leave.extend(begun.chain(waiting).chain(clients).filter(is_theirs));
 +    leave.extend(begun.take(0).chain(waiting).chain(clients).filter(is_theirs));
      if all {
+
+# What somebody begins later is the original's again, though all that he has was to leave
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1535,3 +1535,3 @@
+         let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
+-        if has_enough {
++        if has_enough || !away.shared {
+             // At once: whoever comes is the original's, and its tap may have the valve.
 
