@@ -3629,9 +3629,9 @@ def world_replace_returns_not():
         file.write("worker-0")
     is_replaced(*replace(come), clients, comers, "original")
     same("it is served from there", [on(), count(come(6).by())], ["worker-1", {"second": 6}])
+    ends_well(come)
     ended, said = replace(come)
     same("whoever wants to replace it here once more hears that", [ended, "the machine runs on worker-1, and this has to run there" in said], [1, True])
-    ends_well(come)
 
 
 def world_replace_keeps_led():
