@@ -4,14 +4,22 @@ From the top of the repository:
 
 ```
 cargo test --release         # the small parts, each by itself
+tests/model.py               # every way in which a replacement can go, on paper
 sudo tests/split.py          # all of split, also to another worker, killed at every step
 sudo tests/valve.py 500      # 500 real TCP connections, each handed over at a random moment
 sudo tests/broken.py         # would they notice a mistake? Takes hours
 ```
 
-They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the first. On Ubuntu 24.04 they need `sudo
-apt-get install iproute2 psmisc python3 jq nftables tcpdump`. Network namespaces stand in for the machines, and a script
-that answers like `vx` stands in for Virtax. What only a copy of memory can show is tried in `lab/`.
+They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the first two. On Ubuntu 24.04 they need
+`sudo apt-get install iproute2 psmisc python3 jq nftables tcpdump`. Network namespaces stand in for the machines, and a
+script that answers like `vx` stands in for Virtax. What only a copy of memory can show is tried in `lab/`.
+
+`model.py` is not the program but a model of it: one client, one piece of work at a database, and one `replace`. It goes
+to every state that can be reached, 1,553 of them. Between any two steps whoever is at it may be killed, and somebody
+comes after him or nobody does. The time may run out, the original's worker may start again, and the copy may be gone.
+Nobody hears both of the two, the work is done once, and the connection always comes to have an owner. Then it leaves
+out each of twelve rules that the program keeps, one at a time, and has to find the shortest way to where that goes
+wrong.
 
 `broken.py` makes 424 small mistakes in the program, one at a time, and runs the tests until one of them fails.
 [broken.patch](broken.patch) has them all, and says which test noticed. 413 were noticed. Of the other eleven it says

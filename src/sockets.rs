@@ -23,6 +23,8 @@ const NEW: [&str; 2] = ["01", "08"];
 const LISTENS: &str = "0A";
 /// Somebody has begun, and not said yet that he has heard the answer.
 const BEGINS: &str = "03";
+/// Somebody here has begun, and nobody has answered.
+const UNANSWERED: &str = "02";
 /// It has been ended here, and that is on its way.
 const UNHEARD: [&str; 3] = ["04", "09", "0B"];
 /// Its last segment is on its way, or lost: nobody has anything to say any more.
@@ -41,6 +43,12 @@ impl Tcp {
     /// A connection over IPv4 that still has something to say.
     fn open(&self) -> Option<Flow> {
         OPEN.contains(&self.state.as_str()).then_some(())?;
+        self.flow()
+    }
+
+    /// One that has only been asked for from here.
+    fn unanswered(&self) -> Option<Flow> {
+        (self.state == UNANSWERED).then_some(())?;
         self.flow()
     }
 
@@ -130,6 +138,18 @@ pub fn network(process: u32) -> Option<u64> {
 /// The connections of all processes that are in such a network, and with such a
 /// one at the other end; each of them once.
 pub fn open(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
+    held_by_all(Tcp::open, which)
+}
+
+/// The same of those that a process has begun, and nobody has answered yet.
+pub fn unanswered(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
+    held_by_all(Tcp::unanswered, which)
+}
+
+fn held_by_all(
+    is_meant: impl Fn(&Tcp) -> Option<Flow>,
+    which: impl Fn(u64, Ipv4Addr) -> bool,
+) -> Vec<Open> {
     let mut networks = HashMap::new();
     let mut all = BTreeMap::new();
     for process in processes() {
@@ -140,7 +160,7 @@ pub fn open(which: impl Fn(u64, Ipv4Addr) -> bool) -> Vec<Open> {
             .entry(network)
             .or_insert_with(|| tcp(process).into_iter().collect::<HashMap<_, _>>());
         for (number, own) in held(process) {
-            if let Some(flow) = tcp.get(&number).and_then(Tcp::open)
+            if let Some(flow) = tcp.get(&number).and_then(&is_meant)
                 && which(network, *flow.peer.ip())
             {
                 let one = all.entry(number).or_insert_with(|| Open {

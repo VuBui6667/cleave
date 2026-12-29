@@ -20,6 +20,8 @@
 # help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1: the clients are a machine of
 # the cluster, on the same worker as the database. FEW=1: the server's machine has only a hundred ports for what it begins
 # itself, so what has started again wants one that the copy has nearly every time, and gets another one on the way.
+# YOUNG=1: none of its connections to the database gets older than two seconds, so it begins one at nearly any moment,
+# also in the one between the question what it has and the copy.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -80,7 +82,7 @@ rows)
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
         tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
     done
-    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" 'app.settings.version = "v1"' | give "$SERVER" /server.conf
+    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = 2"} 'app.settings.version = "v1"' | give "$SERVER" /server.conf
     run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server'
     READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;

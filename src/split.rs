@@ -857,18 +857,25 @@ fn hand_over(
         away.ask(&copy.id, held.left(), &take)
     })
     .context("the copy does not answer")??;
-    let came: (usize, usize) = serde_json::from_str(&came)?;
+    let (came, beside, late): (usize, usize, Vec<Flow>) = serde_json::from_str(&came)?;
     ensure!(
-        came.0 > 0 || away.next.is_some(),
+        came > 0 || away.next.is_some(),
         "nobody of them is connected any more"
     );
+    if !late.is_empty() {
+        // The server has begun these while the machine was copied. From the copy they are
+        // heard, once it is given what it has.
+        let others = valve::hold_more(cut.number, &late)?;
+        goes_on(&mut cut.work.split, true, true);
+        cut.work.split.others.extend(others);
+    }
     if let Some(first) = &order.first {
         vx::inside(&copy.id, first).context("what the copy does first")?;
     }
     cut.work.split.copy = Some(copy.id.clone());
     cut.write()?;
     step("checked");
-    Ok((held.give(fenced)?, came))
+    Ok((held.give(fenced)?, (came, beside)))
 }
 
 /// Writes into the journal that something is done which must not be done again.
