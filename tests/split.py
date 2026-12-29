@@ -744,9 +744,15 @@ def journals():
 
 
 def settled():
-    for _ in range(600):
+    for tick in range(600):
         if not journals():
             break
+        if tick % 200 == 199:  # that is long
+            try:
+                who = known(copy.last)
+            except (AttributeError, OSError):  # it was never there, or is gone
+                who = None
+            print(f"after {(tick + 1) // 20} s the copy has {who or 'nobody'}, and the load is {os.getloadavg()[0]:.0f}", flush=True)
         time.sleep(0.05)
     for log in glob.glob(f"{JOURNALS}/*.log"):
         print(open(log).read(), end="")
