@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        number: [1, 2, 3, 4, 5, 6]
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
@@ -29,19 +29,29 @@ jobs:
         run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
       - name: Build Cleave
         run: |
+          # The first two have the program as it was before.
+          [ "$NUMBER" -gt 2 ] || { git fetch -q --depth 1 origin 16720df668042ec3e999acf909e324bda37fdfa9 && git checkout -q FETCH_HEAD -- src bpf; }
           cargo build --release
           sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
-          # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
           [ $((NUMBER % 2)) = 1 ] || export APART=1
-          case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
-          # On every third one what has started again wants the ports that the copy still has.
-          case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
-          # And on the last two it begins something with the database at nearly any moment.
-          [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
-          OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
-      - name: What it said where something was wrong
-        if: failure()
-        run: for one in $(ls -t ~/.cleave-lab/crowd/*/[0-9]* | head -n 12); do echo "== $one"; tail -n 40 "$one"; done
+          VX_TIMES=/tmp/vx-times MANY=32 YOUNG=1 OF=rows REPLACE=1 lab/long.sh "young-$NUMBER" 30
+      - name: Where everybody was held for long
+        if: always()
+        run: |
+          nproc; uptime; sudo python3 -I - <<'X'
+          import glob, os, re
+          calls = sorted((float(b), float(e), what) for b, e, what in (l.rstrip("\n").split(" ", 2) for l in open("/tmp/vx-times") if l.count(" ") > 1))
+          for at, (began, end, what) in enumerate(calls):
+              if not what.startswith("machine capture"): continue
+              given = [one for one in calls[at:at + 60] if "clients take" in one[2]]
+              if not given or given[-1][1] - began < 1.5 or given[0][0] - began > 12: continue
+              print(f"== a capture at {began:.3f}, and everybody had come {given[-1][1] - began:.2f} s later")
+              for b, e, w in calls[max(0, at - 6):at + 60]:
+                  if b < given[-1][1] + 0.5: print(f"   {b - began:7.3f} to {e - began:7.3f}  {w[:130]}")
+          for file in glob.glob(os.path.expanduser("~runner/.cleave-lab/crowd/*/[0-9]*")):
+              said = open(file, errors="replace").read(); held = re.search(r"held for (\d+) ms", said)
+              if held and int(held[1]) > 1500: print("== " + file); print(said[:3000])
+          X
