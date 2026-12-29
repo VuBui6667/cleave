@@ -3842,6 +3842,28 @@ def world_replace_keeps_divided():
     ends_well(come, "other")
 
 
+def world_replace_keeps_nobody_decides():
+    print("== whoever could decide is killed when the original has just been silenced, and not been asked yet what it has")
+    come, data, clients, inner, comers = keeps()
+    stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
+
+    def alone():
+        wait(stays, 30)
+        for one in stays():
+            os.kill(int(one), signal.SIGKILL)
+
+    threading.Thread(target=alone, daemon=True).start()
+    has("the command is killed", replace(come, words=("--patience", 3), die_at="silent")[1], "killed at: silent")
+    same("nobody is left", stays(), [])
+    goes_on = lambda: [set(clients.by().values()), set(inner.by().values())] == [{"original"}, {"original"}]
+    same("and all go on with the original by themselves", wait(goes_on, 15), True)
+    data.goes_on(clients, inner)
+    result("what it has asked the other machine meanwhile it asks again at once", 3 < data.all[0].longest < 5, data.all[0].longest)
+    same("what is left is cleared away", cleave("settle")[0], 0)
+    settled()
+    same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
+
+
 def world_replace_keeps_undone():
     print("== the same, and nothing comes of it")
     come, data, clients, inner, comers = keeps()
