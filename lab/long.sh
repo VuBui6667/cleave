@@ -69,7 +69,7 @@ answers)
     give "$SERVER" /model.gguf <"$LAB/$FILE"
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
 rows)
-    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all "") FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
+    MANY=${MANY:-16} PORT=3000 WHO=("${KILLS-command}") FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
     BEHIND=$(WORKER=${APART:+$OTHER} && WORKER=${WORKER:-$HERE_IS} && machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
@@ -128,7 +128,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
-        [ -z "$DIE" ] || strike "$DIE" $((RANDOM % 2 ? RANDOM % 150 : RANDOM % 3000)) >"$STRUCK" & STRIKE=$!
+        [ -z "$DIE" ] || strike "$DIE" $((70 + RANDOM % 60)) >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"

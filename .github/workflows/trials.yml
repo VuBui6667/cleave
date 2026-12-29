@@ -1,15 +1,8 @@
-# `cleave replace` again and again for a PostgREST that writes into a PostgreSQL, on several runners at once, each with a
-# Virtax of its own on two workers: `OF=rows REPLACE=1 lab/long.sh`. One commit, and what came of it is in the log of the
-# run. In a fork: git push origin HEAD:lab-trials
+# An experiment: the command is killed just as it has given the clients to the copy, and whoever waits is looked at.
 name: trials
 on:
   push:
     branches: [lab-trials]
-  workflow_dispatch:
-    inputs:
-      minutes:
-        description: For how long, on each runner
-        default: "100"
 permissions:
   contents: read
 jobs:
@@ -19,10 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     env:
       NUMBER: ${{ matrix.number }}
-      MINUTES: ${{ inputs.minutes || '100' }}
     steps:
       - uses: actions/checkout@v5
       - name: Install Virtax
@@ -32,13 +24,15 @@ jobs:
           cargo build --release
           sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
+          sudo apt-get install -y -qq tcpdump "linux-tools-$(uname -r)" linux-tools-common >/dev/null 2>&1; which tcpdump bpftool || true
       - name: Replace it again and again
         run: |
-          # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
-          [ $((NUMBER % 2)) = 1 ] || export APART=1
-          case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
-          # On every third one what has started again wants the ports that the copy still has.
-          case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
-          # And on the last two it begins something with the database at nearly any moment.
-          [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
-          OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
+          set +e; . lab/here.sh; export VX_TIMES=/tmp/vx-times INSIDE=1 OF=rows REPLACE=1; : >/tmp/vx-times; : >/tmp/dumps; chmod 666 /tmp/vx-times
+          [ "$NUMBER" -lt 11 ] || export KILLS=
+          sudo tcpdump -Z root -i any -s 120 -B 32768 -C 100 -W 6 -w /tmp/cap 'tcp port 3000 or icmp' >/tmp/tcpdump.log 2>&1 &
+          lab/long.sh "stall-$NUMBER" 60 >/tmp/out 2>&1 & LONG=$!
+          tail -F /tmp/out --pid=$LONG 2>/dev/null | while read -r line; do
+              echo "$(date -u +%T) $line"
+              case $line in *"STALL port "*) port=${line#*STALL port }; port=${port%% *}; bash lab/dump.sh "$port" & ;; esac
+          done
+          wait $LONG; echo "ended with $?"; sleep 15; tail -n 3 /tmp/tcpdump.log; grep -c "^##### client" /tmp/dumps; head -c 900000 /tmp/dumps
