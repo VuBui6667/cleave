@@ -786,27 +786,28 @@ static __always_inline int from_far(struct __sk_buff *skb, struct headers *heade
 }
 
 // Whether the original has nothing to say, whoever it is to: it leaves as a whole,
-// or has left. Those excepted who are still served there, by a door.
-static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *headers)
+// or has left. Those excepted who are still served there, by a door. Gives the owner
+// of that cut then, and else the original.
+static __always_inline __u32 says_nothing(struct __sk_buff *skb, struct headers *headers)
 {
 	struct door door = {};
 	__u32 id = skb->ifindex, *with = bpf_map_lookup_elem(&LEAVES, &id);
 	struct cut *cut;
 
 	if (!with || skb->protocol == bpf_htons(ETH_P_ARP))
-		return 0;
+		return ORIGINAL;
 	id = *with;
 	cut = cut_of(&id);
 	if (!cut || cut->owner == ORIGINAL)
-		return 0;
+		return ORIGINAL;
 	if (headers) {
 		door.machine = headers->ip.saddr;
 		door.port = headers->tcp.source;
 		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
-			return 0;
+			return ORIGINAL;
 	}
 	saw(skb, id, cut->owner == NOBODY ? HELD_SAID : LATE_SAID);
-	return 1;
+	return cut->owner;
 }
 
 // The original has started again, and says something on a connection of its own. If
@@ -857,13 +858,19 @@ int original_out(struct __sk_buff *skb)
 	}
 	headers = segment(skb);
 	if (!headers)
-		return says_nothing(skb, NULL) ? TCX_DROP : TCX_NEXT;
+		return says_nothing(skb, NULL) == ORIGINAL ? TCX_NEXT : TCX_DROP;
 	cut = said_on(headers, &id, &has);
 	// If it has started again since then this is another connection, and its own.
 	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
 		listen_out(headers);
-	if (!cut)
-		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
+	if (!cut) {
+		__u32 whose = says_nothing(skb, headers);
+
+		if (whose == ORIGINAL)
+			return by_another_port(skb, headers, 0);
+		// It may be the original's again.
+		return whose == NOBODY ? not_now_here(skb, headers) : TCX_DROP;
+	}
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_SAID);

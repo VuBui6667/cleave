@@ -564,6 +564,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     }
     let away = &cut.work.split;
     let held = Held::begin(cut.number, tap, machine.address, flows, away.is(), patience)?;
+    step("silent");
     let (mut many, mut beside) = (flows.len(), 0);
     if is_whole || !chosen.homes.is_empty() {
         // From now on nobody comes from their addresses, but one may have.

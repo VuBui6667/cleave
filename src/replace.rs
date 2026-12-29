@@ -511,6 +511,11 @@ fn begun(order: &Order) -> Result<Option<u32>> {
     };
     let number = cut.number;
     let away = &cut.work.split;
+    ensure!(
+        split::stands(&cut)?,
+        "cut {number} of this machine is not settled yet, and that is tried again until it is: \
+         `cleave settle {number}` says what is in the way"
+    );
     if away.next.is_some() && !away.drains {
         ensure!(
             !split::is_lost(&cut, away),

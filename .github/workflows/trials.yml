@@ -42,6 +42,3 @@ jobs:
           # And on the last two it begins something with the database at nearly any moment.
           [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
-      - name: What it said where something was wrong
-        if: failure()
-        run: for one in $(ls -t ~/.cleave-lab/crowd/*/[0-9]* | head -n 12); do echo "== $one"; tail -n 40 "$one"; done

@@ -2434,11 +2434,11 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -769,3 +769,3 @@
+@@ -805,3 +805,3 @@
  		door.port = headers->tcp.source;
 -		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
 +		if (bpf_map_lookup_elem(&SHARES, &door))
- 			return 0;
+ 			return ORIGINAL;
 
 # That a machine leaves is remembered if the command was killed before anybody was held
 # not run yet
@@ -2657,4 +2657,34 @@
          let others = valve::hold_more(cut.number, &late)?;
 -        goes_on(&mut cut.work.split, true, true);
          cut.work.split.others.extend(others);
+
+# A program that came only halfway into the machine keeps everything from being tidied up
+# not run yet
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -208,3 +208,3 @@
+                 "cd '{place}' || exit 0; [ ! -x cleave ] || \
+-                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && rm -rf '{place}'"
++                 ./cleave clients release {address} '{place}' && rm -rf '{place}'"
+             ),
+
+# Somebody who asks for something new is told that the copy is gone, when only something is in the way
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -514,3 +514,3 @@
+     ensure!(
+-        split::stands(&cut)?,
++        true,
+         "cut {number} of this machine is not settled yet, and that is tried again until it is: \
+
+# An original that has been silenced and not been asked yet what it has does not hear that it is not now
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -871,3 +871,3 @@
+ 		// It may be the original's again.
+-		return whose == NOBODY ? not_now_here(skb, headers) : TCX_DROP;
++		return TCX_DROP;
+ 	}
 

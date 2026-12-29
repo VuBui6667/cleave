@@ -29,7 +29,7 @@ LABEL=cleave-lab=crowd PYTHON=docker.io/library/python:3-alpine STEPS=(journal r
 [ -z "${REPLACE:-}" ] || { TO=1 STEPS=(captured given direct checked moved held); }
 [ $OF != rows ] || [ -n "${REPLACE:-}" ] || { echo "$NAME: NO TRIAL: rows needs REPLACE=1"; exit 1; }
 R=$LAB/crowd/$NAME; rm -rf "$R"; mkdir -p "$R"
-fail() { echo "$NAME: FAILED: $*"; BAD=1; }
+fail() { echo "$NAME: FAILED: $*"; BAD=1; [ ! -s "$R/${ROUNDS:-}" ] || tail -n 25 "$R/$ROUNDS" | sed 's/^/      | /'; }
 id() { jq -r .id; }
 WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
     while read -r name at; do ! ip -o -4 addr | grep -qF " $at/" || echo "$name"; done)
@@ -106,7 +106,18 @@ ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | t
 ADDRESS=$(address "$SERVER") ADDRESS_INSIDE=$(address "$SERVER"); [ -z "${REPLACE:-}" ] || ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd $PYTHON 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
 [ -z "${INSIDE:-}" ] || ADDRESS=$ADDRESS_INSIDE:$PORT
 for file in tests/split.py tests/repair.py lab/comers.py lab/crowd.py; do bring "/${file##*/}" <"$HERE/../$file"; done; [ $OF != files ] || bring /sums <"$R/sums"
-there python3 -u /comers.py "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums & CROWD=$!
+# Whoever listens to a machine for so long may lose the connection, as once after 54 minutes. So what they say is written
+# down where they are, and fetched from there.
+crowd() {
+    local at=1 code='' until=$((SECONDS + ${MINUTES%.*} * 60 + 300))
+    there sh -c 'setsid nohup sh -c "python3 -u /comers.py \"\$@\" >/said 2>&1; echo \$? >/code" sh "$@" >/dev/null 2>&1 </dev/null &' sh "$@"
+    while [ -z "$code" ] && [ $SECONDS -lt $until ]; do
+        sleep 2; code=$(there cat /code 2>/dev/null)
+        there tail -n "+$at" /said >"$R/said" 2>/dev/null && { cat "$R/said"; at=$((at + $(wc -l <"$R/said"))); }
+    done
+    return "${code:-1}"
+}
+crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums & CROWD=$!
 sleep 15
 
 ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
@@ -157,4 +168,5 @@ fi
 HELD=($(printf '%s\n' "${HELD[@]}" | sort -n))
 [ $ROUNDS = 0 ] || echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[${#HELD[@]} ? ${#HELD[@]} - 1 : 0]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"
 for one in "$SERVER" ${CLIENTS:-} ${BEHIND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
-[ -n "$BAD" ] || echo "$NAME: OK"
+[ -z "$BAD" ] || exit 1
+echo "$NAME: OK"
