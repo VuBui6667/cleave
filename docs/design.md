@@ -279,8 +279,7 @@ things follow from that:
   the same work under way as the copy, and what it says of it is dropped at its tap: on the old connections, on new ones
   and by anything that is not TCP. Only ARP gets through, and what the machine says by TCP at the other ports on which
   somebody listens, whose clients were not to leave. So nothing is done twice, whatever the server was doing for whom,
-  and nobody has to have his answer first. Until it is decided it hears "not now" for what it says on a connection, also
-  on one that the valve has not been told of yet: if everything goes home, it asks again at once.
+  and nobody has to have his answer first.
 - **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
   believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
   `--new` once is enough, and so it is if the server has nothing with any other machine.

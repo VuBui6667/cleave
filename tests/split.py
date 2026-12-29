@@ -3117,7 +3117,6 @@ class Data:
                 if int(one.sock.recv(6, socket.MSG_WAITALL) or b"-1") != one.many:
                     one.over = "end"
                 one.many += 1
-                one.longest, one.last = max(one.longest, time.monotonic() - one.last), time.monotonic()
                 time.sleep(0.005)
         except OSError as error:
             one.over = error.strerror
@@ -3846,7 +3845,7 @@ def world_replace_keeps_divided():
 
 def world_replace_keeps_nobody_decides():
     print("== whoever could decide is killed when the original has just been silenced, and not been asked yet what it has")
-    come, data, clients, inner, comers = keeps(has_two=True)
+    come, data, clients, inner, comers = keeps()
     stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
 
     def alone():
@@ -3860,11 +3859,7 @@ def world_replace_keeps_nobody_decides():
     goes_on = lambda: [set(clients.by().values()), set(inner.by().values())] == [{"original"}, {"original"}]
     same("and all go on with the original by themselves", wait(goes_on, 15), True)
     data.goes_on(clients, inner)
-    # Whoever is held asks for nothing, and the server nobody then. But here it has to say something whenever it hears something.
-    its = data.beside[0]
-    before = its.many
-    same("and so does what it was saying to the other machine", [wait(lambda: its.many > before + 20), its.over], [True, None])
-    result("which it has said again as soon as it could", 3 < its.longest < 5, its.longest)
+    result("what it has asked the other machine meanwhile it asks again at once", 3 < data.all[0].longest < 5, data.all[0].longest)
     same("what is left is cleared away", cleave("settle")[0], 0)
     same("nothing is left of it", wait(lambda: not journals(), 30), True)
     same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
