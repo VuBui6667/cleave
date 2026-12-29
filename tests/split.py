@@ -3374,8 +3374,18 @@ def has_not_waited(what, *all):
     if longest.longest >= limit and getattr(longest, "when", None):
         end = longest.when
         calls = [line[:230].rstrip() for line in open(f"{PLAY}/calls") if end - longest.longest - 1 < float(line.split()[0]) < end + 1]
-        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {limit - 3.2:.2f} s", *calls, *(one for one in cleave("show")[1].splitlines() if longest.name in one)])
+        stands = [one for one in cleave("show")[1].splitlines() if longest.name in one]
+        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {limit - 3.2:.2f} s", *calls, *stands, *went_by(longest.name, stands, end - longest.longest - 0.3, end + 0.3)])
     result(what, longest.longest < limit, f"{[one.longest for one in all]}\n{said}")
+
+
+def went_by(name, stands, begin, end):
+    """What was written down on the worker of those who come from another machine: of one, also under the port by which
+    the copy knows him."""
+    ports = {name.split(":")[1], *(one.split()[0].split(":")[1] for one in stands if " stands for " in one)}
+    lines = run("tcpdump", "-nn", "-tt", "-S", "-r", f"{PLAY}/inner.pcap", " or ".join(["icmp", *(f"port {one}" for one in ports)]), check=False).splitlines()
+    lines = [line[:210] for line in lines if re.match(r"\d+\.\d+ ", line) and begin < float(line.split()[0]) < end]
+    return lines if len(lines) < 240 else [*lines[:120], "...", *lines[-120:]]
 
 
 def world_replace_inner():
@@ -3401,6 +3411,8 @@ def keeps(many=12, inner=3, is_elsewhere=False, **more):
     """A server that is itself connected to another machine, those who come from outside, and those who come from there."""
     world(0)
     come, there = edge(), another(is_elsewhere)
+    words = ["tcpdump", "-Z", "root", "-i", "any", "-s", "100", "-B", "32768", "-w", f"{PLAY}/inner.pcap", f"host {OTHER} or host 10.9.0.101 or icmp"]
+    subprocess.Popen(words, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     data = Data(there, **more)
     return come, data, come(many), there(lambda: Clients(inner)), Comers(come)
 
