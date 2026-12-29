@@ -194,7 +194,8 @@ impl Cut {
         Ok(())
     }
 
-    /// Takes the address and the program out of the machine again.
+    /// Takes the address and the program out of the machine again. If whoever brought the
+    /// program was killed in the middle of that it does not run. Then it has kept nothing.
     pub fn leave(&self, place: &str, address: Ipv4Addr) -> Result<()> {
         let machine = &self.machine;
         if !vx::runs(machine)? {
@@ -204,8 +205,8 @@ impl Cut {
         vx::inside(
             machine,
             &format!(
-                "cd '{place}' || exit 0; \
-                 [ ! -x cleave ] || ./cleave clients release {address} '{place}' && rm -rf '{place}'"
+                "cd '{place}' || exit 0; [ ! -x cleave ] || \
+                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && rm -rf '{place}'"
             ),
         )
         .context("tidying up in the machine")?;
