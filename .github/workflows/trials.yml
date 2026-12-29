@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3, 4]
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
@@ -29,15 +29,19 @@ jobs:
         run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
       - name: Build Cleave
         run: |
-          # The first two have the program as it was before.
-          [ "$NUMBER" -gt 2 ] || { git fetch -q --depth 1 origin 16720df668042ec3e999acf909e324bda37fdfa9 && git checkout -q FETCH_HEAD -- src bpf; }
           cargo build --release
           sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
+          # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
           [ $((NUMBER % 2)) = 1 ] || export APART=1
-          MANY=32 YOUNG=1 OF=rows REPLACE=1 lab/long.sh "young-$NUMBER" 30
+          case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
+          # On every third one what has started again wants the ports that the copy still has.
+          case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
+          # And on the last two it begins something with the database at nearly any moment.
+          [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
+          OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
       - name: What it said where something was wrong
         if: failure()
         run: for one in $(ls -t ~/.cleave-lab/crowd/*/[0-9]* | head -n 12); do echo "== $one"; tail -n 40 "$one"; done

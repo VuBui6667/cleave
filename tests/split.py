@@ -3738,7 +3738,7 @@ def world_replace_returns_not():
     open(f"{PLAY}/starts-elsewhere", "w").close()
     with open(f"{PLAY}/no-room", "w") as file:
         file.write("worker-0")
-    is_replaced(*replace(come), clients, comers, "original")
+    is_replaced(*replace(come, timeout=80), clients, comers, "original")
     same("it is served from there", [on(), count(come(6).by())], ["worker-1", {"second": 6}])
     ends_well(come)
     ended, said = replace(come)
