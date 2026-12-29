@@ -298,7 +298,7 @@ impl Machine {
     /// Starts a copy beside the machine, from a point that is ready, on copies
     /// of its disks. It may send nothing to the outside, and if it is to be
     /// silent nothing to anybody.
-    pub fn copy(&self, point: &str, name: &str, network: &str, silent: bool) -> Result<Self> {
+    pub fn copy(&self, point: &str, name: &str, silent: bool) -> Result<Self> {
         let disks = &json(&["point", "get", point])?["disks"];
         let mut boot = None;
         let mut words = vec![];
@@ -313,7 +313,7 @@ impl Machine {
             }
         }
         let boot = boot.context("the point has no boot disk")?;
-        let net = format!("{}={network}", self.net);
+        let net = format!("{}={}", self.net, self.network);
         let that = |sends: &str| {
             let sends = format!("{}={sends}", self.net);
             let mut all = vec!["machine", "create", &boot, "--point", point];
