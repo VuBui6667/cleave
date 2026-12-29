@@ -2493,10 +2493,10 @@
 # not run yet
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -712,3 +712,2 @@
-         if let Ok(port) = others.get(&key, 0) {
--            has.goes_by = port;
-             by_others.push((*flow, u16::from_be_bytes(port)));
+@@ -727,3 +727,2 @@
+         {
+-            has.goes_by = other.port;
+             by_others.push((*flow, u16::from_be_bytes(other.port)));
 
 # Other machines are led to the copy by the port that the machine knows, and not by that which they know
 # not run yet
@@ -2522,10 +2522,10 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -814,3 +814,3 @@
+@@ -823,3 +823,3 @@
  
--	if (known && known->port != not_by) {
-+	if (known && (not_by || !not_by)) {
+-	if (known && known->tap == other.tap && known->port != not_by) {
++	if (known && (not_by || known->tap == other.tap)) {
  		other = *known;
 
 # What the copy says at first bears the port that only the machine knows
@@ -2547,4 +2547,24 @@
 -	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
 +	    (goes_by && !skb->ifindex && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
  		return TCX_DROP;
+
+# What went by another port does so for whoever has the address next, too
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -823,3 +823,3 @@
+ 
+-	if (known && known->tap == other.tap && known->port != not_by) {
++	if (known && known->port != not_by) {
+ 		other = *known;
+
+# What went by another port is handed over so for whoever has the address next, too
+# not run yet
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -725,3 +725,3 @@
+         if let Ok(other) = others.get(&key, 0)
+-            && other.tap == tap
++            && (other.tap == tap || tap > 0)
+         {
 
