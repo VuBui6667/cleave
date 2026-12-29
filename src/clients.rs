@@ -153,7 +153,12 @@ pub enum Errand {
     },
     /// In the copy, before it goes: what it was given beside its clients is over, and
     /// the other end hears it
-    Part { place: PathBuf },
+    Part {
+        place: PathBuf,
+        /// In the original: nobody hears it from there
+        #[arg(long)]
+        at_once: bool,
+    },
     /// In the copy: all the connections that it has are over
     Close {
         #[command(flatten)]
@@ -765,7 +770,7 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     Ok(left.into_iter().collect())
 }
 
-fn part(place: &Path) -> Result<()> {
+fn part(place: &Path, at_once: bool) -> Result<()> {
     let given = read(place, GIVEN).unwrap_or_default();
     for one in sockets::open(|_, _| true) {
         if given.contains(&one.flow) {
@@ -773,7 +778,7 @@ fn part(place: &Path) -> Result<()> {
         }
     }
     let until = Instant::now() + TO_PART;
-    while Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {
+    while !at_once && Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {
         thread::sleep(TICK * 10);
     }
     Ok(())
@@ -865,7 +870,7 @@ pub fn run(errand: &Errand) -> Result<String> {
             given.as_deref(),
             but.as_deref(),
         )?)?),
-        Errand::Part { place } => part(place).map(|()| String::new()),
+        Errand::Part { place, at_once } => part(place, *at_once).map(|()| String::new()),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {

@@ -452,6 +452,12 @@ There are other ways, and most of them are better where they fit.
   replaced before that copy has gone.
 - Somebody who has vanished without a word, as when a computer has been switched off, keeps the original from being
   stopped: nobody can tell him from one who is late. The command names him after a minute.
+- If it stops halfway like that, and you end it with `cleave drain`, the original goes on as it is. What its server had
+  open with other machines is over then, because the copy has gone on with it, and the server has to connect again.
+- What has started again may want a port that the copy still has, and then goes by another one
+  ([above](#the-original-starts-again)). Such a connection needs the valve for as long as it stands, also when the copy
+  has gone. If the machine is moved to another worker, or a new version of Cleave makes its lists in the kernel anew, it
+  breaks, and the server has to connect again. What a router says of too long a packet on it does not reach the server.
 - Whoever begins while the connections are held waits until the copy has them, and knows how to reach everybody. TCP
   asks again every second.
 - Nothing is taken back on the original's disk if the new version does not come up. A capture of the machine (`vx
