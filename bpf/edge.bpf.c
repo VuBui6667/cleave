@@ -87,6 +87,16 @@ struct {
 	__type(value, struct door);
 } EDGE_BACK SEC(".maps");
 
+// The same for a connection that the machine has begun, by its other end and the copy's
+// door: two of them may have the same port, and be known by different ones.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(map_flags, BPF_F_NO_PREALLOC);
+	__uint(max_entries, 65536);
+	__type(key, struct caller);
+	__type(value, struct door);
+} EDGE_OWN SEC(".maps");
+
 struct {
 	__uint(type, BPF_MAP_TYPE_LRU_HASH);
 	__uint(max_entries, 1 << 16);
@@ -234,7 +244,7 @@ SEC("classifier")
 int edge_out(struct __sk_buff *skb)
 {
 	struct headers *headers = segment(skb);
-	struct door from = {}, *known;
+	struct door from = {}, *known, *own;
 	struct caller caller = {};
 	struct first *first;
 	struct with *with;
@@ -245,8 +255,12 @@ int edge_out(struct __sk_buff *skb)
 	from.port = headers->tcp.source;
 	caller.address = headers->ip.daddr;
 	caller.port = headers->tcp.dest;
+	caller.door = from;
 	known = bpf_map_lookup_elem(&EDGE_BACK, &from);
-	caller.door = known ? *known : from;
+	if (known && (own = bpf_map_lookup_elem(&EDGE_OWN, &caller)))
+		known = own;
+	if (known)
+		caller.door = *known;
 	with = bpf_map_lookup_elem(&EDGE_WITH, &caller);
 	if (known) {
 		// He would not know who this is, and break it off. It is said again.

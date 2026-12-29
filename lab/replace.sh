@@ -16,8 +16,7 @@
 #             gets a newer version. Each row takes 0.2 s, and PostgreSQL keeps a process for each connection that PostgREST
 #             has with it: those that were there before have to write to the end. It is counted what is written twice, what
 #             is missing, and who was told that it went wrong. And one request has a transaction open for OPEN seconds: it
-#             begins just before, and ends when what is new serves. APART=1: PostgreSQL is on the other worker,
-#             and with UNLED=1 nobody leads it to the copy there
+#             begins just before, and ends when what is new serves. APART=1: PostgreSQL is on the other worker
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
 # FINISH=3: with --finish 3.
@@ -42,7 +41,7 @@ machine() { # image, memory, what runs in it, and its name if it is not the serv
 }
 cached() { [ -s "$LAB/${1##*/}" ] || curl -fsSL "$1" -o "$LAB/${1##*/}"; }
 
-NEXT=${NEXT:-4} LED=${APART:-}; [ -z "${UNLED:-}" ] || LED=
+NEXT=${NEXT:-4}
 case $KIND in
 answers)
     MANY=${MANY:-8} EACH=${EACH:-900} PORT=8080 FROM=https://huggingface.co/bartowski
@@ -107,10 +106,10 @@ if [ -n "${WITHOUT:-}" ]; then
     until run "$SERVER" sh -c "$READY" >/dev/null 2>&1; do sleep 0.5; done
     echo "    it is started again without Cleave, and serves after $(bc <<<"$(now) - $BEGINS") s"
 else
-    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$INGRESS\" --new \"$NEW\" --ready \"$READY\"${LED:+ --worker \"$SECOND\"}${FINISH:+ --finish $FINISH}"
+    echo "\$ cleave replace box-$NAME --port $PORT --to $OTHER --edge \"$INGRESS\" --new \"$NEW\" --ready \"$READY\"${APART:+ --worker \"$SECOND\"}${FINISH:+ --finish $FINISH}"
     # What whoever stays with it says goes with the copy, and is wanted if something is wrong.
     (while sleep 0.5; do sudo sh -c 'cat /var/lib/cleave/*.log' >"$R/said.new" 2>/dev/null && [ -s "$R/said.new" ] && mv "$R/said.new" "$R/said"; done) & SAID=$!
-    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$INGRESS" ${LED:+--worker "$SECOND"} --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
+    as_root replace "$SERVER" --port $PORT --to "$OTHER" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$NEW" --ready "$READY" ${FINISH:+--finish "$FINISH"} 2>&1 | sed 's/^/    /'
     [ "${PIPESTATUS[0]}" = 0 ] || fail "replace ended with an error"
 fi
 ENDS=$(now)

@@ -102,8 +102,7 @@ gets what is new, and once with it: so the new version serves some twelve second
 connections of its own. Nobody waits for that, as the copy serves whoever comes.
 
 **If the database is on the other worker** it is the same with `--worker "ssh worker-1"`: there it is led to the copy at
-its own tap. Without that it is reached by way of the first worker, and what it says to the copy waits while the
-original starts again.
+its own tap. Without that `replace` says what is missing, and changes nothing.
 
 Until release 0.1.6 these connections broke in the copy. PostgREST noticed when it used one, told its client that
 something went wrong (503), and made another one. And as both halves had the same work under way, 8 of 2,256 rows were
