@@ -3860,7 +3860,7 @@ def world_replace_keeps_nobody_decides():
     data.goes_on(clients, inner)
     result("what it has asked the other machine meanwhile it asks again at once", 3 < data.all[0].longest < 5, data.all[0].longest)
     same("what is left is cleared away", cleave("settle")[0], 0)
-    settled()
+    same("nothing is left of it", wait(lambda: not journals(), 30), True)
     same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
 
 
