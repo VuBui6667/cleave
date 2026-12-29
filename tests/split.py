@@ -486,7 +486,7 @@ class Client:
         self.sock.setblocking(False)
         self.name = "%s:%s" % self.sock.getsockname()
         self.sent, self.total, self.ahead, self.got = 0, 0, [], b""
-        self.answers, self.by, self.over, self.wrong, self.longest = 0, b"", None, None, 0.0
+        self.answers, self.by, self.over, self.wrong, self.longest, self.when = 0, b"", None, None, 0.0, None
         self.last = time.monotonic()
         self.unsaid, self.leaves = b"", False
         all.append(self)
@@ -526,8 +526,9 @@ class Client:
             if line + b"\n" != answer(by, number, total):
                 self.wrong = self.wrong or f"{line[:60]!r}, not number {number} with {total}"
             now = time.monotonic()
-            self.longest, self.last = max(self.longest, now - self.last), now
-            self.answers, self.by = self.answers + 1, by
+            if now - self.last > self.longest:
+                self.longest, self.when = now - self.last, time.time()
+            self.last, self.answers, self.by = now, self.answers + 1, by
 
 
 class Clients(threading.Thread):
@@ -3267,6 +3268,17 @@ def world_replace_fails():
     ends_well(come)
 
 
+def has_not_waited(what, *all):
+    """For the original, while it started. If somebody has: when, and what was done then."""
+    longest = max(all, key=lambda one: one.longest)
+    limit, said = nobody_there() + 3.2, ""
+    if longest.longest >= limit and getattr(longest, "when", None):
+        end = longest.when
+        calls = [line[:230].rstrip() for line in open(f"{PLAY}/calls") if end - longest.longest - 1 < float(line.split()[0]) < end + 1]
+        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {limit - 3.2:.2f} s", *calls, *(one for one in cleave("show")[1].splitlines() if longest.name in one)])
+    result(what, longest.longest < limit, f"{[one.longest for one in all]}\n{said}")
+
+
 def world_replace_inner():
     print("== some come from another machine, and go along")
     world(0)
@@ -3274,7 +3286,7 @@ def world_replace_inner():
     clients, inner, comers = come(4), there(lambda: Clients(2)), Comers(come)
     is_replaced(*replace(come), clients, comers, "original")
     same("those are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 2}, []])
-    result("and have not waited longer than the others", max(one.longest for one in inner.all) < nobody_there() + 3.2, [one.longest for one in inner.all])
+    has_not_waited("and have not waited longer than the others", *inner.all)
     same("and who comes from there now gets what is new", count(there(lambda: Clients(4)).by()), {"second": 4})
     same("it has started again once", open(f"{PLAY}/calls").read().count(" machine start "), 1)
     ends_well(come, "other")
@@ -3306,8 +3318,7 @@ def world_replace_keeps():
     has("nor need these the original any more", said, ", nor 4 with other machines")
     same("those who come from there are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 3}, []])
     data.goes_on(clients, inner)
-    longest = data.all[0].longest, max(one.longest for one in inner.all)
-    result("neither has waited for the original while it started", max(longest) < nobody_there() + 3.2, longest)
+    has_not_waited("neither has waited for the original while it started", data.all[0], *inner.all)
     news = come(6)
     same("what is new has a connection of its own", [count(news.by()), wait(lambda: data.all[-1].many > 20)], [{"second": 6}, True])
     same("by another port, though it wanted the same", [one.port == data.all[0].port for one in data.all], [True] + [False] * (len(data.all) - 1))
@@ -3326,8 +3337,7 @@ def world_replace_keeps_elsewhere():
     has("nor need these the original any more", said, ", nor 4 with other machines")
     same("those who come from there are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 3}, []])
     data.goes_on(clients, inner)
-    longest = data.all[0].longest, max(one.longest for one in inner.all)
-    result("neither has waited for the original while it started", max(longest) < nobody_there() + 3.2, longest)
+    has_not_waited("neither has waited for the original while it started", data.all[0], *inner.all)
     ends_well(come, "other")
 
 
