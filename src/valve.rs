@@ -433,14 +433,16 @@ pub fn leaves(tap: &str, cut: u32, beside: &Doors) -> Result<()> {
 /// The original of this cut may speak again, whatever it is.
 pub fn speaks_again(cut: u32) -> Result<()> {
     let _turn = turn()?;
-    let Ok(mut leaves) = table::<u32, u32>(LEAVES) else {
-        return Ok(()); // this node has started again
+    // This node may have started again, or another version was here, and only some of the
+    // lists have been made anew beside what that has left.
+    let (Ok(mut leaves), Ok(mut doors)) = (table::<u32, u32>(LEAVES), table::<Door, u32>(BESIDE))
+    else {
+        return Ok(());
     };
     let all: Vec<(u32, u32)> = leaves.iter().filter_map(Result::ok).collect();
     for (tap, _) in all.iter().filter(|(_, with)| *with == cut) {
         leaves.remove(tap)?;
     }
-    let mut doors = table::<Door, u32>(BESIDE)?;
     let all: Vec<(Door, u32)> = doors.iter().filter_map(Result::ok).collect();
     for (door, _) in all.iter().filter(|(_, with)| *with == cut) {
         doors.remove(door)?;

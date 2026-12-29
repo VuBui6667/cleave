@@ -1396,12 +1396,12 @@ def world_finish_killed():
     same("nobody has noticed", clients.wrong(), [])
 
 
-def of_another_version(cut=None):
+def of_another_version(cut=None, what=b"CUTS", long=32):
     """A list of the valve's is pinned already, and what it says of each is shorter than now: of this one that the copy has it."""
     ask = lambda what, *words: ctypes.CDLL(None, use_errno=True).syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
-    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/CUTS")
+    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/" + what)
     os.makedirs("/sys/fs/bpf/cleave", exist_ok=True)
-    made = ask(0, "=IIII", 1, 4, 32, 16)  # BPF_MAP_CREATE: a hash
+    made = ask(0, "=IIII", 1, 4, long, 16)  # BPF_MAP_CREATE: a hash
     assert made > 0 and not ask(6, "=QI", ctypes.addressof(path), made)  # BPF_OBJ_PIN
     if cut:
         number, value = ctypes.create_string_buffer(struct.pack("=I", cut), 4), ctypes.create_string_buffer(struct.pack("=I", 2), 32)
@@ -1413,6 +1413,7 @@ def world_other_version():
     print("== another version was here before")
     clients = world(6)
     of_another_version()
+    of_another_version(what=b"LEAVES", long=4)  # not every list is there, then
     with open(f"{JOURNALS}/7.json", "w") as journal:
         journal.write("written by another version")
     ended, said = split()
