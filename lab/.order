@@ -1,8 +1,6 @@
-R=~/.cleave-lab/crowd; [ -d $R/few-5 ] || R=$(dirname "$(sudo find / -type d -name few-5 -not -path '/proc/*' 2>/dev/null | head -1)")
-echo "== round 1"; cat $R/few-5/1; echo "== round 2"; cat $R/few-5/2 | head -20
-echo "== start"; vx machine start --help 2>&1 | head -40
-echo "== create"; vx machine create --help 2>&1 | grep -i -A3 "worker\|place\|pin\|spread" | head -40
-echo "== workers"; vx worker list 2>&1 | head; vx node list 2>&1 | head; vx worker get worker-0 --json 2>/dev/null | head -60
-echo "== events"; vx events --help 2>&1 | head -5
-echo "== logs"; for c in $(docker ps --format '{{.Names}}'); do echo "-- $c"; done
-free -m | head -3
+vx machine --help 2>&1 | sed -n 1,60p
+echo "== move"; vx machine move --help 2>&1 | head -30
+echo "== services"; systemctl list-units --type=service --state=running --no-legend 2>/dev/null | grep -i virt | cut -c1-120; docker exec worker-1 systemctl list-units --type=service --state=running --no-legend 2>/dev/null | grep -i virt | cut -c1-120
+M=mch_1b6e462d909ca06e5752
+echo "== here"; sudo journalctl --no-pager -o short-precise --since "-90 min" 2>/dev/null | grep -i "$M" | cut -c1-420 | head -60
+echo "== there"; docker exec worker-1 journalctl --no-pager -o short-precise --since "-90 min" 2>/dev/null | grep -i "$M" | cut -c1-420 | head -40
