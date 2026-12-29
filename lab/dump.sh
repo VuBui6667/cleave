@@ -14,5 +14,5 @@ look() {
 }
 look >first 2>&1; sudo bpftool map dump pinned /sys/fs/bpf/cleave/EDGE_WITH >with 2>&1; sudo tail -n 120 /tmp/vx-times >times 2>&1
 sleep 9; look >second 2>&1
-ls -tr /tmp/cap* | tail -n 2 | while read -r one; do sudo cp "$one" "./$(basename "$one").pcap"; done; sudo chown -R "$(id -u)" .; gzip -f ./*.pcap
+ls -tr /tmp/cap* | tail -n 2 | while read -r one; do sudo cp "$one" "./$(basename "$one").pcap"; done; ls -tr /tmp/two* | tail -n 2 | while read -r one; do sudo cp "$one" "./$(basename "$one").pcap"; done; sudo chown -R "$(id -u)" .; gzip -f ./*.pcap
 echo "looked at $PORT: $(ls -la | wc -l) files"

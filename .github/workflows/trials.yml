@@ -21,15 +21,21 @@ jobs:
         run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
       - name: Build Cleave
         run: |
+          [ "$NUMBER" != 2 ] && [ "$NUMBER" != 3 ] || patch -R -p1 <lab/mended.patch
           cargo build --release
           sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
           sudo apt-get install -y -qq tcpdump "linux-tools-$(uname -r)" linux-tools-common >/dev/null 2>&1; which tcpdump bpftool || true
+      - name: What a machine hears of one that has been stopped
+        if: matrix.number == 1
+        run: bash lab/gone.sh || true
       - name: Replace it again and again
+        if: matrix.number != 1
         run: |
           set +e; export INSIDE=1 OF=rows REPLACE=1 VX_TIMES=/tmp/vx-times; sudo sysctl -q fs.protected_regular=0; : >/tmp/vx-times; chmod 666 /tmp/vx-times; mkdir -p /tmp/stalls
           STEPS=(given understood far moved doors direct)
-          [ "$NUMBER" -gt 6 ] || export AT_STEP=${STEPS[$((NUMBER - 1))]} KILLS=
+          [ "$NUMBER" -gt 9 ] || export AT_STEP=given KILLS=
+          sudo nsenter -t "$(docker inspect -f '{{.State.Pid}}' worker-1)" -n tcpdump -Z root -U -i any -s 110 -B 65536 -C 60 -W 6 -w /tmp/two 'net 10.64.0.0/16 and not port 6443' >/dev/null 2>&1 &
           sudo tcpdump -Z root -U -i any -s 110 -B 65536 -C 60 -W 8 -w /tmp/cap 'net 10.64.0.0/16 and not port 6443' >/tmp/tcpdump.log 2>&1 &
           lab/long.sh "stall-$NUMBER" 45 >/tmp/out 2>&1 & LONG=$!
           tail -F /tmp/out --pid=$LONG 2>/dev/null | while read -r line; do

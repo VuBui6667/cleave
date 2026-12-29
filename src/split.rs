@@ -291,6 +291,12 @@ impl Away {
         }
     }
 
+    /// Whether other machines are led to the copy too, and not only who comes from outside.
+    pub fn leads_machines(&self) -> bool {
+        let direct = self.direct.as_ref();
+        direct.is_some_and(|direct| !direct.workers.is_empty())
+    }
+
     /// Whether he is among those whom the edge, or a worker, leads to the copy.
     pub fn is_led(&self, flow: &Flow, led: &[Caller]) -> bool {
         led.contains(&self.inner(flow)) || self.callers(flow).any(|one| led.contains(&one))
