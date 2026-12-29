@@ -182,6 +182,8 @@ struct Has {
     young: u8,
     hop: [u8; 6],
     last: u64,
+    goes_by: [u8; 2],
+    pad: [u8; 6],
 }
 
 // SAFETY: plain integers without padding.
@@ -198,6 +200,8 @@ impl Has {
             young: 0,
             hop: [0; 6],
             last: 0,
+            goes_by: [0; 2],
+            pad: [0; 6],
         }
     }
 
@@ -430,14 +434,6 @@ pub fn speaks_again(cut: u32) -> Result<()> {
         doors.remove(door)?;
     }
     Ok(())
-}
-
-/// Those of them that go by another port than the machine knows, since it has started
-/// again and what it had goes on in a copy.
-pub fn by_another_port(flows: &[Flow]) -> Result<Vec<Flow>> {
-    let others = table::<FlowKey, [u8; 2]>(OTHERS)?;
-    let is_one = |flow: &&Flow| others.get(&FlowKey::from(**flow), 0).is_ok();
-    Ok(flows.iter().filter(is_one).copied().collect())
 }
 
 /// Whether the original of this cut has another tap by this name than the one that is
@@ -700,16 +696,26 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
     Ok(())
 }
 
-/// Holds more connections with those that a cut holds.
-pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
+/// Holds more connections with those that a cut holds. Gives those of them that the
+/// other end knows by another port than the machine, and by which: it has started again
+/// since a copy got the machine's.
+pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
     are_nobodys(flows, cut)?;
+    let others = table::<FlowKey, [u8; 2]>(OTHERS)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
+    let mut by_others = vec![];
     for flow in flows {
-        table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
+        let key = FlowKey::from(*flow);
+        let mut has = Has::by(cut);
+        if let Ok(port) = others.get(&key, 0) {
+            has.goes_by = port;
+            by_others.push((*flow, u16::from_be_bytes(port)));
+        }
+        table.insert(&key, &has, 0)?;
     }
-    Ok(())
+    Ok(by_others)
 }
 
 /// Somebody owns the held connections from now on, unless somebody does already.

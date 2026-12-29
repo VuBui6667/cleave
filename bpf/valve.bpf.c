@@ -87,6 +87,8 @@ struct has {
 	__u8 young;    // the client has begun by a share, and not gone on yet
 	__u8 hop[ETH_ALEN]; // through whom the client is reached
 	__u64 last;    // when somebody spoke, once one has said so
+	__be16 goes_by; // the other port by which the other end knows the machine's, or 0
+	__u16 pad[3];
 };
 
 // Where new connections of the original go to it and to its copies in turn.
@@ -507,6 +509,24 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	return cut;
 }
 
+// One that an original had by another port, and that is a cut's now. From here on it is
+// known by the port that the machine knows.
+static __always_inline struct has *by_its_own_port(struct flow *flow)
+{
+	struct way *own = bpf_map_lookup_elem(&OWNS, flow);
+	__be16 port = flow->machine_port;
+	struct has *has;
+
+	if (!own)
+		return NULL;
+	flow->machine_port = own->port;
+	has = bpf_map_lookup_elem(&FLOWS, flow);
+	if (has && has->goes_by == port)
+		return has;
+	flow->machine_port = port;
+	return NULL;
+}
+
 static __always_inline struct cut *heard_on(struct headers *headers, struct flow *flow, __u32 *id)
 {
 	struct has *has;
@@ -517,6 +537,8 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 	flow->machine_port = headers->tcp.dest;
 	flow->peer_port = headers->tcp.source;
 	has = bpf_map_lookup_elem(&FLOWS, flow);
+	if (!has)
+		has = by_its_own_port(flow);
 	if (!has)
 		return begins(headers) ? begun(headers, flow, id) : NULL;
 	__builtin_memcpy(has->hop, headers->ethernet.h_source, ETH_ALEN);
@@ -731,8 +753,8 @@ static __always_inline struct has *is_from_far(struct headers *headers, struct f
 static __always_inline int from_far(struct __sk_buff *skb, struct headers *headers, struct flow *flow, struct has *has)
 {
 	struct cut *cut = bpf_map_lookup_elem(&CUTS, &has->cut);
+	__be16 port, goes_by = has->goes_by;
 	__u32 original_tap;
-	__be16 port;
 	__be32 copy;
 
 	if (!cut)
@@ -745,7 +767,8 @@ static __always_inline int from_far(struct __sk_buff *skb, struct headers *heade
 	__builtin_memcpy(headers->ethernet.h_dest, has->hop, ETH_ALEN);
 	if (other_address(skb, offsetof(struct headers, ip.saddr), copy, flow->machine) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), flow->machine, flow->peer) ||
-	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port))
+	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port) ||
+	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
 		return TCX_DROP;
 	return as_the_original(skb, original_tap);
 }
@@ -776,8 +799,9 @@ static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *h
 
 // The original has started again, and says something on a connection of its own. If
 // that has both ends of one of the copy's it goes by another port from its first
-// segment on, and stays there when the copy's is over.
-static __always_inline int by_another_port(struct __sk_buff *skb, struct headers *headers, int is_new)
+// segment on, and stays there when the copy's is over. If the copy's goes by another
+// one itself, not by that.
+static __always_inline int by_another_port(struct __sk_buff *skb, struct headers *headers, int is_new, __be16 not_by)
 {
 	struct flow flow = {
 		.machine = headers->ip.saddr,
@@ -788,7 +812,7 @@ static __always_inline int by_another_port(struct __sk_buff *skb, struct headers
 	struct way *known = bpf_map_lookup_elem(&OTHERS, &flow), other = {}, own = {.port = flow.machine_port};
 	struct flow there = flow;
 
-	if (known) {
+	if (known && known->port != not_by) {
 		other = *known;
 	} else {
 		if (!is_new)
@@ -827,11 +851,11 @@ int original_out(struct __sk_buff *skb)
 	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
 		listen_out(headers);
 	if (!cut)
-		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
+		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0, 0);
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_SAID);
-		return TCX_NEXT;
+		return by_another_port(skb, headers, 0, 0);
 	case NOBODY:
 		says_in_vain(has, headers);
 		saw(skb, id, HELD_SAID);
@@ -841,7 +865,7 @@ int original_out(struct __sk_buff *skb)
 		if (has->young && !is_answer(headers))
 			return TCX_NEXT;
 		if (cut->is & IS_ANOTHER)
-			return by_another_port(skb, headers, 1);
+			return by_another_port(skb, headers, 1, has->goes_by);
 		saw(skb, id, LATE_SAID);
 		return TCX_DROP;
 	}
@@ -856,19 +880,22 @@ int original_in(struct __sk_buff *skb)
 	struct has *has;
 	struct way *way;
 	struct cut *cut;
-	__u32 id = 0;
+	__u32 id = 0, owner;
+	__be16 port;
 
 	if (!headers)
 		return too_long(skb);
+	port = headers->tcp.dest;
 	has = is_from_far(headers, &flow);
 	if (has)
 		return from_far(skb, headers, &flow, has);
 	cut = heard_on(headers, &flow, &id);
+	owner = cut ? cut->owner : ORIGINAL;
 	own = flow;
-	// What goes out by another port has its own again here, and is known by that.
+	// What goes out by another port is known by its own here.
 	if (!cut && (way = bpf_map_lookup_elem(&OWNS, &flow)))
 		own.machine_port = way->port;
-	if (!cut || cut->owner == ORIGINAL) {
+	if (owner == ORIGINAL) {
 		if (asks_too_early(headers, &flow)) {
 			id = skb->ifindex;
 			return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
@@ -881,39 +908,43 @@ int original_in(struct __sk_buff *skb)
 		// That it was decided at the edge is nothing for the machine to see.
 		if (begins(headers) && flags & DECIDED && other_port(skb, FLAGS, flags, flags & ~DECIDED))
 			return TCX_DROP;
-		if (own.machine_port != flow.machine_port &&
-		    other_port(skb, offsetof(struct headers, tcp.dest), flow.machine_port, own.machine_port))
-			return TCX_DROP;
-		return TCX_NEXT;
-	}
-	switch (cut->owner) {
-	case ORIGINAL:
-		saw(skb, id, ORIGINAL_HEARD);
-		return TCX_NEXT;
-	case NOBODY:
+	} else if (owner == NOBODY) {
 		saw(skb, id, HELD_HEARD);
 		id = cut->original_tap;
 		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
-	default:
-		if (cut->how == FAR) {
-			way = bpf_map_lookup_elem(&WAYS, &flow);
-			if (!way) {
-				saw(skb, id, HELD_HEARD);
-				return TCX_DROP;
-			}
-			saw(skb, id, COPY_HEARD);
-			return by_the_far_way(skb, headers, &flow, cut, way->port);
-		}
-		// He begins, and is not remembered yet. If the copy heard of it now
-		// nobody would hear its answer.
-		if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
+	}
+	// And whoever hears it gets it by that.
+	if (own.machine_port != port) {
+		if (other_port(skb, offsetof(struct headers, tcp.dest), port, own.machine_port))
+			return TCX_DROP;
+		headers = segment(skb);
+		if (!headers)
+			return TCX_DROP;
+	}
+	if (!cut)
+		return TCX_NEXT;
+	if (owner == ORIGINAL) {
+		saw(skb, id, ORIGINAL_HEARD);
+		return TCX_NEXT;
+	}
+	if (cut->how == FAR) {
+		way = bpf_map_lookup_elem(&WAYS, &flow);
+		if (!way) {
 			saw(skb, id, HELD_HEARD);
 			return TCX_DROP;
 		}
-		__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
 		saw(skb, id, COPY_HEARD);
-		return bpf_redirect(cut->copy_tap, 0);
+		return by_the_far_way(skb, headers, &flow, cut, way->port);
 	}
+	// He begins, and is not remembered yet. If the copy heard of it now
+	// nobody would hear its answer.
+	if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
+		saw(skb, id, HELD_HEARD);
+		return TCX_DROP;
+	}
+	__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
+	saw(skb, id, COPY_HEARD);
+	return bpf_redirect(cut->copy_tap, 0);
 }
 
 // What a copy sends: a fence. Out go the connections it owns, by the
@@ -937,6 +968,8 @@ int copy_out(struct __sk_buff *skb)
 		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {
 			serves(has, skb, headers);
 			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
+			if (has->goes_by && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))
+				return TCX_DROP;
 			return as_the_original(skb, cut->original_tap);
 		}
 		if (cut && cut->owner == NOBODY) {

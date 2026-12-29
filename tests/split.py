@@ -1197,6 +1197,7 @@ def world_finish_promised():
     first = socket.create_server((OUTSIDE, 7500))
     order("mch_0", "ask")
     asked = first.accept()[0]
+    asked.recv(100)
     asked.sendall(b"that")
     works(0.3)
     with open(f"{PLAY}/slow-point-wait", "w") as file:  # the first copy of its memory
@@ -3035,11 +3036,11 @@ class Data:
         except OSError as error:
             one.over = error.strerror
 
-    def goes_on(self, *clients):
+    def goes_on(self, *clients, by=0):
         """What the original had asked is done, once each, and the copy goes on by the same connection."""
-        first = self.all[0]
-        before = first.many
-        same("the copy has the connection that the original had", [wait(lambda: first.many > before + 20), first.over], [True, None])
+        its = self.all[by]
+        before = its.many
+        same("the copy has the connection that the original had", [wait(lambda: its.many > before + 20), its.over], [True, None])
         done = list(self.done)
         same("nothing has been done twice", len(done) - len(set(done)), 0)
         those = [(one.name, number) for all in clients for one in all.all for number in range(1, one.answers + 1)]
@@ -3493,6 +3494,7 @@ def keeps(many=12, inner=3, is_elsewhere=False, **more):
     words = ["tcpdump", "-Z", "root", "-i", "any", "-s", "100", "-B", "32768", "-w", f"{PLAY}/inner.pcap", f"host {OTHER} or host 10.9.0.101 or icmp"]
     subprocess.Popen(words, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     data = Data(there, **more)
+    come.inner = lambda many: there(lambda: Clients(many))
     return come, data, come(many), there(lambda: Clients(inner)), Comers(come)
 
 
@@ -3568,11 +3570,43 @@ def world_replace_keeps_installed():
     ends_well(come, "other")
 
 
-def world_replace_keeps_again():
-    print("== what was replaced is divided, and replaced again, and has a connection by another port since the first time")
+def is_replaced_again(is_elsewhere=False, is_led=True):
+    def again():
+        print(f"== what was replaced is replaced again, and has a connection by another port since the first time{', to another worker' * is_elsewhere}{' where nobody leads it' * (not is_led)}")
+        come, data, clients, inner, comers = keeps(is_elsewhere=is_elsewhere)
+        more = {"words": ("--worker", " ".join(map(str, elsewhere())))} if is_elsewhere and is_led else {}
+        slack = {} if is_led else {"slack": BY_THE_WORKER}
+        is_replaced(*replace(come, **more), clients, comers, "original", **slack)
+        ends_well(come, "other")
+        for nth in ("second", "third"):
+            clients, inner, comers, by = come(6), come.inner(3), Comers(come), len(data.all) - 1
+            same("its connection goes by another port than it has", data.all[by].port != 45000, True)
+            is_replaced(*replace(come, **more), clients, comers, "second", **slack)
+            same("those who come from there are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 3}, []])
+            data.goes_on(clients, inner, by=by)
+            if is_led:
+                has_not_waited("neither has waited for the original while it started", data.all[by], *inner.all)
+            ports = [one.port for one in data.all if not one.over]
+            same("no two of them have the same port", len(ports), len(set(ports)))
+            news = come(4)
+            same(f"what is new serves, for the {nth} time", [count(news.by()), wait(lambda: data.all[-1].many > 20)], [{"second": 4}, True])
+            ends_well(come, "other")
+            same("the other end hears that it is over", wait(lambda: data.all[by].over), "end")
+            before = data.all[-1].many
+            same("and what is new goes on", [wait(lambda: data.all[-1].many > before + 20), news.wrong()], [True, []])
+
+    return again
+
+
+world_replace_keeps_again = is_replaced_again()
+world_replace_keeps_again_elsewhere = is_replaced_again(True)
+world_replace_keeps_again_unled = is_replaced_again(True, False)
+
+
+def world_replace_keeps_divided():
+    print("== what was replaced is divided, and has a connection by another port since then")
     come, data, clients, inner, comers = keeps()
     is_replaced(*replace(come), clients, comers, "original")
-    same("what is new wanted the port that the copy has", data.all[-1].port != data.all[0].port, True)
     ends_well(come, "other")
     clients = come(6)
     same("it is served", count(clients.by()), {"second": 6})
@@ -3581,12 +3615,7 @@ def world_replace_keeps_again():
     has("everybody has had his answer first, also the server", said, "everybody has his answer, and may ask again in a moment")
     same("nobody has noticed", clients.wrong(), [])
     same("it comes together again", cleave("drain", 1, "--within", 0)[0], 0)
-    wait(lambda: not journals(), 20)
-    clients = come(6)
-    ended, said = replace(come, "third")
-    same("it is not replaced again as long as the server has that", [ended, "nothing has changed: everybody stays connected to the original" in said], [1, True])
-    has("and it says why", said, f"these go by another port than the machine knows, since it was replaced the last time, and could not go on in the copy: {OTHER}:{DATA}")
-    same("all are as before", [count(clients.by()), clients.wrong()], [{"second": 6}, []])
+    settled()
 
 
 def world_replace_keeps_undone():
