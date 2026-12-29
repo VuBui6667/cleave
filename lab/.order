@@ -1,6 +1,6 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -2
 cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-t "FEW=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh few-7 12"
-echo "== its first rounds"; for one in 1 2 3; do cat ~/.cleave-lab/crowd/few-7/$one; done
+t "FEW=1 INSIDE=1 OF=rows REPLACE=1 ./long.sh few-8 12"
+echo "== its first rounds"; for one in 1 2 3; do cat ~/.cleave-lab/crowd/few-8/$one; done
 echo "== moved back"; docker exec worker-1 journalctl --no-pager -o cat --since "-20 min" 2>/dev/null | grep -c "virtax.machine.start"
-t "INSIDE=1 OF=rows REPLACE=1 ./long.sh rows-i 6"
+t "INSIDE=1 OF=rows REPLACE=1 ./long.sh rows-j 6"
