@@ -210,6 +210,18 @@ impl Has {
     }
 }
 
+/// The port by which the other end knows a connection of the machine on this tap.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Other {
+    port: [u8; 2],
+    pad: [u8; 2],
+    tap: u32,
+}
+
+// SAFETY: plain integers without padding.
+unsafe impl Pod for Other {}
+
 /// How far each end of a connection is in what it says, and who was the last.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -703,15 +715,18 @@ pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
     are_nobodys(flows, cut)?;
-    let others = table::<FlowKey, [u8; 2]>(OTHERS)?;
+    let others = table::<FlowKey, Other>(OTHERS)?;
+    let tap = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.original_tap;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
     let mut by_others = vec![];
     for flow in flows {
         let key = FlowKey::from(*flow);
         let mut has = Has::by(cut);
-        if let Ok(port) = others.get(&key, 0) {
-            has.goes_by = port;
-            by_others.push((*flow, u16::from_be_bytes(port)));
+        if let Ok(other) = others.get(&key, 0)
+            && other.tap == tap
+        {
+            has.goes_by = other.port;
+            by_others.push((*flow, u16::from_be_bytes(other.port)));
         }
         table.insert(&key, &has, 0)?;
     }
