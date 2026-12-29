@@ -36,7 +36,9 @@ const LATER: &str = "LATER";
 const LISTENS: &str = "LISTENS";
 const SPOKEN: &str = "SPOKEN";
 const LEAVES: &str = "LEAVES";
-const MAPS: [&str; 14] = [
+const BESIDE: &str = "BESIDE";
+const OTHERS: &str = "OTHERS";
+const MAPS: [&str; 15] = [
     FLOWS,
     CUTS,
     SEEN,
@@ -47,7 +49,8 @@ const MAPS: [&str; 14] = [
     SPOKEN,
     OWN,
     LEAVES,
-    "OTHERS",
+    BESIDE,
+    OTHERS,
     "OWNS",
     ways::WAYS,
     ways::FARS,
@@ -179,6 +182,8 @@ struct Has {
     young: u8,
     hop: [u8; 6],
     last: u64,
+    goes_by: [u8; 2],
+    pad: [u8; 6],
 }
 
 // SAFETY: plain integers without padding.
@@ -195,6 +200,8 @@ impl Has {
             young: 0,
             hop: [0; 6],
             last: 0,
+            goes_by: [0; 2],
+            pad: [0; 6],
         }
     }
 
@@ -400,9 +407,13 @@ fn guard_with(ebpf: &mut Ebpf, tap: &str) -> Result<()> {
 }
 
 /// The machine on this tap leaves as a whole, with this cut: from when that is held it
-/// says nothing by itself any more.
-pub fn leaves(tap: &str, cut: u32) -> Result<()> {
+/// says nothing by itself any more, but to those who come by these other doors.
+pub fn leaves(tap: &str, cut: u32, beside: &Doors) -> Result<()> {
     let _turn = turn()?;
+    let mut doors = table::<Door, u32>(BESIDE)?;
+    for door in beside.all() {
+        doors.insert(&door, &cut, 0)?;
+    }
     table::<u32, u32>(LEAVES)?.insert(&index(tap)?, &cut, 0)?;
     Ok(())
 }
@@ -416,6 +427,11 @@ pub fn speaks_again(cut: u32) -> Result<()> {
     let all: Vec<(u32, u32)> = leaves.iter().filter_map(Result::ok).collect();
     for (tap, _) in all.iter().filter(|(_, with)| *with == cut) {
         leaves.remove(tap)?;
+    }
+    let mut doors = table::<Door, u32>(BESIDE)?;
+    let all: Vec<(Door, u32)> = doors.iter().filter_map(Result::ok).collect();
+    for (door, _) in all.iter().filter(|(_, with)| *with == cut) {
+        doors.remove(door)?;
     }
     Ok(())
 }
@@ -680,16 +696,26 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
     Ok(())
 }
 
-/// Holds more connections with those that a cut holds.
-pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<()> {
+/// Holds more connections with those that a cut holds. Gives those of them that the
+/// other end knows by another port than the machine, and by which: it has started again
+/// since a copy got the machine's.
+pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
     are_nobodys(flows, cut)?;
+    let others = table::<FlowKey, [u8; 2]>(OTHERS)?;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
+    let mut by_others = vec![];
     for flow in flows {
-        table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
+        let key = FlowKey::from(*flow);
+        let mut has = Has::by(cut);
+        if let Ok(port) = others.get(&key, 0) {
+            has.goes_by = port;
+            by_others.push((*flow, u16::from_be_bytes(port)));
+        }
+        table.insert(&key, &has, 0)?;
     }
-    Ok(())
+    Ok(by_others)
 }
 
 /// Somebody owns the held connections from now on, unless somebody does already.

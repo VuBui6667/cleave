@@ -18,7 +18,8 @@
 # there any more. In five of six rounds a part of Cleave is killed, or all of it: every second time at any moment of the
 # first 30 s, and else of the first 1.5 s, in which it is decided who goes on. If all of it was killed nobody comes to
 # help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1: the clients are a machine of
-# the cluster, on the same worker as the database.
+# the cluster, on the same worker as the database. FEW=1: the server's machine has only a hundred ports for what it begins
+# itself, so what has started again wants one that the copy has nearly every time, and gets another one on the way.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -70,16 +71,17 @@ rows)
     BEHIND=$(WORKER=${APART:+$OTHER} && WORKER=${WORKER:-$HERE_IS} && machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
-    sql "create table rows(who int, number int, by int default pg_backend_pid(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
+    sql "create table rows(who int, number int, by int default pg_backend_pid(), port int default inet_client_port(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
         create function put(who int, number int, takes float) returns text language plpgsql volatile as
         \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return current_setting('app.settings.version'); end \$\$;" >/dev/null || fail "no database"
-    SERVER=$(machine "box-$NAME" $PYTHON 512M '/server /server.conf')
+    SERVER=$(machine "box-$NAME" $PYTHON 512M "${FEW:+/few }/server /server.conf")
+    printf '%s\n' '#!/bin/sh' 'echo 40000 40099 >/proc/sys/net/ipv4/ip_local_port_range; exec "$@"' | give "$SERVER" /few
     for one in "${ANY[@]}"; do
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
         tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
     done
     printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" 'app.settings.version = "v1"' | give "$SERVER" /server.conf
-    run "$SERVER" sh -c 'chmod +x /server-*; ln -s /server-16.8 /server'
+    run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server'
     READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
 esac
@@ -144,6 +146,8 @@ if [ $OF = rows ]; then
     there cat /sums >"$R/told"; sql "select who, count(*), count(distinct number), max(number) from rows group by who order by who" >"$R/there"
     cmp -s "$R/told" "$R/there" || fail "not what they were told: $(diff "$R/told" "$R/there" | head -n 5 | paste -sd' ')"
     echo "    the database has $(sql "select count(*) || ' rows of ' || count(distinct who) || ' clients, ' || count(*) - count(distinct (who, number)) || ' of them twice, written by ' || count(distinct version) || ' versions of the server, by ' || count(distinct by) || ' processes of the database' from rows"); $(cmp -s "$R/told" "$R/there" && echo "they are" || echo "they are not") just those that somebody was told of"
+    # Those that a machine takes itself begin at 32768.
+    echo "    $(sql "select count(distinct by) || ' of these processes had a server that went by another port than it knew, and wrote ' || count(*) || ' rows' from rows where port < 32768")"
     # Nobody hangs there for a server that is gone.
     HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "$HANG" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
 fi

@@ -1,5 +1,7 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -2
 cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-for one in 1 2; do t "APART=1 UNLED=1 ./replace.sh rows-unled-$one rows"; done
-for one in 2 3; do t "WITHOUT=1 ./replace.sh rows-without-$one rows"; done
-for one in 1 2; do t "TO=1 EDGE=1 OUTSIDE=1 MANY=200 ./split.sh half-$one sums"; done
+t "FEW=1 OF=rows REPLACE=1 ./long.sh few-1 12"
+t "FEW=1 APART=1 OF=rows REPLACE=1 ./long.sh few-2 12"
+t "./replace.sh rows-f rows"
+t "TO=1 EDGE=1 OUTSIDE=1 MANY=100 ./split.sh half-f sums"
+for one in ~/.cleave-lab/crowd/few-*/[0-9]*; do if grep -q "rror\|other port" $one; then echo "== $one"; tail -n 25 $one; fi; done | head -200

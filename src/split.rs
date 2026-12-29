@@ -180,6 +180,9 @@ pub struct Away {
     /// Not only clients went along, but also what the machine had with others.
     #[serde(default)]
     pub keeps: bool,
+    /// Those of these that the other end knows by another port than the machine.
+    #[serde(default)]
+    others: Vec<(Flow, u16)>,
     /// The copy, from before the decision on. There may have been others, whose
     /// fence was late.
     #[serde(default)]
@@ -276,9 +279,12 @@ impl Away {
     /// The same for one that the machine has with another one of the cluster: there the
     /// original is known by its own address.
     fn inner(&self, flow: &Flow) -> Caller {
+        let mut others = self.others.iter();
+        let other = others.find_map(|(one, port)| (one == flow).then_some(*port));
+        let port = other.unwrap_or(flow.machine.port());
         Caller {
             address: flow.peer,
-            door: SocketAddrV4::new(self.doors.address, flow.machine.port()),
+            door: SocketAddrV4::new(self.doors.address, port),
         }
     }
 
@@ -287,13 +293,16 @@ impl Away {
         led.contains(&self.inner(flow)) || self.callers(flow).any(|one| led.contains(&one))
     }
 
-    /// The machine's port to which one of those doors leads.
-    fn behind(&self, door: SocketAddrV4) -> Option<u16> {
-        if *door.ip() == self.doors.address {
-            return Some(door.port());
+    /// The machine's port to which the door leads by which he has come.
+    fn behind(&self, caller: &Caller) -> Option<u16> {
+        if *caller.door.ip() == self.doors.address {
+            let mut others = self.others.iter();
+            let other = others
+                .find(|(flow, port)| flow.peer == caller.address && *port == caller.door.port());
+            return Some(other.map_or(caller.door.port(), |(flow, _)| flow.machine.port()));
         }
         let doors = self.direct.iter().flat_map(|direct| &direct.doors);
-        let mut doors = doors.filter(|one| one.known == door);
+        let mut doors = doors.filter(|one| one.known == caller.door);
         doors.next().map(|one| one.port)
     }
 
@@ -367,6 +376,12 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         "the machine runs on {}, and this has to run there",
         machine.worker
     );
+    // The valve would stand before what leads it there, and see that copy's address.
+    ensure!(
+        !edge::is_led(&valve::tap_name("virtax-x", &machine.id, &machine.net)),
+        "it is connected to a machine that has been replaced, and led to the copy of that: once \
+         `cleave drain` has ended that one it can be divided"
+    );
     if let Some(worker) = &order.to {
         vx::is_worker(worker)?;
         ensure!(
@@ -396,6 +411,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         place: format!("/var/lib/cleave/split-{}", since.as_millis()),
         tap: valve::tap_name("virtax-x", &machine.id, &machine.net),
         keeps: false,
+        others: vec![],
         shared: order.who.peer.is_empty(),
         copy: None,
         then: order.then.clone(),
@@ -467,6 +483,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     }
     let chosen = away.choose(id, &order.who)?;
     may_divide(order, clock, &chosen, is_whole)?;
+    let promised = order.finish(&chosen.servers);
     if is_whole {
         may_go_along(away, &chosen, cut.number)?;
     }
@@ -504,10 +521,13 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     step("ready");
 
     // Others may have come meanwhile, and some have gone. A server that asked nobody
-    // before may do so now.
+    // before may do so now, and one that did may again in a moment.
     let mut chosen = away.choose(id, &order.who)?;
     let mut quiet = None;
-    while let Some(limit) = order.finish(&chosen.servers).filter(|_| quiet.is_none()) {
+    while let Some(limit) = promised
+        .or_else(|| order.finish(&chosen.servers))
+        .filter(|_| quiet.is_none())
+    {
         let shut = finish(clock, cut, (since, listens), limit, patience)?;
         quiet = Some((listens, shut));
         chosen = away.choose(id, &order.who)?;
@@ -526,7 +546,12 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     }
     if is_whole {
         valve::expect_all(cut.number, &away.doors)?;
-        valve::leaves(tap, cut.number)?;
+        let beside = Doors {
+            address: machine.address,
+            ports: chosen.beside.clone(),
+            together: false,
+        };
+        valve::leaves(tap, cut.number, &beside)?;
         let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
         let asks = chosen.servers.iter().any(|one| !one.asks.is_empty());
         goes_on(&mut cut.work.split, keeps, asks);
@@ -542,13 +567,14 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         let all = away.ask_of(id, held.left(), &again)??;
         let all: Vec<Flow> = serde_json::from_str(&all)?;
         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
-        valve::hold_more(cut.number, &more)?;
+        let others = valve::hold_more(cut.number, &more)?;
         beside = more.iter().filter(|one| !away.is_clients(one)).count();
         many += more.len() - beside;
-    }
-    if beside > 0 && !away.keeps {
-        goes_on(&mut cut.work.split, true, true);
-        cut.write()?;
+        if beside > 0 && !away.keeps || !others.is_empty() {
+            goes_on(&mut cut.work.split, beside > 0, beside > 0);
+            cut.work.split.others = others;
+            cut.write()?;
+        }
     }
     clock.say(match is_whole {
         true => format!("held: nobody speaks on {}{}", some(many), with(beside)),
@@ -909,14 +935,15 @@ fn say(away: &Away, is: Edge) -> Result<Vec<Caller>> {
 fn inner(away: &Away, is: Edge, machines: &[vx::One], flows: &[&Flow]) -> Result<edge::Order> {
     let direct = away.direct.as_ref().context("it has no edge")?;
     let copy = direct.given.context("nobody knows the copy's address")?;
-    let own: BTreeSet<u16> = flows.iter().map(|flow| flow.machine.port()).collect();
-    let own = own.iter().filter(|port| !away.doors.ports.contains(port));
-    let ports = away.doors.ports.iter().map(|port| (port, false));
-    let doors = ports.chain(own.map(|port| (port, true)));
-    let doors = doors.map(|(port, is_own)| edge::Door {
-        known: SocketAddrV4::new(away.doors.address, *port),
-        copy: SocketAddrV4::new(copy, *port),
-        port: *port,
+    let own = flows.iter().filter(|flow| !away.is_clients(flow));
+    let own = own.map(|flow| (away.inner(flow).door.port(), flow.machine.port()));
+    let own: BTreeSet<(u16, u16)> = own.collect();
+    let ports = away.doors.ports.iter().map(|port| (*port, *port, false));
+    let doors = ports.chain(own.into_iter().map(|(known, port)| (known, port, true)));
+    let doors = doors.map(|(known, port, is_own)| edge::Door {
+        known: SocketAddrV4::new(away.doors.address, known),
+        copy: SocketAddrV4::new(copy, port),
+        port,
         is_own,
     });
     let taps = machines.iter().map(|one| edge::Tap {
@@ -1168,6 +1195,7 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
 
 fn clean(cut: &Cut, away: &Away) -> Result<()> {
     valve::unshare(cut.number)?;
+    valve::speaks_again(cut.number)?;
     if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
         // Whoever is at the other end would keep them for hours. If the copy is gone
         // they are told by the original, which has none of them.
@@ -1426,7 +1454,7 @@ impl Told {
                     .map(|flow| (flow.peer, flow.machine.port()))
                     .collect();
                 let has = |one: &Caller| {
-                    let port = away.behind(one.door);
+                    let port = away.behind(one);
                     port.is_some_and(|port| all.contains(&(one.address, port)))
                 };
                 self.with.iter().filter(|one| !has(one)).copied().collect()

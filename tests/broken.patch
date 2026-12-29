@@ -217,22 +217,22 @@
  			serves(has, skb, headers);
 
 # The original's hardware address is not put in
-# noticed by valve: wrong: what the copy says on the connection does not come from the original's hardware address
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -631,3 +631,2 @@
+@@ -969,3 +969,2 @@
  			serves(has, skb, headers);
 -			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
- 			return as_the_original(skb, cut->original_tap);
+ 			if (has->goes_by && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))
 
 # The copy's hardware address is not put in
-# noticed by valve: 60 cuts, 0 MB, 21 s: 60 wrong (seed 7), such as: the client and the copy do not hear each other
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -512,3 +512,2 @@
- 		}
--		__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
- 		saw(skb, id, COPY_HEARD);
+@@ -944,3 +944,2 @@
+ 	}
+-	__builtin_memcpy(headers->ethernet.h_dest, cut->copy_mac, ETH_ALEN);
+ 	saw(skb, id, COPY_HEARD);
 
 # The late original is not dropped
 # noticed by valve: wrong: 2 frames have come to the client that are not the copy's, or carry a mark
@@ -245,14 +245,14 @@
  	}
 
 # The held original goes on hearing
-# noticed by valve: wrong: 3 frames have come to the original that are not for it
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -594,3 +594,3 @@
+@@ -913,3 +913,3 @@
  		id = cut->original_tap;
 -		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
 +		return TCX_NEXT;
- 	default:
+ 	}
 
 # Fragments are taken for segments
 # noticed by valve: wrong: a part of something else does not come by while a connection is held
@@ -484,8 +484,8 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -398,3 +398,3 @@
-         keeps: false,
+@@ -414,3 +414,3 @@
+         others: vec![],
 -        shared: order.who.peer.is_empty(),
 +        shared: true,
          copy: None,
@@ -722,9 +722,10 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -544,3 +544,2 @@
+@@ -569,3 +569,3 @@
          let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
--        valve::hold_more(cut.number, &more)?;
+-        let others = valve::hold_more(cut.number, &more)?;
++        let others = valve::hold_more(cut.number, &[])?;
          beside = more.iter().filter(|one| !away.is_clients(one)).count();
 
 # Who has come from an address since it was chosen is not written down
@@ -787,14 +788,14 @@
      )?;
 
 # The copy hears whoever begins while it is told of the ways, and nobody hears its answer
-# noticed by split: the copy hears nothing of them yet: ['10.9.0.103:34433', '10.9.0.107:39341', '10.9.0.103:34823', '10.9.0.107:34837', '10.9.0.107:38165', '10.9.0.103:38151'], not []
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -663,3 +663,3 @@
- 		// nobody would hear its answer.
--		if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
-+		if (0) {
- 			saw(skb, id, HELD_HEARD);
+@@ -940,3 +940,3 @@
+ 	// nobody would hear its answer.
+-	if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
++	if (0) {
+ 		saw(skb, id, HELD_HEARD);
 
 # Whoever begins while the copy is told of the ways gets none
 # noticed by split: cannot_move ended with 1
@@ -946,14 +947,14 @@
      {
 
 # Whoever speaks to a machine while the connection is held hears nothing, and asks ever more seldom
-# noticed by valve: wrong: the machine has to wait for 2.3 s after the connection is home
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -562,3 +562,3 @@
+@@ -913,3 +913,3 @@
  		id = cut->original_tap;
 -		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
 +		return TCX_DROP;
- 	default:
+ 	}
 
 # Nor does the original
 # noticed by valve: wrong: the client has to wait for 2.4 s after the connection is home
@@ -2110,16 +2111,14 @@
  	if (!end)
 
 # What the machine says is not listened to
-# noticed by split: with it it divides as well: 1, not 0
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -719,4 +719,4 @@
- 	cut = said_on(headers, &id, &has);
--	if (!cut || cut->owner == ORIGINAL)
--		listen_out(headers);
+@@ -826,3 +826,3 @@
+ 	// If it has started again since then this is another connection, and its own.
+-	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
 +	if (cut && cut->owner == ORIGINAL)
-+		listen_out(headers);
- 	if (!cut)
+ 		listen_out(headers);
 
 # Lists of another version are taken away while something is open
 # noticed by split: while something of it is open it does not divide: 0, not 1
@@ -2271,8 +2270,8 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -441,3 +441,3 @@
-     // before may do so now.
+@@ -514,3 +514,3 @@
+     // before may do so now, and one that did may again in a moment.
 -    let mut chosen = away.choose(id, &order.who)?;
 +    let mut chosen = chosen;
      let mut quiet = None;
@@ -2291,9 +2290,10 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -528,3 +528,2 @@
-         valve::expect_all(cut.number, &away.doors)?;
--        valve::leaves(tap, cut.number)?;
+@@ -543,3 +543,3 @@
+         };
+-        valve::leaves(tap, cut.number, &beside)?;
++        let _ = beside;
          let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
 
 # An original that has started again gets no valve
@@ -2324,21 +2324,21 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -841,3 +841,3 @@
+@@ -866,3 +866,3 @@
  			return TCX_NEXT;
 -		if (cut->is & IS_ANOTHER)
 +		if (cut->is & IS_ANOTHER && 0)
- 			return by_another_port(skb, headers, 1);
+ 			return by_another_port(skb, headers, 1, has->goes_by);
 
 # The answer to an original that goes by another port comes by that
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -878,3 +878,3 @@
- 			return TCX_DROP;
--		return by_its_own_port(skb, &flow);
-+		return skb->ifindex ? TCX_NEXT : by_its_own_port(skb, &flow);
- 	}
+@@ -916,3 +916,3 @@
+ 	// And whoever hears it gets it by that.
+-	if (own.machine_port != port) {
++	if (own.machine_port != port && !skb->ifindex) {
+ 		if (other_port(skb, offsetof(struct headers, tcp.dest), port, own.machine_port))
 
 # Another machine does not hear that the copy has gone
 # not run yet
@@ -2429,4 +2429,122 @@
 -        if has_enough {
 +        if has_enough || !away.shared {
              // At once: whoever comes is the original's, and its tap may have the valve.
+
+# What a server says at another port is dropped as well once it leaves
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -769,3 +769,3 @@
+ 		door.port = headers->tcp.source;
+-		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
++		if (bpf_map_lookup_elem(&SHARES, &door))
+ 			return 0;
+
+# That a machine leaves is remembered if the command was killed before anybody was held
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1192,3 +1192,2 @@
+     valve::unshare(cut.number)?;
+-    valve::speaks_again(cut.number)?;
+     if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
+
+# A machine divides that is itself led to the copy of another one
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -243,3 +243,3 @@
+ pub fn is_led(tap: &str) -> bool {
+-    PROGRAMS.iter().any(|(program, at)| has(tap, program, *at))
++    PROGRAMS.iter().any(|(program, at)| has(tap, program, *at) && tap.is_empty())
+ }
+
+# Nobody has his answer first if the server has just hung up on whom it asks
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -475,3 +475,3 @@
+     may_divide(order, clock, &chosen, is_whole)?;
+-    let promised = order.finish(&chosen.servers);
++    let promised: Option<Duration> = None;
+     if is_whole {
+
+# Whoever stays with it runs what is in the program's place by now
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -575,3 +575,3 @@
+         // Another version may be where this one was: this is still the same.
+-        "" => format!("/proc/{}/exe", std::process::id()),
++        "" => format!("'{}'", std::env::current_exe()?.display()),
+         _ => PLACE.to_owned(),
+
+# What comes back to another port is heard as if it were for that one
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -875,3 +875,3 @@
+ 		}
+-		listen(headers, &own, PEER_SPOKE);
++		listen(headers, &flow, PEER_SPOKE);
+ 	}
+
+# What goes by another port is handed over as if it went by its own
+# not run yet
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -712,3 +712,2 @@
+         if let Ok(port) = others.get(&key, 0) {
+-            has.goes_by = port;
+             by_others.push((*flow, u16::from_be_bytes(port)));
+
+# Other machines are led to the copy by the port that the machine knows, and not by that which they know
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -283,3 +283,3 @@
+         let other = others.find_map(|(one, port)| (one == flow).then_some(*port));
+-        let port = other.unwrap_or(flow.machine.port());
++        let port = other.map_or(flow.machine.port(), |_| flow.machine.port());
+         Caller {
+
+# Whoever goes by another port is taken for one who has gone, where he is led
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -301,3 +301,3 @@
+                 .find(|(flow, port)| flow.peer == caller.address && *port == caller.door.port());
+-            return Some(other.map_or(caller.door.port(), |(flow, _)| flow.machine.port()));
++            return Some(other.map_or(caller.door.port(), |_| caller.door.port()));
+         }
+
+# What has started again for the second time gets the port by which the copy's goes
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -814,3 +814,3 @@
+ 
+-	if (known && known->port != not_by) {
++	if (known && (not_by || !not_by)) {
+ 		other = *known;
+
+# What the copy says at first bears the port that only the machine knows
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -970,3 +970,3 @@
+ 			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
+-			if (has->goes_by && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))
++			if (has->goes_by && !skb->ifindex && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))
+ 				return TCX_DROP;
+
+# What the copy says by the far way bears the port that only the machine knows
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -770,3 +770,3 @@
+ 	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port) ||
+-	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
++	    (goes_by && !skb->ifindex && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
+ 		return TCX_DROP;
 
