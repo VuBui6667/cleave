@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Whether README.md and docs/replace.md say what the logs say: lab/numbers.py
+"""Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.0 in docs/trials/40-*.log and 41-*.log, puts the numbers into the
+It counts what came of the trials with release 0.2.0 in docs/trials/42-*.log and 43-*.log, puts the numbers into the
 sentences below, and looks for each of these in the two documents. It ends with 1 if one is not there, or if a trial
 was not right. With --say it only prints the numbers.
 """
@@ -48,7 +48,7 @@ KINDS = {
 }
 
 trials, wrong = {}, []
-for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/4[01]-*.log"))):
+for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/4[23]-*.log"))):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
         order, _, said = part.partition("\n")
         if found := re.search(r"\./(?:replace|split|long)\.sh (\S+)", order):

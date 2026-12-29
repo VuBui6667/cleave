@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
@@ -36,9 +36,11 @@ jobs:
         run: |
           # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
           [ $((NUMBER % 2)) = 1 ] || export APART=1
-          [ "$NUMBER" -lt 7 ] || export INSIDE=1
+          case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
           # On every third one what has started again wants the ports that the copy still has.
-          [ $((NUMBER % 3)) != 0 ] || export FEW=1
+          case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
+          # And on the last two it begins something with the database at nearly any moment.
+          [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
       - name: What it said where something was wrong
         if: failure()
