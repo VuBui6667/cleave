@@ -5,9 +5,9 @@ Machines, disks, points and networks are names in a file. What happens to a mach
 called with `play`, what is asked, and of whom.
 
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
-and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `late-KIND-WHAT` it is done
-whatever becomes of the one who asked for it, who is not told, and not before somebody asks for what the file says, such
-as `disk list`.
+and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `kill-KIND-WHAT` whoever asks for it is
+killed. With `late-KIND-WHAT` it is done whatever becomes of the one who asked for it, who is not told, and not before
+somebody asks for what the file says, such as `disk list`.
 
 With `cut-short` the next `vx machine exec` that has in it what the file says does nothing, and says that all went well.
 With `mute` the machine that the file names runs, and does not answer whoever asks the word there that follows its name.
@@ -70,6 +70,9 @@ if os.path.exists(here("outage")):
 if os.path.exists(here(f"fail-{kind}-{what}")):
     os.unlink(here(f"fail-{kind}-{what}"))
     sys.exit("error: it fails, as the test wants it to")
+if os.path.exists(here(f"kill-{kind}-{what}")):
+    os.unlink(here(f"kill-{kind}-{what}"))
+    os.kill(os.getppid(), 9)
 if os.path.exists(here(f"slow-{kind}-{what}")):
     seconds = float(open(here(f"slow-{kind}-{what}")).read())
     os.unlink(here(f"slow-{kind}-{what}"))

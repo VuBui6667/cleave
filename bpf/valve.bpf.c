@@ -225,6 +225,15 @@ struct {
 	__type(value, __u32);
 } LEAVES SEC(".maps");
 
+// The other doors of such a machine, and the same cut: whoever comes by one of them was
+// not to leave, and is still served there.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 4096);
+	__type(key, struct door);
+	__type(value, __u32);
+} BESIDE SEC(".maps");
+
 // An original that has started again begins connections of its own. If one has both
 // ends of one that has gone with the copy, the other machine would take it for that.
 // So it goes out by another port: from its own, and back.
@@ -758,7 +767,7 @@ static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *h
 	if (headers) {
 		door.machine = headers->ip.saddr;
 		door.port = headers->tcp.source;
-		if (bpf_map_lookup_elem(&SHARES, &door))
+		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
 			return 0;
 	}
 	saw(skb, id, cut->owner == NOBODY ? HELD_SAID : LATE_SAID);
@@ -797,15 +806,6 @@ static __always_inline int by_another_port(struct __sk_buff *skb, struct headers
 	return other_port(skb, offsetof(struct headers, tcp.source), own.port, other.port) ? TCX_DROP : TCX_NEXT;
 }
 
-// The answer to that.
-static __always_inline int by_its_own_port(struct __sk_buff *skb, struct flow *flow)
-{
-	struct way *own = bpf_map_lookup_elem(&OWNS, flow);
-
-	return own && other_port(skb, offsetof(struct headers, tcp.dest), flow->machine_port, own->port) ? TCX_DROP :
-													   TCX_NEXT;
-}
-
 // What the original sends.
 SEC("classifier")
 int original_out(struct __sk_buff *skb)
@@ -823,7 +823,8 @@ int original_out(struct __sk_buff *skb)
 	if (!headers)
 		return says_nothing(skb, NULL) ? TCX_DROP : TCX_NEXT;
 	cut = said_on(headers, &id, &has);
-	if (!cut || cut->owner == ORIGINAL)
+	// If it has started again since then this is another connection, and its own.
+	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
 		listen_out(headers);
 	if (!cut)
 		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
@@ -851,7 +852,7 @@ SEC("classifier")
 int original_in(struct __sk_buff *skb)
 {
 	struct headers *headers = segment(skb);
-	struct flow flow = {};
+	struct flow flow = {}, own;
 	struct has *has;
 	struct way *way;
 	struct cut *cut;
@@ -863,12 +864,16 @@ int original_in(struct __sk_buff *skb)
 	if (has)
 		return from_far(skb, headers, &flow, has);
 	cut = heard_on(headers, &flow, &id);
+	own = flow;
+	// What goes out by another port has its own again here, and is known by that.
+	if (!cut && (way = bpf_map_lookup_elem(&OWNS, &flow)))
+		own.machine_port = way->port;
 	if (!cut || cut->owner == ORIGINAL) {
 		if (asks_too_early(headers, &flow)) {
 			id = skb->ifindex;
 			return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
 		}
-		listen(headers, &flow, PEER_SPOKE);
+		listen(headers, &own, PEER_SPOKE);
 	}
 	if (!cut) {
 		__be16 flags = flags_of(headers);
@@ -876,7 +881,10 @@ int original_in(struct __sk_buff *skb)
 		// That it was decided at the edge is nothing for the machine to see.
 		if (begins(headers) && flags & DECIDED && other_port(skb, FLAGS, flags, flags & ~DECIDED))
 			return TCX_DROP;
-		return by_its_own_port(skb, &flow);
+		if (own.machine_port != flow.machine_port &&
+		    other_port(skb, offsetof(struct headers, tcp.dest), flow.machine_port, own.machine_port))
+			return TCX_DROP;
+		return TCX_NEXT;
 	}
 	switch (cut->owner) {
 	case ORIGINAL:

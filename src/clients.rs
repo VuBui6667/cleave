@@ -316,6 +316,8 @@ pub struct Chosen {
     pub servers: Vec<Server>,
     /// Whoever comes by another address of the machine's is served as well.
     pub anywhere: bool,
+    /// The other ports on which somebody listens.
+    pub beside: Vec<u16>,
     /// Other programs of the machine that have files open to write anywhere in
     /// them.
     pub others: BTreeSet<String>,
@@ -511,6 +513,11 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     Ok(Chosen {
         all: clients.len(),
         anywhere: at.port.iter().all(|port| sockets::is_open(FIRST, *port)),
+        beside: doors
+            .iter()
+            .filter(|port| !at.port.contains(port))
+            .copied()
+            .collect(),
         others: others.map(|one| one.name).collect(),
         servers: servers
             .into_iter()

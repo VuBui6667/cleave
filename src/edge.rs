@@ -230,12 +230,18 @@ impl Share {
 fn cards(program: &str, at: TcAttachType) -> Result<Vec<String>> {
     let all = fs::read_dir("/sys/class/net")?.flatten();
     let all = all.filter_map(|one| one.file_name().into_string().ok());
-    let has = |card: &String| {
-        let card = CString::new(&**card).expect("the kernel ends it so");
-        let there = SchedClassifier::query_tcx(card.as_c_str(), at);
-        there.is_ok_and(|(_, all)| all.iter().any(|one| one.name_as_str() == Some(program)))
-    };
-    Ok(all.filter(has).collect())
+    Ok(all.filter(|card| has(card, program, at)).collect())
+}
+
+fn has(card: &str, program: &str, at: TcAttachType) -> bool {
+    let card = CString::new(card).expect("the kernel ends it so");
+    let there = SchedClassifier::query_tcx(card.as_c_str(), at);
+    there.is_ok_and(|(_, all)| all.iter().any(|one| one.name_as_str() == Some(program)))
+}
+
+/// Whether the machine on this tap is led there to the copy of another one.
+pub fn is_led(tap: &str) -> bool {
+    PROGRAMS.iter().any(|(program, at)| has(tap, program, *at))
 }
 
 /// Those by which somebody may come from outside.
@@ -566,7 +572,8 @@ fn tell<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &Order) -> Re
 
 fn said<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &str) -> Result<T> {
     let place = match node {
-        "" => format!("'{}'", std::env::current_exe()?.display()),
+        // Another version may be where this one was: this is still the same.
+        "" => format!("/proc/{}/exe", std::process::id()),
         _ => PLACE.to_owned(),
     };
     let said = on(node, &format!("{place} edge {what}"), vx::file(order)?)?;

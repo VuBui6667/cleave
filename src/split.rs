@@ -367,6 +367,12 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         "the machine runs on {}, and this has to run there",
         machine.worker
     );
+    // The valve would stand before what leads it there, and see that copy's address.
+    ensure!(
+        !edge::is_led(&valve::tap_name("virtax-x", &machine.id, &machine.net)),
+        "it is connected to a machine that has been replaced, and led to the copy of that: once \
+         `cleave drain` has ended that one it can be divided"
+    );
     if let Some(worker) = &order.to {
         vx::is_worker(worker)?;
         ensure!(
@@ -467,6 +473,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     }
     let chosen = away.choose(id, &order.who)?;
     may_divide(order, clock, &chosen, is_whole)?;
+    let promised = order.finish(&chosen.servers);
     if is_whole {
         may_go_along(away, &chosen, cut.number)?;
     }
@@ -504,10 +511,13 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     step("ready");
 
     // Others may have come meanwhile, and some have gone. A server that asked nobody
-    // before may do so now.
+    // before may do so now, and one that did may again in a moment.
     let mut chosen = away.choose(id, &order.who)?;
     let mut quiet = None;
-    while let Some(limit) = order.finish(&chosen.servers).filter(|_| quiet.is_none()) {
+    while let Some(limit) = promised
+        .or_else(|| order.finish(&chosen.servers))
+        .filter(|_| quiet.is_none())
+    {
         let shut = finish(clock, cut, (since, listens), limit, patience)?;
         quiet = Some((listens, shut));
         chosen = away.choose(id, &order.who)?;
@@ -526,7 +536,12 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     }
     if is_whole {
         valve::expect_all(cut.number, &away.doors)?;
-        valve::leaves(tap, cut.number)?;
+        let beside = Doors {
+            address: machine.address,
+            ports: chosen.beside.clone(),
+            together: false,
+        };
+        valve::leaves(tap, cut.number, &beside)?;
         let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
         let asks = chosen.servers.iter().any(|one| !one.asks.is_empty());
         goes_on(&mut cut.work.split, keeps, asks);
@@ -543,6 +558,13 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         let all: Vec<Flow> = serde_json::from_str(&all)?;
         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
         valve::hold_more(cut.number, &more)?;
+        let others = valve::by_another_port(&more)?;
+        ensure!(
+            others.is_empty(),
+            "these go by another port than the machine knows, since it was replaced the last time, \
+             and could not go on in the copy: {}. Once the server has ended them it can be done",
+            replace::names(&others)
+        );
         beside = more.iter().filter(|one| !away.is_clients(one)).count();
         many += more.len() - beside;
     }
@@ -1168,6 +1190,7 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
 
 fn clean(cut: &Cut, away: &Away) -> Result<()> {
     valve::unshare(cut.number)?;
+    valve::speaks_again(cut.number)?;
     if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
         // Whoever is at the other end would keep them for hours. If the copy is gone
         // they are told by the original, which has none of them.
