@@ -424,6 +424,9 @@ def play(what, id, *words):
         case "open":
             tap = run(CLEAVE, "tap", id)
             wait(lambda: subprocess.run(["nft", "delete", "chain", "netdev", tap, "silent"], capture_output=True).returncode == 0)
+            if os.path.exists(f"{PLAY}/another-tap"):
+                run("ip", "link", "del", tap)
+                run("ip", "link", "add", tap, "type", "dummy")
         case "leads":  # a public port, at the ingress node: this is what Virtax's own program does there
             leads(id, *words)
         case "pause" | "resume":
@@ -910,6 +913,33 @@ def world_silent():
     same("it is done", ended, 0)
     same("it is asked for one that is silent, and then for one that may say nothing to the outside", [calls[at].split("--egress ")[1].split()[0] for at in of("machine create")[before:]], ["eth0=silent", "eth0=none"])
     same("nobody has lost anything", [clients.wrong(), any(one.over for one in clients.all)], [[], False])
+
+
+def world_another_tap():
+    print("== the copy's tap is another one by now than that which has the fence")
+    clients = world(4)
+    for file in ("knows-silent", "another-tap"):
+        open(f"{PLAY}/{file}", "w").close()
+    ended, said = split()
+    has("nobody is given to it", said if ended else "it is done", "is another device than the one the fence is on")
+    settled()
+    same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
+
+
+def world_in_turn():
+    print("== somebody else is just pinning something")
+    clients = world(4)
+    pins = "/sys/fs/bpf/cleave"
+    os.makedirs(pins, exist_ok=True)
+    before = sorted(os.listdir(pins))
+    turn = os.open(pins, os.O_RDONLY)
+    fcntl.flock(turn, fcntl.LOCK_EX)
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    same("a split waits until that is done", [begun.poll(), sorted(os.listdir(pins))], [None, before])
+    os.close(turn)
+    same("and then it is done", begun.wait(40), 0)
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 2, copy(): 2}, []])
 
 
 def world_refused():
