@@ -13,21 +13,13 @@ macro_rules! note {
     ($($what:tt)*) => {{ let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("{}\n", format_args!($($what)*))); }};
 }
 
-mod backend;
 mod clients;
-mod container;
 mod cut;
 mod edge;
 mod far;
-mod half;
 mod held;
-mod lift;
 mod netlink;
-mod off;
-mod part;
 mod pins;
-mod protocol;
-mod relay;
 mod replace;
 mod sockets;
 mod split;
@@ -36,7 +28,6 @@ mod vx;
 
 use std::io::Write;
 use std::net::Ipv4Addr;
-use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -44,10 +35,10 @@ use clap::{Parser, Subcommand};
 
 use valve::Flow;
 
-/// The steps of `lift` can be taken by hand as well, which tests do. They are
+/// The steps of a cut can be taken by hand as well, which tests do. They are
 /// not in the list of commands.
 const BY_HAND: &str =
-    "One step of lift at a time, for tests: tap, guard, fence, hold, give, home, forget, show.";
+    "One step at a time, for tests: tap, guard, fence, hold, give, home, forget, show.";
 
 #[derive(Parser)]
 #[command(version, about, after_help = BY_HAND)]
@@ -78,22 +69,6 @@ enum Command {
         #[arg(long, hide = true, requires = "cut")]
         until_done: bool,
     },
-    /// An experiment: hand containers of a machine, with everything they have open,
-    /// to a copy of the machine. Runs anywhere, with vx
-    Off(off::Order),
-    /// End the tunnel that an off left between a machine and those that left it.
-    /// New connections are led to the other machine without it
-    Part(part::Order),
-    /// An experiment: hand sessions of a PostgreSQL machine, on their open
-    /// connections, to a copy of the machine. Runs as root on the machine's worker,
-    /// with vx
-    Lift(lift::Order),
-    /// What runs inside the machine during an off
-    #[command(hide = true)]
-    Half { place: PathBuf, order: String },
-    /// What runs inside the machine during a lift
-    #[command(hide = true, subcommand)]
-    Backend(backend::Errand),
     /// What runs inside the machine and its copy during a split
     #[command(hide = true, subcommand)]
     Clients(clients::Errand),
@@ -164,31 +139,15 @@ fn go_first() {
 }
 
 fn main() -> Result<()> {
-    // Where a container lived, in the place of its program.
-    if let Ok(task) = std::fs::read_to_string(container::LEFT) {
-        return relay::run(&task);
-    }
     match Arguments::parse().command {
         Command::Split(order) => split::split(&order)?,
         Command::Drain(order) => split::drain(&order)?,
         Command::Replace(order) => replace::replace(&order)?,
-        Command::Lift(order) => lift::lift(&order)?,
-        Command::Off(order) => off::off(&order)?,
-        Command::Part(order) => part::part(&order)?,
         Command::Settle {
             cut: Some(cut),
             until_done: true,
         } => cut::come_after(cut),
         Command::Settle { cut, .. } => cut::settle(cut)?,
-        Command::Half { place, order } => match &*order {
-            "prepare" => half::prepare(&place)?,
-            "serve" => half::serve(&place)?,
-            order => answer(&half::ask(&place, order)?)?,
-        },
-        Command::Backend(errand) => {
-            go_first();
-            answer(&backend::run(&errand)?)?;
-        }
         Command::Clients(errand) => {
             go_first();
             answer(&clients::run(&errand)?)?;

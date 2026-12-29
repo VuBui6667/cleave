@@ -17,7 +17,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::{lift, off, split, valve, vx};
+use crate::{split, valve, vx};
 
 pub struct Clock(Instant);
 
@@ -52,11 +52,8 @@ pub struct Cut {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Work {
-    Lift(lift::Away),
-    Off(off::Away),
-    Split(split::Away),
+pub struct Work {
+    pub split: split::Away,
 }
 
 /// Whoever has this works on the cut; it is let go of when its holder dies.
@@ -120,7 +117,7 @@ fn unused() -> Result<u32> {
 }
 
 impl Cut {
-    pub fn begin(machine: &str, work: Work) -> Result<(Self, Hold)> {
+    pub fn begin(machine: &str, split: split::Away) -> Result<(Self, Hold)> {
         fs::create_dir_all(journals())?;
         let gate = hold(0)?; // for choosing a number
         let number = unused()?;
@@ -132,7 +129,7 @@ impl Cut {
                 SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis()
             ),
             machine: machine.to_owned(),
-            work,
+            work: Work { split },
         };
         cut.write()?;
         drop(gate);
@@ -208,7 +205,7 @@ impl Cut {
             machine,
             &format!(
                 "cd '{place}' || exit 0; \
-                 [ ! -x cleave ] || ./cleave backend release {address} '{place}' && rm -rf '{place}'"
+                 [ ! -x cleave ] || ./cleave clients release {address} '{place}' && rm -rf '{place}'"
             ),
         )
         .context("tidying up in the machine")?;
@@ -306,7 +303,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
         let at = journals();
         say!("nothing is open in {}", at.display());
         if at != Path::new(ROOTS) {
-            say!("what root has begun, as every `lift`, is settled by root: in {ROOTS}");
+            say!("what root has begun is settled by root: in {ROOTS}");
         }
     }
     let mut open = 0;
@@ -353,10 +350,7 @@ pub fn come_after(number: u32) {
 }
 
 fn describe(cut: &Cut) -> Result<()> {
-    match &cut.work {
-        Work::Split(away) => split::describe(cut, away),
-        _ => Ok(()),
-    }
+    split::describe(cut, &cut.work.split)
 }
 
 /// Settles one for somebody who asks, and says how it is if it stands from now on.
@@ -373,9 +367,5 @@ pub fn settle_one(number: u32, _own: &Hold, stay: bool) -> Result<()> {
     let Some(cut) = Cut::read(number)? else {
         return Ok(()); // it came to its end by itself
     };
-    match &cut.work {
-        Work::Split(away) => split::settle(&cut, away, stay),
-        Work::Lift(away) => lift::settle(&cut, away),
-        Work::Off(away) => off::settle(&cut, away).map(drop),
-    }
+    split::settle(&cut, &cut.work.split, stay)
 }

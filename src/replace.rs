@@ -21,7 +21,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
 use serde::{Deserialize, Serialize};
 
-use crate::cut::{self, Clock, Cut, Work, step};
+use crate::cut::{self, Clock, Cut, step};
 use crate::edge::Caller;
 use crate::split::{self, Away};
 use crate::valve::{self, Flow};
@@ -417,15 +417,12 @@ pub fn may_all_leave(flows: &[Flow], ours: &HashSet<Ipv4Addr>) -> Result<()> {
 /// One of this machine's that somebody has begun, and that may go on.
 fn begun(order: &Order) -> Result<Option<u32>> {
     let machine = vx::id(&order.machine)?;
-    let mut all = cut::all().filter(|cut| cut.machine == machine);
-    let Some(cut) = all.find(|cut| matches!(cut.work, Work::Split(_))) else {
+    let Some(cut) = cut::all().find(|cut| cut.machine == machine) else {
         return Ok(None);
     };
     let number = cut.number;
-    if let Work::Split(away) = &cut.work
-        && away.next.is_some()
-        && !away.drains
-    {
+    let away = &cut.work.split;
+    if away.next.is_some() && !away.drains {
         ensure!(
             !split::is_lost(&cut, away),
             "the copy of cut {number} is gone, and there is nothing to go on with: `cleave drain \
@@ -433,12 +430,9 @@ fn begun(order: &Order) -> Result<Option<u32>> {
         );
     }
     let changed = Cut::change(number, |cut| {
-        let next = match &mut cut.work {
-            Work::Split(away) if away.drains => bail!("cut {number} of this machine ends just now"),
-            Work::Split(away) => away.next.as_deref_mut(),
-            _ => None,
-        };
-        let next = next.with_context(|| {
+        let away = &mut cut.work.split;
+        ensure!(!away.drains, "cut {number} of this machine ends just now");
+        let next = away.next.as_deref_mut().with_context(|| {
             format!("the machine is divided, and a copy has a part of its clients: `cleave drain {number}`")
         })?;
         match &next.stage {
@@ -489,9 +483,7 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
             looked = Some(Instant::now());
         }
         let cut = Cut::read(number)?.context("somebody else has ended it")?;
-        let Work::Split(away) = &cut.work else {
-            bail!("another cut has its number");
-        };
+        let away = &cut.work.split;
         let next = away.next.as_deref().context("another cut has its number")?;
         ensure!(!away.drains || next.serves(), "somebody else ends it");
         if before.as_ref() != Some(&next.stage) && !next.is_news() {
