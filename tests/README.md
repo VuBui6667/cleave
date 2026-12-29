@@ -19,5 +19,5 @@ namespaces stand in for the machines, and a script that answers like `vx` stands
 memory can show is tried in `lab/`.
 
 `broken.py` makes 424 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 414 were noticed. Of the other ten it says why
-not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing.
+[broken.patch](broken.patch) has them all, and says which test noticed. 413 were noticed. Of the other eleven it says
+why not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing.

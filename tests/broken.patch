@@ -1021,7 +1021,7 @@
      let nowhere = vx::make(&["network", "create", "--name", name])?;
 
 # The time is over, and the connection stays held
-# noticed by lift: the client still gets its answer: '', not '3'
+# noticed by nobody: the kernel's own clock sends it home a second later, and this is the first of two locks
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -43,3 +43,3 @@
