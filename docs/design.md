@@ -275,15 +275,18 @@ things follow from that:
 
 - **The original says nothing any more**, from the moment in which everybody is held until it has started again. It has
   the same work under way as the copy, and what it says of it is dropped at its tap: on the old connections, on new ones
-  and by anything that is not TCP. Only ARP gets through, and what a server says at another port, whose clients were not
-  to leave. So nothing is done twice, whatever the server was doing for whom, and nobody has to have his answer first.
+  and by anything that is not TCP. Only ARP gets through, and what the machine says by TCP at the other ports on which
+  somebody listens, whose clients were not to leave. So nothing is done twice, whatever the server was doing for whom,
+  and nobody has to have his answer first.
 - **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
   believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
   `--new` once is enough, and so it is if the server has nothing with any other machine.
 - **It may want a port that the copy still has.** The machine that has started again connects to the same database, and
   may take the port of a connection that goes on in the copy: for the database that would be one and the same. So the
   valve is on its new tap as soon as that is there. It puts another port in the place of that one, there and back, for
-  as long as the connection lasts. Nor does the copy take a port for something new that the original had.
+  as long as the connection lasts. If the machine is replaced once more by then, that goes along with the connection:
+  the next copy has it by the port that the machine knows, and the database by the other. Nor does the copy take a port
+  for something new that the original had.
 
 **Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
@@ -444,7 +447,9 @@ There are other ways, and most of them are better where they fit.
 - A machine of the cluster on a worker that nobody has named with `--worker` gets to the copy by the original's worker
   only. If it comes new in the seconds in which the original is being stopped it loses its connection, as whenever a
   machine starts again.
-- If a machine that the server is connected to is itself divided just then, `replace` refuses, and names it.
+- If a machine that the server is connected to is itself divided just then, `replace` refuses, and names it. The other
+  way round it is the same: a machine that is led to the copy of another one, a database say, cannot be divided or
+  replaced before that copy has gone.
 - Somebody who has vanished without a word, as when a computer has been switched off, keeps the original from being
   stopped: nobody can tell him from one who is late. The command names him after a minute.
 - Whoever begins while the connections are held waits until the copy has them, and knows how to reach everybody. TCP
