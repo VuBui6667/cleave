@@ -15,8 +15,10 @@
 # machine starts again with a new version, and the next begins when the copy has gone by itself.
 # OF=rows, with REPLACE=1: PostgREST (16), which writes into a PostgreSQL in another machine, with APART=1 on the other
 # worker. One version of it and another take turns. As soon as the new one serves the copy is told to end when nobody is
-# there any more. In two of three rounds a part of Cleave is killed, or all of it, at any moment of the first 30 s. At the
-# end each row is there that somebody was told of, and once.
+# there any more. In five of six rounds a part of Cleave is killed, or all of it: every second time at any moment of the
+# first 30 s, and else of the first 1.5 s, in which it is decided who goes on. If all of it was killed nobody comes to
+# help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1: the clients are a machine of
+# the cluster, on the same worker as the database.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -31,6 +33,7 @@ WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "
 OTHER=$(vx node list --json | jq -r --arg here "$WORKER" '[.members[] | select(.kind == "worker" and .name != $here) | .name][0] // empty')
 [ -z "${TO:-}" ] || [ -n "$OTHER" ] || { echo "$NAME: NO TRIAL: there is no other worker"; exit 1; }
 NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+HERE_IS=$WORKER
 machine() { # name, image, memory, and what runs in it, once there is /ready
     local disk name=$1 image=$2 memory=$3; shift 3
     disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $image" '[.disks[] | select(.name == $name)][0].id // empty')
@@ -38,8 +41,8 @@ machine() { # name, image, memory, and what runs in it, once there is /ready
     vx disk wait "$disk" >/dev/null; disk=$(vx disk copy "$disk" --name "$name" --label $LABEL --json | id); vx disk wait "$disk" >/dev/null
     vx machine create "$disk" --name "$name" --label $LABEL --on "$WORKER" --cpus 1 --memory "$memory" --net "eth0=$NET" --wait --json --command sh -- -c "until [ -e /ready ]; do sleep 0.1; done; exec $*" | id
 }
-if [ -z "${REPLACE:-}" ]; then
-    CLIENTS=$(machine "comers-$NAME" $PYTHON 512M sleep 1000000); there() { run "$CLIENTS" "$@"; }; there touch /ready
+if [ -z "${REPLACE:-}" ] || [ -n "${INSIDE:-}" ]; then
+    CLIENTS=$(WORKER=${APART:+$OTHER} && WORKER=${WORKER:-$HERE_IS} && machine "comers-$NAME" $PYTHON 512M sleep 1000000); there() { run "$CLIENTS" "$@"; }; there touch /ready
     bring() { give "$CLIENTS" "$1"; }
 else # they live in a container, which there is once somebody knows by which door they come
     there() { docker exec crowd "$@"; }; bring() { docker exec -i crowd sh -c "cat >$1"; }
@@ -63,9 +66,8 @@ answers)
     give "$SERVER" /model.gguf <"$LAB/$FILE"
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
 rows)
-    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all "") FROM=https://github.com/PostgREST/postgrest/releases/download HERE_IS=$WORKER; ANY=(16.8 18.0)
-    WORKER=${APART:+$OTHER}; WORKER=${WORKER:-$HERE_IS}
-    BEHIND=$(machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres'); WORKER=$HERE_IS
+    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all "") FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
+    BEHIND=$(WORKER=${APART:+$OTHER} && WORKER=${WORKER:-$HERE_IS} && machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
     sql "create table rows(who int, number int, by int default pg_backend_pid(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
@@ -86,11 +88,11 @@ new() {
     [ $OF != rows ] || { echo "ln -sf /server-${ANY[$((ROUNDS % 2))]} /server; sed -i 's/^\(app.settings.version\).*/\1 = \"v$((ROUNDS + 1))\"/' /server.conf"; return; }
     echo "echo v$((ROUNDS + 1)) >/version"
 }
-# Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many tenths of a second.
+# Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many hundredths of a second.
 strike() {
-    sleep "$((10#$2 / 10)).$((10#$2 % 10))"
+    local after; after=$(printf '%d.%02d' $(($2 / 100)) $(($2 % 100))); sleep "$after"
     sudo sh -c 'for one in $(pgrep -x cleave); do
-        case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, after $3 s" ;; esac; done' sh "$1" "$2" "$((10#$2 / 10)).$((10#$2 % 10))"
+        case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, after $3 s" ;; esac; done' sh "$1" "$2" "$after"
 }
 # How far the replacement is, as the journal has it.
 stage() { sudo sh -c 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -r '.. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }
@@ -98,6 +100,7 @@ run "$SERVER" touch /ready
 for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
 ADDRESS=$(address "$SERVER") ADDRESS_INSIDE=$(address "$SERVER"); [ -z "${REPLACE:-}" ] || ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd $PYTHON 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
+[ -z "${INSIDE:-}" ] || ADDRESS=$ADDRESS_INSIDE:$PORT
 for file in tests/split.py tests/repair.py lab/comers.py lab/crowd.py; do bring "/${file##*/}" <"$HERE/../$file"; done; [ $OF != files ] || bring /sums <"$R/sums"
 there python3 -u /comers.py "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums & CROWD=$!
 sleep 15
@@ -110,10 +113,11 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
-        [ -z "$DIE" ] || strike "$DIE" $((RANDOM % 300)) >"$STRUCK" & STRIKE=$!
+        [ -z "$DIE" ] || strike "$DIE" $((RANDOM % 2 ? RANDOM % 150 : RANDOM % 3000)) >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
+        case $DIE in all*) sleep 12 ;; esac
     else CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?; fi
     if [ -n "$DIE" ]; then
         KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; as_root settle >>"$R/$ROUNDS" 2>&1

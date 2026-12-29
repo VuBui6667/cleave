@@ -34,8 +34,9 @@ jobs:
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
-          # On every second runner the database is on the other worker.
+          # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
           [ $((NUMBER % 2)) = 1 ] || export APART=1
+          [ "$NUMBER" -lt 7 ] || export INSIDE=1
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
       - name: What it said where something was wrong
         if: failure()

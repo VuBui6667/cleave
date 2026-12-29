@@ -1,2 +1,2 @@
 cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12
-cd lab; OF=rows REPLACE=1 ./long.sh rows-hour-1 12; for one in ~/.cleave-lab/crowd/rows-hour-1/[1-9]; do echo "== $one"; cut -c1-300 $one; done
+cd lab; for one in "APART=1 INSIDE=1 rows-in-1" "INSIDE= rows-hour-2"; do env OF=rows REPLACE=1 ${one% *} ./long.sh ${one##* } 10 2>&1 | grep -v "^│"; for n in $(ls ~/.cleave-lab/crowd/${one##* } | grep '^[0-9]*$' | sort -n); do echo "== $n"; cut -c1-300 ~/.cleave-lab/crowd/${one##* }/$n; done; done
