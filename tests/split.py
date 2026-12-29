@@ -1697,6 +1697,22 @@ def world_direct_believed():
     settled()
 
 
+def world_comes_late():
+    print("== what a killed command had ordered is there only when somebody has tidied up after it")
+    clients = world(4)
+    with open(f"{PLAY}/late-machine-create", "w") as file:
+        file.write("network list")  # the last thing for which he looks
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, process_group=0)
+    same("it is ordered", wait(lambda: not os.path.exists(f"{PLAY}/late-machine-create"), 20), True)
+    begun.kill()
+    begun.wait()
+    same("whoever comes after it is done", wait(lambda: not journals(), 30), True)
+    result("the copy was made meanwhile", wait(lambda: " machine remove " in open(f"{PLAY}/calls").read()), "it was never there")
+    time.sleep(0.5)
+    same("and is not left", made("machine"), ["web"])
+    same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
+
+
 def world_told_twice():
     print("== they have a while, and then it is asked again that they go")
     clients = world(4)
