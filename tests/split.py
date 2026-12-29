@@ -425,7 +425,9 @@ def play(what, id, *words):
             tap = run(CLEAVE, "tap", id)
             wait(lambda: subprocess.run(["nft", "delete", "chain", "netdev", tap, "silent"], capture_output=True).returncode == 0)
             if os.path.exists(f"{PLAY}/another-tap"):
-                run("ip", "link", "del", tap)
+                run("ip", "link", "set", tap, "down")
+                run("ip", "link", "set", tap, "name", "was-it")
+                run("ip", "link", "set", "was-it", "up")
                 run("ip", "link", "add", tap, "type", "dummy")
         case "leads":  # a public port, at the ingress node: this is what Virtax's own program does there
             leads(id, *words)
