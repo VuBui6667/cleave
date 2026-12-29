@@ -298,6 +298,12 @@ the others if `--worker "ssh worker-1"` says how to get there. If somebody is co
 has named, `replace` says so, and changes nothing. He would get to the copy by the original's tap, and that is gone if
 Virtax starts the original elsewhere.
 
+**What the server begins just then.** While everybody is held the machine is asked what it has, and then it is copied.
+In between its server goes on, and may begin one more connection. Its first word is dropped, as all that the original
+says by then, so nobody has heard of it but the copy, whose kernel says it again and again. So the copy is asked once
+more, when it has its own address: what its server has begun with a machine of the cluster is held and handed over with
+the rest. What it has begun with anybody else is ended there, and the server hears that at once and begins anew.
+
 When the copy goes it ends what it has open there first, so that nobody waits for a machine that is not there any more.
 
 ## The one who comes after

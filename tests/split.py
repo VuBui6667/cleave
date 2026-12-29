@@ -44,8 +44,8 @@ class Server:
     def __init__(self, who, come=()):
         self.who, self.all, self.asleep = who, {}, False
         self.select = selectors.DefaultSelector()
-        self.left, self.data, self.beside = [], None, None
-        come, data, beside = come or ((), None, None)
+        self.left, self.data, self.beside, self.begun = [], None, None, None
+        come, data, beside, begun = come or ((), None, None, None)
         for state, number, total, heard, unsaid, work in come:
             sock, unsent = set_up(state)
             self.keep(sock, [number, total, heard, unsent + unsaid, work])
@@ -60,6 +60,8 @@ class Server:
                 sock.sendall(unsent)
         elif os.path.exists(f"{PLAY}/data"):
             self.connects()
+        if begun:
+            self.begins(*begun)
         self.door = socket.create_server(("0.0.0.0", PORT), backlog=4096)  # or else 2,000 busy clients keep new ones out
         self.select.register(self.door, 1, "door")
         self.other = socket.create_server(("0.0.0.0", PORT + 1), backlog=64)  # who comes by this one is not divided
@@ -95,6 +97,34 @@ class Server:
         sock.setblocking(False)  # or Python waits for something to read where there is nothing, when its state is taken
         self.beside = sock
         self.select.register(sock, 1, "beside")
+
+    def begins(self, to, own=None):
+        """It connects to somebody, and does everything else until he answers."""
+        self.begun = sock = socket.socket()
+        sock.setblocking(False)
+        if own:
+            sock.bind(own)
+        sock.connect_ex(to)
+        self.log("begins", *sock.getsockname())
+        self.select.register(sock, 2, "begun")
+
+    def hears_begun(self, events):
+        """Once he does it says something, and he says something."""
+        sock = self.begun
+        try:
+            if error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR):
+                raise OSError(error, os.strerror(error))
+            if events & 2:
+                sock.sendall(b"begun 1 1\n")
+                self.select.modify(sock, 1, "begun")
+            elif not sock.recv(100):
+                raise OSError(0, "end")
+            else:
+                self.log("begun", "answered")
+        except OSError as error:
+            self.log("begun", error.strerror)
+            self.select.unregister(sock)
+            sock.close()
 
     def has_data(self, sock, heard, unsaid, asked):
         sock.setblocking(False)
@@ -149,6 +179,11 @@ class Server:
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
             what = order.rsplit("-", 1)[1]
             if what == "point":  # everything as it is now, and who waits at the door is in it as well
+                begun = None
+                if os.path.exists(f"{PLAY}/begins"):  # and what it has just begun
+                    address, door = open(f"{PLAY}/begins").read().split()
+                    self.begins(to := (address, int(door)))
+                    begun = to, self.begun.getsockname()
                 while not self.asleep and select.select([self.door], [], [], 0)[0]:
                     self.keep(self.door.accept()[0], [0, 0, b"", b"", []])
                 state = [(take(sock), *state) for sock, state in self.all.items()]
@@ -157,7 +192,7 @@ class Server:
                     asked = [("%s:%s" % sock.getpeername() if sock in self.all else None, *more) for sock, *more in data.asked]
                     data = take(data.sock), data.heard, data.unsaid, asked
                 with open(f"{PLAY}/point.new", "wb") as file:
-                    pickle.dump((state, data, self.beside and take(self.beside)), file)
+                    pickle.dump((state, data, self.beside and take(self.beside), begun), file)
                 os.rename(f"{PLAY}/point.new", f"{PLAY}/point")
             elif what == "sleep":
                 self.asleep = True
@@ -212,6 +247,9 @@ class Server:
                     continue
                 if key.data == "beside":
                     self.hears_beside()
+                    continue
+                if key.data == "begun":
+                    self.hears_begun(events)
                     continue
                 if key.data == "door":
                     self.let_in(key.fileobj)
@@ -3575,6 +3613,78 @@ def world_replace_keeps():
     same("and what is new goes on", [wait(lambda: data.all[-1].many > before + 20), count(news.by()), news.wrong()], [True, {"second": 6}, []])
 
 
+def begins(address, door):
+    """The server connects to somebody just before its machine is copied, when it has been asked already what it has."""
+    with open(f"{PLAY}/begins", "w") as file:
+        file.write(f"{address} {door}")
+
+
+def begins_more(is_elsewhere=False):
+    def more():
+        print(f"== the server begins one more of these when it has been asked what it has, and is not copied yet{', and that is on another worker' * is_elsewhere}")
+        come, data, clients, inner, comers = keeps(is_elsewhere=is_elsewhere)
+        begins(OTHER, DATA)
+        ended, said = replace(come, words=("--worker", " ".join(map(str, elsewhere()))) if is_elsewhere else ())
+        is_replaced(ended, said, clients, comers, "original")
+        has("it goes along as well", said, "and 2 beside them with machines of the cluster")
+        result("the copy goes on with it, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
+        [own] = [int(line.split()[2]) for line in log(copy()).splitlines() if line.startswith("begins")]
+        late = [one for one in data.all if one.port == own]
+        same("the other machine has it once, by the port that the original's server has taken", [len(late), "begun" in log("original")], [1, False])
+        same("those who come from there are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 3}, []])
+        data.goes_on(clients, inner)
+        os.unlink(f"{PLAY}/begins")
+        ends_well(come, "other")
+        same("the other end hears that it is over", wait(lambda: late[0].over), "end")
+
+    return more
+
+
+world_replace_keeps_begins = begins_more()
+world_replace_keeps_begins_elsewhere = begins_more(True)
+
+
+def world_replace_begins_first():
+    print("== the first that the server ever begins with another machine it begins just then")
+    world(0)
+    come, there, heard = edge(), another(), []
+    door = there(lambda: socket.create_server((OTHER, DATA)))
+
+    def one():
+        sock, _ = door.accept()
+        try:
+            while got := sock.recv(100):
+                heard.append(got)
+                sock.sendall(got)
+            heard.append("end")
+        except OSError as error:
+            heard.append(error.strerror)
+
+    threading.Thread(target=one, daemon=True).start()
+    clients, comers = come(6), Comers(come)
+    begins(OTHER, DATA)
+    ended, said = replace(come)
+    is_replaced(ended, said, clients, comers, "original")
+    has("it goes along", said, "and 1 beside them with machines of the cluster")
+    has("and the original starts afresh before it is given something new", said, "it has started afresh")
+    result("the copy goes on with it, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
+    os.unlink(f"{PLAY}/begins")
+    ends_well(come, "other")
+    same("the other end hears that it is over", [wait(lambda: len(heard) > 1), heard], [True, [b"begun 1 1\n", "end"]])
+
+
+def world_begins():
+    print("== the server connects to somebody just before its machine is copied: nobody would answer the copy")
+    clients = world(6)
+    begins(OUTSIDE, 7500)
+    same("it divides", split()[0], 0)
+    result("the copy's server hears at once that this one is over", wait(lambda: "begun Connection reset by peer" in log(copy()), 2), log(copy()))
+    has("and the original's has its answer", log("original"), "begun Connection refused")
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 3, copy(): 3}, []])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
 def world_replace_keeps_elsewhere():
     print("== the same, and the other machine is on another worker")
     come, data, clients, inner, comers = keeps(is_elsewhere=True)
@@ -3781,6 +3891,7 @@ def gives_up(is_lost):
         print(f"== it gives up before the original has started again, and then {'the copy is gone' if is_lost else 'it is told to end'}: what the server had with another machine is the copy's by then")
         come, data, clients, inner, comers = keeps()
         speak = hush(come, clients.all[:1])
+        begins(OTHER, DATA)
         ended, said = replace(come, timeout=100)
         same("it does not go on without him who does not come", [ended, "they have not come to the copy without the original yet" in said], [1, True])
         same("the original has not been stopped, and its connection stands", [os.path.exists(f"{PLAY}/done"), "lost" in log("original")], [False, False])
@@ -3794,6 +3905,8 @@ def gives_up(is_lost):
             same("so were all who came one after the other", [comers.end(), comers.wrong], [["original", copy(), "original"], []])
             data.goes_on(clients, inner, is_late=True)
         same("the original's server has heard that its connection is over", "lost end" in log("original"), True)
+        same("and so is what it had begun when nobody heard it any more", wait(lambda: "begun Connection reset by peer" in log("original"), 3), True)
+        os.unlink(f"{PLAY}/begins")
         speak()
         ends_well(come, "other")
 
