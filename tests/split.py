@@ -1396,12 +1396,12 @@ def world_finish_killed():
     same("nobody has noticed", clients.wrong(), [])
 
 
-def of_another_version(cut=None):
+def of_another_version(cut=None, what=b"CUTS", long=32):
     """A list of the valve's is pinned already, and what it says of each is shorter than now: of this one that the copy has it."""
     ask = lambda what, *words: ctypes.CDLL(None, use_errno=True).syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
-    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/CUTS")
+    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/" + what)
     os.makedirs("/sys/fs/bpf/cleave", exist_ok=True)
-    made = ask(0, "=IIII", 1, 4, 32, 16)  # BPF_MAP_CREATE: a hash
+    made = ask(0, "=IIII", 1, 4, long, 16)  # BPF_MAP_CREATE: a hash
     assert made > 0 and not ask(6, "=QI", ctypes.addressof(path), made)  # BPF_OBJ_PIN
     if cut:
         number, value = ctypes.create_string_buffer(struct.pack("=I", cut), 4), ctypes.create_string_buffer(struct.pack("=I", 2), 32)
@@ -1413,6 +1413,7 @@ def world_other_version():
     print("== another version was here before")
     clients = world(6)
     of_another_version()
+    of_another_version(what=b"LEAVES", long=4)  # not every list is there, then
     with open(f"{JOURNALS}/7.json", "w") as journal:
         journal.write("written by another version")
     ended, said = split()
@@ -3840,6 +3841,28 @@ def world_replace_keeps_divided():
     has("everybody has had his answer first, also the server", said, "everybody has his answer, and may ask again in a moment")
     same("nobody has noticed", clients.wrong(), [])
     ends_well(come, "other")
+
+
+def world_replace_keeps_nobody_decides():
+    print("== whoever could decide is killed when the original has just been silenced, and not been asked yet what it has")
+    come, data, clients, inner, comers = keeps()
+    stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
+
+    def alone():
+        wait(stays, 30)
+        for one in stays():
+            os.kill(int(one), signal.SIGKILL)
+
+    threading.Thread(target=alone, daemon=True).start()
+    has("the command is killed", replace(come, words=("--patience", 3), die_at="silent")[1], "killed at: silent")
+    same("nobody is left", stays(), [])
+    goes_on = lambda: [set(clients.by().values()), set(inner.by().values())] == [{"original"}, {"original"}]
+    same("and all go on with the original by themselves", wait(goes_on, 15), True)
+    data.goes_on(clients, inner)
+    result("what it has asked the other machine meanwhile it asks again at once", 3 < data.all[0].longest < 5, data.all[0].longest)
+    same("what is left is cleared away", cleave("settle")[0], 0)
+    same("nothing is left of it", wait(lambda: not journals(), 30), True)
+    same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
 
 
 def world_replace_keeps_undone():

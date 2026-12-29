@@ -2434,11 +2434,11 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -769,3 +769,3 @@
+@@ -805,3 +805,3 @@
  		door.port = headers->tcp.source;
 -		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
 +		if (bpf_map_lookup_elem(&SHARES, &door))
- 			return 0;
+ 			return ORIGINAL;
 
 # That a machine leaves is remembered if the command was killed before anybody was held
 # not run yet
@@ -2677,4 +2677,14 @@
 -        split::stands(&cut)?,
 +        true,
          "cut {number} of this machine is not settled yet, and that is tried again until it is: \
+
+# An original that has been silenced and not been asked yet what it has does not hear that it is not now
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -871,3 +871,3 @@
+ 		// It may be the original's again.
+-		return whose == NOBODY ? not_now_here(skb, headers) : TCX_DROP;
++		return TCX_DROP;
+ 	}
 

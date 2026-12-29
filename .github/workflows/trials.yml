@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3]
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
@@ -34,17 +34,11 @@ jobs:
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
-          set +e; . lab/here.sh
-          if [ "$NUMBER" = 1 ]; then
-            vx disk from-image docker.io/library/python:3-alpine --name py --json | jq -r .id >/tmp/d; vx disk wait "$(cat /tmp/d)"
-            M=$(vx machine create "$(cat /tmp/d)" --name half --cpus 1 --memory 512M --wait --json --command sh -- -c 'sleep 100000' | jq -r .id); echo "machine $M"; ls -l /usr/local/bin/cleave
-            for n in $(seq 60); do
-              run "$M" rm -rf /x/split; after=$(printf '0.%03d' $((n / 2)))
-              vx machine exec --no-terminal --input "$M" -- sh -c 'mkdir -p "$0" && cat >"$0/cleave" && chmod 700 "$0/cleave"' /x/split </usr/local/bin/cleave & P=$!
-              sleep "$after"; kill -9 $P 2>/dev/null; wait $P 2>/dev/null; sleep 0.3
-              echo "killed after $after: $(run "$M" sh -c 'cd /x/split 2>/dev/null || { echo nothing is there; exit; }; ls -l cleave 2>&1; [ ! -x cleave ] || { ./cleave clients release 10.0.0.1 /x/split; echo "it ends with $?"; }' 2>&1 | tr '\n' ' ')"
-            done
-          else
-            [ "$NUMBER" = 3 ] || export INSIDE=1 APART=1
-            YOUNG=1 MANY=32 OF=rows REPLACE=1 lab/long.sh "short-$NUMBER" 8
-          fi
+          # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
+          [ $((NUMBER % 2)) = 1 ] || export APART=1
+          case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
+          # On every third one what has started again wants the ports that the copy still has.
+          case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
+          # And on the last two it begins something with the database at nearly any moment.
+          [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
+          OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
