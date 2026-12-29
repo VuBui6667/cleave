@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the lines of ~/.cleave-lab/queue one after the other, for as long as the
 # lab is there, and writes what they say into queue.log beside it. More can be
-# added at any time: echo './off.sh one-more' >>~/.cleave-lab/queue
+# added at any time: echo './split.sh one-more answers' >>~/.cleave-lab/queue
 cd "$(dirname "$0")" || exit
 . ./here.sh
 mkdir -p "$LAB"; touch "$LAB/queue"

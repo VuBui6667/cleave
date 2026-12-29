@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
-use std::fs;
+use std::fs::{self, File};
 use std::io;
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
@@ -17,13 +17,14 @@ use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Subcommand};
 use serde::{Deserialize, Serialize};
 
-use crate::backend::is_written;
 use crate::far;
 use crate::netlink::Netlink;
 use crate::sockets::{self, Last, Open};
 use crate::valve::Flow;
 
 const TICK: Duration = Duration::from_millis(2);
+/// With which of its addresses the machine asks others who they are.
+const ARP_ANNOUNCE: &str = "/proc/sys/net/ipv4/conf/all/arp_announce";
 /// How long a program may take to accept a connection that it finds waiting.
 const TO_ACCEPT: Duration = Duration::from_secs(10);
 /// The machine's first process, in whose network everybody is.
@@ -47,6 +48,14 @@ const HOMES: &str = "homes";
 
 #[derive(Subcommand)]
 pub enum Errand {
+    /// The machine's address a second time, where a copy keeps it
+    Keep {
+        address: Ipv4Addr,
+        /// Where the program of this split is
+        place: PathBuf,
+    },
+    /// That address no more, unless another split needs it
+    Release { address: Ipv4Addr, place: PathBuf },
     /// Which of the clients leave, what their servers write, and to whom they
     /// speak themselves
     Choose {
@@ -407,6 +416,14 @@ fn mapped(maps: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+/// Whether an open file is open for writing.
+fn is_written(info: &str) -> bool {
+    let info = fs::read_to_string(info).unwrap_or_default();
+    let flags = info.lines().find_map(|line| line.strip_prefix("flags:"));
+    let flags = flags.and_then(|flags| i32::from_str_radix(flags.trim(), 8).ok());
+    flags.is_some_and(|flags| flags & libc::O_ACCMODE != libc::O_RDONLY)
+}
+
 fn only_adds(info: &str) -> bool {
     let info = fs::read_to_string(info).unwrap_or_default();
     let flags = info.lines().find_map(|line| line.strip_prefix("flags:"));
@@ -672,8 +689,53 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     Ok(left.into_iter().collect())
 }
 
+fn loopback(here: &mut Netlink) -> Result<u32> {
+    let links = here.links()?;
+    let loopback = links.iter().find(|link| link.name == "lo");
+    Ok(loopback.context("the machine has no loopback")?.index)
+}
+
+fn keep(address: Ipv4Addr, place: &Path) -> Result<()> {
+    let all = place.parent().context("no place")?;
+    let turn = File::open(all)?;
+    turn.lock()?;
+    fs::write(place.join("keeps"), "")?;
+    let before = all.join("arp_announce");
+    if !before.exists() {
+        fs::write(before, fs::read(ARP_ANNOUNCE)?)?;
+    }
+    let mut here = Netlink::open()?;
+    let index = loopback(&mut here)?;
+    here.add_address(index, address, 32)?;
+    // Nobody but the card's own address asks the others who they are.
+    fs::write(ARP_ANNOUNCE, "2")?;
+    Ok(())
+}
+
+fn release(address: Ipv4Addr, place: &Path) -> Result<()> {
+    let all = place.parent().context("no place")?;
+    let turn = File::open(all)?;
+    turn.lock()?;
+    match fs::remove_file(place.join("keeps")) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        done => done?,
+    }
+    let mut others = fs::read_dir(all)?.flatten();
+    if !others.any(|other| other.path().join("keeps").exists()) {
+        let mut here = Netlink::open()?;
+        let index = loopback(&mut here)?;
+        here.remove_addresses(|one| one.link == index && one.own == Some(address))?;
+        let before = all.join("arp_announce");
+        fs::write(ARP_ANNOUNCE, fs::read(&before)?)?;
+        fs::remove_file(before)?;
+    }
+    Ok(())
+}
+
 pub fn run(errand: &Errand) -> Result<String> {
     match errand {
+        Errand::Keep { address, place } => keep(*address, place).map(|()| String::new()),
+        Errand::Release { address, place } => release(*address, place).map(|()| String::new()),
         Errand::Choose { place, doors, who } => {
             Ok(serde_json::to_string(&choose(place, doors, who)?)?)
         }

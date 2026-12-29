@@ -292,7 +292,7 @@ What only a real Virtax showed, or tests that came from what it showed. [The log
 trial that went wrong.
 
 - **A pause of 1.5 s was one of 3 s for the client.** TCP asks again after longer and longer intervals, and nobody told
-  it that the pause was over. Now the valve [answers in the other end's name](design.md#lift) that nobody can be
+  it that the pause was over. Now the valve [answers in the other end's name](design.md#the-valve) that nobody can be
   reached, and Linux goes on asking four or five times a second. (Not those who come by a published port of the
   worker's: to them this answer does not get.)
 - **The copy moved while it was waking.** A copy reads its memory from the disk when it needs it, and the live move
@@ -337,10 +337,10 @@ All of it is mended in release 0.1.3, and in each case there is a test that fail
   ever.
 - **A child of the server** that has the clients' connections too, and writes a file, was not asked what it writes.
 
-How the valve tells a stray segment now: [design.md](design.md#lift). On Virtax we have tried that with `THEN=stray`:
-200 clients are connected, and for each of them come six segments that begin a connection and one that breaks it off.
-With 0.1.2 155 and 181 of them lost their connection. With 0.1.3 nobody noticed anything, in all four, on one worker and
-on two ([log](trials/25-virtax-0.1.23.log)).
+How the valve tells a stray segment now: [design.md](design.md#the-valve). On Virtax we have tried that with
+`THEN=stray`: 200 clients are connected, and for each of them come six segments that begin a connection and one that
+breaks it off. With 0.1.2 155 and 181 of them lost their connection. With 0.1.3 nobody noticed anything, in all four, on
+one worker and on two ([log](trials/25-virtax-0.1.23.log)).
 
 ## Not shown
 

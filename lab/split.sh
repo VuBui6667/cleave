@@ -67,7 +67,7 @@ WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "
 OTHER=$(vx node list --json | jq -r --arg here "$WORKER" '[.members[] | select(.kind == "worker" and .name != $here) | .name][0] // empty')
 [ -z "${TO:-}" ] || [ -n "$OTHER" ] || { echo "$NAME: NO TRIAL: there is no other worker"; exit 1; }
 FREE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
-[ ! -f "$HOME/virtax/env" ] || [ "$FREE" -ge 22 ] || { echo "$NAME: NO TRIAL: $FREE GiB free"; exit 1; } # see common.sh
+[ ! -f "$HOME/virtax/env" ] || [ "$FREE" -ge 22 ] || { echo "$NAME: NO TRIAL: $FREE GiB free"; exit 1; } # with less than 20 Virtax keeps every write waiting
 
 MOST=(); [ "${INSTEAD:-}" != resize ] || MOST=(--most-cpus 2)
 machine() { # name, image, memory, and what runs in it

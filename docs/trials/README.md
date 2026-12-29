@@ -1,8 +1,11 @@
 # The trials, as they were written down
 
 This is what `lab/queue.sh` wrote while it ran the trials on a real Virtax: each order (`## …`), what the command said,
-and what the trial made of it. The numbers in the [README](../../README.md), in [split.md](../split.md), in
-[lift.md](../lift.md) and in [off.md](../off.md) are counted from these files:
+and what the trial made of it. The numbers in the [README](../../README.md), in [split.md](../split.md) and in
+[replace.md](../replace.md) are counted from these files. Until release 0.1.6 the program had two experiments more,
+`off` and `lift`, and many of these trials are theirs: they are told of in that release's
+[off.md](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/off.md) and
+[lift.md](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/lift.md).
 
 ```
 lab/count.py docs/trials/?-*.log docs/trials/1[0-4]-*.log    # Virtax 0.1.19
@@ -32,7 +35,7 @@ lab/count.py docs/trials/38-*.log                             # the same, with r
 | `9-two-workers.log` | 25 December 2026, 18:12 to 19:01 | two workers | live streams. Up to `first: BAD` it is the build of the eighth file, and from `second` on the one with the mend that `first` showed to be needed. The last order was cut off when we stopped the lab |
 | `10-two-workers.log` | 25 December 2026, 19:07 to 19:23 | two workers | the commit that brought this file here: two more live streams, and once more some of the earlier kinds, as the tunnel had changed |
 | `11-one-worker.log` | 25 December 2026, 19:31 to 19:38 | one server | the same: the lines of the README's "See both happen", as they stand there |
-| `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](../criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
+| `12-criu.log` | 25 December 2026, 20:48 to 21:32 | two workers | no Cleave at first: the same tasks with Podman and CRIU, for [criu.md](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/criu.md). From `## ./live.sh beside-criu` on four trials of Cleave in the same lab, by the build of the tenth file |
 | `13-two-workers.log` | 26 December 2026, 06:12 to 06:54 | two workers | `580c88b`, after a second review; the trials `direct` and `bound` are new |
 | `14-two-workers.log` | 26 December 2026, 07:01 to 07:28 | two workers | `dd41a61`, and from the line `from here on with the mend of what eleventh showed` on the commit that brought this file here |
 | `15-virtax-0.1.21.log` | 26 December 2026, 08:07 to 08:28 | two workers, with **Virtax 0.1.21**, as in all that follow; those before are with 0.1.19 | `c11b575`, the program of the end of the file before |
@@ -59,12 +62,6 @@ lab/count.py docs/trials/38-*.log                             # the same, with r
 | `36-virtax-0.1.25.log` | 28 December 2026, 17:51 to 18:59, and 19:07 to 20:07 | the same lab, and then a new one | what became release 0.1.6, from commit to commit, as it says: with `--finish`, with a clock in the kernel for when nobody is left, and with two more servers, a chat room and one before a database. At the end an hour of new versions, one after the other. `36-replace.tsv` and `36-restart.tsv` are what the clients of two of them have written down: `lab/draw.py` made [the picture](../replace.svg) of them |
 | `37-virtax-0.1.25.log` | 28 December 2026, 20:07 to 22:03 | the same, in the lab of the hour before and in a new one | `ef1d4ad`: every kind of trial of `split` and of `replace`, `off`, `lift` and `try.sh`, and twelve times somebody who comes every 0.04 s |
 | `38-release-0.1.6.log` | 28 December 2026, 22:32, to 29 December, 02:25 | the same, in three new labs, with Virtax 0.1.25 | the program of **release 0.1.6**, in which a server that is itself connected to somebody answers everybody first without being told: all of that again, ten times more with 1,000 clients, and one server that got a new version again and again for an hour |
-
-`demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
-saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
-when each picture came to the viewers of the broadcast, in seconds after the command, by its number in the video, and
-what mpv's clock said; `moved` is the broadcast in which the server leaves, `restarted` the one in which it is started
-anew.
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -314,15 +311,17 @@ two the script vacuums the big table beforehand, and `rsync` writes in place.
 In the tenth and the eleventh file there is none. In the ninth there are five:
 
 - **`first: BAD`**: a fault of ours. What came from outside in large pieces, as a video does, never got through the
-  tunnel ([more](../off.md#what-was-mended)). Mended before the second.
+  tunnel ([more](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/off.md#what-was-mended)). Mended before the
+  second.
 - **`second: BAD`**: the script's fault. It had not ended those who took part in the first one, and both wrote into the
   same files. So this trial says nothing.
 - **`third: BAD`**: the script's too. It asked for the very last piece of the video, which `ffmpeg` keeps back until it
   sees what comes after it. Everything before that had come, so this one was right.
 - **`long: BAD` and `seventh: BAD`**: the lab's small host did not keep up while the new machine moved to the other
-  worker, and a viewer who fell behind missed 24 and 57 pictures ([more](../off.md#a-live-stream)). `seventh` says `NO
-  TRIAL` as well: the broadcast was over before the move was. At that time the host had 1.5 GiB in its swap, so we went
-  on in a new lab. The same was tried again with `long-2`, `eighth` and `ninth`, and all of them were right.
+  worker, and a viewer who fell behind missed 24 and 57 pictures
+  ([more](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/off.md#a-live-stream)). `seventh` says `NO TRIAL` as
+  well: the broadcast was over before the move was. At that time the host had 1.5 GiB in its swap, so we went on in a
+  new lab. The same was tried again with `long-2`, `eighth` and `ninth`, and all of them were right.
 
 In the thirteenth file, once each unless it says so, and each was right when the script was mended and it was tried
 again:
@@ -337,7 +336,8 @@ again:
 
 In the fourteenth file **`eleventh: BAD`** is a fault of ours: Cleave gave up without need, because the kernel had just
 forgotten by itself what Cleave made it forget. Everything went on where it was, and nobody missed a picture. What the
-script says after that comes of its looking for a copy. [off.md](../off.md#what-was-mended) tells more, and `twelfth`,
+script says after that comes of its looking for a copy.
+[off.md](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/off.md#what-was-mended) tells more, and `twelfth`,
 `thirteenth`, `fourteenth` and `live-decided` are with the mend.
 
 In the seventh file, where the two machines part for the first time, seven trials are among them. Each was tried again
@@ -359,7 +359,8 @@ until it was right:
   The lab's disk was nearly full, and whoever writes waits then. We went on in a new lab.
 
 Two trials of the sixth file are among them, the first `parallel-1` and the first `parallel-3`: the dump was faster than
-Cleave, and ended as it would have done [without it](../lift.md#a-whole-pg_dump--j). For the trials after them, whose
+Cleave, and ended as it would have done [without
+it](https://github.com/VuBui6667/cleave/blob/v0.1.6/docs/lift.md#a-whole-pg_dump--j). For the trials after them, whose
 names begin again at 1, the script slowed it down more. All others are in the first file:
 
 - **`whole-1-3` and `decided-1`: `no worker has room for the machine`.** The lab was too small for the copy just then,

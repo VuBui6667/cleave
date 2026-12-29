@@ -51,7 +51,7 @@ pub fn go_on() {
 /// Runs something to its end, or until there is no time left.
 pub fn output(command: &mut Command) -> Result<Output> {
     let command = command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    // SAFETY: prctl is async-signal-safe. What a killed lift had begun must
+    // SAFETY: prctl is async-signal-safe. What a killed command had begun must
     // not go on beside the one who cleans up after it.
     unsafe {
         command.pre_exec(|| {
@@ -102,11 +102,11 @@ pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
     Ok(output.stdout)
 }
 
-/// Puts this very program into a machine, and a file beside it.
-pub fn bring(machine: &str, place: &str, facts: &str) -> Result<()> {
-    let script = "mkdir -p \"$0\" && printf %s \"$1\" >\"$0/facts\" && cat >\"$0/cleave\" && chmod 700 \"$0/cleave\"";
+/// Puts this very program into a machine.
+pub fn bring(machine: &str, place: &str) -> Result<()> {
+    let script = "mkdir -p \"$0\" && cat >\"$0/cleave\" && chmod 700 \"$0/cleave\"";
     let program = File::open("/proc/self/exe")?;
-    feed(machine, program, &[script, place, facts]).context("bringing cleave into the machine")
+    feed(machine, program, &[script, place]).context("bringing cleave into the machine")
 }
 
 /// A file without a name that has this in it.
@@ -227,7 +227,6 @@ pub fn id(which: &str) -> Result<String> {
 /// A machine, and its one net.
 pub struct Machine {
     pub id: String,
-    pub name: String,
     pub worker: String,
     pub net: String,
     pub network: String,
@@ -252,7 +251,6 @@ impl Machine {
         };
         Ok(Self {
             id: text(value, "id")?,
-            name: value["name"].as_str().unwrap_or_default().to_owned(),
             worker: value["on"].as_str().unwrap_or_default().to_owned(),
             net: text(net, "name")?,
             network: text(net, "network")?,
@@ -380,16 +378,6 @@ pub fn called(kind: &str, name: &str) -> Result<Vec<String>> {
         .filter(|one| one["name"] == name)
         .filter_map(|one| Some(one["id"].as_str()?.to_owned()))
         .collect())
-}
-
-/// The machine that runs at this address of a network, if there is one.
-pub fn at(network: &str, address: Ipv4Addr) -> Result<Option<Machine>> {
-    let all = json(&["machine", "list"])?;
-    let all = all["machines"].as_array();
-    let all = all.context("vx machine list has another shape")?;
-    let running = all.iter().filter(|one| one["phase"] == "running");
-    let mut running = running.filter_map(|one| Machine::running(one["id"].as_str()?).ok());
-    Ok(running.find(|one| one.network == network && one.address == address))
 }
 
 /// The addresses of all machines.
@@ -616,7 +604,6 @@ mod tests {
         let of = |egress: Value| {
             let machine = Machine {
                 id: "mch_1".to_owned(),
-                name: String::new(),
                 worker: String::new(),
                 net: "eth0".to_owned(),
                 network: String::new(),

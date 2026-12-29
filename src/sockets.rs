@@ -8,13 +8,12 @@ use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddrV4};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::MetadataExt;
-use std::path::Path;
+
 use std::thread;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::relay::Listens;
 use crate::valve::Flow;
 
 /// Established, or ended by one side while the other still has something to say.
@@ -102,38 +101,6 @@ fn held(process: u32) -> Vec<(u64, i32)> {
         Some((number.parse().ok()?, own))
     });
     all.collect()
-}
-
-/// Where these processes of one container listen, for others than themselves.
-pub fn listens(processes: &[u32]) -> Listens {
-    let (mut ports, mut sockets) = (BTreeSet::new(), BTreeMap::new());
-    let Some(first) = processes.first() else {
-        return Listens::default();
-    };
-    let tcp: HashMap<_, _> = tcp(*first).into_iter().collect();
-    let named = fs::read_to_string(format!("/proc/{first}/net/unix")).unwrap_or_default();
-    let named = named.lines().filter_map(|line| {
-        let words: Vec<_> = line.split_whitespace().collect();
-        let flags = u32::from_str_radix(words.get(3)?, 16).ok()?;
-        let path = words.get(7).filter(|path| path.starts_with('/'))?;
-        (flags & 0x10000 != 0).then_some((words.get(6)?.parse::<u64>().ok()?, *path))
-    });
-    let named: HashMap<_, _> = named.collect();
-    for process in processes {
-        let held = held(*process);
-        let its = held.iter().filter_map(|(number, _)| tcp.get(number));
-        let its = its.filter(|one| one.state == LISTENS && !one.own.0.is_loopback());
-        let its: BTreeSet<u16> = its.map(|one| one.own.1).collect();
-        if let Some(port) = its.first() {
-            let paths = held.iter().filter_map(|(number, _)| named.get(number));
-            sockets.extend(paths.map(|path| (Path::new(path).to_owned(), *port)));
-        }
-        ports.extend(its);
-    }
-    Listens {
-        ports: ports.into_iter().collect(),
-        sockets: sockets.into_iter().collect(),
-    }
 }
 
 /// A connection, and one who holds it.
@@ -398,7 +365,6 @@ fn done(result: i64) -> io::Result<i32> {
 mod tests {
     use super::*;
     use std::net::{TcpListener, TcpStream};
-    use std::os::unix::net::UnixListener;
 
     #[test]
     fn an_address_is_read_as_the_kernel_writes_it() {
@@ -411,24 +377,6 @@ mod tests {
         let mapped = format!("{}{mark:08X}{}", &mapped[..16], &mapped[24..]);
         assert_eq!(end(&mapped), Some((v4, 5432)));
         assert_eq!(end("nothing"), None);
-    }
-
-    #[test]
-    fn it_is_known_where_a_process_listens() {
-        let [open, own] = ["0.0.0.0:0", "127.0.0.1:0"].map(|at| TcpListener::bind(at).unwrap());
-        let port = |one: &TcpListener| one.local_addr().unwrap().port();
-        let path = std::env::temp_dir().join(format!("cleave-test-{}", std::process::id()));
-        let named = UnixListener::bind(&path).unwrap();
-        let found = listens(&[std::process::id()]);
-        std::fs::remove_file(&path).unwrap();
-        assert!(found.ports.contains(&port(&open)));
-        assert!(
-            !found.ports.contains(&port(&own)),
-            "nobody else comes there"
-        );
-        let of_it = found.sockets.iter().find(|(at, _)| *at == path);
-        assert_eq!(of_it.map(|(_, port)| *port), found.ports.first().copied());
-        drop(named);
     }
 
     /// A server written for Go 1.24 or later asks for MPTCP, and speaks TCP with
@@ -446,8 +394,7 @@ mod tests {
             TcpListener::from_raw_fd(at)
         };
         let port = at.local_addr().unwrap().port();
-        let found = listens(&[std::process::id()]);
-        assert!(found.ports.contains(&port));
+        assert!(is_open(std::process::id(), port));
         let mut one = TcpStream::connect(("127.0.0.79", port)).unwrap();
         let (mut other, _) = at.accept().unwrap();
         let to: Ipv4Addr = "127.0.0.79".parse().unwrap();
