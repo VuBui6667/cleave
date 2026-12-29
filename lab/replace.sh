@@ -120,11 +120,12 @@ sed 's/^/    /' "$R/asks"
 there sum /seen "$BEGINS" "$ENDS" >"$R/sum" 2>&1 || { [ -n "${WITHOUT:-}" ] || fail "somebody has not got everything"; }
 sed 's/^/    /' "$R/sum"
 if [ -n "${BEHIND:-}" ]; then
+    # This one may end last, and its row is there only then.
+    if wait "$LONG"; then LONG=; else LONG="$(tail -n 1 "$R/long")"; fi
     read -r ALL TWICE <<<"$(sql "select count(*), count(*) - count(distinct (who, number)) from rows" | tr '|' ' ')"
     WANTED=$((MANY * EACH + NEXT * (EACH / 4) + 1))
-    if wait "$LONG"; then LONG=; else LONG="$(cat "$R/long")"; fi
     BY_ONE=$(sql "select by from rows where who = 1000")
-    echo "    one transaction was open before, by process ${OPENED%%|*}; it was when all was done, by process ${STILL%%|*}, for ${STILL##*|} s; and it ended by process $BY_ONE: $(cat "$R/long")"
+    echo "    one transaction was open before, by process ${OPENED%%|*}; it was when all was done, by process ${STILL%%|*}, for ${STILL##*|} s; and it ended by process ${BY_ONE:-none}: $(tail -n 1 "$R/long")"
     echo "    the database has $ALL rows of $WANTED, and $TWICE of them for the second time"
     # Those who were there before write to the end by the processes that PostgreSQL had for them.
     read -r BEFORE LATER NEWER <<<"$(sql "select count(distinct by) filter (where was), count(*) filter (where was and at > $LAST), count(distinct by) filter (where not was)
