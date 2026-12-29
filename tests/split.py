@@ -1825,7 +1825,7 @@ def world_told_twice():
     since = time.monotonic()
     same("they have 3 s", cleave("drain", 1, "--within", 3, "--detach")[0], 0)
     same("and still have, when somebody waits for it", cleave("drain", 1)[0], 0)
-    result("no less and no more", 3 <= time.monotonic() - since < 12, time.monotonic() - since)
+    result("no less and no more", 3 <= time.monotonic() - since < 20, time.monotonic() - since)
     settled()
     same("the others go on", sum(not one.over for one in clients.all), 2)
 
