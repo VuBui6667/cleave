@@ -2658,3 +2658,23 @@
 -        goes_on(&mut cut.work.split, true, true);
          cut.work.split.others.extend(others);
 
+# A program that came only halfway into the machine keeps everything from being tidied up
+# not run yet
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -208,3 +208,3 @@
+                 "cd '{place}' || exit 0; [ ! -x cleave ] || \
+-                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && rm -rf '{place}'"
++                 ./cleave clients release {address} '{place}' && rm -rf '{place}'"
+             ),
+
+# Somebody who asks for something new is told that the copy is gone, when only something is in the way
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -514,3 +514,3 @@
+     ensure!(
+-        split::stands(&cut)?,
++        true,
+         "cut {number} of this machine is not settled yet, and that is tried again until it is: \
+

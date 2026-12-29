@@ -3973,6 +3973,34 @@ def world_replace_before():
     settled()
 
 
+def world_replace_half_brought():
+    print("== whoever brings the program into the machine is killed in the middle of that")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    open(f"{PLAY}/half-input", "w").close()
+    same("it is killed", [replace(come)[0], os.path.exists(f"{PLAY}/half-input")], [-9, False])
+    same("nothing is left of it", [wait(lambda: not journals(), 30), run(*inside("mch_0", "ls", JOURNALS))], [True, ""])
+    is_replaced(*replace(come), clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_not_settled():
+    print("== what a killed command has left is still in the way, and somebody asks for something new")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    with open(f"{PLAY}/mute", "w") as file:
+        file.write("mch_0 -c")  # so nothing can be tidied up there
+    has("it is killed", replace(come, die_at="journal")[1], "killed at: journal")
+    ended, said = replace(come)
+    same("that is said", [ended, "cut 1 of this machine is not settled yet" in said], [1, True])
+    os.unlink(f"{PLAY}/mute")
+    same("then nothing is left of it", wait(lambda: not journals(), 30), True)
+    is_replaced(*replace(come), clients, comers, "original")
+    ends_well(come)
+
+
 def world_replace_meanwhile():
     print("== somebody comes from another machine just before the original is stopped")
     world(0)

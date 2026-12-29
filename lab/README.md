@@ -66,8 +66,7 @@ NVMe/TCP. So a machine that moves from one to the other does leave its host as f
 computer. Timings are those of a small and busy host.
 
 **The long trials of `replace`** are twelve such runners at once: `git push origin HEAD:lab-trials` in your fork. Each
-of them has a page of its own under Actions, and says at its end what came of it: `rows-1: OK`. The colour of the page
-says only that it came to its end.
+of them has a page of its own under Actions, and says at its end what came of it: `rows-1: OK`.
 
 ## The scripts
 
