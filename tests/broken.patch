@@ -1400,11 +1400,11 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -839,4 +839,2 @@
+@@ -876,4 +876,2 @@
  		// As long as he only seems to have begun he may wait for this.
 -		if (has->young && !is_answer(headers))
 -			return TCX_NEXT;
- 		if (cut->is & IS_ANOTHER)
+ 		// If the copy's goes by another port itself, this one is free.
 
 # An answer of the original's that comes too late is heard as long as he has not gone on
 # noticed by split: they are served by the copy: {'original', 'mch_5'}, not {'mch_5'}
@@ -1696,11 +1696,11 @@
 # not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -439,3 +439,3 @@
-     let machine = cut.machine.clone();
--    let starts = thread::spawn(move || vx::boot(&machine));
-+    let starts = thread::spawn(move || vx::runs(&machine).map(drop));
-     let mut runs = None::<Instant>;
+@@ -438,3 +438,3 @@
+     let starts = move || {
+-        vx::boot(&machine)?;
++        vx::runs(&machine)?;
+         if let Some(worker) = &worker {
 
 # What is new counts as there though it did not get there
 # noticed by replace: that is an error: 0, not 1
@@ -2324,11 +2324,11 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -866,3 +866,3 @@
- 			return TCX_NEXT;
--		if (cut->is & IS_ANOTHER)
-+		if (cut->is & IS_ANOTHER && 0)
- 			return by_another_port(skb, headers, 1, has->goes_by);
+@@ -880,3 +880,3 @@
+ 		if (cut->is & IS_ANOTHER)
+-			return has->goes_by ? TCX_NEXT : by_another_port(skb, headers, 1);
++			return TCX_NEXT;
+ 		saw(skb, id, LATE_SAID);
 
 # The answer to an original that goes by another port comes by that
 # not run yet
@@ -2520,16 +2520,6 @@
 +            return Some(other.map_or(caller.door.port(), |_| caller.door.port()));
          }
 
-# What has started again for the second time gets the port by which the copy's goes
-# not run yet
---- a/bpf/valve.bpf.c
-+++ b/bpf/valve.bpf.c
-@@ -823,3 +823,3 @@
- 
--	if (known && known->tap == other.tap && known->port != not_by) {
-+	if (known && (not_by || known->tap == other.tap)) {
- 		other = *known;
-
 # What the copy says at first bears the port that only the machine knows
 # not run yet
 --- a/bpf/valve.bpf.c
@@ -2554,10 +2544,10 @@
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -823,3 +823,3 @@
+@@ -826,3 +826,3 @@
  
--	if (known && known->tap == other.tap && known->port != not_by) {
-+	if (known && known->port != not_by) {
+-	if (known && known->tap == other.tap) {
++	if (known) {
  		other = *known;
 
 # What went by another port is handed over so for whoever has the address next, too
@@ -2598,4 +2588,34 @@
 -	if (known && (own = bpf_map_lookup_elem(&EDGE_OWN, &caller)))
 +	if (known && (own = bpf_map_lookup_elem(&EDGE_OWN, &caller)) && !own->address)
  		known = own;
+
+# What the original has begun by a port that the copy does not use on its way goes to the copy
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -549,4 +549,2 @@
+ 	// since it has started again.
+-	if (has && has->goes_by && has->goes_by != flow->machine_port)
+-		has = NULL;
+ 	if (!has)
+
+# The original stays on the worker on which Virtax has started it
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -439,3 +439,3 @@
+         vx::boot(&machine)?;
+-        if let Some(worker) = &worker {
++        if let Some(worker) = worker.as_ref().filter(|_| false) {
+             comes_back(&machine, worker);
+
+# Whoever nobody leads to the copy is not named
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -641,3 +641,3 @@
+         .collect();
+-    if !nobody_leads.is_empty() {
++    if !nobody_leads.is_empty() && peers.is_empty() {
+         let all: Vec<String> = nobody_leads
 
