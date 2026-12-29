@@ -1,1 +1,6 @@
-the lab is ready
+## ./replace.sh rows-1 rows
+this needs cleave in the PATH
+    (125 GiB free, 07:57:38)
+## APART=1 ./replace.sh rows-apart-1 rows
+this needs cleave in the PATH
+    (125 GiB free, 07:57:38)
