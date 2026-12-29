@@ -950,9 +950,11 @@ def world_refused():
     another.kill()
     os.unlink(f"{PLAY}/does-not-take")
     with open(f"{PLAY}/slow-machine-create", "w") as file:
-        file.write("6")
+        file.write("15")
     ended, said = split("--patience", 1)
+    asked = [float(line.split()[0]) for line in open(f"{PLAY}/calls") if " machine create " in line][-1]
     has("a copy that comes too late", said if ended else "it is done", "the copy was not ready within 1 s")
+    result("and Virtax is not waited for any more", time.time() - asked < 12, time.time() - asked)
     settled()
     with open(f"{PLAY}/slow-machine-create", "w") as file:
         file.write("6")
@@ -1703,19 +1705,39 @@ def world_direct_believed():
     settled()
 
 
+def world_comes_after():
+    print("== a terminal is closed while nobody speaks, and then Virtax does not answer for a while")
+    clients = world(4)
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("20")
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, process_group=0)
+    same("they are held", wait(lambda: "owned by nobody" in cleave("show")[1], 20), True)
+    open(f"{PLAY}/outage", "w").close()
+    os.killpg(begun.pid, signal.SIGKILL)
+    begun.wait()
+    same("all are the original's", count(clients.by()), {"original": 4})
+    result("at once, and not when the time is over", max(one.longest for one in clients.all) < 8, [one.longest for one in clients.all])
+    time.sleep(1.5)
+    same("it is not settled as long as Virtax does not answer", journals(), ["1.json"])
+    os.unlink(f"{PLAY}/outage")
+    same("and is tried again until it is", wait(lambda: not journals(), 30), True)
+    has("who asks then hears where it was looked", cleave("settle")[1], f"nothing is open in {JOURNALS}")
+    settled()
+    same("nobody has noticed", clients.wrong(), [])
+
+
 def world_comes_late():
     print("== what a killed command had ordered is there only when somebody has tidied up after it")
     clients = world(4)
-    with open(f"{PLAY}/late-machine-create", "w") as file:
+    with open(f"{PLAY}/late-machine-capture", "w") as file:
         file.write("network list")  # the last thing for which he looks
     begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, process_group=0)
-    same("it is ordered", wait(lambda: not os.path.exists(f"{PLAY}/late-machine-create"), 20), True)
+    same("it is ordered", wait(lambda: not os.path.exists(f"{PLAY}/late-machine-capture"), 20), True)
     begun.kill()
     begun.wait()
     same("whoever comes after it is done", wait(lambda: not journals(), 30), True)
-    result("the copy was made meanwhile", wait(lambda: " machine remove " in open(f"{PLAY}/calls").read()), "it was never there")
-    time.sleep(0.5)
-    same("and is not left", made("machine"), ["web"])
+    has("what was ordered had come meanwhile", open(f"{PLAY}/calls").read(), " point remove ")
+    settled()
     same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
 
 
@@ -3602,7 +3624,7 @@ def main():
     often = [(name, many or "1") for name, _, many in (word.partition("*") for word in sys.argv[2:])]
     worlds = [f"{name}*{one}" if one else name for name, many in often for one in range(int(many))] or WORLDS
     words = ["timeout", "-s", "KILL", "120", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
-    bad, running, ahead = False, {}, list(worlds)
+    bad, running, begun, ahead = False, {}, {}, list(worlds)
     with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
         while ahead or running:
             while ahead and len(running) < os.cpu_count():
@@ -3611,12 +3633,13 @@ def main():
                 os.mkdir(place)
                 env = os.environ | {"PLAY": place, "PLAY_TEST": ME, "CLEAVE_VX": f"{HERE}/vx.py", "CLEAVE": program}
                 out = open(f"{place}/out", "w")
+                begun[name] = time.monotonic()
                 running[name] = subprocess.Popen([*words, "--propagation", "private", ME, "in", name.partition("*")[0]], stdout=out, stderr=out, env=env)
             for name, one in list(running.items()):
                 if one.poll() is not None:
                     del running[name]
                     said = open(f"{base}/{name.replace('*', '-')}/out").read()
-                    print(said, end="", flush=True)
+                    print(said + f"   ({name}, {time.monotonic() - begun[name]:.0f} s)", flush=True)
                     if one.returncode:
                         print(f"BAD  {name} ended with {one.returncode}: {said.strip().rpartition(chr(10))[2]}")
                         bad = True

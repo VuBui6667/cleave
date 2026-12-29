@@ -381,16 +381,6 @@
              }
          }
 
-# The copy of a lift is where the machine's neighbours are
-# not run yet
---- a/src/held.rs
-+++ b/src/held.rs
-@@ -71,3 +71,3 @@
-         for _ in 0..3 {
--            let copy = machine.copy(point, name, network, self.silent)?;
-+            let copy = machine.copy(point, name, if network.is_empty() { network } else { &machine.network }, self.silent)?;
-             step("created");
-
 # Whoever settles does not hear where it was looked
 # not run yet
 --- a/src/cut.rs
@@ -2347,7 +2337,7 @@
 @@ -878,3 +878,3 @@
  			return TCX_DROP;
 -		return by_its_own_port(skb, &flow);
-+		return TCX_NEXT;
++		return skb->ifindex ? TCX_NEXT : by_its_own_port(skb, &flow);
  	}
 
 # Another machine does not hear that the copy has gone

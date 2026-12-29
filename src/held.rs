@@ -88,10 +88,9 @@ impl Held {
         machine: &Machine,
         point: &str,
         name: &str,
-        network: &str,
     ) -> Result<Fenced> {
         for _ in 0..3 {
-            let copy = machine.copy(point, name, network, self.silent)?;
+            let copy = machine.copy(point, name, self.silent)?;
             step("created");
             let tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
             let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;

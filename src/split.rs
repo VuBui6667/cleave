@@ -803,7 +803,7 @@ fn hand_over(
              command has been at it, or that took too long"
         );
     }
-    let fenced = held.copy(clock, machine, &point, name, &machine.network)?;
+    let fenced = held.copy(clock, machine, &point, name)?;
     let copy = &fenced.copy;
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
     let left = (held.left().as_secs() + 1).to_string();

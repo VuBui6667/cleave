@@ -28,9 +28,9 @@ REPLACE = re.findall(r"^def world_(replace\w*)", open(f"{TREE}/tests/split.py").
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
-    "split": ["timeout", "700", "tests/split.py", PROGRAM],
-    "direct": ["timeout", "400", "tests/split.py", PROGRAM, *DIRECT],
-    "replace": ["timeout", "600", "tests/split.py", PROGRAM, *REPLACE],
+    "split": ["timeout", "1500", "tests/split.py", PROGRAM],
+    "direct": ["timeout", "600", "tests/split.py", PROGRAM, *DIRECT],
+    "replace": ["timeout", "900", "tests/split.py", PROGRAM, *REPLACE],
 }
 PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
