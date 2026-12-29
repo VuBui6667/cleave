@@ -34,7 +34,7 @@ jobs:
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
-          . lab/here.sh
+          set +e; . lab/here.sh
           if [ "$NUMBER" = 1 ]; then
             vx disk from-image docker.io/library/python:3-alpine --name py --json | jq -r .id >/tmp/d; vx disk wait "$(cat /tmp/d)"
             M=$(vx machine create "$(cat /tmp/d)" --name half --cpus 1 --memory 512M --wait --json --command sh -- -c 'sleep 100000' | jq -r .id); echo "machine $M"; ls -l /usr/local/bin/cleave
