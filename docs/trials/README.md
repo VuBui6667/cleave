@@ -58,7 +58,7 @@ lab/count.py docs/trials/38-*.log                             # the same, with r
 | `35-virtax-0.1.25.log` | 28 December 2026, 17:07 to 17:50 | the same, in a new lab, with **Virtax 0.1.25** | `258245f`: every kind of trial of `replace`, with that mended |
 | `36-virtax-0.1.25.log` | 28 December 2026, 17:51 to 18:59, and 19:07 to 20:07 | the same lab, and then a new one | what became release 0.1.6, from commit to commit, as it says: with `--finish`, with a clock in the kernel for when nobody is left, and with two more servers, a chat room and one before a database. At the end an hour of new versions, one after the other. `36-replace.tsv` and `36-restart.tsv` are what the clients of two of them have written down: `lab/draw.py` made [the picture](../replace.svg) of them |
 | `37-virtax-0.1.25.log` | 28 December 2026, 20:07 to 22:03 | the same, in the lab of the hour before and in a new one | `ef1d4ad`: every kind of trial of `split` and of `replace`, `off`, `lift` and `try.sh`, and twelve times somebody who comes every 0.04 s |
-| `38-release-0.1.6.log` | 28 December 2026, 22:32 to 23:54 | the same, in a new lab, with Virtax 0.1.25 | the program of **release 0.1.6**, in which a server that is itself connected to somebody answers everybody first without being told: all of that again |
+| `38-release-0.1.6.log` | 28 December 2026, 22:32, to 29 December, 01:27 | the same, in three new labs, with Virtax 0.1.25 | the program of **release 0.1.6**, in which a server that is itself connected to somebody answers everybody first without being told: all of that again, and ten times more with 1,000 clients |
 
 `demo-lift.tsv` and `demo-off.tsv` are what `lab/demo.sh` has written down during the fourth: time, who, and what they
 saw. The example in [lift.md](../lift.md) is made of these. `demo-live.tsv` is from the trial `fifth` in the ninth file:
@@ -73,18 +73,18 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-1,104 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
+1,114 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
 GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
 one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
 had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4, 25 with that of release 0.1.5 and 54
-with that of release 0.1.6, which were built from the same sources but for their numbers. **All of the last 54 were
+version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4, 25 with that of release 0.1.5 and 64
+with that of release 0.1.6, which were built from the same sources but for their numbers. **All of the last 64 were
 right, and the 60 before them.** `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
 | `split` | 0.1.21 to 0.1.25 | 488 | 455 | 0.6 s as a rule, 4.8 s at most | In five connections were lost, by two faults that are mended. In seven the client's machine had no room for more connections, and in one our own server let too few new clients wait at its door. In 18 nothing was divided, the script was wrong, we ended it, or it was to be shown what goes wrong without `--together`. In two the ingress node of the lab was not as one is on a host |
-| `replace` | 0.1.23 to 0.1.25 | 195 | 172 | 0.5 s as a rule, 1.3 s at most | Twelve by the script and some of the servers, and eleven by faults that are mended. Nobody lost a connection in them |
+| `replace` | 0.1.23 to 0.1.25 | 205 | 182 | 0.5 s as a rule, 1.3 s at most | Twelve by the script and some of the servers, and eleven by faults that are mended. Nobody lost a connection in them |
 | `off`, a database and its app | 0.1.19 | 133 | 119 | 1.1 s as a rule, 1.6 s at most | Two by a fault that is mended, nine by the script, and three had no room for the copy |
 | `off`, live video | 0.1.19 | 25 | 19 | 1.2 s as a rule, 2.3 s at most | Two by faults that are mended, two by the script, and in two the lab was too slow, and a viewer missed some pictures |
 | `lift` | 0.1.19 | 121 | 121 | 0.8 s as a rule, 1.5 s at most | |
@@ -119,8 +119,15 @@ Four smaller faults that the review showed are mended too, and only the tests be
 ## What is not well in them
 
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
-`Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh and the thirty-eighth
-nothing went wrong.
+`Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
+
+In the thirty-eighth:
+
+- **`many-1` says `OK`, and two of its clients waited for 17.5 and 19.2 s**: our own server. They had begun to wait ten
+  seconds before `replace` was asked for. The server let in one new client each time it had looked after all the others,
+  and of the 1,000 who came at once the last ones were at its door for as long. In eight more trials nobody waited
+  longer than 4.1 s. Since then the server lets in all who wait. It was 0.3 s without Cleave then, and 1.3 s in two
+  trials with it.
 
 In the thirty-sixth:
 

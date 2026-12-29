@@ -183,7 +183,7 @@ again and again, and in every fifth round the command is killed. nginx divided 6
 times. 47,125 files, 4,700 answers and 215 million sums came, all of them whole and right, and nobody lost a connection
 ([more](docs/trials/README.md#all-of-them-in-one-table)).
 
-**With the program as it is released there were 54 trials on a real Virtax, and all of them were right.** With what it
+**With the program as it is released there were 64 trials on a real Virtax, and all of them were right.** With what it
 was before, from the first day on, there were 1,050 more. Connections were lost in five of all these, by two faults that
 are mended. In 286 the command or its second process was killed, at every step there is, and each connection and each
 service ended up in one place. [docs/trials](docs/trials/README.md) has the log of every trial, and says what was not

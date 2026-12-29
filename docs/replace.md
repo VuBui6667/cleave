@@ -140,14 +140,15 @@ in the way of this: `--finish`, and what is done when another version of Cleave 
 
 ## How many trials
 
-With the program as it is released there were 35, and all of them were right ([log](trials/38-release-0.1.6.log)): those
-above, one with PostgREST and `--finish 0`, and six more with the language model, in which not four but twenty come in a
-second. These were 8,562, and nobody was refused or got the old version once more. The lab was a faster one that time,
-and nobody was held for longer than 0.7 s. The numbers in the tables are from the 41 with the program as it was some
-hours before, all of them right as well ([log](trials/37-virtax-0.1.25.log)). On the same Virtax there were 25 with an
-earlier one, all right ([log](trials/35-virtax-0.1.25.log)), and 9 while this one was made, of which 3 were: the script
-was new, and so were two of the servers ([log](trials/36-virtax-0.1.25.log)). On Virtax 0.1.24 there were 58, of which
-55 were right, and 27 while the first version of it was made, of which 13 were. What was wrong in those is [written
+With the program as it is released there were 45, and all of them were right ([log](trials/38-release-0.1.6.log)): those
+above, one with PostgREST and `--finish 0`, six more with the language model, in which not four but twenty come in a
+second, and ten more with 1,000 clients. The twenty in a second were 8,562, and nobody was refused or got the old
+version once more. The 1,000 were held for 0.63 to 0.83 s, and the others for 0.24 to 0.68 s, as these labs were faster.
+The numbers in the tables are from the 41 with the program as it was some hours before, all of them right as well
+([log](trials/37-virtax-0.1.25.log)). On the same Virtax there were 25 with an earlier one, all right
+([log](trials/35-virtax-0.1.25.log)), and 9 while this one was made, of which 3 were: the script was new, and so were
+two of the servers ([log](trials/36-virtax-0.1.25.log)). On Virtax 0.1.24 there were 58, of which 55 were right, and 27
+while the first version of it was made, of which 13 were. What was wrong in those is [written
 down](trials/README.md#what-is-not-well-in-them), and most of it here:
 
 ## What was found before that
