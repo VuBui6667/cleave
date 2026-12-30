@@ -23,7 +23,7 @@ way) TITLE="Whoever begins something in the copy while that gets its address hea
 *) echo "what is $WHAT?" >&2; exit 1 ;;
 esac
 # If all of Cleave is killed nobody comes to help for longer than a client has patience.
-case $WHAT in nothing | clock) export HELP=45 HOLDS=1 ;; esac
+case $WHAT in nothing | clock) export HELP=45 AIM=hold ;; esac
 trap 'rm -rf "$TREE"' EXIT
 tar -c --exclude=./target --exclude=./.git . | tar -x -C "$TREE"
 if [ -n "$TITLE" ]; then

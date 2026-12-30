@@ -18,8 +18,9 @@
 # there any more. In five of six rounds a part of Cleave is killed, or all of it: at any moment of the first 30 s, or of
 # the first 1.5 s, in which it is decided who goes on, or of the 0.8 s after that, a third of the times each. If all of
 # it was killed nobody comes to help for 12 s, or HELP. At the end each row is there that somebody was told of, and once.
-# HOLDS=1: in every second round all of it is killed, in the half second after it has said that it is ready to hold, and
-# in the others nothing. So nobody is left to decide while the clients are held, as often as that can be.
+# AIM=hold: in every second round all of it is killed, in the half second after it has said that it is ready to hold, and
+# in the others nothing. So nobody is left to decide while the clients are held, as often as that can be. AIM=given: the
+# same in the 0.3 s after it has said that the copy has them.
 # INSIDE=1: the clients are a machine of the cluster, on the same worker as the database. FEW=1: the server's machine has
 # only a hundred ports for what it begins itself, so what has started again wants one that the copy has nearly every time,
 # and gets another one on the way.
@@ -96,7 +97,7 @@ answers)
     give "$SERVER" /model.gguf <"$LAB/$FILE"
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
 rows)
-    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${HOLDS:-}" ] || WHO=(all "")
+    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${AIM:-}" ] || WHO=(all "")
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
     BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
@@ -184,9 +185,9 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     HOW=(split "$SERVER" --port $PORT ${TO:+--to "$OTHER"})
     [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$BESIDE"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then
-        DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
-        case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "$R/$ROUNDS" "given to the copy" "the decision") ;; esac
-        [ -z "${HOLDS:-}" ] || AT=($((RANDOM % 50)) "$R/$ROUNDS" "ready to hold" "ready to hold")
+        DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck AT_ONCE=("$R/$ROUNDS" "given to the copy" "the decision"); : >"$STRUCK"
+        case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "${AT_ONCE[@]}") ;; esac
+        case ${AIM:-} in hold) AT=($((RANDOM % 50)) "$R/$ROUNDS" "ready to hold" "ready to hold") ;; given) AT=($((RANDOM % 30)) "${AT_ONCE[@]}") ;; esac
         : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
