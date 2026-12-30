@@ -1029,6 +1029,20 @@ def world_in_turn():
     same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 2, copy(): 2}, []])
 
 
+def world_one_number():
+    print("== somebody else is just choosing the number of a split")
+    clients = world(4)
+    os.makedirs(JOURNALS, exist_ok=True)
+    gate = os.open(f"{JOURNALS}/0.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(gate, fcntl.LOCK_EX)
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    same("nobody takes one until that is done", [begun.poll(), journals()], [None, []])
+    os.close(gate)
+    same("and then it is done", begun.wait(40), 0)
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 2, copy(): 2}, []])
+
+
 def world_refused():
     print("== it is refused, and nothing has been")
     clients = world(4)
@@ -3517,6 +3531,7 @@ def world_replace_unknown():
     before = asked()
     result("he asks it", wait(lambda: asked() > before + 1, 30), [before, asked()])
     same("whoever comes is the copy's all the same", count(come(8).by()), {copy(): 8})
+    has("and the edge has not been told anything else", at_the_edge(come, "show"), "all new ones")
     os.unlink(f"{PLAY}/mute")
     open(f"{PLAY}/ready", "w").close()
     result("then it is heard again, and what is new is ready", wait(lambda: "ends when nobody" in cleave("settle")[1], 30), cleave("settle")[1])
