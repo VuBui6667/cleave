@@ -1,27 +1,76 @@
-ls: unrecognized option '--time-full'
-Try 'ls --help' for more information.
-    60 times one of them lost his connection, or got none
-'10:40:46 port 50176: for row 1 the server says 400 b\
-'10:40:46 port 50162: for row 1 the server says 400 b\
-'10:40:46 port 50200: for row 1 the server says 400 b\
-'10:40:46 port 50194: for row 1 the server says 400 b\
-'10:40:46 port 50192: for row 1 the server says 400 b\
-Dec 30 10:41:12.876896 worker-1 systemd[1]: Starting cleave.service - Cleave goes on with what it was doing when this worker stopped...
-Dec 30 10:41:12.886466 worker-1 cleave[211]: this worker has started again; whoever comes from outside is with the copy still
-Dec 30 10:41:12.910662 worker-1 cleave[211]: cut 1: vx machine exec --no-terminal: error: the machine's worker, or init in the machine, does not answer
-Dec 30 10:41:12.910662 worker-1 cleave[211]:   machine: mch_1b0cb21d0ef45ca7a585
-Dec 30 10:41:12.910662 worker-1 cleave[211]: Error: 1 not settled
-Dec 30 10:41:12.911474 worker-1 systemd[1]: cleave.service: Main process exited, code=exited, status=1/FAILURE
-Dec 30 10:41:12.911484 worker-1 systemd[1]: cleave.service: Failed with result 'exit-code'.
-Dec 30 10:41:12.911761 worker-1 systemd[1]: Failed to start cleave.service - Cleave goes on with what it was doing when this worker stopped.
-Dec 30 10:41:15.138562 worker-1 systemd[1]: cleave.service: Scheduled restart job, restart counter is at 1.
-Dec 30 10:41:15.146012 worker-1 systemd[1]: Starting cleave.service - Cleave goes on with what it was doing when this worker stopped...
-Dec 30 10:41:15.348997 worker-1 cleave[439]: cut 1: ending at the original who has left: vx machine exec --no-terminal: cannot run /var/lib/cleave/split-1798627266745/cleave clients leave /var/lib/cleave/split-1798627266745 --address 10.64.0.3 --port 3000: No 
-Dec 30 10:41:15.349323 worker-1 cleave[439]: Error: 1 not settled
-Dec 30 10:41:15.349659 worker-1 systemd[1]: cleave.service: Main process exited, code=exited, status=1/FAILURE
-Dec 30 10:41:15.349721 worker-1 systemd[1]: cleave.service: Failed with result 'exit-code'.
-Dec 30 10:41:15.350100 worker-1 systemd[1]: Failed to start cleave.service - Cleave goes on with what it was doing when this worker stopped.
-Dec 30 10:41:17.388488 worker-1 systemd[1]: cleave.service: Scheduled restart job, restart counter is at 2.
-Dec 30 10:41:17.392802 worker-1 systemd[1]: Starting cleave.service - Cleave goes on with what it was doing when this worker stopped...
-Dec 30 10:41:18.292651 worker-1 cleave[503]: cut 1: the split of mch_1b0cb21d0ef45ca7a585 is over: its copy does not run, or has started again, nobody at the copy mch_3a6ca59c738a21347ec7; `cleave drain 1` ends it
-Dec 30 10:41:18.293470 worker-1 systemd[1]: Finished cleave.service - Cleave goes on with what it was doing when this worker stopped.
+10:38:07.807 1
+10:38:01.910 1.struck
+10:40:30.575 2
+10:38:12.000 2.struck
+10:41:06.567 3
+10:40:39.363 3.struck
+10:43:30.163 4
+10:41:11.555 4.struck
+the worker, 2.48 s after it was begun, at: held: nobody speaks on 17 connections, and 17 beside them with machines of the cluster
+it is back after 0 s
+the worker, 3.65 s after it was begun, at: given to the copy mch_6ba864eed1e45730c8c0: 4 connections, and 5 beside them with machines of the cluster, held for 378 ms
+it is back after 1 s
+the worker, 8.20 s after it was begun, at: the copy runs on worker-0
+it is back after 0 s
+the worker, 4.43 s after it was begun, at: given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
+it is back after 0 s
+Dec 30 10:41:05.124550 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.124518Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_b3876f131a0e351df0e8 virtax.raft.position=2725}: virtax_wo
+Dec 30 10:41:05.129962 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.129919Z  INFO virtax_storage::vhost::mapped: the machine's memory is let go regions=1
+Dec 30 10:41:05.130437 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.130410Z  INFO virtax_storage::vhost::mapped: the machine's memory is let go regions=1
+Dec 30 10:41:05.130651 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.130637Z  INFO virtax_storage::blocks: the vmm disconnected volume=dsk_2ac80cf706578a7b6dd8
+Dec 30 10:41:05.140566 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.140548Z  INFO grpc.server{otel.name=virtax.storage.Storage/Detach otel.kind="server" rpc.system="grpc" rpc.service="virtax.storage.Storage" r
+Dec 30 10:41:05.141494 runnervmdxvd2 systemd-networkd[650]: virtax-x5fb5d8e: Lost carrier
+Dec 30 10:41:05.156171 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.156144Z  INFO virtax_worker::vmm: a vmm ended ended=Ok(ExitStatus(unix_wait_status(0)))
+Dec 30 10:41:05.176374 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.176338Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_b3876f131a0e351df0e8 virtax.raft.position=2725}: virtax_wo
+Dec 30 10:41:05.178046 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.178025Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_b3876f131a0e351df0e8 virtax.raft.position=2725}: virtax_wo
+Dec 30 10:41:05.185468 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.185442Z  INFO virtax_worker::work: a layer of memory only a region given up here had is given up with it layer=mch_1b0cb21d0ef45ca7a585.18f60
+Dec 30 10:41:05.186387 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.186369Z  INFO virtax_worker::work: a layer of memory only a region given up here had is given up with it layer=mch_1b0cb21d0ef45ca7a585.18f60
+Dec 30 10:41:05.186478 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.186403Z  INFO virtax_worker::link: ordering the storage server order=Forget([Memory(MemoryLayerName("mch_1b0cb21d0ef45ca7a585.18f601d035b1f3e
+Dec 30 10:41:05.186936 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.186908Z  INFO virtax_storage::orders: ordered order=Forget([Memory(MemoryLayerName("mch_1b0cb21d0ef45ca7a585.18f601d035b1f3e9")), Memory(Memo
+Dec 30 10:41:05.187665 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.187500Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="forget"}: virtax_storage::engine::engine: a layer t
+Dec 30 10:41:05.187665 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.187522Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="forget"}: virtax_storage::engine::engine: a layer t
+Dec 30 10:41:05.188024 runnervmdxvd2 systemd-networkd[650]: virtax-x5fb5d8e: Link DOWN
+Dec 30 10:41:05.194226 runnervmdxvd2 networkctl[330086]: Interface "virtax-x5fb5d8e" not found.
+Dec 30 10:41:05.195576 runnervmdxvd2 networkd-dispatcher[821]: ERROR:Failed to get interface "virtax-x5fb5d8e" status: Command '['/usr/bin/networkctl', 'status', '--no-pager', '--no-legend', '--lines=0', '--', 'virtax-x5
+Dec 30 10:41:05.198726 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.198703Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_b3876f131a0e351df0e8 virtax.raft.position=2725}: virtax_ne
+Dec 30 10:41:05.200081 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.200061Z  INFO virtax.machine{otel.name="virtax.machine.stop" virtax.machine.id=mch_b3876f131a0e351df0e8 virtax.raft.position=2725}: virtax_wo
+Dec 30 10:41:05.200192 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.200173Z  INFO virtax_storage::orders: ordered order=Drop { volume: VolumeName("dsk_2ac80cf706578a7b6dd8"), removed: false }
+Dec 30 10:41:05.200393 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.200366Z  INFO virtax_worker::link: answered a volume question=44706 volume=dsk_2ac80cf706578a7b6dd8 layers=8 segments=18
+Dec 30 10:41:05.201338 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.201310Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a volume's 
+Dec 30 10:41:05.201796 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.201756Z  INFO virtax_worker::link: answered a volume question=44707 volume=dsk_2ac80cf706578a7b6dd8 layers=9 segments=18
+Dec 30 10:41:05.202920 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.202892Z  INFO virtax_worker::work: every net is routed but one whose tap is not made yet; it is routed once its machine's vmm has made it tap
+Dec 30 10:41:05.209004 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.208439Z  INFO virtax_network::network: an apply took long, and held the network's lock as long: its maps, its routes and addresses, its nft, 
+Dec 30 10:41:05.209004 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.208541Z  INFO virtax_worker::link: granted a segment question=44708 layer=disk layer lyr_cb0ee3ea78b2eabe49f1 on=shared at=1006632960
+Dec 30 10:41:05.212976 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.212810Z  INFO virtax_storage::engine::layer: a frozen layer is whole in the pool layer=lyr_cb0ee3ea78b2eabe49f1 extents=25 end=67457024
+Dec 30 10:41:05.214023 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.213998Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214099 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214038Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214099 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214066Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214099 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214091Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214161 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214117Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214161 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214141Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214381 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214165Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214381 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214330Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214381 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.214366Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a layer is 
+Dec 30 10:41:05.214958 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.214495Z  INFO virtax_network::network: an apply took long, and held the network's lock as long: its maps, its routes and addresses, its nft, 
+Dec 30 10:41:05.219552 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.219444Z  INFO virtax_worker::link: answered a volume question=44709 volume=dsk_2ac80cf706578a7b6dd8 layers=9 segments=19
+Dec 30 10:41:05.220521 runnervmdxvd2 virtax-worker[11675]: 2026-12-30T10:41:05.219891Z  INFO virtax.storage.order{otel.name="virtax.storage.order" virtax.storage.order="drop"}: virtax_storage::engine::engine: a volume is
+Dec 30 10:41:05.220584 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.219968Z  INFO virtax_worker::link: answered a volume question=44710 volume=dsk_2ac80cf706578a7b6dd8 layers=9 segments=19
+Dec 30 10:41:05.220584 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.220084Z  INFO virtax_worker::link: told dropped volume="dsk_2ac80cf706578a7b6dd8"
+Dec 30 10:41:05.222983 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.222954Z  INFO virtax_network::network: an apply took long, and held the network's lock as long: its maps, its routes and addresses, its nft, 
+Dec 30 10:41:05.224581 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.224540Z  INFO virtax_worker::work: the machine is no longer on this worker id=mch_b3876f131a0e351df0e8
+Dec 30 10:41:05.235191 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.235138Z  INFO virtax_network::network: an apply took long, and held the network's lock as long: its maps, its routes and addresses, its nft, 
+Dec 30 10:41:05.237238 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:05.237211Z  INFO virtax_worker::work: the connections of addresses that left their machine are forgotten; those of an address a machine has agai
+Dec 30 10:41:07.432803 runnervmdxvd2 sudo[330468]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/usr/bin/install -D -m 755 /dev/stdin /var/lib/cleave/edge
+Dec 30 10:41:07.723735 runnervmdxvd2 sudo[330516]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge is
+Dec 30 10:41:09.170856 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:09.170824Z  INFO virtax_network::network: the host's tracking of the connections of addresses another machine has now is forgotten addresses={10
+Dec 30 10:41:09.178758 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:09.178733Z  INFO virtax_network::network: an apply took long, and held the network's lock as long: its maps, its routes and addresses, its nft, 
+Dec 30 10:41:09.369361 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:09.369268Z  INFO virtax_worker::link: granted a segment question=44780 layer=disk layer lyr_be23a65a6dc4baaf9a2e on=shared at=805306368
+Dec 30 10:41:13.391946 runnervmdxvd2 virtax-control[9256]: 2026-12-30T10:41:13.391907Z  WARN virtax_cluster::raft::network::answering: the leader cannot bring a node up to date: it is shown as not following, and the lead
+Dec 30 10:41:14.487279 runnervmdxvd2 virtax-control[9256]: 2026-12-30T10:41:14.487247Z  WARN virtax_cluster::raft::network::answering: a node the leader could not bring up to date answers again: it follows node=192.168.7
+Dec 30 10:41:17.851163 runnervmdxvd2 sudo[332300]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge now
+Dec 30 10:41:18.278996 runnervmdxvd2 sudo[332405]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge set
+Dec 30 10:41:18.731196 runnervmdxvd2 sudo[332522]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge now
+Dec 30 10:41:19.164202 runnervmdxvd2 sudo[332723]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge set
+Dec 30 10:41:24.602008 runnervmdxvd2 sudo[333478]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge now
+Dec 30 10:41:25.019738 runnervmdxvd2 sudo[333579]:   runner : PWD=/home/runner ; USER=root ; COMMAND=/var/lib/cleave/edge edge set
+Dec 30 10:41:29.552760 runnervmdxvd2 virtax-worker[11740]: 2026-12-30T10:41:29.552669Z  INFO virtax_worker::work: the packet programs dropped packets since the last look drops=not-ipv4=1
