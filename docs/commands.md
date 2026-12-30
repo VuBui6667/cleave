@@ -58,7 +58,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | --- | --- |
 | `--to WORKER`, `--edge COMMAND` | as with `split`: the copy goes there, and everybody comes to it without the original. Both are needed |
 | `--worker COMMAND` | what runs something as root on another worker, such as `"ssh worker-1"`; once for each that has machines which are connected to this one. They are led to the copy there. If one is missing the command says which, and changes nothing |
-| `--new COMMAND` | what is done in the machine once nobody is connected to it, and before it is stopped. If the server is connected to other machines the original starts afresh before that. If whoever does it is killed it is done once more, perhaps while the first still goes on: it has to be something that may be done twice. Without this the machine only starts again |
+| `--new COMMAND` | what is done in the machine once nobody is connected to it, and before it is stopped. The original starts afresh before that, so that nothing is under way in it any more. If whoever does it is killed it is done once more, perhaps while the first still goes on: it has to be something that may be done twice. Without this the machine only starts again |
 | `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
 | `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed. It is so by itself only if the server is connected to somebody outside the cluster, for that does not go along. `--finish 0` is not to wait |

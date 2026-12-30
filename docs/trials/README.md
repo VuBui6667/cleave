@@ -23,8 +23,8 @@ lab/count.py docs/trials/38-*.log                             # the same, with r
 lab/count.py docs/trials/39-*.log                             # the same, while release 0.2.0 was made
 lab/count.py docs/trials/4[0-5]-*.log                         # what was to be release 0.2.0, three times
 lab/count.py docs/trials/4[67]-*.log                          # what was to be release 0.2.0
-lab/count.py docs/trials/4[89]-*.log docs/trials/50-*.log     # what was to be release 0.2.1, with Virtax 0.1.27
-lab/count.py docs/trials/5[1-3]-*.log                         # release 0.2.1
+lab/count.py docs/trials/4[89]-*.log docs/trials/5[0-3]-*.log # what was to be release 0.2.1, with Virtax 0.1.27
+lab/count.py docs/trials/5[4-7]-*.log                         # release 0.2.1
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -76,9 +76,16 @@ lab/count.py docs/trials/5[1-3]-*.log                         # release 0.2.1
 | `45-almost-0.2.0-twelve-runners.log` | 29 December 2026, 19:24 to 21:13, and 22:37 to 30 December, 00:46 | twelve runners of GitHub's at once, and then 27 more | the same commit, for 100 minutes on each of the twelve. The others are for 45 minutes, and the command is killed just after it has given the clients to the copy: 16 of them with `3780378`, in which that mistake is taken back, to find what was wrong with `rows-7`, and eleven with `d67bdc2`, in which it is mended |
 | `46-release-0.2.0.log` | 30 December 2026, 01:26 to 04:28 | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, `252ccf9`: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
 | `47-release-0.2.0-twelve-runners.log` | 30 December 2026, 01:05 to 03:07 | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
-| `48-almost-0.2.1.log` | 30 December 2026, 09:44 to 11:12, and @T48@ | two workers and an ingress node on a runner of GitHub's, and from the line that says so on **two servers at AWS**, both with **Virtax 0.1.27**. From the line `208874e, in a new lab` on two new labs on a runner | what became release 0.2.1, from commit to commit: for the first time the original's worker loses its power, again and again, and two faults of ours showed. Then `208874e`, which was to be that release: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
+| `48-almost-0.2.1.log` | 30 December 2026, 09:44 to 11:12, and 11:28 to 14:22 | two workers and an ingress node on a runner of GitHub's, and from the line that says so on **two servers at AWS**, both with **Virtax 0.1.27**. From the line `208874e, in a new lab` on two new labs on a runner | what became release 0.2.1, from commit to commit: for the first time the original's worker loses its power, again and again, and two faults of ours showed. Then `208874e`, which was to be that release: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
 | `49-almost-0.2.1-twelve-runners.log` | 30 December 2026, 11:15 to 13:14 | twelve runners of GitHub's at once, with Virtax 0.1.27 | `208874e`: 100 minutes on each. Three of them showed two faults more |
-| `50-almost-0.2.1-two-servers.log` | 30 December 2026, 11:15 to 15:14 | the two servers at AWS | the same commit: the original's server loses its power 95 times. At the end the faults of the forty-ninth file are looked for, and one more is found. The last three trials are with the program in which all of that is mended, `0a282cd` |
+| `50-almost-0.2.1-two-servers.log` | 30 December 2026, 11:15 to 19:06 | the two servers at AWS | the same commit: the original's server loses its power 95 times. At the end the faults of the forty-ninth file are looked for, and one more is found. From the line that says so on it is `0a282cd`, in which all of that is mended: the server loses its power 93 times more, 30 of them before anybody is safe. Then one trial is with `9a4c7d0`, and the last ones with `6f8adef`, which was to be the release then: 66 times more, 15 of them early, and [a fault that none of the others had shown](#what-is-not-well-in-them) |
+| `51-almost-0.2.1.log` | 30 December 2026, 14:40 to 15:54 | two workers and an ingress node on a runner of GitHub's, with Virtax 0.1.27 | `0a282cd`, which was to be the release then: every kind of trial of `replace`, `try.sh`, and the same servers started again without Cleave |
+| `52-almost-0.2.1-twelve-runners.log` | 30 December 2026, 14:33 to 16:58 | twelve runners of GitHub's at once, with Virtax 0.1.27 | the same commit: 100 minutes on each. Nobody lost anything, and yet they showed [one thing more](#what-is-not-well-in-them) |
+| `53-almost-0.2.1-without-one-rule.log` | 30 December 2026, 15:06 to 16:53, and 17:28 to 18:16 | six runners of GitHub's at once, and then seven, with Virtax 0.1.27 | the same commit, for 40 minutes on each. On five of them one of Cleave's rules is taken out of the program first (`lab/without.sh`), to see what it is good for. The seven are the same with `6f8adef`, and six of them without a rule |
+| `54-release-0.2.1.log` | @T54@ | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.27 | **the program of release 0.2.1**, `579f103`: every kind of trial of `replace` and of `split`, and `try.sh`. The same servers started again without Cleave are from the hours before, with the commit before that: no Cleave runs in them |
+| `55-release-0.2.1-twelve-runners.log` | @T55@ | twelve runners of GitHub's at once | the same program: 100 minutes on each. On three of them the server works first and connects to the database only then, and on three others Cleave is killed at each of its steps in turn |
+| `56-release-0.2.1-two-servers.log` | @T56@ | the two servers at AWS | the same program: Cleave is killed at each of its steps, then a server that works first, and then the original's server loses its power @D_DEATHS@ times once nobody needs it any more |
+| `57-without-one-rule.log` | @T57@ | eight runners of GitHub's at once | the same program, for 40 minutes on each, and on seven of them without one of its rules |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -148,8 +155,33 @@ Four smaller faults that the review showed are mended too, and only the tests be
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
+In the fifty-third four of the six say `FAILED`, and that is what they are there for ([replace.md](../replace.md) says
+what went wrong in each). `without-way` found nothing: in these 40 minutes no server had begun a connection in the ten
+milliseconds that this rule is about. In the forty-ninth, before there was this rule, two of two did in 100 minutes.
+
+In the fifty-second:
+
+- **Whoever came new waited for up to 19.7 s**, if all of Cleave was killed 0.05 to 0.25 s after the decision and nobody
+  came to help for twelve seconds. In that moment the copy is told how it will be reached from another worker, and
+  whoever begins a connection has to say it again a second later
+  ([design.md](../design.md#the-copy-goes-to-another-worker)). When we killed whoever was to say that this moment is
+  over, it was not over until somebody else came. Those who were connected noticed nothing. Now the kernel ends it after
+  three seconds.
+- **It has always been so, and we had not measured it.** Until the forty-ninth file the script did not count how long
+  somebody waited until his connection had come about, only what came after that. So what this list and earlier releases
+  say of the long trials with nginx, llama.cpp and PostgREST, 1.8 s at most in release 0.2.0, is right for whoever was
+  connected, and not for whoever was just coming.
+
 In the fiftieth:
 
+- **`aws-late-old: FAILED`**, by a fault of ours, and the worst in this list, for nobody would have noticed it: in six
+  minutes 20 of 16,365 rows were written twice. The original has to be silent until it has started again. But if its
+  server had no connection of its own at the moment of the hold, and there was something new to put on it, Cleave let it
+  speak as soon as everybody was with the copy: there was nothing that could be done twice, we thought. A server that is
+  at work for somebody and connects to its database only when that is done has nothing open either. Then the copy did
+  the work, and the original as well. PostgREST and all the other servers in these trials are connected all the time, so
+  millions of rows did not show it. Two who read the program did, and this trial was made to see whether they are right.
+  Now the original is silent until it has started again, whatever it has open.
 - **`aws-dies-2`** has no `OK`, as we ended it. It was to go on for an hour. 22 times the original's server had lost its
   power, and all was right. After the 23rd the original could not start any more: Virtax had no room to write what is on
   its disk. Each time that a machine is captured its disk gets one more layer, and these stay for as long as the machine
@@ -171,6 +203,12 @@ In the fiftieth:
   22 such rounds: the moment is a few hundredths of a second long. That somebody waits for 13 s in both is something
   else, and as it has to be. Clients from outside go on asking after ever longer times by themselves, and the kernel
   gives them back after 11.
+- **`aws-early-13: FAILED`**, by the script and by the pool. Each time that the original's server lost its power while
+  Cleave was at work in the machine a part of that stayed there, which the script took for a fault. It is [one of the
+  limits](../design.md#limits). And after 30 rounds in 19 minutes the machine had filled what Virtax had set aside for
+  that server, as in `aws-dies-2`: its journal says `the worker's share of the pool is short`, and a write waited there
+  for 200 s. In 330 cases somebody lost his connection or got none in this trial, as has to be: they needed that server.
+  Of the 31,329 rows that somebody was told of none is missing.
 - **`aws-early-11: FAILED`**, by the script. The original's server lost its power 5 s after the command had begun, when
   the copy was still on it. The original served again as it was before, as it has to be then, and the script waited for
   a new version of it.
@@ -190,8 +228,8 @@ In the forty-ninth:
   original has just been silenced, and has not been asked yet what it has with other machines, the valve drops what it
   says to the database and does not tell it to ask again soon. TCP then waits twice as long each time: 3.4 s, 6.8, 13.5.
   The kernel gives everybody back after 11 s, and just then it has nothing to say. It comes to the next hold with that,
-  and then it would be 27 s. A test that kills Cleave in just this moment waits for 7 s with the program as it was, and
-  for 4 now, which is when the kernel gives everybody back there.
+  and then it would be 27 s. A test that kills Cleave in just this moment waits for 6.6 s with the program as it was,
+  and for 3.5 to 5.5 now, which is when the kernel gives everybody back there.
 
 In the forty-eighth, in which the original's worker loses its power for the first time:
 

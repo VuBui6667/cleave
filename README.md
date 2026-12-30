@@ -34,8 +34,9 @@ with its own program in the two machines, which it puts there and takes away aga
 Virtax are the usual builds, and nothing has to be prepared in them.
 
 **Does it hold?** While 100,913 clients had 3,910,436 rows written, the server before their database got 1,344 new
-versions, and Cleave was killed 1,378 times on the way. On two servers at AWS the one with the original lost its power
-@D_DEATHS@ times. [No row is missing, none is there twice, and nobody was cut off](#again-and-again).
+versions, and Cleave was killed 1,378 times on the way. On two servers at AWS the one with the original was reset
+without a warning @D_DEATHS@ times, once nobody needed it any more. [No row is missing, none is there twice, and nobody
+was cut off](#again-and-again).
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, or
 [try it](#try-it).
@@ -77,7 +78,7 @@ ninth has a transaction open for 70 seconds:
 
 For that the original has to be silent. It believes that it has the same connections and the same work, and what it does
 would be done twice. So from the moment in which everybody is held nothing of what it says gets out until it has started
-again, but for ARP, and a port that you have excepted with `--without`: [how that is
+again, but for ARP, and TCP at ports of the machine that nobody leaves by: [how that is
 done](docs/design.md#what-the-server-has-with-other-machines-goes-along).
 
 ### Again and again
@@ -87,15 +88,26 @@ PostgREST got one new version after the other for 100 minutes, 1,344 in all, whi
 wrote and left. In 1,378 of 1,686 rounds the command, the process that comes after it, or everything that belongs to
 Cleave was killed at a random moment, two of three times within a second or so of the decision who goes on. 3,910,436
 rows were written by 100,913 clients. **None is missing, none is there twice, and nobody lost a connection**
-([log](docs/trials)). Nobody waited longer than 1.8 s, except where everything of Cleave was killed while they were
-held. Then only the kernel is left to give them back, and the longest wait was 21.6 s.
+([log](docs/trials)). Nobody waited longer than 1.8 s, except where everything of Cleave was killed in the second around
+the decision. Then only the kernel is left to go on. If it was just after the decision whoever came new just then waited
+for up to @WAIT_TOLD@ s. If it was while everybody was held the kernel gave them back after 11 s, and the longest wait
+was 21.6 s.
 
 **The original's server may lose its power, too.** Once the command has said `nobody needs the original any more` that
 is so. On two servers at AWS we ended the one with the original @D_DEATHS@ times without a warning, by a reset that
-writes nothing to the disk any more, at any moment from that line until the new version serves. It started again, went
-on by itself, and the new version came. @D_ROWS@ rows were written meanwhile by @D_CLIENTS@ clients. None is missing,
-and nobody lost a connection ([log](docs/trials/53-release-0.2.1-two-servers.log)). Before that line they still need
-that server, and lose their connections with it, as they do without Cleave.
+writes nothing to the disk any more, at any moment from that line until the new version serves. It started again,
+[systemd said `cleave settle`](docs/commands.md#cleave-settle-cleave-show) there, and the new version came. @D_ROWS@
+rows were written meanwhile by @D_CLIENTS@ clients. None is missing, and nobody lost a connection
+([log](docs/trials/56-release-0.2.1-two-servers.log)). Before that line they still need that server, and lose their
+connections with it, as they do without Cleave. We have reset it in the seconds before that line too, 44 times: 470
+times somebody was cut off or got no connection, and still every row that somebody was told of was there, and there
+once.
+
+**Work that nobody can see from outside.** PostgREST always has connections with its database. Many small servers have
+none while they compute: they work for some seconds, connect, write, and hang up. Until 30 December Cleave looked at the
+connections, saw none, and let such an original speak again a moment too early. In @L_OLD_ROUNDS@ rounds with a server
+like that @L_OLD_TWICE@ rows were there twice. Now the original is silent until it has started again, whatever it has
+open: @L_VERSIONS@ new versions, @L_ROWS@ rows, and none twice ([log](docs/trials/55-release-0.2.1-twelve-runners.log)).
 
 ### Three more servers
 
@@ -186,37 +198,36 @@ Cleave keeps both silent while Virtax makes the copy, decides once who goes on, 
 **The command may die at any point.** It starts a second process, which only waits. If the command is killed, that
 process reads what was decided, and finishes or undoes the rest.
 
-**What is hard about it, and where to read how it is done:**
+**What is hard about it.** Four things of [more](docs/design.md), and where to read how they are done:
 
 | What would go wrong | What is done | Where |
 | --- | --- | --- |
-| Everything that could decide is killed while nobody owns the connections | the kernel sends them home when the time is over, by its own clock. That and the decision are the same instruction, compare and swap: whichever comes first counts | `cut_of` and `decide` in [valve.bpf.c](bpf/valve.bpf.c) |
-| TCP asks again after ever longer times, so for the client a pause of 1.5 s is one of 3 s | whoever is not let through hears "host unreachable" in the name of the other end, and Linux then goes on asking four or five times a second | `not_now` in [valve.bpf.c](bpf/valve.bpf.c) |
-| A stray segment with a client's address and port costs him his connection | the valve does not judge by it, and leaves that to the one kernel that has the connection | `begun` and `heard_on` in [valve.bpf.c](bpf/valve.bpf.c), [segment.h](bpf/segment.h) |
-| The server would have to be prepared to give a client away | from beside it a process takes a second handle to the open socket, and shuts that down: the server reads that the client has hung up | `end` in [sockets.rs](src/sockets.rs) |
+| Everything that could decide is killed while nobody owns the connections | the kernel sends them home when the time is over, by its own clock. That and the decision are the same instruction, compare and swap: whichever comes first counts. The same clock ends the moment after the decision in which nobody new is let in | `cut_of` and `decide` in [valve.bpf.c](bpf/valve.bpf.c) |
+| TCP asks again after ever longer times, so for the client a pause of 1.5 s is one of 3 s | whoever is not let through hears "host unreachable" in the name of the other end, and Linux then goes on asking four or five times a second. This does not get to those who come by a public port: for them it can be twice the hold | `not_now` in [valve.bpf.c](bpf/valve.bpf.c) |
 | What the server does for somebody just then is done twice, once in each of the two | the original says nothing any more, whoever it is to, until it has started again. If it is to have something new it starts once before that, too | `says_nothing` in [valve.bpf.c](bpf/valve.bpf.c), [replace.rs](src/replace.rs) |
-| The server begins a connection with its database after it was asked what it has open, and before it is copied. Nobody but the copy knows of it, which then waits for an answer for minutes | the copy is asked as well, once it has its own address, and what it has begun is handed over with the rest | `take` in [clients.rs](src/clients.rs), `hand_over` in [split.rs](src/split.rs) |
-| The server that has started again connects to the database by a port that a connection of the copy's still has | it is on its way under another port, there and back | `by_another_port` in [valve.bpf.c](bpf/valve.bpf.c) |
-| An ingress node is told late who is whose, and somebody new comes by an old port meanwhile | each node keeps who has begun there, with which number and when, and older news does not count | [edge.bpf.c](bpf/edge.bpf.c), [edge.rs](src/edge.rs) |
+| Somebody has to know, after any crash, who has the connections | [one table](docs/design.md#who-has-them-at-which-moment): at each moment who has them, who may speak, and what happens if everything of Cleave is killed then, or the original's worker dies | `settle` in [split.rs](src/split.rs), [cut.rs](src/cut.rs) |
 
 All of this goes through `vx`, with Virtax as it is released. Only the eBPF programs go where it has no way in for
-others yet: beside its own, with no change to them. What we would like it to do for this, a copy that is silent until it
-may speak, we have built and tried too: [patches/](patches/README.md). Why there are never two that go on:
-[docs/design.md](docs/design.md), and [tests/model.py](tests/model.py), which looks at every way it can go.
+others yet: beside its own, with no change to them. Why there are never two that go on:
+[docs/design.md](docs/design.md), and [tests/model.py](tests/model.py), which goes through every state of a small model:
+one client, one piece of work, one `replace`.
 
 ## What it does not do
 
-- **It is young.** We have had two servers, small ones, for some hours at a time. It has not been tried with more, or
-  with bigger ones, or for days. The trials with kills and those of the four servers were on GitHub's runners, where the
-  two workers share one computer. Four things that it relies on are [not in Virtax's
-  documentation](docs/design.md#limits), and may change.
 - **What the copy writes is thrown away with it.** So a server that has a file open to write is refused, unless you say
   that this is as it should be. Cleave cannot see files that are opened for one request only, or what a program behind
   the server writes.
 - **What the server has open to somebody outside the cluster** is over in the copy, and has to be made again. So that
   nothing is done twice there everybody has his answer first, and if that takes longer than three seconds nothing is
   changed.
-- **Two versions serve at the same time**, for as long as somebody stays with the copy, and both use the same database.
+- **Until the command says `nobody needs the original any more` its server has to live**, for some ten seconds. If it
+  dies by then those who are connected are cut off, as without Cleave.
+- **One copy at a time, and two versions at once.** For as long as somebody stays with the copy both use the same
+  database, and the machine cannot be replaced once more. `cleave drain` gives them a time.
+- **It is young.** We have had two servers, small ones, for some hours at a time. It has not been tried with more, or
+  with bigger ones, or for days. The four servers and most of the kills were tried on GitHub's runners, where the two
+  workers share one computer. Four things that it relies on are [not in Virtax's documentation](docs/design.md#limits),
+  and may change.
 - The first time that a machine is copied Virtax saves all of its memory. Everything goes on meanwhile, but the command
   has to wait: from 3 to 31 s in our lab, with 1 or 2 GiB.
 - TCP over IPv4 only, one network card, and Virtax's `oci` machines.
@@ -225,17 +236,10 @@ The whole list is in [docs/design.md](docs/design.md#limits).
 
 ## One busy server becomes two
 
-The same hand-over can take half of those who are connected, and then the machine has divided: `cleave split box --port
-8080 --to worker-1`. 32 people ask a language model on a machine with one processor, all at once, and it cannot keep up.
-A second server would help whoever comes next, and not these. With `split` 16 of them go to it from one word to the
-next, held for 0.6 s, and the words come faster to all of them. **[Press the button
-yourself](https://vubui6667.github.io/cleave/)**, and read what each of the 32 reads.
-
-[![32 people read what one AI server writes for them. The machine divides, the copy goes to a second server with 16 of them, and their answers go on at the next word, in orange](docs/split.gif)](https://vubui6667.github.io/cleave/)
-
-It is for what a client has for himself, or nobody changes: a language model, downloads, terminals. It is not for a chat
-room, a queue or a database, because nothing merges the two halves again. What it gains against another server for those
-who come next, where `resize` is better, and the eight servers that we have divided: [docs/split.md](docs/split.md).
+The same hand-over can take half of those who are connected: 32 people read what one language model writes, it cannot
+keep up, and 16 of them go to another server in mid-sentence, with `cleave split`. **[Press the button
+yourself](https://vubui6667.github.io/cleave/)**, or read when that is worth it and when not:
+[docs/split.md](docs/split.md).
 
 ## What is new here
 

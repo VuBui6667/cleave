@@ -680,8 +680,50 @@ round 1: nobody went on with the copy; killed: all, after 0.10 s from the decisi
     round 27: nobody went on with the copy; killed: all, after 0.10 s from the decision
     minute 14: 16 are there, 995 have come, 36,207 rows; the longest wait of this minute 0.64 s
 Terminated
-=== from here on 0a282cd, the program of release 0.2.1
-## OF=rows REPLACE=1 FEW=1, and the same after `ready to hold`: ./long.sh few-ready-2 12
+=== from here on 0a282cd
+## OF=rows REPLACE=1 FEW=1 DIES=1: ./long.sh few-dies-2 12
+minute 1: 16 are there, 78 have come, 2,914 rows; the longest wait of this minute 0.64 s
+    round 1: 16 went on with the copy, held for 344 ms; killed: it is back after 3 s, start dc203cdc, 8.83 s ago
+the worker, 12.89 s after nobody needed the original, at: new
+    minute 2: 16 are there, 150 have come, 5,522 rows; the longest wait of this minute 0.63 s
+    round 2: 16 went on with the copy, held for 346 ms; killed: it is back after 2 s, start 0275fe19, 7.40 s ago
+the worker, 12.33 s after nobody needed the original, at: new
+    minute 3: 16 are there, 220 have come, 8,167 rows; the longest wait of this minute 1.03 s
+    round 3: 16 went on with the copy, held for 353 ms; killed: it is back after 3 s, start 6dd34224, 8.32 s ago
+the worker, 9.73 s after nobody needed the original, at: starts
+    minute 4: 16 are there, 289 have come, 11,217 rows; the longest wait of this minute 0.63 s
+    round 4: 16 went on with the copy, held for 346 ms; killed: it is back after 3 s, start 7bd293e8, 8.78 s ago
+the worker, 13.55 s after nobody needed the original, at: starts
+    minute 5: 16 are there, 361 have come, 14,482 rows; the longest wait of this minute 0.62 s
+    round 5: 16 went on with the copy, held for 341 ms; killed: it is back after 3 s, start 4c021338, 9.69 s ago
+the worker, 11.26 s after nobody needed the original, at: starts
+    minute 6: 16 are there, 437 have come, 17,286 rows; the longest wait of this minute 0.63 s
+    round 6: 16 went on with the copy, held for 346 ms; killed: it is back after 2 s, start 88e46fc7, 7.06 s ago
+the worker, 7.45 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 507 have come, 20,368 rows; the longest wait of this minute 0.63 s
+    round 7: 16 went on with the copy, held for 331 ms; killed: it is back after 2 s, start 579c9523, 7.76 s ago
+the worker, 11.66 s after nobody needed the original, at: starts
+    minute 8: 16 are there, 573 have come, 23,060 rows; the longest wait of this minute 0.63 s
+    round 8: 16 went on with the copy, held for 344 ms; killed: it is back after 2 s, start 91cc57b1, 7.20 s ago
+the worker, 3.34 s after nobody needed the original, at: stops
+    minute 9: 16 are there, 636 have come, 25,940 rows; the longest wait of this minute 0.18 s
+    round 9: 16 went on with the copy, held for 357 ms; killed: it is back after 2 s, start 7db1d435, 7.36 s ago
+the worker, 4.62 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 703 have come, 28,827 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 344 ms; killed: it is back after 4 s, start 7b097201, 9.04 s ago
+the worker, 14.44 s after nobody needed the original, at: started null
+    minute 11: 16 are there, 777 have come, 31,502 rows; the longest wait of this minute 0.64 s
+    minute 12: 12 are there, 847 have come, 34,218 rows; the longest wait of this minute 0.63 s
+    round 11: 16 went on with the copy, held for 363 ms; killed: it is back after 1 s, start 52c2ebdf, 7.10 s ago
+the worker, 9.18 s after nobody needed the original, at: stops
+    12 versions of the server have answered, and nobody got an older one than somebody before him
+    847 clients in 12 minutes, 16 at a time: 34,227 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.03 s
+    the database has 34227 rows of 847 clients, 0 of them twice, written by 12 versions of the server, by 188 processes of the database; they are just those that somebody was told of
+    36 of these processes had a server that went by another port than it knew, and wrote 6952 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    11 rounds, in 11 of them the command was killed; 176 clients went on with a copy, held for 331 to 363 ms, 346 in the middle
+few-dies-2: OK
+## OF=rows REPLACE=1 FEW=1, and everything of Cleave is killed 0 to 0.2 s after `ready to hold`, in every second round: ./long.sh few-ready-2 12
 round 1: nobody went on with the copy; killed: all, after 0.05 s from the decision
     minute 1: 16 are there, 85 have come, 2,814 rows; the longest wait of this minute 0.64 s
     round 2: 16 went on with the copy, held for 408 ms
@@ -723,7 +765,7 @@ round 1: nobody went on with the copy; killed: all, after 0.05 s from the decisi
     in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
     22 rounds, in 11 of them the command was killed; 176 clients went on with a copy, held for 408 to 465 ms, 427 in the middle
 few-ready-2: OK
-## OF=rows REPLACE=1 DIES=early ./long.sh aws-early-11 19
+## OF=rows REPLACE=1 DIES=early: ./long.sh aws-early-11 19
 ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 14:57:25.778327363, Intel(R) Xeon(R) 6975P-C
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
@@ -781,7 +823,7 @@ enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451
 ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:14:22.758930294, Intel(R) Xeon(R) 6975P-C
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 eth0@if21        UP             192.168.77.4/24
-## OF=rows REPLACE=1 DIES=1 ./long.sh aws-dies-11 19
+## OF=rows REPLACE=1 DIES=1: ./long.sh aws-dies-11 19
 ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:14:26.001456794, Intel(R) Xeon(R) 6975P-C
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
@@ -835,5 +877,1263 @@ ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start a453c182-9482-4
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
 ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:21:07.838918684, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+## OF=rows REPLACE=1 DIES=1: ./long.sh aws-dies-11 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:21:12.084164485, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start a453c182-9482-4113-ab69-afedc3f549a9, since 2026-12-30 15:15:44, clock 15:21:12.309068823, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:21:12.503732283, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 78 have come, 3,091 rows; the longest wait of this minute 0.65 s
+    round 1: 16 went on with the copy, held for 344 ms; killed: it is back after 1 s, start 22e5f6e8, 7.73 s ago
+the worker, 0.14 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 149 have come, 6,061 rows; the longest wait of this minute 0.64 s
+    round 2: 16 went on with the copy, held for 345 ms; killed: it is back after 3 s, start d1cec49d, 9.30 s ago
+the worker, 13.31 s after nobody needed the original, at: starts
+    minute 3: 16 are there, 221 have come, 8,838 rows; the longest wait of this minute 1.01 s
+    round 3: 16 went on with the copy, held for 342 ms; killed: it is back after 1 s, start e843eec6, 7.80 s ago
+the worker, 3.70 s after nobody needed the original, at: stops
+    minute 4: 16 are there, 285 have come, 11,714 rows; the longest wait of this minute 1.02 s
+    round 4: 16 went on with the copy, held for 328 ms; killed: it is back after 3 s, start a05e3a81, 9.84 s ago
+the worker, 13.66 s after nobody needed the original, at: starts
+    minute 5: 16 are there, 357 have come, 14,430 rows; the longest wait of this minute 0.62 s
+    round 5: 16 went on with the copy, held for 336 ms; killed: it is back after 3 s, start a391a20f, 9.24 s ago
+the worker, 13.15 s after nobody needed the original, at: starts
+    minute 6: 16 are there, 434 have come, 17,364 rows; the longest wait of this minute 0.63 s
+    round 6: 16 went on with the copy, held for 334 ms; killed: it is back after 3 s, start 3583506a, 8.64 s ago
+the worker, 8.78 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 504 have come, 20,321 rows; the longest wait of this minute 0.63 s
+    round 7: 16 went on with the copy, held for 350 ms; killed: it is back after 3 s, start f5c0c1d1, 8.56 s ago
+the worker, 10.46 s after nobody needed the original, at: starts
+    minute 8: 16 are there, 574 have come, 22,864 rows; the longest wait of this minute 0.62 s
+    round 8: 16 went on with the copy, held for 354 ms; killed: it is back after 1 s, start 683c3d03, 7.11 s ago
+the worker, 1.05 s after nobody needed the original, at: stops
+    minute 9: 16 are there, 651 have come, 25,800 rows; the longest wait of this minute 0.62 s
+    round 9: 16 went on with the copy, held for 353 ms; killed: it is back after 2 s, start 9ec39267, 8.08 s ago
+the worker, 13.37 s after nobody needed the original, at: starts
+    minute 10: 16 are there, 717 have come, 28,715 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 341 ms; killed: it is back after 3 s, start e0853094, 8.66 s ago
+the worker, 5.44 s after nobody needed the original, at: stops
+    minute 11: 16 are there, 791 have come, 31,316 rows; the longest wait of this minute 0.63 s
+    round 11: 16 went on with the copy, held for 362 ms; killed: it is back after 3 s, start d6efeea2, 9.33 s ago
+the worker, 13.31 s after nobody needed the original, at: starts
+    minute 12: 16 are there, 860 have come, 33,894 rows; the longest wait of this minute 0.62 s
+    round 12: 16 went on with the copy, held for 341 ms; killed: it is back after 3 s, start 5f38783f, 8.26 s ago
+the worker, 7.79 s after nobody needed the original, at: stops
+    minute 13: 16 are there, 933 have come, 36,949 rows; the longest wait of this minute 1.04 s
+    round 13: 16 went on with the copy, held for 340 ms; killed: it is back after 2 s, start d59e5a7c, 8.58 s ago
+the worker, 8.75 s after nobody needed the original, at: stops
+    minute 14: 16 are there, 1,004 have come, 40,061 rows; the longest wait of this minute 0.05 s
+    minute 15: 16 are there, 1,072 have come, 42,919 rows; the longest wait of this minute 0.63 s
+    round 14: 16 went on with the copy, held for 349 ms; killed: it is back after 2 s, start 023a5d52, 7.93 s ago
+the worker, 8.23 s after nobody needed the original, at: stops
+    minute 16: 16 are there, 1,145 have come, 45,859 rows; the longest wait of this minute 0.62 s
+    round 15: 16 went on with the copy, held for 332 ms; killed: it is back after 1 s, start 25a4f911, 7.18 s ago
+the worker, 2.90 s after nobody needed the original, at: stops
+    minute 17: 16 are there, 1,213 have come, 48,600 rows; the longest wait of this minute 0.62 s
+    round 16: 16 went on with the copy, held for 342 ms; killed: it is back after 1 s, start 9a434455, 7.23 s ago
+the worker, 3.63 s after nobody needed the original, at: stops
+    minute 18: 16 are there, 1,284 have come, 51,501 rows; the longest wait of this minute 0.64 s
+    round 17: 16 went on with the copy, held for 348 ms; killed: it is back after 2 s, start 6968a861, 8.29 s ago
+the worker, 11.23 s after nobody needed the original, at: starts
+    minute 19: 7 are there, 1,351 have come, 54,096 rows; the longest wait of this minute 0.03 s
+    18 versions of the server have answered, and nobody got an older one than somebody before him
+    1,351 clients in 19 minutes, 16 at a time: 54,103 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.04 s
+    the database has 54103 rows of 1351 clients, 0 of them twice, written by 18 versions of the server, by 288 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    17 rounds, in 17 of them the command was killed; 272 clients went on with a copy, held for 328 to 362 ms, 342 in the middle
+aws-dies-11: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:40:52.486324281, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6968a861-2bc1-43a5-bd3e-72f3939ab541, since 2026-12-30 15:39:19, clock 15:40:53.193798113, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:40:53.391789384, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+## OF=rows REPLACE=1 DIES=1: ./long.sh aws-dies-12 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:40:53.629340387, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6968a861-2bc1-43a5-bd3e-72f3939ab541, since 2026-12-30 15:39:19, clock 15:40:53.857927337, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 15:40:54.052600240, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 77 have come, 3,212 rows; the longest wait of this minute 0.62 s
+    round 1: 16 went on with the copy, held for 326 ms; killed: it is back after 3 s, start 183357f9, 9.05 s ago
+the worker, 5.88 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 148 have come, 5,836 rows; the longest wait of this minute 0.63 s
+    round 2: 16 went on with the copy, held for 346 ms; killed: it is back after 2 s, start 67d9fba4, 8.14 s ago
+the worker, 1.70 s after nobody needed the original, at: stops
+    minute 3: 16 are there, 218 have come, 8,606 rows; the longest wait of this minute 0.62 s
+    round 3: 16 went on with the copy, held for 357 ms; killed: it is back after 3 s, start 5dbd61b3, 8.37 s ago
+the worker, 14.76 s after nobody needed the original, at: started null
+    minute 4: 16 are there, 296 have come, 11,585 rows; the longest wait of this minute 0.64 s
+    round 4: 16 went on with the copy, held for 341 ms; killed: it is back after 2 s, start 7dcd47d6, 7.76 s ago
+the worker, 9.05 s after nobody needed the original, at: stops
+    minute 5: 16 are there, 367 have come, 14,421 rows; the longest wait of this minute 0.63 s
+    round 5: 16 went on with the copy, held for 343 ms; killed: it is back after 3 s, start 5aa6b11d, 8.79 s ago
+the worker, 9.67 s after nobody needed the original, at: stops
+    minute 6: 16 are there, 441 have come, 17,138 rows; the longest wait of this minute 1.06 s
+    round 6: 16 went on with the copy, held for 344 ms; killed: it is back after 3 s, start a165c3b8, 9.24 s ago
+the worker, 13.58 s after nobody needed the original, at: starts
+    minute 7: 16 are there, 517 have come, 20,217 rows; the longest wait of this minute 0.64 s
+    round 7: 16 went on with the copy, held for 331 ms; killed: it is back after 3 s, start 1e4c917b, 8.53 s ago
+the worker, 0.64 s after nobody needed the original, at: stops
+    minute 8: 16 are there, 589 have come, 22,894 rows; the longest wait of this minute 0.63 s
+    round 8: 16 went on with the copy, held for 336 ms; killed: it is back after 1 s, start 8ddc0999, 7.67 s ago
+the worker, 12.75 s after nobody needed the original, at: new
+    minute 9: 16 are there, 662 have come, 25,860 rows; the longest wait of this minute 0.62 s
+    round 9: 16 went on with the copy, held for 336 ms; killed: it is back after 2 s, start dcf07291, 7.50 s ago
+the worker, 4.44 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 733 have come, 28,635 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 340 ms; killed: it is back after 2 s, start a92c881d, 7.57 s ago
+the worker, 4.02 s after nobody needed the original, at: stops
+    minute 11: 16 are there, 802 have come, 31,664 rows; the longest wait of this minute 1.01 s
+    round 11: 16 went on with the copy, held for 345 ms; killed: it is back after 2 s, start 496101c6, 8.49 s ago
+the worker, 6.37 s after nobody needed the original, at: stops
+    minute 12: 16 are there, 874 have come, 34,777 rows; the longest wait of this minute 0.63 s
+    round 12: 16 went on with the copy, held for 344 ms; killed: it is back after 2 s, start 0c10c80b, 8.14 s ago
+the worker, 9.57 s after nobody needed the original, at: stops
+    minute 13: 16 are there, 953 have come, 37,709 rows; the longest wait of this minute 0.66 s
+    round 13: 16 went on with the copy, held for 336 ms; killed: it is back after 2 s, start a6bbe6b7, 6.89 s ago
+the worker, 7.40 s after nobody needed the original, at: stops
+    minute 14: 16 are there, 1,019 have come, 40,409 rows; the longest wait of this minute 0.63 s
+    round 14: 16 went on with the copy, held for 343 ms; killed: it is back after 2 s, start c95c0e7d, 8.49 s ago
+the worker, 1.23 s after nobody needed the original, at: stops
+    minute 15: 16 are there, 1,085 have come, 43,159 rows; the longest wait of this minute 0.64 s
+    round 15: 16 went on with the copy, held for 346 ms; killed: it is back after 1 s, start 7082adf8, 7.61 s ago
+the worker, 3.76 s after nobody needed the original, at: stops
+    minute 16: 16 are there, 1,156 have come, 45,800 rows; the longest wait of this minute 0.62 s
+    round 16: 16 went on with the copy, held for 427 ms; killed: it is back after 2 s, start 869f132b, 7.96 s ago
+the worker, 2.55 s after nobody needed the original, at: stops
+    minute 17: 16 are there, 1,222 have come, 48,757 rows; the longest wait of this minute 0.62 s
+    round 17: 16 went on with the copy, held for 342 ms; killed: it is back after 4 s, start 3c28c08d, 9.53 s ago
+the worker, 10.19 s after nobody needed the original, at: starts
+    minute 18: 16 are there, 1,303 have come, 51,929 rows; the longest wait of this minute 0.62 s
+    round 18: 16 went on with the copy, held for 352 ms; killed: it is back after 3 s, start 814e49b6, 8.24 s ago
+the worker, 10.46 s after nobody needed the original, at: starts
+    minute 19: 7 are there, 1,370 have come, 55,009 rows; the longest wait of this minute 0.12 s
+    19 versions of the server have answered, and nobody got an older one than somebody before him
+    1,370 clients in 19 minutes, 16 at a time: 55,016 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.06 s
+    the database has 55016 rows of 1370 clients, 0 of them twice, written by 19 versions of the server, by 304 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    18 rounds, in 18 of them the command was killed; 288 clients went on with a copy, held for 326 to 427 ms, 343 in the middle
+aws-dies-12: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:00:35.951244836, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 814e49b6-61df-4c6e-b666-8b2fcbf9cbc3, since 2026-12-30 15:59:49, clock 16:00:36.254286768, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:00:36.450687421, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+## OF=rows REPLACE=1 DIES=early: ./long.sh aws-early-13 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:00:36.681216823, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 814e49b6-61df-4c6e-b666-8b2fcbf9cbc3, since 2026-12-30 15:59:49, clock 16:00:36.906046978, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:00:37.100767257, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 75 have come, 2,650 rows; the longest wait of this minute 0.64 s
+    round 1: 16 went on with the copy, held for 349 ms; killed: it is back after 2 s, start e8ebb6f3, 7.80 s ago
+the worker, 11.20 s after it was begun, at: 16 connections from outside need the original no more, nor 16 with other machines
+    round 2: 16 went on with the copy, held for 329 ms; killed: it is back after 2 s, start 5761405c, 7.90 s ago
+the worker, 4.68 s after it was begun, at: given to the copy mch_6a542adee3a31726f04b: 16 connections, and 17 beside them with machines of the cluster, held for 329 ms
+    minute 2: 16 are there, 125 have come, 3,690 rows; the longest wait of this minute 11.20 s
+    round 3: 1 went on with the copy, held for 326 ms; killed: it is back after 1 s, start 53cc67fb, 7.45 s ago
+the worker, 3.01 s after it was begun, at: given to the copy mch_50bbdcef72c1bd216b85: 1 connection, and 3 beside them with machines of the cluster, held for 326 ms
+    round 4: 14 went on with the copy, held for 389 ms; killed: it is back after 1 s, start 0a7af2ba, 7.11 s ago
+the worker, 3.55 s after it was begun, at: given to the copy mch_b8a2742fbbb80951111e: 14 connections, and 13 beside them with machines of the cluster, held for 389 ms
+    minute 3: 16 are there, 169 have come, 4,801 rows; the longest wait of this minute 19.53 s
+    round 5: 8 went on with the copy, held for 353 ms; killed: it is back after 2 s, start 9940454c, 7.01 s ago
+the worker, 8.19 s after it was begun, at: the copy runs on worker-0
+    round 6: 16 went on with the copy, held for 359 ms; killed: it is back after 3 s, start 69124667, 8.58 s ago
+the worker, 1.84 s after it was begun, at: held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+    minute 4: 16 are there, 218 have come, 6,222 rows; the longest wait of this minute 1.06 s
+    round 7: 3 went on with the copy, held for 324 ms; killed: it is back after 1 s, start 8e42aaf2, 7.12 s ago
+the worker, 4.87 s after it was begun, at: given to the copy mch_df06db44b2fe4b2e6bb8: 3 connections, and 4 beside them with machines of the cluster, held for 324 ms
+aws-early-13: FAILED: round 8: left behind: 0 split-1798646703457
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start aa4e23ab, 8.30 s ago
+      | the worker, 0.60 s after it was begun, at:
+      | nothing is open in /var/lib/cleave
+    round 8: nobody went on with the copy; killed: it is back after 2 s, start aa4e23ab, 8.30 s ago
+the worker, 0.60 s after it was begun, at:
+aws-early-13: FAILED: round 9: left behind: 0 split-1798646703457
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start fc493c05, 7.29 s ago
+      | the worker, 1.15 s after it was begun, at:
+      | nothing is open in /var/lib/cleave
+    round 9: nobody went on with the copy; killed: it is back after 1 s, start fc493c05, 7.29 s ago
+the worker, 1.15 s after it was begun, at:
+    minute 5: 16 are there, 254 have come, 6,554 rows; the longest wait of this minute 11.22 s
+aws-early-13: FAILED: round 10: left behind: 0 split-1798646703457
+      |    1.158 s  2 of 2 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.437 s  ready to hold
+      |    1.517 s  held: nobody speaks on 2 connections, and 3 beside them with machines of the cluster
+      |    1.833 s  given to the copy mch_4ab59592ed743cc69134: 2 connections, and 3 beside them with machines of the cluster, held for 331 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start 2b77bdab, 8.20 s ago
+      | the worker, 1.86 s after it was begun, at: held: nobody speaks on 2 connections, and 3 beside them with machines of the cluster
+      |    1.005 s  whoever comes from now on goes to the original
+      |    1.017 s  nobody at the copy
+      |    2.883 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 10: 2 went on with the copy, held for 331 ms; killed: it is back after 2 s, start 2b77bdab, 8.20 s ago
+the worker, 1.86 s after it was begun, at: held: nobody speaks on 2 connections, and 3 beside them with machines of the cluster
+aws-early-13: FAILED: round 11: left behind: 0 split-1798646703457
+      |    1.132 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.425 s  ready to hold
+      |    1.514 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+      |    1.834 s  given to the copy mch_de6d4ede7d1bdbb2dcd4: 16 connections, and 17 beside them with machines of the cluster, held for 334 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start a90ce683, 7.71 s ago
+      | the worker, 2.69 s after it was begun, at: given to the copy mch_de6d4ede7d1bdbb2dcd4: 16 connections, and 17 beside them with machines of the cluster, held for 334 ms
+      |    1.005 s  whoever comes from now on goes to the original
+      |    1.013 s  nobody at the copy
+      |    2.828 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 11: 16 went on with the copy, held for 334 ms; killed: it is back after 2 s, start a90ce683, 7.71 s ago
+the worker, 2.69 s after it was begun, at: given to the copy mch_de6d4ede7d1bdbb2dcd4: 16 connections, and 17 beside them with machines of the cluster, held for 334 ms
+    minute 6: 16 are there, 305 have come, 8,174 rows; the longest wait of this minute 19.48 s
+aws-early-13: FAILED: round 12: left behind: 0 split-1798646703457
+      |    1.219 s  0 of nobody may leave
+      |    1.496 s  ready to hold
+      |    1.568 s  held: nobody speaks on nobody, and 2 beside them with machines of the cluster
+      |    1.881 s  given to the copy mch_7f352fab635485f14407: nobody, and 2 beside them with machines of the cluster, held for 324 ms
+      |    7.362 s  the copy runs on worker-0
+      |    8.774 s  15 connections from outside need the original no more, nor 2 with other machines
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start 02c0fab9, 6.77 s ago
+      | the worker, 9.71 s after it was begun, at: 15 connections from outside need the original no more, nor 2 with other machines
+      |    0.303 s  whoever comes from now on goes to the original
+      |    0.309 s  13 connections at the copy
+      |    1.318 s  12 connections at the copy
+      |    2.327 s  11 connections at the copy
+      |    3.336 s  9 connections at the copy
+      |    4.347 s  6 connections at the copy
+      |    8.387 s  5 connections at the copy
+      |   10.407 s  4 connections at the copy
+      |   11.416 s  3 connections at the copy
+      |   12.425 s  2 connections at the copy
+      |   15.454 s  1 connection at the copy
+      |   17.475 s  nobody at the copy
+      |   19.904 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 12: nobody went on with the copy; killed: it is back after 2 s, start 02c0fab9, 6.77 s ago
+the worker, 9.71 s after it was begun, at: 15 connections from outside need the original no more, nor 2 with other machines
+    minute 7: 16 are there, 367 have come, 9,920 rows; the longest wait of this minute 19.46 s
+aws-early-13: FAILED: round 13: left behind: 0 split-1798646703457
+      |    1.071 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.351 s  ready to hold
+      |    1.438 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
+      |    1.779 s  given to the copy mch_a9f69ec511046ded2690: 16 connections, and 16 beside them with machines of the cluster, held for 354 ms
+      |    7.252 s  the copy runs on worker-0
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start 36f610d2, 7.23 s ago
+      | the worker, 7.93 s after it was begun, at: the copy runs on worker-0
+      |    0.355 s  whoever comes from now on goes to the original
+      |    0.364 s  6 connections at the copy
+      |    5.431 s  5 connections at the copy
+      |    7.450 s  4 connections at the copy
+      |    8.459 s  3 connections at the copy
+      |   11.492 s  2 connections at the copy
+      |   15.529 s  1 connection at the copy
+      |   21.599 s  nobody at the copy
+      |   21.949 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 13: 16 went on with the copy, held for 354 ms; killed: it is back after 1 s, start 36f610d2, 7.23 s ago
+the worker, 7.93 s after it was begun, at: the copy runs on worker-0
+aws-early-13: FAILED: round 14: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start 88fd7798, 7.58 s ago
+      | the worker, 0.67 s after it was begun, at:
+      | nothing is open in /var/lib/cleave
+    round 14: nobody went on with the copy; killed: it is back after 1 s, start 88fd7798, 7.58 s ago
+the worker, 0.67 s after it was begun, at:
+    minute 8: 16 are there, 425 have come, 11,345 rows; the longest wait of this minute 11.20 s
+aws-early-13: FAILED: round 15: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.154 s  0 of nobody may leave
+      |    1.449 s  ready to hold
+      |    1.525 s  held: nobody speaks on nobody, and 2 beside them with machines of the cluster
+      |    1.838 s  given to the copy mch_24a6527b3bea50f04798: nobody, and 2 beside them with machines of the cluster, held for 328 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start 17c1a54d, 7.65 s ago
+      | the worker, 6.31 s after it was begun, at: given to the copy mch_24a6527b3bea50f04798: nobody, and 2 beside them with machines of the cluster, held for 328 ms
+      |    0.906 s  whoever comes from now on goes to the original
+      |    0.919 s  nobody at the copy
+      |    2.784 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 15: nobody went on with the copy; killed: it is back after 2 s, start 17c1a54d, 7.65 s ago
+the worker, 6.31 s after it was begun, at: given to the copy mch_24a6527b3bea50f04798: nobody, and 2 beside them with machines of the cluster, held for 328 ms
+aws-early-13: FAILED: round 16: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.047 s  14 of 14 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.336 s  ready to hold
+      |    1.426 s  held: nobody speaks on 14 connections, and 15 beside them with machines of the cluster
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 3 s, start 62cb12ec, 8.33 s ago
+      | the worker, 1.56 s after it was begun, at: ready to hold
+      | nothing is open in /var/lib/cleave
+    round 16: nobody went on with the copy; killed: it is back after 3 s, start 62cb12ec, 8.33 s ago
+the worker, 1.56 s after it was begun, at: ready to hold
+aws-early-13: FAILED: round 17: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.080 s  7 of 7 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.366 s  ready to hold
+      |    1.445 s  held: nobody speaks on 7 connections, and 8 beside them with machines of the cluster
+      |    1.770 s  given to the copy mch_b7de48e87cf3f0dd089e: 7 connections, and 8 beside them with machines of the cluster, held for 337 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 3 s, start 1a9a8fdf, 8.88 s ago
+      | the worker, 4.98 s after it was begun, at: given to the copy mch_b7de48e87cf3f0dd089e: 7 connections, and 8 beside them with machines of the cluster, held for 337 ms
+      |    0.908 s  whoever comes from now on goes to the original
+      |    0.918 s  nobody at the copy
+      |    2.841 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 17: 7 went on with the copy, held for 337 ms; killed: it is back after 3 s, start 1a9a8fdf, 8.88 s ago
+the worker, 4.98 s after it was begun, at: given to the copy mch_b7de48e87cf3f0dd089e: 7 connections, and 8 beside them with machines of the cluster, held for 337 ms
+    minute 9: 16 are there, 462 have come, 12,045 rows; the longest wait of this minute 11.23 s
+aws-early-13: FAILED: round 18: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.137 s  9 of 9 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.450 s  ready to hold
+      |    1.540 s  held: nobody speaks on 9 connections, and 10 beside them with machines of the cluster
+      |    1.988 s  given to the copy mch_912a5e4660d38ef791ef: 9 connections, and 10 beside them with machines of the cluster, held for 463 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start 9f0cd1bb, 7.89 s ago
+      | the worker, 5.74 s after it was begun, at: given to the copy mch_912a5e4660d38ef791ef: 9 connections, and 10 beside them with machines of the cluster, held for 463 ms
+      |    0.955 s  whoever comes from now on goes to the original
+      |    0.964 s  nobody at the copy
+      |    2.779 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 18: 9 went on with the copy, held for 463 ms; killed: it is back after 2 s, start 9f0cd1bb, 7.89 s ago
+the worker, 5.74 s after it was begun, at: given to the copy mch_912a5e4660d38ef791ef: 9 connections, and 10 beside them with machines of the cluster, held for 463 ms
+    minute 10: 16 are there, 507 have come, 13,227 rows; the longest wait of this minute 19.60 s
+aws-early-13: FAILED: round 19: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.063 s  5 of 5 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.360 s  ready to hold
+      |    1.439 s  held: nobody speaks on 5 connections, and 6 beside them with machines of the cluster
+      |    1.776 s  given to the copy mch_06c83d84c833e937c6b0: 5 connections, and 6 beside them with machines of the cluster, held for 348 ms
+      |    7.301 s  the copy runs on worker-0
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start db383b28, 8.19 s ago
+      | the worker, 7.53 s after it was begun, at: the copy runs on worker-0
+      |    0.661 s  whoever comes from now on goes to the original
+      |    0.668 s  4 connections at the copy
+      |    4.719 s  3 connections at the copy
+      |   10.788 s  2 connections at the copy
+      |   13.820 s  1 connection at the copy
+      |   20.890 s  nobody at the copy
+      |   22.504 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 19: 5 went on with the copy, held for 348 ms; killed: it is back after 2 s, start db383b28, 8.19 s ago
+the worker, 7.53 s after it was begun, at: the copy runs on worker-0
+aws-early-13: FAILED: round 20: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.078 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.398 s  ready to hold
+      |    1.473 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
+      |    1.805 s  given to the copy mch_da81b4108eac9ed20d42: 16 connections, and 16 beside them with machines of the cluster, held for 343 ms
+      |    7.359 s  the copy runs on worker-0
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start b1a1b185, 7.04 s ago
+      | the worker, 7.33 s after it was begun, at: given to the copy mch_da81b4108eac9ed20d42: 16 connections, and 16 beside them with machines of the cluster, held for 343 ms
+      |    0.604 s  whoever comes from now on goes to the original
+      |    0.611 s  3 connections at the copy
+      |    4.647 s  2 connections at the copy
+      |   15.752 s  1 connection at the copy
+      |   17.772 s  nobody at the copy
+      |   20.347 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 20: 16 went on with the copy, held for 343 ms; killed: it is back after 1 s, start b1a1b185, 7.04 s ago
+the worker, 7.33 s after it was begun, at: given to the copy mch_da81b4108eac9ed20d42: 16 connections, and 16 beside them with machines of the cluster, held for 343 ms
+    minute 11: 16 are there, 563 have come, 14,910 rows; the longest wait of this minute 1.67 s
+aws-early-13: FAILED: round 21: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.391 s  ready to hold
+      |    1.489 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
+      |    1.823 s  given to the copy mch_2ab9b9af9cb5a65af3e8: 16 connections, and 16 beside them with machines of the cluster, held for 348 ms
+      |    7.381 s  the copy runs on worker-0
+      |    8.788 s  16 connections from outside need the original no more, nor 16 with other machines
+      |   10.681 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      |   22.796 s  it has started afresh
+      |   23.898 s  it is stopped
+      |   24.098 s  it is started again
+      |   25.200 s  it runs, and is waited for
+      |   30.606 s  it serves: whoever comes from now on goes to it
+      | those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+      |    0.053 s  whoever comes from now on goes to the original
+      |    0.060 s  13 connections at the copy
+      |    1.072 s  10 connections at the copy
+      |    2.081 s  9 connections at the copy
+      |    5.112 s  8 connections at the copy
+      |    7.129 s  7 connections at the copy
+      |    8.138 s  5 connections at the copy
+      |    9.148 s  4 connections at the copy
+      |   12.179 s  3 connections at the copy
+      |   13.188 s  2 connections at the copy
+      |   14.197 s  1 connection at the copy
+      |   19.254 s  nobody at the copy
+      |   20.721 s  the copy is removed
+    round 21: 16 went on with the copy, held for 348 ms
+    minute 12: 16 are there, 629 have come, 17,728 rows; the longest wait of this minute 1.04 s
+aws-early-13: FAILED: round 22: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.054 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.367 s  ready to hold
+      |    1.458 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+      |    1.806 s  given to the copy mch_9768b2a4cd29155a149a: 16 connections, and 17 beside them with machines of the cluster, held for 360 ms
+      |    7.352 s  the copy runs on worker-0
+      |    9.235 s  16 connections from outside need the original no more, nor 17 with other machines
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start 8f07fa03, 7.72 s ago
+      | the worker, 9.65 s after it was begun, at: 16 connections from outside need the original no more, nor 17 with other machines
+      |    1.256 s  whoever comes from now on goes to the original
+      |    1.265 s  14 connections at the copy
+      |    2.273 s  13 connections at the copy
+      |    3.281 s  12 connections at the copy
+      |    4.290 s  11 connections at the copy
+      |    5.298 s  10 connections at the copy
+      |    7.317 s  9 connections at the copy
+      |    9.336 s  7 connections at the copy
+      |   11.356 s  5 connections at the copy
+      |   12.367 s  3 connections at the copy
+      |   13.377 s  2 connections at the copy
+      |   15.395 s  1 connection at the copy
+      |   17.416 s  nobody at the copy
+      |   20.859 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 22: 16 went on with the copy, held for 360 ms; killed: it is back after 1 s, start 8f07fa03, 7.72 s ago
+the worker, 9.65 s after it was begun, at: 16 connections from outside need the original no more, nor 17 with other machines
+    minute 13: 16 are there, 684 have come, 19,973 rows; the longest wait of this minute 0.63 s
+aws-early-13: FAILED: round 23: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.097 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.380 s  ready to hold
+      |    1.480 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+      |    1.816 s  given to the copy mch_9f2e95fc0fb9742e6c51: 16 connections, and 17 beside them with machines of the cluster, held for 350 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 3 s, start 4313b541, 9.00 s ago
+      | the worker, 3.79 s after it was begun, at: given to the copy mch_9f2e95fc0fb9742e6c51: 16 connections, and 17 beside them with machines of the cluster, held for 350 ms
+      |    0.353 s  whoever comes from now on goes to the original
+      |    0.361 s  nobody at the copy
+      |    2.226 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 23: 16 went on with the copy, held for 350 ms; killed: it is back after 3 s, start 4313b541, 9.00 s ago
+the worker, 3.79 s after it was begun, at: given to the copy mch_9f2e95fc0fb9742e6c51: 16 connections, and 17 beside them with machines of the cluster, held for 350 ms
+aws-early-13: FAILED: round 24: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.020 s  0 of nobody may leave
+      |    1.271 s  ready to hold
+      |    1.347 s  held: nobody speaks on 1 connection, and 2 beside them with machines of the cluster
+      |    1.662 s  given to the copy mch_d6e5b401e7e16089b682: 1 connection, and 2 beside them with machines of the cluster, held for 325 ms
+      |    7.171 s  the copy runs on worker-0
+      |    9.290 s  10 connections from outside need the original no more, nor 2 with other machines
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start 040216e6, 8.38 s ago
+      | the worker, 10.00 s after it was begun, at: 10 connections from outside need the original no more, nor 2 with other machines
+      |    1.457 s  whoever comes from now on goes to the original
+      |    1.465 s  9 connections at the copy
+      |    2.473 s  8 connections at the copy
+      |    5.499 s  5 connections at the copy
+      |    6.510 s  4 connections at the copy
+      |    8.529 s  2 connections at the copy
+      |   10.547 s  1 connection at the copy
+      |   11.556 s  nobody at the copy
+      |   15.243 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 24: 1 went on with the copy, held for 325 ms; killed: it is back after 2 s, start 040216e6, 8.38 s ago
+the worker, 10.00 s after it was begun, at: 10 connections from outside need the original no more, nor 2 with other machines
+    minute 14: 16 are there, 748 have come, 21,990 rows; the longest wait of this minute 0.66 s
+aws-early-13: FAILED: round 25: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.048 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.334 s  ready to hold
+      |    1.419 s  held: nobody speaks on 16 connections, and 16 beside them with machines of the cluster
+      |    1.766 s  given to the copy mch_5a3ea0f3ccd73c9af456: 16 connections, and 16 beside them with machines of the cluster, held for 360 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start 9d455dce, 6.86 s ago
+      | the worker, 5.04 s after it was begun, at: given to the copy mch_5a3ea0f3ccd73c9af456: 16 connections, and 16 beside them with machines of the cluster, held for 360 ms
+      |    0.204 s  whoever comes from now on goes to the original
+      |    0.213 s  nobody at the copy
+      |    5.986 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 25: 16 went on with the copy, held for 360 ms; killed: it is back after 2 s, start 9d455dce, 6.86 s ago
+the worker, 5.04 s after it was begun, at: given to the copy mch_5a3ea0f3ccd73c9af456: 16 connections, and 16 beside them with machines of the cluster, held for 360 ms
+aws-early-13: FAILED: round 26: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.138 s  1 of 1 connection may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.424 s  ready to hold
+      |    1.519 s  held: nobody speaks on 2 connections, and 3 beside them with machines of the cluster
+      |    1.862 s  given to the copy mch_8fc85f9a65d3e2a15f54: 2 connections, and 3 beside them with machines of the cluster, held for 356 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start aa54cd90, 7.18 s ago
+      | the worker, 5.74 s after it was begun, at: given to the copy mch_8fc85f9a65d3e2a15f54: 2 connections, and 3 beside them with machines of the cluster, held for 356 ms
+      |    1.005 s  whoever comes from now on goes to the original
+      |    1.013 s  nobody at the copy
+      |    8.024 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 26: 2 went on with the copy, held for 356 ms; killed: it is back after 2 s, start aa54cd90, 7.18 s ago
+the worker, 5.74 s after it was begun, at: given to the copy mch_8fc85f9a65d3e2a15f54: 2 connections, and 3 beside them with machines of the cluster, held for 356 ms
+    minute 15: 16 are there, 794 have come, 22,697 rows; the longest wait of this minute 11.24 s
+aws-early-13: FAILED: round 27: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.057 s  10 of 10 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.342 s  ready to hold
+      |    1.428 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
+      |    1.781 s  given to the copy mch_3e585d6fd3088e240b3f: 10 connections, and 11 beside them with machines of the cluster, held for 368 ms
+      |    7.336 s  the copy runs on worker-0
+      |    9.478 s  13 connections from outside need the original no more, nor 11 with other machines
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start b6f5f60d, 7.26 s ago
+      | the worker, 10.52 s after it was begun, at: 13 connections from outside need the original no more, nor 11 with other machines
+      |    0.604 s  whoever comes from now on goes to the original
+      |    0.610 s  16 connections at the copy
+      |    1.618 s  15 connections at the copy
+      |    2.626 s  13 connections at the copy
+      |    3.634 s  11 connections at the copy
+      |    4.647 s  9 connections at the copy
+      |    9.697 s  6 connections at the copy
+      |   10.707 s  5 connections at the copy
+      |   11.716 s  3 connections at the copy
+      |   12.725 s  1 connection at the copy
+      |   14.745 s  nobody at the copy
+      |   16.411 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 27: 10 went on with the copy, held for 368 ms; killed: it is back after 2 s, start b6f5f60d, 7.26 s ago
+the worker, 10.52 s after it was begun, at: 13 connections from outside need the original no more, nor 11 with other machines
+    minute 16: 16 are there, 862 have come, 25,546 rows; the longest wait of this minute 1.03 s
+aws-early-13: FAILED: round 28: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.069 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.393 s  ready to hold
+      |    1.474 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+      |    1.822 s  given to the copy mch_2c63fb36f6c43aeebabf: 16 connections, and 17 beside them with machines of the cluster, held for 360 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start b638c9aa, 8.36 s ago
+      | the worker, 5.29 s after it was begun, at: given to the copy mch_2c63fb36f6c43aeebabf: 16 connections, and 17 beside them with machines of the cluster, held for 360 ms
+      |    0.053 s  whoever comes from now on goes to the original
+      |    0.061 s  nobody at the copy
+      |    1.927 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 28: 16 went on with the copy, held for 360 ms; killed: it is back after 2 s, start b638c9aa, 8.36 s ago
+the worker, 5.29 s after it was begun, at: given to the copy mch_2c63fb36f6c43aeebabf: 16 connections, and 17 beside them with machines of the cluster, held for 360 ms
+aws-early-13: FAILED: round 29: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.068 s  5 of 5 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.381 s  ready to hold
+      |    1.464 s  held: nobody speaks on 5 connections, and 6 beside them with machines of the cluster
+      |    1.794 s  given to the copy mch_7540af21ce32564cd09c: 5 connections, and 6 beside them with machines of the cluster, held for 340 ms
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start a25edb3a, 7.72 s ago
+      | the worker, 6.80 s after it was begun, at: given to the copy mch_7540af21ce32564cd09c: 5 connections, and 6 beside them with machines of the cluster, held for 340 ms
+      |    0.053 s  whoever comes from now on goes to the original
+      |    0.062 s  nobody at the copy
+      |    8.750 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 29: 5 went on with the copy, held for 340 ms; killed: it is back after 1 s, start a25edb3a, 7.72 s ago
+the worker, 6.80 s after it was begun, at: given to the copy mch_7540af21ce32564cd09c: 5 connections, and 6 beside them with machines of the cluster, held for 340 ms
+    minute 17: 16 are there, 901 have come, 26,453 rows; the longest wait of this minute 11.24 s
+aws-early-13: FAILED: round 30: left behind: 0 arp_announce split-1798646703457 split-1798646859603
+      |    1.077 s  8 of 8 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.389 s  ready to hold
+      |    1.486 s  held: nobody speaks on 9 connections, and 9 beside them with machines of the cluster
+      |    1.823 s  given to the copy mch_5998be3ab5d7c68f252f: 9 connections, and 9 beside them with machines of the cluster, held for 349 ms
+      |    7.396 s  the copy runs on worker-0
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 2 s, start b7dc622b, 8.30 s ago
+      | the worker, 8.09 s after it was begun, at: the copy runs on worker-0
+      |    1.507 s  whoever comes from now on goes to the original
+      |    1.515 s  5 connections at the copy
+      |    2.524 s  4 connections at the copy
+      |    7.567 s  3 connections at the copy
+      |    8.576 s  2 connections at the copy
+      |   10.594 s  1 connection at the copy
+      |   18.671 s  nobody at the copy
+      |   21.300 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    round 30: 9 went on with the copy, held for 349 ms; killed: it is back after 2 s, start b7dc622b, 8.30 s ago
+the worker, 8.09 s after it was begun, at: the copy runs on worker-0
+    minute 18: 16 are there, 966 have come, 28,633 rows; the longest wait of this minute 13.50 s
+    minute 19: 10 are there, 1,035 have come, 31,320 rows; the longest wait of this minute 0.03 s
+    12 versions of the server have answered, and nobody got an older one than somebody before him
+    330 times one of them lost his connection or got none, or his server had lost the database
+    1,035 clients in 19 minutes, 16 at a time: 31,329 rows, each of them said to be there, the longest wait was 19.60 s
+aws-early-13: FAILED: round 31: what is new does not serve, and it is no further than: starts
+      |    1.040 s  16 of 16 connections may leave
+      | server (process 1) is itself connected to 10.200.0.2:5432: that goes along, as it is
+      |    1.316 s  ready to hold
+      |    1.398 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
+      |    1.734 s  given to the copy mch_b4a1ce4ae5ebe6813b5c: 16 connections, and 17 beside them with machines of the cluster, held for 352 ms
+      |    7.352 s  the copy runs on worker-0
+      | Timeout, server 10.77.1.11 not responding.
+      | killed at: it is back after 1 s, start 924b97d5, 7.04 s ago
+      | the worker, 8.75 s after it was begun, at: the copy runs on worker-0
+    20 rows more were there, of somebody who had lost his connection before he was told
+    the database has 31349 rows of 989 clients, 0 of them twice, written by 12 versions of the server, by 419 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    31 rounds, in 30 of them the command was killed; 268 clients went on with a copy, held for 324 to 463 ms, 349 in the middle
+
+VOLUME  SIZE    USED      HANDED  FREE      WORKERS
+shared  80 GiB  12.5 GiB  80 GiB  67.5 GiB  worker-0 704 MiB of 64 GiB, worker-1 11.8 GiB of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:22:43.635610768, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 924b97d5-2e9d-4bf6-8bf7-7b17b8811aae, since 2026-12-30 16:19:05, clock 16:22:43.864907626, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:22:44.061997247, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 1]
+## OF=rows REPLACE=1 DIES=1: ./long.sh aws-dies-13 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:56:35.706767910, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 9f6252eb-f67d-4816-bbed-24952cfae0aa, since 2026-12-30 16:55:47, clock 16:56:35.933241972, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 16:56:36.129781187, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 84 have come, 2,911 rows; the longest wait of this minute 0.64 s
+    round 1: 16 went on with the copy, held for 343 ms; killed: it is back after 2 s, start d12e4505, 7.90 s ago
+the worker, 2.84 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 159 have come, 5,781 rows; the longest wait of this minute 1.04 s
+    round 2: 16 went on with the copy, held for 337 ms; killed: it is back after 4 s, start 7b83975b, 9.28 s ago
+the worker, 13.22 s after nobody needed the original, at: starts
+    minute 3: 16 are there, 228 have come, 8,581 rows; the longest wait of this minute 0.64 s
+    round 3: 16 went on with the copy, held for 345 ms; killed: it is back after 2 s, start e9b8dbc8, 7.62 s ago
+the worker, 9.64 s after nobody needed the original, at: stops
+    minute 4: 16 are there, 300 have come, 11,592 rows; the longest wait of this minute 0.63 s
+    round 4: 16 went on with the copy, held for 342 ms; killed: it is back after 2 s, start 3c080df7, 7.57 s ago
+the worker, 11.83 s after nobody needed the original, at: new
+    minute 5: 16 are there, 368 have come, 14,422 rows; the longest wait of this minute 0.63 s
+    round 5: 16 went on with the copy, held for 342 ms; killed: it is back after 3 s, start 7f69f17d, 9.47 s ago
+the worker, 13.42 s after nobody needed the original, at: starts
+    minute 6: 16 are there, 445 have come, 17,401 rows; the longest wait of this minute 0.63 s
+    round 6: 16 went on with the copy, held for 339 ms; killed: it is back after 2 s, start 82a18228, 7.98 s ago
+the worker, 14.06 s after nobody needed the original, at: starts
+    minute 7: 16 are there, 517 have come, 20,338 rows; the longest wait of this minute 0.64 s
+    round 7: 16 went on with the copy, held for 350 ms; killed: it is back after 1 s, start be9e1ab4, 7.07 s ago
+the worker, 6.04 s after nobody needed the original, at: stops
+    minute 8: 16 are there, 581 have come, 23,322 rows; the longest wait of this minute 0.63 s
+    round 8: 16 went on with the copy, held for 358 ms; killed: it is back after 2 s, start d1ee9846, 8.40 s ago
+the worker, 10.84 s after nobody needed the original, at: starts
+    minute 9: 16 are there, 653 have come, 26,274 rows; the longest wait of this minute 0.63 s
+    round 9: 16 went on with the copy, held for 339 ms; killed: it is back after 1 s, start b5533e76, 6.98 s ago
+the worker, 5.31 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 731 have come, 29,145 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 364 ms; killed: it is back after 2 s, start 01e85934, 8.51 s ago
+the worker, 10.16 s after nobody needed the original, at: starts
+    minute 11: 16 are there, 803 have come, 32,170 rows; the longest wait of this minute 0.15 s
+    round 11: 16 went on with the copy, held for 356 ms; killed: it is back after 2 s, start 536cb8be, 8.20 s ago
+the worker, 7.42 s after nobody needed the original, at: stops
+    minute 12: 16 are there, 873 have come, 34,672 rows; the longest wait of this minute 1.03 s
+    minute 13: 16 are there, 941 have come, 37,118 rows; the longest wait of this minute 0.63 s
+    round 12: 16 went on with the copy, held for 349 ms; killed: it is back after 2 s, start d71aa1ee, 7.75 s ago
+the worker, 3.03 s after nobody needed the original, at: stops
+    round 13: 16 went on with the copy, held for 358 ms; killed: it is back after 2 s, start 159bcf8a, 7.91 s ago
+the worker, 0.06 s after nobody needed the original, at: stops
+    minute 14: 16 are there, 1,008 have come, 39,689 rows; the longest wait of this minute 0.64 s
+    round 14: 16 went on with the copy, held for 338 ms; killed: it is back after 2 s, start ad94146f, 6.88 s ago
+the worker, 1.63 s after nobody needed the original, at: stops
+    minute 15: 16 are there, 1,074 have come, 42,237 rows; the longest wait of this minute 0.64 s
+    minute 16: 16 are there, 1,142 have come, 45,102 rows; the longest wait of this minute 0.10 s
+    round 15: 16 went on with the copy, held for 359 ms; killed: it is back after 4 s, start 8200c80d, 9.31 s ago
+the worker, 14.95 s after nobody needed the original, at: started null
+    minute 17: 16 are there, 1,216 have come, 47,693 rows; the longest wait of this minute 0.68 s
+    round 16: 16 went on with the copy, held for 349 ms; killed: it is back after 2 s, start 49da27f8, 7.39 s ago
+the worker, 1.37 s after nobody needed the original, at: stops
+    minute 18: 16 are there, 1,290 have come, 50,555 rows; the longest wait of this minute 0.62 s
+    round 17: 16 went on with the copy, held for 343 ms; killed: it is back after 2 s, start 75fdbcfe, 7.65 s ago
+the worker, 11.30 s after nobody needed the original, at: starts
+    minute 19: 8 are there, 1,358 have come, 53,357 rows; the longest wait of this minute 0.04 s
+    18 versions of the server have answered, and nobody got an older one than somebody before him
+    1,358 clients in 19 minutes, 16 at a time: 53,364 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.04 s
+    the database has 53364 rows of 1358 clients, 0 of them twice, written by 18 versions of the server, by 288 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    17 rounds, in 17 of them the command was killed; 272 clients went on with a copy, held for 337 to 364 ms, 345 in the middle
+aws-dies-13: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:16:18.390515288, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 75fdbcfe-c4e7-42b8-8441-8017b60b2af1, since 2026-12-30 17:14:48, clock 17:16:19.105135877, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:16:19.302977061, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+=== from here on 9a4c7d0
+## OF=rows REPLACE=1 APART=1 AIM=given HELP=45 ./long.sh aws-given-1 9
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:17:38.325909596, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 75fdbcfe-c4e7-42b8-8441-8017b60b2af1, since 2026-12-30 17:14:48, clock 17:17:38.813846757, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:17:39.009700809, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 84 have come, 3,148 rows; the longest wait of this minute 0.65 s
+    round 1: 16 went on with the copy, held for 389 ms
+    minute 2: 16 are there, 149 have come, 5,952 rows; the longest wait of this minute 0.66 s
+    round 2: 16 went on with the copy, held for 467 ms; killed: all, after 0.09 s from the decision
+    minute 3: 16 are there, 224 have come, 8,775 rows; the longest wait of this minute 0.64 s
+    round 3: 16 went on with the copy, held for 381 ms
+    minute 4: 16 are there, 293 have come, 11,676 rows; the longest wait of this minute 0.63 s
+    minute 5: 16 are there, 368 have come, 14,338 rows; the longest wait of this minute 0.13 s
+    round 4: 16 went on with the copy, held for 407 ms; killed: all, after 0.13 s from the decision
+    round 5: 16 went on with the copy, held for 387 ms
+    minute 6: 16 are there, 440 have come, 17,130 rows; the longest wait of this minute 0.66 s
+    minute 7: 16 are there, 516 have come, 20,037 rows; the longest wait of this minute 0.08 s
+    round 6: 16 went on with the copy, held for 409 ms; killed: all, after 0.24 s from the decision
+    minute 8: 16 are there, 586 have come, 22,776 rows; the longest wait of this minute 0.66 s
+    round 7: 16 went on with the copy, held for 392 ms
+    minute 9: 14 are there, 663 have come, 25,550 rows; the longest wait of this minute 0.64 s
+    8 versions of the server have answered, and nobody got an older one than somebody before him
+    663 clients in 9 minutes, 16 at a time: 25,556 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.66 s
+    round 8: 16 went on with the copy, held for 403 ms; killed: all, after 0.02 s from the decision
+    the database has 25556 rows of 663 clients, 0 of them twice, written by 8 versions of the server, by 128 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    8 rounds, in 4 of them the command was killed; 128 clients went on with a copy, held for 381 to 467 ms, 403 in the middle
+aws-given-1: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:27:36.507306169, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 75fdbcfe-c4e7-42b8-8441-8017b60b2af1, since 2026-12-30 17:14:48, clock 17:27:36.732973893, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:27:36.927902517, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+=== from here on 6f8adef, which was to be the release then: the same program
+## OF=rows REPLACE=1 DIES=1 ./long.sh aws-dies-13 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:28:10.960764045, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 75fdbcfe-c4e7-42b8-8441-8017b60b2af1, since 2026-12-30 17:14:48, clock 17:28:11.261571815, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:28:11.457596012, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 80 have come, 2,755 rows; the longest wait of this minute 1.03 s
+    round 1: 16 went on with the copy, held for 363 ms; killed: it is back after 2 s, start 2f76205f, 7.98 s ago
+the worker, 7.31 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 149 have come, 5,524 rows; the longest wait of this minute 0.63 s
+    round 2: 16 went on with the copy, held for 347 ms; killed: it is back after 2 s, start 5f378e95, 7.86 s ago
+the worker, 12.41 s after nobody needed the original, at: new
+    minute 3: 16 are there, 221 have come, 8,494 rows; the longest wait of this minute 0.63 s
+    round 3: 16 went on with the copy, held for 353 ms; killed: it is back after 3 s, start baa57299, 8.78 s ago
+the worker, 4.13 s after nobody needed the original, at: stops
+    minute 4: 16 are there, 298 have come, 11,389 rows; the longest wait of this minute 0.62 s
+    round 4: 16 went on with the copy, held for 353 ms; killed: it is back after 2 s, start 389e83f5, 7.67 s ago
+the worker, 12.46 s after nobody needed the original, at: new
+    minute 5: 16 are there, 364 have come, 14,039 rows; the longest wait of this minute 0.63 s
+    round 5: 16 went on with the copy, held for 341 ms; killed: it is back after 2 s, start 60f7e2fd, 7.82 s ago
+the worker, 5.31 s after nobody needed the original, at: stops
+    minute 6: 16 are there, 432 have come, 17,080 rows; the longest wait of this minute 0.63 s
+    minute 7: 16 are there, 503 have come, 20,020 rows; the longest wait of this minute 0.13 s
+    round 6: 16 went on with the copy, held for 341 ms; killed: it is back after 2 s, start 1b5cde9f, 8.49 s ago
+the worker, 11.79 s after nobody needed the original, at: new
+    minute 8: 16 are there, 577 have come, 23,036 rows; the longest wait of this minute 0.62 s
+    round 7: 16 went on with the copy, held for 360 ms; killed: it is back after 2 s, start cab93418, 8.42 s ago
+the worker, 12.08 s after nobody needed the original, at: new
+    minute 9: 16 are there, 647 have come, 26,161 rows; the longest wait of this minute 0.63 s
+    round 8: 16 went on with the copy, held for 337 ms; killed: it is back after 2 s, start 95c64fe3, 8.64 s ago
+the worker, 2.99 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 721 have come, 28,931 rows; the longest wait of this minute 0.63 s
+    round 9: 16 went on with the copy, held for 342 ms; killed: it is back after 1 s, start f9b8ac9b, 7.18 s ago
+the worker, 3.41 s after nobody needed the original, at: stops
+    minute 11: 16 are there, 796 have come, 32,068 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 347 ms; killed: it is back after 1 s, start 374c189b, 7.49 s ago
+the worker, 5.59 s after nobody needed the original, at: stops
+    minute 12: 16 are there, 872 have come, 34,873 rows; the longest wait of this minute 0.40 s
+    round 11: 16 went on with the copy, held for 353 ms; killed: it is back after 2 s, start f9b623ad, 8.17 s ago
+the worker, 0.81 s after nobody needed the original, at: stops
+    minute 13: 16 are there, 939 have come, 37,713 rows; the longest wait of this minute 0.63 s
+    round 12: 16 went on with the copy, held for 352 ms; killed: it is back after 2 s, start 43a7eace, 7.91 s ago
+the worker, 10.32 s after nobody needed the original, at: starts
+    minute 14: 16 are there, 1,012 have come, 40,657 rows; the longest wait of this minute 0.63 s
+    round 13: 16 went on with the copy, held for 336 ms; killed: it is back after 2 s, start f833ef19, 8.20 s ago
+the worker, 2.34 s after nobody needed the original, at: stops
+    minute 15: 16 are there, 1,093 have come, 43,533 rows; the longest wait of this minute 0.63 s
+    round 14: 16 went on with the copy, held for 352 ms; killed: it is back after 2 s, start 981d3dc3, 8.24 s ago
+the worker, 7.34 s after nobody needed the original, at: stops
+    minute 16: 16 are there, 1,163 have come, 46,014 rows; the longest wait of this minute 0.63 s
+    round 15: 16 went on with the copy, held for 356 ms; killed: it is back after 1 s, start a31436df, 7.82 s ago
+the worker, 2.59 s after nobody needed the original, at: stops
+    minute 17: 16 are there, 1,238 have come, 48,775 rows; the longest wait of this minute 0.65 s
+    round 16: 16 went on with the copy, held for 348 ms; killed: it is back after 2 s, start 49f973c4, 8.12 s ago
+the worker, 10.05 s after nobody needed the original, at: starts
+    minute 18: 16 are there, 1,309 have come, 51,511 rows; the longest wait of this minute 0.63 s
+    round 17: 16 went on with the copy, held for 352 ms; killed: it is back after 2 s, start da80deb0, 8.50 s ago
+the worker, 8.10 s after nobody needed the original, at: stops
+    minute 19: 6 are there, 1,375 have come, 54,215 rows; the longest wait of this minute 0.04 s
+    18 versions of the server have answered, and nobody got an older one than somebody before him
+    1,375 clients in 19 minutes, 16 at a time: 54,221 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.03 s
+    the database has 54221 rows of 1375 clients, 0 of them twice, written by 18 versions of the server, by 289 processes of the database; they are just those that somebody was told of
+    3 of these processes had a server that went by another port than it knew, and wrote 460 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    17 rounds, in 17 of them the command was killed; 272 clients went on with a copy, held for 336 to 363 ms, 352 in the middle
+aws-dies-13: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:47:50.646319818, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start da80deb0-3d6e-43a4-857f-5f5d80b9a6fc, since 2026-12-30 17:46:17, clock 17:47:51.136912829, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:47:51.333805401, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+## OF=rows REPLACE=1 DIES=1 ./long.sh aws-dies-14 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:47:51.571436915, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start da80deb0-3d6e-43a4-857f-5f5d80b9a6fc, since 2026-12-30 17:46:17, clock 17:47:51.798893056, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 17:47:51.993774720, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 76 have come, 2,528 rows; the longest wait of this minute 0.64 s
+    round 1: 16 went on with the copy, held for 330 ms; killed: it is back after 4 s, start 5ffaf52f, 9.92 s ago
+the worker, 9.65 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 148 have come, 5,444 rows; the longest wait of this minute 1.03 s
+    round 2: 16 went on with the copy, held for 342 ms; killed: it is back after 3 s, start 3ff407a0, 8.54 s ago
+the worker, 6.67 s after nobody needed the original, at: stops
+    minute 3: 16 are there, 216 have come, 7,981 rows; the longest wait of this minute 0.63 s
+    round 3: 16 went on with the copy, held for 331 ms; killed: it is back after 2 s, start 8f8b4322, 7.94 s ago
+the worker, 8.17 s after nobody needed the original, at: stops
+    minute 4: 16 are there, 294 have come, 10,604 rows; the longest wait of this minute 0.63 s
+    round 4: 16 went on with the copy, held for 342 ms; killed: it is back after 2 s, start a8adb314, 8.35 s ago
+the worker, 7.51 s after nobody needed the original, at: stops
+    minute 5: 16 are there, 366 have come, 13,800 rows; the longest wait of this minute 0.64 s
+    round 5: 16 went on with the copy, held for 346 ms; killed: it is back after 3 s, start f828e445, 8.51 s ago
+the worker, 13.85 s after nobody needed the original, at: starts
+    minute 6: 16 are there, 437 have come, 16,434 rows; the longest wait of this minute 0.62 s
+    round 6: 16 went on with the copy, held for 344 ms; killed: it is back after 1 s, start f5be0979, 7.84 s ago
+the worker, 6.15 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 507 have come, 18,971 rows; the longest wait of this minute 1.05 s
+    minute 8: 16 are there, 581 have come, 21,884 rows; the longest wait of this minute 0.12 s
+    round 7: 16 went on with the copy, held for 343 ms; killed: it is back after 4 s, start e405397e, 9.44 s ago
+the worker, 10.96 s after nobody needed the original, at: starts
+    minute 9: 16 are there, 648 have come, 24,871 rows; the longest wait of this minute 0.75 s
+    round 8: 16 went on with the copy, held for 353 ms; killed: it is back after 2 s, start 94143337, 7.87 s ago
+the worker, 6.27 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 717 have come, 27,647 rows; the longest wait of this minute 0.62 s
+    round 9: 16 went on with the copy, held for 351 ms; killed: it is back after 3 s, start 08f9bdd4, 8.26 s ago
+the worker, 7.06 s after nobody needed the original, at: stops
+    minute 11: 16 are there, 787 have come, 30,353 rows; the longest wait of this minute 1.03 s
+    round 10: 16 went on with the copy, held for 347 ms; killed: it is back after 3 s, start beff66ee, 8.73 s ago
+the worker, 11.63 s after nobody needed the original, at: starts
+    minute 12: 16 are there, 857 have come, 33,080 rows; the longest wait of this minute 0.62 s
+    round 11: 16 went on with the copy, held for 350 ms; killed: it is back after 3 s, start 6ed748d1, 8.38 s ago
+the worker, 9.16 s after nobody needed the original, at: stops
+    minute 13: 16 are there, 931 have come, 35,933 rows; the longest wait of this minute 1.04 s
+    round 12: 16 went on with the copy, held for 339 ms; killed: it is back after 3 s, start 4380e048, 9.34 s ago
+the worker, 9.70 s after nobody needed the original, at: starts
+    minute 14: 16 are there, 1,004 have come, 38,568 rows; the longest wait of this minute 1.06 s
+    round 13: 16 went on with the copy, held for 369 ms; killed: it is back after 3 s, start feeadaab, 8.87 s ago
+the worker, 7.69 s after nobody needed the original, at: stops
+    minute 15: 16 are there, 1,074 have come, 41,404 rows; the longest wait of this minute 0.62 s
+    round 14: 16 went on with the copy, held for 364 ms; killed: it is back after 2 s, start 3b735f66, 8.31 s ago
+the worker, 11.79 s after nobody needed the original, at: starts
+    minute 16: 16 are there, 1,147 have come, 44,258 rows; the longest wait of this minute 0.64 s
+    round 15: 16 went on with the copy, held for 339 ms; killed: it is back after 2 s, start e56d8b5a, 8.21 s ago
+the worker, 12.60 s after nobody needed the original, at: new
+    minute 17: 16 are there, 1,215 have come, 46,814 rows; the longest wait of this minute 0.64 s
+    round 16: 16 went on with the copy, held for 336 ms; killed: it is back after 2 s, start d8e98ff0, 8.66 s ago
+the worker, 1.27 s after nobody needed the original, at: stops
+    minute 18: 16 are there, 1,291 have come, 49,577 rows; the longest wait of this minute 1.06 s
+    round 17: 16 went on with the copy, held for 346 ms; killed: it is back after 2 s, start 5d0be892, 8.60 s ago
+the worker, 3.82 s after nobody needed the original, at: stops
+    minute 19: 11 are there, 1,363 have come, 52,443 rows; the longest wait of this minute 0.05 s
+    18 versions of the server have answered, and nobody got an older one than somebody before him
+    1,363 clients in 19 minutes, 16 at a time: 52,453 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.06 s
+    the database has 52453 rows of 1363 clients, 0 of them twice, written by 18 versions of the server, by 288 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    17 rounds, in 17 of them the command was killed; 272 clients went on with a copy, held for 330 to 369 ms, 344 in the middle
+aws-dies-14: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:07:35.288571365, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 5d0be892-643a-42a9-b5fb-905de74d7408, since 2026-12-30 18:06:24, clock 18:07:35.780216334, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:07:35.977801194, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+## OF=rows REPLACE=1 DIES=1 ./long.sh aws-dies-15 19
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:07:36.211312455, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 5d0be892-643a-42a9-b5fb-905de74d7408, since 2026-12-30 18:06:24, clock 18:07:36.434945622, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:07:36.629644593, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 77 have come, 3,002 rows; the longest wait of this minute 0.64 s
+    round 1: 16 went on with the copy, held for 339 ms; killed: it is back after 3 s, start 6837ff54, 8.86 s ago
+the worker, 1.69 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 148 have come, 5,872 rows; the longest wait of this minute 0.69 s
+    round 2: 16 went on with the copy, held for 342 ms; killed: it is back after 2 s, start 18a27896, 8.24 s ago
+the worker, 8.96 s after nobody needed the original, at: stops
+    minute 3: 16 are there, 218 have come, 8,700 rows; the longest wait of this minute 0.63 s
+    round 3: 16 went on with the copy, held for 349 ms; killed: it is back after 3 s, start dd0b010c, 8.93 s ago
+the worker, 4.28 s after nobody needed the original, at: stops
+    minute 4: 16 are there, 290 have come, 11,363 rows; the longest wait of this minute 0.63 s
+    round 4: 16 went on with the copy, held for 340 ms; killed: it is back after 2 s, start f3449c2a, 7.78 s ago
+the worker, 11.97 s after nobody needed the original, at: new
+    minute 5: 16 are there, 357 have come, 13,883 rows; the longest wait of this minute 0.64 s
+    round 5: 16 went on with the copy, held for 359 ms; killed: it is back after 2 s, start 719428f7, 7.14 s ago
+the worker, 8.12 s after nobody needed the original, at: stops
+    minute 6: 16 are there, 424 have come, 16,645 rows; the longest wait of this minute 0.63 s
+    round 6: 16 went on with the copy, held for 353 ms; killed: it is back after 3 s, start 24b0c960, 8.83 s ago
+the worker, 4.05 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 497 have come, 19,527 rows; the longest wait of this minute 1.03 s
+    round 7: 16 went on with the copy, held for 351 ms; killed: it is back after 2 s, start fb34c1f6, 7.87 s ago
+the worker, 5.39 s after nobody needed the original, at: stops
+    minute 8: 16 are there, 563 have come, 22,314 rows; the longest wait of this minute 0.62 s
+    round 8: 16 went on with the copy, held for 349 ms; killed: it is back after 3 s, start 2f7bb81e, 8.39 s ago
+the worker, 0.22 s after nobody needed the original, at: stops
+    minute 9: 16 are there, 638 have come, 25,061 rows; the longest wait of this minute 0.62 s
+    round 9: 16 went on with the copy, held for 353 ms; killed: it is back after 1 s, start 216c5f59, 6.77 s ago
+the worker, 2.01 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 713 have come, 27,537 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 340 ms; killed: it is back after 3 s, start 0ce98743, 8.73 s ago
+the worker, 14.04 s after nobody needed the original, at: starts
+    minute 11: 16 are there, 784 have come, 30,341 rows; the longest wait of this minute 0.62 s
+    round 11: 16 went on with the copy, held for 352 ms; killed: it is back after 2 s, start f799ce50, 6.88 s ago
+the worker, 4.89 s after nobody needed the original, at: stops
+    minute 12: 16 are there, 854 have come, 33,441 rows; the longest wait of this minute 0.68 s
+    round 12: 16 went on with the copy, held for 339 ms; killed: it is back after 4 s, start 8a35e97f, 9.97 s ago
+the worker, 13.72 s after nobody needed the original, at: starts
+    minute 13: 16 are there, 930 have come, 36,242 rows; the longest wait of this minute 0.64 s
+    minute 14: 16 are there, 999 have come, 38,869 rows; the longest wait of this minute 0.12 s
+    round 13: 16 went on with the copy, held for 350 ms; killed: it is back after 2 s, start 98f8be68, 8.39 s ago
+the worker, 6.80 s after nobody needed the original, at: stops
+    minute 15: 16 are there, 1,068 have come, 41,837 rows; the longest wait of this minute 0.63 s
+    round 14: 16 went on with the copy, held for 362 ms; killed: it is back after 3 s, start 6a3e0e58, 9.47 s ago
+the worker, 12.76 s after nobody needed the original, at: stops
+    minute 16: 16 are there, 1,135 have come, 44,621 rows; the longest wait of this minute 0.63 s
+    round 15: 16 went on with the copy, held for 331 ms; killed: it is back after 2 s, start 77dc879b, 7.92 s ago
+the worker, 3.85 s after nobody needed the original, at: stops
+    minute 17: 16 are there, 1,207 have come, 47,315 rows; the longest wait of this minute 0.63 s
+    round 16: 16 went on with the copy, held for 352 ms; killed: it is back after 2 s, start 323af90a, 8.86 s ago
+the worker, 4.24 s after nobody needed the original, at: stops
+    minute 18: 16 are there, 1,281 have come, 50,056 rows; the longest wait of this minute 0.65 s
+    round 17: 16 went on with the copy, held for 356 ms; killed: it is back after 2 s, start c7e30f0c, 8.03 s ago
+the worker, 7.21 s after nobody needed the original, at: stops
+    minute 19: 8 are there, 1,353 have come, 52,895 rows; the longest wait of this minute 0.01 s
+    18 versions of the server have answered, and nobody got an older one than somebody before him
+    1,353 clients in 19 minutes, 16 at a time: 52,903 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.03 s
+    the database has 52903 rows of 1353 clients, 0 of them twice, written by 18 versions of the server, by 288 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    17 rounds, in 17 of them the command was killed; 272 clients went on with a copy, held for 331 to 362 ms, 350 in the middle
+aws-dies-15: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:27:19.029070460, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start c7e30f0c-f25b-49d7-8b91-e6675bee9091, since 2026-12-30 18:25:46, clock 18:27:19.520796824, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:27:19.718194009, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+## OF=rows REPLACE=1 DIES=early ./long.sh aws-early-14 12
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:27:20.146839495, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start c7e30f0c-f25b-49d7-8b91-e6675bee9091, since 2026-12-30 18:25:46, clock 18:27:20.372909956, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:27:20.567692373, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 80 have come, 2,812 rows; the longest wait of this minute 0.63 s
+    round 1: 16 went on with the copy, held for 349 ms; killed: it is back after 4 s, start 2e5d13d6, 9.30 s ago
+the worker, 8.75 s after it was begun, at: the copy runs on worker-0
+    round 2: 16 went on with the copy, held for 354 ms; killed: it is back after 1 s, start dcdda98b, 7.40 s ago
+the worker, 3.25 s after it was begun, at: given to the copy mch_2773145e60d1c20a9e2f: 16 connections, and 16 beside them with machines of the cluster, held for 354 ms
+    round 3: 2 went on with the copy, held for 339 ms; killed: it is back after 3 s, start a2e200bd, 8.11 s ago
+the worker, 6.06 s after it was begun, at: given to the copy mch_5e26637569ffa30e7680: 2 connections, and 3 beside them with machines of the cluster, held for 339 ms
+    minute 2: 16 are there, 125 have come, 3,736 rows; the longest wait of this minute 19.70 s
+    round 4: 10 went on with the copy, held for 405 ms; killed: it is back after 2 s, start 00684fa8, 7.25 s ago
+the worker, 3.90 s after it was begun, at: given to the copy mch_f5d0ae6da7140fdda085: 10 connections, and 10 beside them with machines of the cluster, held for 405 ms
+    minute 3: 16 are there, 178 have come, 5,434 rows; the longest wait of this minute 1.04 s
+    round 5: 4 went on with the copy, held for 357 ms; killed: it is back after 2 s, start 54975bdf, 8.17 s ago
+the worker, 8.68 s after it was begun, at: the copy runs on worker-0
+    minute 4: 16 are there, 255 have come, 8,237 rows; the longest wait of this minute 0.63 s
+    round 6: 16 went on with the copy, held for 343 ms; killed: it is back after 1 s, start 19cca8ee, 6.98 s ago
+the worker, 9.99 s after it was begun, at: 17 connections from outside need the original no more, nor 16 with other machines
+    round 7: 16 went on with the copy, held for 340 ms; killed: it is back after 3 s, start bf700269, 8.54 s ago
+the worker, 4.39 s after it was begun, at: given to the copy mch_271ea62978a021100222: 16 connections, and 16 beside them with machines of the cluster, held for 340 ms
+    minute 5: 16 are there, 300 have come, 9,710 rows; the longest wait of this minute 0.64 s
+    round 8: nobody went on with the copy; killed: it is back after 2 s, start 8b0e1de2, 7.68 s ago
+the worker, 9.76 s after it was begun, at: 10 connections from outside need the original no more, nor 2 with other machines
+    round 9: 16 went on with the copy, held for 336 ms; killed: it is back after 2 s, start ed672483, 7.11 s ago
+the worker, 4.19 s after it was begun, at: given to the copy mch_922b06353eaf3bd772f1: 16 connections, and 16 beside them with machines of the cluster, held for 336 ms
+    minute 6: 16 are there, 353 have come, 11,483 rows; the longest wait of this minute 0.63 s
+    round 10: 7 went on with the copy, held for 339 ms
+    minute 7: 16 are there, 422 have come, 14,319 rows; the longest wait of this minute 0.65 s
+    round 11: 16 went on with the copy, held for 340 ms; killed: it is back after 2 s, start 77330ddf, 7.83 s ago
+the worker, 10.76 s after it was begun, at: 16 connections from outside need the original no more, nor 16 with other machines
+    round 12: nobody went on with the copy; killed: it is back after 2 s, start 187531a2, 8.69 s ago
+the worker, 0.70 s after it was begun, at:
+    minute 8: 16 are there, 476 have come, 16,557 rows; the longest wait of this minute 0.04 s
+    minute 9: 16 are there, 537 have come, 18,099 rows; the longest wait of this minute 11.21 s
+    round 13: 6 went on with the copy, held for 327 ms; killed: it is back after 2 s, start abe14bc1, 7.16 s ago
+the worker, 7.93 s after it was begun, at: the copy runs on worker-0
+    minute 10: 16 are there, 585 have come, 19,573 rows; the longest wait of this minute 0.64 s
+    round 14: 16 went on with the copy, held for 358 ms; killed: it is back after 2 s, start fbc065e4, 8.50 s ago
+the worker, 7.35 s after it was begun, at: given to the copy mch_f7d8ce4a819560c6b8fe: 16 connections, and 16 beside them with machines of the cluster, held for 358 ms
+    round 15: nobody went on with the copy; killed: it is back after 1 s, start 8287ac9a, 7.06 s ago
+the worker, 0.70 s after it was begun, at:
+    round 16: nobody went on with the copy; killed: it is back after 2 s, start ff158331, 7.22 s ago
+the worker, 4.92 s after it was begun, at: given to the copy mch_9eaf025bc46cc2e96d77: nobody, and 2 beside them with machines of the cluster, held for 347 ms
+    minute 11: 16 are there, 632 have come, 20,843 rows; the longest wait of this minute 5.16 s
+    round 17: 16 went on with the copy, held for 363 ms
+    minute 12: 8 are there, 708 have come, 23,751 rows; the longest wait of this minute 0.03 s
+    10 versions of the server have answered, and nobody got an older one than somebody before him
+    140 times one of them lost his connection or got none, or his server had lost the database
+    708 clients in 12 minutes, 16 at a time: 23,756 rows, each of them said to be there, the longest wait was 19.70 s
+    5 rows more were there, of somebody who had lost his connection before he was told
+    the database has 23761 rows of 686 clients, 0 of them twice, written by 10 versions of the server, by 269 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    in the machine is left: 2 times the program of Cleave
+    17 rounds, in 15 of them the command was killed; 157 clients went on with a copy, held for 327 to 405 ms, 343 in the middle
+aws-early-14: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:40:03.634395192, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start ff158331-5101-49cb-9974-4fff71451e19, since 2026-12-30 18:38:18, clock 18:40:03.938681642, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:40:04.135778658, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 0]
+=== the same program, and before the database a server that works first and has nothing open with it then: 20 rows are there twice
+## LATE=1 OF=rows REPLACE=1 APART=1 ./long.sh aws-late-old 6
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:59:05.129797161, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 5335bfd2-5a93-4571-83ef-724e1e4640d7, since 2026-12-30 18:51:52, clock 18:59:05.353703258, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 18:59:05.548854220, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+the crowd is gone
+    minute 1: 16 are there, 83 have come, 2,725 rows; the longest wait of this minute 1.04 s
+    round 1: 16 went on with the copy, held for 418 ms; killed: second, after 21.16 s
+    round 2: nobody went on with the copy; killed: all, after 0.53 s
+    minute 2: 16 are there, 155 have come, 5,497 rows; the longest wait of this minute 1.42 s
+    round 3: 16 went on with the copy, held for 528 ms; killed: command, after 0.26 s from the decision
+    minute 3: 16 are there, 229 have come, 8,190 rows; the longest wait of this minute 1.29 s
+    round 4: 16 went on with the copy, held for 465 ms; killed: all, after 0.28 s from the decision
+    minute 4: 16 are there, 294 have come, 10,808 rows; the longest wait of this minute 0.65 s
+    round 5: 16 went on with the copy, held for 435 ms
+    minute 5: 16 are there, 368 have come, 13,606 rows; the longest wait of this minute 1.32 s
+    round 6: 16 went on with the copy, held for 481 ms; killed: command, after 0.02 s from the decision
+    minute 6: 16 are there, 445 have come, 16,336 rows; the longest wait of this minute 0.06 s
+    6 versions of the server have answered, and nobody got an older one than somebody before him
+    445 clients in 6 minutes, 16 at a time: 16,345 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.42 s
+aws-late-old: FAILED: not what they were told: 4c4 < 4|87|87|87 --- > 4|88|87|87 7,9c7,9
+      | cut 1: the split of mch_de32376239cffae7340e waits until nobody needs the original, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e waits until nobody needs the original, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e starts the original again, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      | cut 1: the split of mch_de32376239cffae7340e waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_08b40839e3768546e597; `cleave drain 1` ends it
+      |    1.055 s  whoever comes from now on goes to the original
+      |    1.069 s  13 connections at the copy
+      |    3.098 s  11 connections at the copy
+      |    4.113 s  9 connections at the copy
+      |    5.128 s  8 connections at the copy
+      |    8.170 s  7 connections at the copy
+      |   11.208 s  5 connections at the copy
+      |   13.237 s  4 connections at the copy
+      |   14.251 s  3 connections at the copy
+      |   15.265 s  2 connections at the copy
+      |   16.278 s  1 connection at the copy
+      |   17.294 s  nobody at the copy
+      |   28.655 s  the copy is removed
+      | nothing is open in /var/lib/cleave
+    the database has 16365 rows of 445 clients, 20 of them twice, written by 6 versions of the server, by 16365 processes of the database; they are not just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 3 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    6 rounds, in 5 of them the command was killed; 80 clients went on with a copy, held for 418 to 528 ms, 465 in the middle
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 19:05:53.532747663, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 5335bfd2-5a93-4571-83ef-724e1e4640d7, since 2026-12-30 18:51:52, clock 19:05:54.032479223, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 19:05:54.228542256, Intel(R) Xeon(R) 6975P-C
 lo               UNKNOWN        127.0.0.1/8 ::1/128
 eth0@if21        UP             192.168.77.4/24

@@ -592,9 +592,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
             together: false,
         };
         valve::leaves(tap, cut.number, &beside)?;
-        let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
-        let asks = chosen.servers.iter().any(|one| !one.asks.is_empty());
-        goes_on(&mut cut.work.split, keeps, asks);
+        cut.work.split.keeps |= chosen.servers.iter().any(|one| !one.keeps.is_empty());
         cut.write()?;
     }
     let away = &cut.work.split;
@@ -613,7 +611,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         beside = more.iter().filter(|one| !away.is_clients(one)).count();
         many += more.len() - beside;
         if beside > 0 && !away.keeps || !others.is_empty() {
-            goes_on(&mut cut.work.split, beside > 0, beside > 0);
+            cut.work.split.keeps |= beside > 0;
             cut.work.split.others = others;
             cut.write()?;
         }
@@ -643,15 +641,6 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     ));
     step("given");
     Ok(())
-}
-
-/// The machine has something under way with others beside its clients, and its copy goes
-/// on with that.
-fn goes_on(away: &mut Away, keeps: bool, asks: bool) {
-    away.keeps |= keeps;
-    if let Some(next) = &mut away.next {
-        next.afresh |= keeps || asks;
-    }
 }
 
 /// Refuses if another machine that goes along is itself about to be somewhere else, or is
@@ -951,7 +940,7 @@ fn hand_over(
         // heard, once it is given what it has.
         unled.may_go_along(&late)?;
         let others = valve::hold_more(cut.number, &late)?;
-        goes_on(&mut cut.work.split, true, true);
+        cut.work.split.keeps = true;
         cut.work.split.others.extend(others);
         clock.say(format_args!(
             "the server has begun {} since then, which nobody has heard of: that goes along as well",
