@@ -1,1 +1,12 @@
-the lab is ready
+/home/runner/work/cleave/cleave
+vx 0.1.27, built from 8b14ca6b60289398feee5ab58a68d2617f6577f2.
+NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        192.168.77.2                                 c4473dc9b62ba4b2  5-15
+ingress-0  ingress  x86-64        192.168.77.4  serving                alive   c4473dc9b62ba4b2  5-15
+worker-0   worker   x86-64        192.168.77.1  serving     included   alive   c4473dc9b62ba4b2  5-15
+worker-1   worker   x86-64        192.168.77.3  serving     included   alive   c4473dc9b62ba4b2  5-15
+
+real	0m32.519s
+user	1m20.001s
+sys	0m5.502s
+cleave 0.2.0
