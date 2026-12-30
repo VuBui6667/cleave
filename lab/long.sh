@@ -148,7 +148,7 @@ dies() {
     local after at; after=$(printf '%d.%02d' $(($1 / 100)) $(($1 % 100)))
     if [ "$DIES" = early ]; then
         sleep "$after"; ! grep -q "nobody needs the original any more" "$2" || return
-        at="$after s after it was begun, at: $(tail -n 1 "$2" | sed 's/^ *[0-9.]* s *//')"
+        at="$after s after it was begun, $(date -u +%T), at: $(tail -n 1 "$2" | sed 's/^ *[0-9.]* s *//')"
     else
         for _ in $(seq 6000); do ! grep -q "nobody needs the original any more" "$2" 2>/dev/null || break; sleep 0.01; done
         grep -q "nobody needs the original any more" "$2" || return

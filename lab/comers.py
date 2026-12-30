@@ -46,6 +46,7 @@ def news():
 def total():
     if lost and lost is not wrong:
         print(f"    {len(lost)} times one of them lost his connection or got none, or his server had lost the database")
+        print("    at", " ".join(one.split()[0] for one in lost))
     print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, {'and nobody lost a connection; ' * (not lost)}the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
     sys.exit(bool(wrong))
 
