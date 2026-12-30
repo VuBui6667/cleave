@@ -1,537 +1,326 @@
-    Finished `release` profile [optimized] target(s) in 34.11s
+    Finished `release` profile [optimized] target(s) in 0.03s
 cleave 0.2.0
 8e0fcff34932
 vx 0.1.25, built from b04059eb6d59dd6b3a74f2d1f6763a46e4064843.
-## MANY=30 ./replace.sh room-1 rooms
-$ cleave replace box-room-1 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
-       0.198 s  30 of 30 connections may leave
-       0.564 s  ready to hold
-       0.677 s  held: nobody speaks on 30 connections
-       0.991 s  given to the copy mch_9437435dbfd04554b7cb: 30 connections, held for 343 ms
-       1.662 s  the copy runs on worker-1
-       2.127 s  30 connections from outside need the original no more
-       2.601 s  nobody needs the original any more
-       3.602 s  it is stopped
-       3.802 s  it is started again
-       5.104 s  it runs, and is waited for
-       7.207 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    292 came one after the other, and heard that it is first.lab, then second.lab
-    the longest that one of them waited was 1.08 s; nobody was refused
-    port 52480: whole, 13050 pieces, 148.19 pieces a second before, 145.34 after, longest wait 0.18 s before, 0.65 s while it divides
-    port 52486: whole, 13050 pieces, 148.03 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.62 s while it divides
-    port 52490: whole, 13050 pieces, 148.24 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.62 s while it divides
-    port 52516: whole, 13050 pieces, 147.76 pieces a second before, 145.31 after, longest wait 0.18 s before, 0.62 s while it divides
-    port 52526: whole, 13050 pieces, 148.52 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.64 s while it divides
-    port 52548: whole, 13050 pieces, 148.30 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.64 s while it divides
-    port 52564: whole, 13050 pieces, 148.06 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.65 s while it divides
-    port 52580: whole, 13050 pieces, 147.37 pieces a second before, 145.35 after, longest wait 0.20 s before, 0.65 s while it divides
-    port 52588: whole, 13050 pieces, 148.78 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.65 s while it divides
-    port 52600: whole, 13050 pieces, 148.28 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.63 s while it divides
-    port 52616: whole, 13050 pieces, 147.91 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.65 s while it divides
-    port 52630: whole, 13050 pieces, 147.60 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.62 s while it divides
-    port 52636: whole, 13050 pieces, 148.39 pieces a second before, 145.28 after, longest wait 0.18 s before, 0.63 s while it divides
-    port 52646: whole, 13050 pieces, 148.26 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.65 s while it divides
-    port 52660: whole, 13050 pieces, 148.24 pieces a second before, 145.36 after, longest wait 0.19 s before, 0.66 s while it divides
-    port 52678: whole, 13050 pieces, 148.20 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.63 s while it divides
-    port 52692: whole, 13050 pieces, 148.48 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.62 s while it divides
-    port 52720: whole, 13050 pieces, 148.93 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.62 s while it divides
-    port 52722: whole, 13050 pieces, 148.30 pieces a second before, 145.28 after, longest wait 0.18 s before, 0.62 s while it divides
-    port 52732: whole, 13050 pieces, 148.19 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.62 s while it divides
-    port 52746: whole, 13050 pieces, 148.32 pieces a second before, 145.28 after, longest wait 0.16 s before, 0.65 s while it divides
-    port 52776: whole, 13050 pieces, 147.43 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.64 s while it divides
-    port 52780: whole, 13050 pieces, 148.33 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.66 s while it divides
-    port 52792: whole, 13050 pieces, 148.32 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.65 s while it divides
-    port 52804: whole, 13050 pieces, 147.40 pieces a second before, 145.30 after, longest wait 0.17 s before, 0.65 s while it divides
-    port 52816: whole, 13050 pieces, 148.28 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.63 s while it divides
-    port 52830: whole, 13050 pieces, 148.30 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.66 s while it divides
-    port 52858: whole, 13050 pieces, 146.66 pieces a second before, 145.28 after, longest wait 0.18 s before, 0.62 s while it divides
-    port 52870: whole, 13050 pieces, 147.35 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.63 s while it divides
-    port 52898: whole, 13050 pieces, 148.82 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.62 s while it divides
-    port 38228: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38248: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38256: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 38284: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    34 of them: 148.11 pieces a second for each before, 129.98 after, 0.88 times as many; nobody waited longer than 0.66 s
-    30 were there when it began, and had everything 81.2 s after that, the last one 81.2 s
-    4 came later: the first piece after 0.3 s, then 15.09 a second for each
-    the copy has gone by itself, 4 s after the last one
-room-1: OK
-    (125 GiB free, 01:28:11)
-## ./replace.sh rows-1 rows
-$ cleave replace box-rows-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-       0.222 s  9 of 9 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.629 s  ready to hold
-       0.748 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.039 s  given to the copy mch_7695b939fce774b1d7b9: 9 connections, and 11 beside them with machines of the cluster, held for 331 ms
-       6.833 s  the copy runs on worker-1
-       7.321 s  9 connections from outside need the original no more, nor 11 with other machines
-       7.622 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.337 s  it has started afresh
-      20.539 s  it is stopped
-      20.839 s  it is started again
-      22.241 s  it runs, and is waited for
-      26.547 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    262 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.09 s; nobody was refused
-    port 59252: whole, 350 pieces,  4.89 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 59294: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 59270: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 59260: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.78 s while it divides
-    port 59316: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 59300: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 59322: whole, 350 pieces,  4.89 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 59286: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 52368: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 52348: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 52352: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 52384: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.90 pieces a second for each before, 4.88 after, 1.00 times as many; nobody waited longer than 0.78 s
-    8 were there when it began, and had everything 60.7 s after that, the last one 60.8 s
-    4 came later: the first piece after 0.2 s, then 4.89 a second for each
-    one transaction was open before, by process 71; it was when all was done, by process 71, for 28 s; and it ended by process 71: 200 1 after 70.1 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1296 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 21 s after the last one
-rows-1: OK
-    (124 GiB free, 01:30:15)
-## APART=1 ./replace.sh rows-apart-1 rows
-$ cleave replace box-rows-apart-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --worker "docker exec -i worker-1"
-       0.340 s  9 of 9 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.750 s  ready to hold
-       0.877 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.184 s  given to the copy mch_bed51d3c9edaad86e23a: 9 connections, and 11 beside them with machines of the cluster, held for 349 ms
-       7.051 s  the copy runs on worker-1
-       7.643 s  9 connections from outside need the original no more, nor 11 with other machines
-       8.044 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.560 s  it has started afresh
-      20.862 s  it is stopped
-      21.162 s  it is started again
-      22.364 s  it runs, and is waited for
-      26.670 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    262 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.03 s; nobody was refused
-    port 47722: whole, 350 pieces,  4.90 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.77 s while it divides
-    port 47728: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 47744: whole, 350 pieces,  4.91 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.79 s while it divides
-    port 47758: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.63 s while it divides
-    port 47764: whole, 350 pieces,  4.90 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.79 s while it divides
-    port 47774: whole, 350 pieces,  4.90 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 47814: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.77 s while it divides
-    port 47800: whole, 350 pieces,  4.89 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.81 s while it divides
-    port 44748: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 44742: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 44754: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 44760: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.90 pieces a second for each before, 4.87 after, 0.99 times as many; nobody waited longer than 0.81 s
-    8 were there when it began, and had everything 60.8 s after that, the last one 61.1 s
-    4 came later: the first piece after 0.2 s, then 4.88 a second for each
-    one transaction was open before, by process 68; it was when all was done, by process 68, for 28 s; and it ended by process 68: 200 1 after 70.1 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1288 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 21 s after the last one
-rows-apart-1: OK
-    (124 GiB free, 01:32:06)
-## MANY=30 ./replace.sh room-2 rooms
-$ cleave replace box-room-2 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
-       0.189 s  30 of 30 connections may leave
-       0.585 s  ready to hold
-       0.725 s  held: nobody speaks on 30 connections
-       1.047 s  given to the copy mch_8acf1ed887d766ff49dc: 30 connections, held for 351 ms
-       1.936 s  the copy runs on worker-1
-       2.405 s  30 connections from outside need the original no more
-       2.706 s  nobody needs the original any more
-       3.707 s  it is stopped
-       3.907 s  it is started again
-       5.209 s  it runs, and is waited for
-       7.312 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+## WITHOUT=1 ./replace.sh model-without-1 answers
+    it is started again without Cleave, and serves after 7.15 s
+    288 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 2.06 s; 23 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... KeyError('data') at 18.6 s
+    port 33798: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33814: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33764: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33818: broken off: KeyError('stop'), 189 pieces, 16.16 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33780: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33752: broken off: KeyError('stop'), 188 pieces, 16.13 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33834: broken off: KeyError('stop'), 189 pieces, 16.16 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33786: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 44254: whole, 226 pieces,    -  pieces a second before, 11.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 44288: whole, 226 pieces,    -  pieces a second before, 11.99 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 44268: whole, 226 pieces,    -  pieces a second before, 11.99 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 44276: whole, 226 pieces,    -  pieces a second before, 11.99 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.17 pieces a second for each before, 11.92 after, 0.74 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.6 s, then 11.92 a second for each
+model-without-1: OK
+    (122 GiB free, 01:53:24)
+## WITHOUT=1 ./replace.sh ssh-without-1 shells
+    it is started again without Cleave, and serves after 1.73 s
+    246 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then , then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 2.10 s; nobody was refused
+    not first the old one, and then what is new: 38 from 0.0 s on 'SSH-2.0-OpenSSH_10.6', 1 from 11.8 s on '', 207 from 12.1 s on 'SSH-2.0-OpenSSH_10.6 second'
+    port 59900: it stopped after 10, 10 pieces,  0.86 pieces a second before,    -  after, longest wait 1.18 s before, 1.19 s while it divides
+    port 59936: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.19 s before, 0.00 s while it divides
+    port 59912: broken off: BrokenPipeError(32, 'Broken pipe'), 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 59950: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.16 s before, 0.00 s while it divides
+    port 59968: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 59964: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.18 s before, 0.00 s while it divides
+    port 59920: broken off: BrokenPipeError(32, 'Broken pipe'), 10 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 1.15 s while it divides
+    port 59922: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 58202: whole, 20 pieces,    -  pieces a second before,  1.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 58200: whole, 20 pieces,    -  pieces a second before,  1.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 58216: whole, 20 pieces,    -  pieces a second before,  1.72 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 58212: whole, 20 pieces,    -  pieces a second before,  1.72 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 0.86 pieces a second for each before, 1.72 after, 1.99 times as many; nobody waited longer than 1.19 s
+    2 were there when it began, and had everything 0.0 s after that, the last one 0.0 s
+    4 came later: the first piece after 0.8 s, then 1.72 a second for each
+ssh-without-1: OK
+    (122 GiB free, 01:54:32)
+## WITHOUT=1 MANY=30 ./replace.sh room-without-1 rooms
+    it is started again without Cleave, and serves after 1.73 s
     293 came one after the other, and heard that it is first.lab, then second.lab
-    the longest that one of them waited was 1.08 s; nobody was refused
-    port 46578: whole, 13050 pieces, 148.10 pieces a second before, 145.28 after, longest wait 0.18 s before, 0.39 s while it divides
-    port 46580: whole, 13050 pieces, 148.08 pieces a second before, 145.27 after, longest wait 0.15 s before, 0.39 s while it divides
-    port 46596: whole, 13050 pieces, 148.35 pieces a second before, 145.27 after, longest wait 0.18 s before, 0.38 s while it divides
-    port 46600: whole, 13050 pieces, 148.45 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.38 s while it divides
-    port 46620: whole, 13050 pieces, 148.44 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.38 s while it divides
-    port 46626: whole, 13050 pieces, 148.75 pieces a second before, 145.31 after, longest wait 0.19 s before, 0.38 s while it divides
-    port 46632: whole, 13050 pieces, 148.75 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.39 s while it divides
-    port 46638: whole, 13050 pieces, 148.14 pieces a second before, 145.27 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 46648: whole, 13050 pieces, 148.02 pieces a second before, 145.29 after, longest wait 0.20 s before, 0.38 s while it divides
-    port 46666: whole, 13050 pieces, 148.31 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 43198: whole, 13050 pieces, 148.75 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.38 s while it divides
-    port 43208: whole, 13050 pieces, 148.12 pieces a second before, 145.35 after, longest wait 0.18 s before, 0.38 s while it divides
-    port 43224: whole, 13050 pieces, 148.09 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.41 s while it divides
-    port 43246: whole, 13050 pieces, 148.10 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.39 s while it divides
-    port 43252: whole, 13050 pieces, 148.19 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 43268: whole, 13050 pieces, 148.52 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 43282: whole, 13050 pieces, 148.20 pieces a second before, 145.34 after, longest wait 0.18 s before, 0.39 s while it divides
-    port 43300: whole, 13050 pieces, 147.35 pieces a second before, 145.27 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 43308: whole, 13050 pieces, 148.03 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 43328: whole, 13050 pieces, 146.59 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 43330: whole, 13050 pieces, 148.29 pieces a second before, 145.31 after, longest wait 0.16 s before, 0.39 s while it divides
-    port 43354: whole, 13050 pieces, 148.64 pieces a second before, 145.32 after, longest wait 0.18 s before, 0.38 s while it divides
-    port 43364: whole, 13050 pieces, 148.34 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 43396: whole, 13050 pieces, 148.25 pieces a second before, 145.28 after, longest wait 0.16 s before, 0.40 s while it divides
-    port 43410: whole, 13050 pieces, 147.76 pieces a second before, 145.27 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 43424: whole, 13050 pieces, 148.62 pieces a second before, 145.34 after, longest wait 0.19 s before, 0.38 s while it divides
-    port 43432: whole, 13050 pieces, 148.16 pieces a second before, 145.29 after, longest wait 0.17 s before, 0.38 s while it divides
-    port 43452: whole, 13050 pieces, 147.66 pieces a second before, 145.27 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 43460: whole, 13050 pieces, 148.01 pieces a second before, 145.29 after, longest wait 0.16 s before, 0.40 s while it divides
-    port 43482: whole, 13050 pieces, 148.72 pieces a second before, 145.27 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 40058: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 40060: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 40068: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 40076: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    34 of them: 148.19 pieces a second for each before, 129.98 after, 0.88 times as many; nobody waited longer than 0.41 s
-    30 were there when it began, and had everything 80.9 s after that, the last one 80.9 s
+    the longest that one of them waited was 1.06 s; 1 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... ConnectionRefusedError(111, 'Connection refused') at 12.1 s
+    port 47374: broken off: ConnectionError('the server has hung up'), 1305 pieces, 147.91 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47390: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 145.73 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47406: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.33 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47428: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.50 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47434: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.28 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47454: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.43 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47470: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.85 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47486: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.89 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47498: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 145.97 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47526: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.03 pieces a second before,    -  after, longest wait 0.16 s before, 0.00 s while it divides
+    port 47538: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.83 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47556: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.12 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47560: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.47 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47586: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.87 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47602: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.77 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47628: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.20 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47640: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.97 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47660: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.85 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47664: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.20 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47680: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.33 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47694: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.79 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47708: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.03 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47722: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.92 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47742: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.27 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47758: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 145.43 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47776: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.89 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47784: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.98 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 47806: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.83 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 47810: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.12 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 47834: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.87 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 50264: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 50270: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 50272: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 50298: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 147.72 pieces a second for each before, 15.09 after, 0.10 times as many; nobody waited longer than 0.00 s
     4 came later: the first piece after 0.3 s, then 15.09 a second for each
-    the copy has gone by itself, 4 s after the last one
-room-2: OK
-    (124 GiB free, 01:33:49)
-## ./replace.sh rows-2 rows
-$ cleave replace box-rows-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-       0.237 s  9 of 9 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.630 s  ready to hold
-       0.757 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.074 s  given to the copy mch_e241761bd38bfc570c08: 9 connections, and 11 beside them with machines of the cluster, held for 353 ms
-       6.626 s  the copy runs on worker-1
-       7.124 s  9 connections from outside need the original no more, nor 11 with other machines
-       7.425 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.141 s  it has started afresh
-      20.343 s  it is stopped
-      20.543 s  it is started again
-      22.046 s  it runs, and is waited for
-      26.252 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    262 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.03 s; nobody was refused
-    port 43312: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 43304: whole, 350 pieces,  4.91 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 43296: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 43322: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 43348: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 43318: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 43332: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 43314: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 41040: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 41022: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 41032: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 41050: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.90 pieces a second for each before, 4.87 after, 0.99 times as many; nobody waited longer than 0.76 s
-    8 were there when it began, and had everything 60.9 s after that, the last one 60.9 s
-    4 came later: the first piece after 0.3 s, then 4.87 a second for each
-    one transaction was open before, by process 64; it was when all was done, by process 64, for 27 s; and it ended by process 64: 200 1 after 70.1 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1312 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 22 s after the last one
-rows-2: OK
-    (124 GiB free, 01:35:39)
-## APART=1 ./replace.sh rows-apart-2 rows
-$ cleave replace box-rows-apart-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --worker "docker exec -i worker-1"
-       0.341 s  9 of 9 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.694 s  ready to hold
-       0.837 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.140 s  given to the copy mch_9ae34f12905ccbc9f458: 9 connections, and 11 beside them with machines of the cluster, held for 341 ms
-       6.815 s  the copy runs on worker-1
-       7.397 s  9 connections from outside need the original no more, nor 11 with other machines
-       7.798 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.313 s  it has started afresh
-      20.715 s  it is stopped
-      20.915 s  it is started again
-      22.218 s  it runs, and is waited for
-      26.423 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    262 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.04 s; nobody was refused
-    port 56956: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 56960: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 56966: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 56968: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.73 s while it divides
-    port 56974: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.78 s while it divides
-    port 57012: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 56990: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.75 s while it divides
-    port 56998: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.76 s while it divides
-    port 48402: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 48404: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 48396: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 48416: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.89 pieces a second for each before, 4.87 after, 0.99 times as many; nobody waited longer than 0.78 s
-    8 were there when it began, and had everything 61.0 s after that, the last one 61.0 s
-    4 came later: the first piece after 0.2 s, then 4.88 a second for each
-    one transaction was open before, by process 72; it was when all was done, by process 72, for 27 s; and it ended by process 72: 200 1 after 70.1 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1304 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 21 s after the last one
-rows-apart-2: OK
-    (124 GiB free, 01:37:29)
-## MANY=30 ./replace.sh room-3 rooms
-$ cleave replace box-room-3 --port 6667 --to worker-1 --edge "docker exec -i ingress-0" --new "sed -i s/first.lab/second.lab/ /irc.conf" --ready "grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp"
-       0.195 s  30 of 30 connections may leave
-       0.553 s  ready to hold
-       0.685 s  held: nobody speaks on 30 connections
-       1.018 s  given to the copy mch_70505e4354ac46a91c00: 30 connections, held for 367 ms
-       1.589 s  the copy runs on worker-1
-       2.055 s  30 connections from outside need the original no more
-       2.524 s  nobody needs the original any more
-       3.526 s  it is stopped
-       3.826 s  it is started again
-       5.028 s  it runs, and is waited for
-       7.231 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    292 came one after the other, and heard that it is first.lab, then second.lab
-    the longest that one of them waited was 1.05 s; nobody was refused
-    port 59490: whole, 13050 pieces, 148.29 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.40 s while it divides
-    port 59492: whole, 13050 pieces, 146.91 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.42 s while it divides
-    port 59494: whole, 13050 pieces, 148.64 pieces a second before, 145.33 after, longest wait 0.19 s before, 0.40 s while it divides
-    port 59510: whole, 13050 pieces, 148.25 pieces a second before, 145.35 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59524: whole, 13050 pieces, 147.48 pieces a second before, 145.28 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59528: whole, 13050 pieces, 147.88 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 59536: whole, 13050 pieces, 148.16 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 59556: whole, 13050 pieces, 148.47 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 59566: whole, 13050 pieces, 147.30 pieces a second before, 145.29 after, longest wait 0.16 s before, 0.39 s while it divides
-    port 59582: whole, 13050 pieces, 147.02 pieces a second before, 145.28 after, longest wait 0.18 s before, 0.41 s while it divides
-    port 59584: whole, 13050 pieces, 148.16 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.39 s while it divides
-    port 59594: whole, 13050 pieces, 147.58 pieces a second before, 145.34 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 59608: whole, 13050 pieces, 148.81 pieces a second before, 145.33 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59630: whole, 13050 pieces, 148.20 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59636: whole, 13050 pieces, 147.23 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 59654: whole, 13050 pieces, 147.97 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.42 s while it divides
-    port 59662: whole, 13050 pieces, 146.36 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59684: whole, 13050 pieces, 148.35 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 59694: whole, 13050 pieces, 148.20 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.42 s while it divides
-    port 59718: whole, 13050 pieces, 148.16 pieces a second before, 145.30 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59726: whole, 13050 pieces, 148.16 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.39 s while it divides
-    port 59746: whole, 13050 pieces, 147.66 pieces a second before, 145.26 after, longest wait 0.20 s before, 0.40 s while it divides
-    port 59760: whole, 13050 pieces, 148.03 pieces a second before, 145.29 after, longest wait 0.18 s before, 0.41 s while it divides
-    port 59782: whole, 13050 pieces, 147.39 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.58 s while it divides
-    port 59790: whole, 13050 pieces, 147.37 pieces a second before, 145.29 after, longest wait 0.16 s before, 0.40 s while it divides
-    port 59812: whole, 13050 pieces, 148.05 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.39 s while it divides
-    port 59820: whole, 13050 pieces, 148.31 pieces a second before, 145.29 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59842: whole, 13050 pieces, 147.57 pieces a second before, 145.30 after, longest wait 0.18 s before, 0.40 s while it divides
-    port 59852: whole, 13050 pieces, 148.35 pieces a second before, 145.31 after, longest wait 0.19 s before, 0.41 s while it divides
-    port 59874: whole, 13050 pieces, 148.81 pieces a second before, 145.36 after, longest wait 0.19 s before, 0.40 s while it divides
-    port 53890: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 53910: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 53924: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 53950: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
-    34 of them: 147.90 pieces a second for each before, 129.98 after, 0.88 times as many; nobody waited longer than 0.58 s
-    30 were there when it began, and had everything 80.9 s after that, the last one 80.9 s
-    4 came later: the first piece after 0.3 s, then 15.08 a second for each
-    the copy has gone by itself, 4 s after the last one
-room-3: OK
-    (124 GiB free, 01:39:12)
-## ./replace.sh rows-3 rows
-$ cleave replace box-rows-3 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-       0.230 s  10 of 10 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.605 s  ready to hold
-       0.732 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.031 s  given to the copy mch_34f38cbf3899fc3eb1cd: 9 connections, and 11 beside them with machines of the cluster, held for 337 ms
-       6.702 s  the copy runs on worker-1
-       7.190 s  10 connections from outside need the original no more, nor 11 with other machines
-       7.665 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.481 s  it has started afresh
-      20.483 s  it is stopped
-      20.784 s  it is started again
-      22.186 s  it runs, and is waited for
-      24.489 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    262 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.03 s; nobody was refused
-    port 60344: whole, 350 pieces,  4.86 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.52 s while it divides
-    port 60326: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.51 s while it divides
-    port 60348: whole, 350 pieces,  4.86 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.73 s while it divides
-    port 60316: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 60320: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.73 s while it divides
-    port 60360: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 60368: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.51 s while it divides
-    port 60356: whole, 350 pieces,  4.86 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.72 s while it divides
-    port 33302: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 33276: whole, 87 pieces,    -  pieces a second before,  4.85 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 33314: whole, 87 pieces,    -  pieces a second before,  4.85 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 33274: whole, 87 pieces,    -  pieces a second before,  4.85 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.87 pieces a second for each before, 4.85 after, 1.00 times as many; nobody waited longer than 0.73 s
-    8 were there when it began, and had everything 60.8 s after that, the last one 60.9 s
-    4 came later: the first piece after 0.2 s, then 4.86 a second for each
-    one transaction was open before, by process 73; it was when all was done, by process 73, for 25 s; and it ended by process 73: 200 1 after 70.0 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 9 processes for the first 8 when it began: they wrote 1373 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 21 s after the last one
-rows-3: OK
-    (124 GiB free, 01:41:03)
-## APART=1 ./replace.sh rows-apart-3 rows
-$ cleave replace box-rows-apart-3 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --worker "docker exec -i worker-1"
-       0.323 s  9 of 9 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.718 s  ready to hold
-       0.841 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.153 s  given to the copy mch_65f7f08b2751e5fe6e68: 9 connections, and 11 beside them with machines of the cluster, held for 349 ms
-       7.074 s  the copy runs on worker-1
-       7.693 s  9 connections from outside need the original no more, nor 11 with other machines
-       8.094 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.614 s  it has started afresh
-      20.916 s  it is stopped
-      21.116 s  it is started again
-      22.418 s  it runs, and is waited for
-      26.724 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    261 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.04 s; nobody was refused
-    port 41754: whole, 350 pieces,  4.86 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.72 s while it divides
-    port 41772: whole, 350 pieces,  4.86 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 41790: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.73 s while it divides
-    port 41770: whole, 350 pieces,  4.86 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.69 s while it divides
-    port 41812: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.74 s while it divides
-    port 41804: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.72 s while it divides
-    port 41776: whole, 350 pieces,  4.86 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 41820: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 39348: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 39366: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 39346: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 39374: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.87 pieces a second for each before, 4.88 after, 1.00 times as many; nobody waited longer than 0.74 s
-    8 were there when it began, and had everything 60.8 s after that, the last one 60.9 s
-    4 came later: the first piece after 0.3 s, then 4.88 a second for each
-    one transaction was open before, by process 70; it was when all was done, by process 70, for 28 s; and it ended by process 70: 200 1 after 70.1 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1288 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 22 s after the last one
-rows-apart-3: OK
-    (124 GiB free, 01:42:53)
-## FINISH=0 ./replace.sh rows-unfinished rows
-$ cleave replace box-rows-unfinished --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --finish 0
-       0.219 s  10 of 10 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       0.599 s  ready to hold
-       0.747 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-       1.080 s  given to the copy mch_2608307aac96ded4135b: 9 connections, and 11 beside them with machines of the cluster, held for 373 ms
-       6.798 s  the copy runs on worker-1
-       7.300 s  9 connections from outside need the original no more, nor 11 with other machines
-       7.600 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      19.317 s  it has started afresh
-      20.518 s  it is stopped
-      20.718 s  it is started again
-      22.221 s  it runs, and is waited for
-      26.527 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    262 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.07 s; nobody was refused
-    port 47016: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.69 s while it divides
-    port 47032: whole, 350 pieces,  4.86 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.68 s while it divides
-    port 47034: whole, 350 pieces,  4.87 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.69 s while it divides
-    port 47048: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.99 s while it divides
-    port 47064: whole, 350 pieces,  4.87 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.45 s while it divides
-    port 47046: whole, 350 pieces,  4.86 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.70 s while it divides
-    port 47074: whole, 350 pieces,  4.87 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.71 s while it divides
-    port 47084: whole, 350 pieces,  4.87 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.73 s while it divides
-    port 51422: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 51400: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 51414: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 51386: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.87 pieces a second for each before, 4.88 after, 1.00 times as many; nobody waited longer than 0.99 s
-    8 were there when it began, and had everything 60.7 s after that, the last one 60.8 s
+room-without-1: OK
+    (122 GiB free, 01:55:36)
+## WITHOUT=1 ./replace.sh rows-without-1 rows
+    it is started again without Cleave, and serves after 12.86 s
+    265 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 2.12 s; 50 were refused: ConnectionRefusedError(111, 'Connection refused') at 13.0 s, ... ConnectionRefusedError(111, 'Connection refused') at 22.8 s
+    port 52446: broken off: NotConnected(), 63 pieces,  4.84 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52456: broken off: NotConnected(), 63 pieces,  4.85 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52474: broken off: NotConnected(), 63 pieces,  4.85 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52506: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52490: broken off: NotConnected(), 63 pieces,  4.85 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52516: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52498: broken off: NotConnected(), 63 pieces,  4.87 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 52468: broken off: NotConnected(), 63 pieces,  4.85 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 50194: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 50214: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 50200: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 50226: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.85 pieces a second for each before, 4.87 after, 1.00 times as many; nobody waited longer than 0.21 s
+    8 were there when it began, and had everything 1.2 s after that, the last one 1.2 s
+    4 came later: the first piece after 0.2 s, then 4.87 a second for each
+    one transaction was open before, by process 68; it was when all was done, by process 68, for 13 s; and it ended by process none: http.client.RemoteDisconnected: Remote end closed connection without response
+    the database has 852 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 0 rows after it was done, and 0 rows of theirs came by another one
+rows-without-1: OK
+    (122 GiB free, 01:56:56)
+## WITHOUT=1 ./replace.sh model-without-2 answers
+    it is started again without Cleave, and serves after 7.08 s
+    288 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 2.07 s; 23 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... KeyError('data') at 18.6 s
+    port 53242: broken off: KeyError('stop'), 188 pieces, 16.13 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53264: broken off: KeyError('stop'), 188 pieces, 16.13 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53280: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53278: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53302: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53294: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53256: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53284: broken off: KeyError('stop'), 189 pieces, 16.18 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 53448: whole, 226 pieces,    -  pieces a second before, 12.11 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53440: whole, 226 pieces,    -  pieces a second before, 11.80 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53452: whole, 226 pieces,    -  pieces a second before, 12.11 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53460: whole, 226 pieces,    -  pieces a second before, 12.11 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.17 pieces a second for each before, 12.03 after, 0.74 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.6 s, then 12.03 a second for each
+model-without-2: OK
+    (122 GiB free, 01:58:08)
+## WITHOUT=1 ./replace.sh ssh-without-2 shells
+    it is started again without Cleave, and serves after 1.74 s
+    247 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 2.09 s; nobody was refused
+    port 36702: it stopped after 10, 10 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 1.14 s while it divides
+    port 36724: it stopped after 10, 10 pieces,  0.87 pieces a second before,    -  after, longest wait 1.16 s before, 0.00 s while it divides
+    port 36738: broken off: BrokenPipeError(32, 'Broken pipe'), 10 pieces,  0.87 pieces a second before,    -  after, longest wait 1.17 s before, 1.17 s while it divides
+    port 36714: it stopped after 10, 10 pieces,  0.87 pieces a second before,    -  after, longest wait 1.16 s before, 0.00 s while it divides
+    port 36754: it stopped after 10, 10 pieces,  0.86 pieces a second before,    -  after, longest wait 1.16 s before, 1.17 s while it divides
+    port 36734: it stopped after 10, 10 pieces,  0.87 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 36758: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.18 s before, 0.00 s while it divides
+    port 36768: broken off: BrokenPipeError(32, 'Broken pipe'), 9 pieces,  0.87 pieces a second before,    -  after, longest wait 1.16 s before, 0.00 s while it divides
+    port 45458: whole, 20 pieces,    -  pieces a second before,  1.72 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45454: whole, 20 pieces,    -  pieces a second before,  1.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45484: whole, 20 pieces,    -  pieces a second before,  1.72 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45470: whole, 20 pieces,    -  pieces a second before,  1.72 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 0.87 pieces a second for each before, 1.72 after, 1.98 times as many; nobody waited longer than 1.17 s
+    3 were there when it began, and had everything 0.0 s after that, the last one 0.0 s
+    4 came later: the first piece after 0.8 s, then 1.72 a second for each
+ssh-without-2: OK
+    (122 GiB free, 01:59:11)
+## WITHOUT=1 MANY=30 ./replace.sh room-without-2 rooms
+    it is started again without Cleave, and serves after 1.71 s
+    288 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 2.08 s; nobody was refused
+    port 39712: broken off: ConnectionError('the server has hung up'), 1305 pieces, 147.88 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39720: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.86 pieces a second before,    -  after, longest wait 0.16 s before, 0.00 s while it divides
+    port 39726: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.17 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39748: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.85 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39750: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.66 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39774: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.25 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39776: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.52 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39788: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.83 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39804: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.18 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39820: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.63 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39822: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.10 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39838: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.96 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39854: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.99 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39880: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.99 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39892: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.95 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39916: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.24 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39922: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.29 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 39938: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.18 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39942: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.11 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39960: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.33 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 39974: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.15 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39992: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.91 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 39998: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.52 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 40014: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.99 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 40020: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.26 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 40040: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.85 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 40048: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.82 pieces a second before,    -  after, longest wait 0.16 s before, 0.00 s while it divides
+    port 40068: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.16 pieces a second before,    -  after, longest wait 0.16 s before, 0.00 s while it divides
+    port 40072: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.25 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 40094: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.81 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 35624: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 35626: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 35638: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 35640: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 147.96 pieces a second for each before, 15.09 after, 0.10 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.3 s, then 15.09 a second for each
+room-without-2: OK
+    (122 GiB free, 02:00:14)
+## WITHOUT=1 ./replace.sh rows-without-2 rows
+    it is started again without Cleave, and serves after 12.83 s
+    266 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 2.09 s; 50 were refused: ConnectionRefusedError(111, 'Connection refused') at 13.1 s, ... ConnectionRefusedError(111, 'Connection refused') at 23.0 s
+    port 57802: broken off: NotConnected(), 64 pieces,  4.90 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 57836: broken off: NotConnected(), 63 pieces,  4.90 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 57786: broken off: NotConnected(), 63 pieces,  4.89 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 57812: broken off: NotConnected(), 63 pieces,  4.90 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 57822: broken off: NotConnected(), 63 pieces,  4.90 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 57772: broken off: NotConnected(), 63 pieces,  4.89 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 57838: broken off: NotConnected(), 63 pieces,  4.89 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 57846: broken off: NotConnected(), 63 pieces,  4.90 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 43410: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 43400: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 43392: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 43412: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.90 pieces a second for each before, 4.89 after, 1.00 times as many; nobody waited longer than 0.21 s
+    8 were there when it began, and had everything 1.1 s after that, the last one 1.3 s
     4 came later: the first piece after 0.2 s, then 4.89 a second for each
-    one transaction was open before, by process 72; it was when all was done, by process 72, for 28 s; and it ended by process 72: 200 1 after 70.1 s
-    the database has 3149 rows of 3149, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1298 rows after it was done, and 0 rows of theirs came by another one
-    the copy has gone by itself, 21 s after the last one
-rows-unfinished: OK
-    (124 GiB free, 01:44:44)
-## BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-held sums held
-$ cleave split box-nobody-held --port 7000 --patience 3 --to worker-1
-       0.115 s  50 of 100 connections may leave
-       0.486 s  ready to hold
-       0.645 s  held: nobody speaks on 50 connections, the other 50 go on
-    killed at: held
-    /home/runner/work/_temp/in/lab/here.sh: line 24: 43561 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-    both are killed, and 4.05 s later the connections are owned by the original
-    30 more came at once, and each was connected within 0.03 s
-    100 clients: 100 still connected, 183571 answers, 1617 or more each, each with the right sum; the longest wait was 4.33 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 37374 answers, 1242 or more each, each with the right sum; the longest wait was 0.05 s
-    ok   everybody has got everything
-    nothing is open in /var/lib/cleave
-nobody-held: OK
-    (124 GiB free, 01:45:29)
-## BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-captured sums captured
-$ cleave split box-nobody-captured --port 7000 --patience 3 --to worker-1
-       0.146 s  50 of 100 connections may leave
-       0.555 s  ready to hold
-       0.737 s  held: nobody speaks on 50 connections, the other 50 go on
-    killed at: captured
-    /home/runner/work/_temp/in/lab/here.sh: line 24: 44124 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-    both are killed, and 3.96 s later the connections are owned by the original
-    30 more came at once, and each was connected within 0.02 s
-    100 clients: 100 still connected, 168011 answers, 1474 or more each, each with the right sum; the longest wait was 4.32 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 35782 answers, 1190 or more each, each with the right sum; the longest wait was 0.10 s
-    ok   everybody has got everything
-    nothing is open in /var/lib/cleave
-nobody-captured: OK
-    (124 GiB free, 01:46:13)
-## BOTH=1 REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 MANY=100 LATER=30 ./split.sh nobody-replaces sums held
-$ cleave replace box-nobody-replaces --port 7000 --to worker-1 --edge docker exec -i ingress-0 --new echo second >/version
-       0.386 s  101 of 101 connections may leave
-       0.803 s  ready to hold
-       1.032 s  held: nobody speaks on 101 connections
-    killed at: held
-    /home/runner/work/_temp/in/lab/here.sh: line 24: 44833 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
-    both are killed, and 10.9 s later the connections are owned by the original
-    1589 came one after the other, and were served by box-nobody-replaces
-    the longest that one of them waited was 11.44 s; more than half a second: 11.4 s at 12.2 s
-    ok   nobody was refused
-    30 more came at once, and each was connected within 0.04 s
-    100 clients: 100 still connected, 1099968 answers, 10525 or more each, each with the right sum; the longest wait was 15.54 s
-    ok   everybody has got everything
-    30 clients: 30 still connected, 220952 answers, 7351 or more each, each with the right sum; the longest wait was 0.05 s
-    ok   everybody has got everything
-    nothing is open in /var/lib/cleave
-nobody-replaces: OK
-    (124 GiB free, 01:48:26)
-## ./clean.sh crowd
-the crowd is gone
-    (124 GiB free, 01:48:37)
-## cd .. && ./try.sh replace
-with cleave 0.2.0, /usr/local/bin/cleave
-Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time
-two models, of 145 and 386 MB: it begins with the small one, and gets the other
-$ cleave replace box-try --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
-       0.302 s  8 of 8 connections may leave
-       3.588 s  ready to hold
-       3.827 s  held: nobody speaks on 8 connections
-       4.324 s  given to the copy mch_0dd890e62a05ee55fcd6: 8 connections, held for 548 ms
-       6.992 s  the copy runs on worker-1
-       7.630 s  8 connections from outside need the original no more
-       8.117 s  nobody needs the original any more
-       9.219 s  it is stopped
-      11.023 s  it is started again
-      12.927 s  it runs, and is waited for
-      21.342 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    287 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
-    the longest that one of them waited was 1.03 s; nobody was refused
-    port 43304: whole, 901 pieces, 15.68 pieces a second before,  6.37 after, longest wait 0.08 s before, 1.03 s while it divides
-    port 43280: whole, 901 pieces, 15.68 pieces a second before,  6.37 after, longest wait 0.08 s before, 1.04 s while it divides
-    port 43320: whole, 898 pieces, 15.68 pieces a second before,  6.34 after, longest wait 0.08 s before, 1.04 s while it divides
-    port 43288: whole, 901 pieces, 15.68 pieces a second before,  6.37 after, longest wait 0.08 s before, 1.02 s while it divides
-    port 43330: whole, 901 pieces, 15.68 pieces a second before,  6.37 after, longest wait 0.08 s before, 1.05 s while it divides
-    port 43344: whole, 901 pieces, 15.63 pieces a second before,  6.38 after, longest wait 0.08 s before, 1.06 s while it divides
-    port 43318: whole, 901 pieces, 15.68 pieces a second before,  6.37 after, longest wait 0.08 s before, 1.03 s while it divides
-    port 43302: whole, 901 pieces, 15.63 pieces a second before,  6.38 after, longest wait 0.08 s before, 1.08 s while it divides
-    port 56352: whole, 226 pieces,    -  pieces a second before, 11.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 56358: whole, 226 pieces,    -  pieces a second before, 11.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 56340: whole, 226 pieces,    -  pieces a second before, 11.75 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 56334: whole, 226 pieces,    -  pieces a second before, 11.43 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 15.67 pieces a second for each before, 8.14 after, 0.52 times as many; nobody waited longer than 1.08 s
-    8 were there when it began, and had everything 106.6 s after that, the last one 106.7 s
-    4 came later: the first piece after 0.7 s, then 11.67 a second for each
-    the copy has gone by itself, 4 s after the last one
-try: OK
-the crowd is gone
-    (122 GiB free, 01:51:26)
+    one transaction was open before, by process 73; it was when all was done, by process 73, for 13 s; and it ended by process none: http.client.RemoteDisconnected: Remote end closed connection without response
+    the database has 853 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 0 rows after it was done, and 0 rows of theirs came by another one
+rows-without-2: OK
+    (122 GiB free, 02:01:21)
+## WITHOUT=1 ./replace.sh model-without-3 answers
+    it is started again without Cleave, and serves after 7.13 s
+    288 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 2.03 s; 24 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... KeyError('data') at 18.7 s
+    port 33042: broken off: KeyError('stop'), 192 pieces, 16.41 pieces a second before,    -  after, longest wait 0.08 s before, 0.00 s while it divides
+    port 33078: broken off: KeyError('stop'), 191 pieces, 16.33 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33062: broken off: KeyError('stop'), 191 pieces, 16.32 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33102: broken off: KeyError('stop'), 191 pieces, 16.32 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33110: broken off: KeyError('stop'), 191 pieces, 16.32 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33046: broken off: KeyError('stop'), 191 pieces, 16.33 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33080: broken off: KeyError('stop'), 191 pieces, 16.33 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 33092: broken off: KeyError('stop'), 191 pieces, 16.33 pieces a second before,    -  after, longest wait 0.07 s before, 0.00 s while it divides
+    port 44938: whole, 226 pieces,    -  pieces a second before, 12.15 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 44922: whole, 226 pieces,    -  pieces a second before, 12.15 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 44940: whole, 226 pieces,    -  pieces a second before, 12.15 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 44924: whole, 226 pieces,    -  pieces a second before, 11.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.34 pieces a second for each before, 12.08 after, 0.74 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.6 s, then 12.08 a second for each
+model-without-3: OK
+    (122 GiB free, 02:02:33)
+## WITHOUT=1 ./replace.sh ssh-without-3 shells
+    it is started again without Cleave, and serves after 1.75 s
+    251 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 1.06 s; 1 were refused: ConnectionRefusedError(111, 'Connection refused') at 12.1 s, ... ConnectionRefusedError(111, 'Connection refused') at 12.1 s
+    port 49198: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 49170: it stopped after 10, 10 pieces,  0.87 pieces a second before,    -  after, longest wait 1.17 s before, 1.18 s while it divides
+    port 49178: it stopped after 10, 10 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 49188: it stopped after 9, 9 pieces,  0.86 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 49230: it stopped after 9, 9 pieces,  0.87 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 49212: it stopped after 9, 9 pieces,  0.87 pieces a second before,    -  after, longest wait 1.17 s before, 0.00 s while it divides
+    port 49224: broken off: BrokenPipeError(32, 'Broken pipe'), 9 pieces,  0.87 pieces a second before,    -  after, longest wait 1.16 s before, 0.00 s while it divides
+    port 49174: broken off: BrokenPipeError(32, 'Broken pipe'), 10 pieces,  0.87 pieces a second before,    -  after, longest wait 1.15 s before, 0.00 s while it divides
+    port 49530: whole, 20 pieces,    -  pieces a second before,  1.70 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 49536: whole, 20 pieces,    -  pieces a second before,  1.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 49548: whole, 20 pieces,    -  pieces a second before,  1.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 49540: whole, 20 pieces,    -  pieces a second before,  1.71 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 0.87 pieces a second for each before, 1.71 after, 1.97 times as many; nobody waited longer than 1.18 s
+    1 were there when it began, and had everything 0.0 s after that, the last one 0.0 s
+    4 came later: the first piece after 0.8 s, then 1.71 a second for each
+ssh-without-3: OK
+    (122 GiB free, 02:03:36)
+## WITHOUT=1 MANY=30 ./replace.sh room-without-3 rooms
+    it is started again without Cleave, and serves after 1.72 s
+    288 came one after the other, and heard that it is first.lab, then second.lab
+    the longest that one of them waited was 2.03 s; nobody was refused
+    port 38200: broken off: ConnectionError('the server has hung up'), 1305 pieces, 147.56 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 38206: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.61 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 38222: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.63 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 38250: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.93 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 38258: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.37 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 38286: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.10 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 38290: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.92 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34512: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.94 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34518: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.03 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34532: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.25 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34536: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.81 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34544: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.22 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34556: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.62 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34574: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.27 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34590: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.11 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34598: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.93 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34600: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.53 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34622: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.44 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34626: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.08 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34640: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.10 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34652: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.72 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34666: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.87 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34680: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 146.24 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34690: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.16 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 34702: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.99 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34726: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.90 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34730: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.41 pieces a second before,    -  after, longest wait 0.16 s before, 0.00 s while it divides
+    port 34734: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 147.95 pieces a second before,    -  after, longest wait 0.19 s before, 0.00 s while it divides
+    port 34750: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.18 pieces a second before,    -  after, longest wait 0.18 s before, 0.00 s while it divides
+    port 34776: broken off: ValueError('p0 is not in the room any more'), 1305 pieces, 148.33 pieces a second before,    -  after, longest wait 0.20 s before, 0.00 s while it divides
+    port 41306: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 41316: whole, 336 pieces,    -  pieces a second before, 15.06 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 41326: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 41334: whole, 336 pieces,    -  pieces a second before, 15.09 after, longest wait 0.00 s before, 0.00 s while it divides
+    34 of them: 147.91 pieces a second for each before, 15.07 after, 0.10 times as many; nobody waited longer than 0.00 s
+    4 came later: the first piece after 0.3 s, then 15.07 a second for each
+room-without-3: OK
+    (122 GiB free, 02:04:39)
+## WITHOUT=1 ./replace.sh rows-without-3 rows
+    it is started again without Cleave, and serves after 12.83 s
+    265 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 2.13 s; 50 were refused: ConnectionRefusedError(111, 'Connection refused') at 13.0 s, ... ConnectionRefusedError(111, 'Connection refused') at 22.8 s
+    port 50966: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 50978: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 50976: broken off: NotConnected(), 63 pieces,  4.85 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 50992: broken off: NotConnected(), 63 pieces,  4.87 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 51018: broken off: NotConnected(), 63 pieces,  4.87 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 51002: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 51026: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.21 s while it divides
+    port 51014: broken off: NotConnected(), 63 pieces,  4.86 pieces a second before,    -  after, longest wait 0.21 s before, 0.20 s while it divides
+    port 45084: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45074: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45104: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 45100: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.86 pieces a second for each before, 4.87 after, 1.00 times as many; nobody waited longer than 0.21 s
+    8 were there when it began, and had everything 1.2 s after that, the last one 1.2 s
+    4 came later: the first piece after 0.2 s, then 4.87 a second for each
+    one transaction was open before, by process 64; it was when all was done, by process 64, for 13 s; and it ended by process none: http.client.RemoteDisconnected: Remote end closed connection without response
+    the database has 852 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 0 rows after it was done, and 0 rows of theirs came by another one
+rows-without-3: OK
+    (122 GiB free, 02:05:47)
