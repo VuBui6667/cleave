@@ -71,7 +71,7 @@ lab/count.py docs/trials/4[67]-*.log                          # release 0.2.0
 | `42-almost-0.2.0.log` | 29 December 2026, 17:24 to 18:35 | two workers and an ingress node on a runner of GitHub's, with Virtax 0.1.25 | `9680f85`, with that mended: all of the fortieth once more. The next file showed another fault, and so there is a forty-fourth |
 | `43-almost-0.2.0-more-runners.log` | 29 December 2026, 16:56 to 19:18 | twelve runners of GitHub's at once, and then six more | the same commit, for 100 minutes on each of the twelve. The six are for half an hour, two of them with the program of `16720df`, and each call of `vx` is written down. At the end it is looked what a killed call leaves in a machine |
 | `44-almost-0.2.0.log` | 29 December 2026, 19:29 to 22:04 | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | `edba844`, with that mended too: all of it a third time, and `split` with it. The next file showed that one of the mends was a mistake |
-| `45-almost-0.2.0-twelve-runners.log` | 29 December 2026, 19:24 to 21:13 | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
+| `45-almost-0.2.0-twelve-runners.log` | 29 December 2026, 19:24 to 21:13, and 22:37 to 30 December, 00:46 | twelve runners of GitHub's at once, and then 27 more | the same commit, for 100 minutes on each of the twelve. The others are for 45 minutes, and the command is killed just after it has given the clients to the copy: 16 of them with `3780378`, in which that mistake is taken back, to find what was wrong with `rows-7`, and eleven with `d67bdc2`, in which it is mended |
 | `46-release-0.2.0.log` | @@WHEN46@@ | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, @@COMMIT@@: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
 | `47-release-0.2.0-twelve-runners.log` | @@WHEN47@@ | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
 
@@ -138,7 +138,21 @@ In the forty-fifth:
   no error. We had begun to say it also to a server whose connections Cleave does not know yet, for a case in which all
   of Cleave is killed. PostgREST was beginning one in that moment, and asked its kernel whether it had worked. That
   hands out what a router has said last, and so it had not. It is dropped without a word again, as it was before, and
-  there is a test for it now. @@ROWS7@@
+  there is a test for it now.
+- **`rows-7`: `FAILED`**, by a fault of ours: one of its 7,125 clients, all of which were a machine of the cluster, got
+  no answer any more. Whoever comes from another machine is led to the copy at that machine's own tap. He had begun in
+  the moment in which the workers were being told whom to lead. So he was not on the list, and came to the copy by way
+  of the original. The command does this twice, one time after the other, and then he is. But here it had been killed
+  0.94 s after it had begun, just after the decision, and whoever came after it did it only once. Cleave knew of him,
+  and stopped the original all the same: only for clients from outside it waited until each was led. Virtax started the
+  original on the other worker first, where nothing of Cleave's stood before it. What the copy said to this client got
+  there, and a kernel that had just started and knew of no such connection ended it. Now the original is not stopped
+  before the other machines are led too, and there is a test for it. At the end of this file the command is killed in
+  just that moment, again and again. The program as it was lost 24 clients in 898 rounds, on 14 of 16 runners (`after-1`
+  to `after-16`, which is why so many of them say `FAILED`). With the mend nobody lost anything in 603 rounds on eleven
+  runners (`mended-4` to `mended-14`). On `mended-8` some waited for up to 10 s, and got their answer. That computer
+  stood still now and then: even `vx machine list` took 6 s there, and of the longest time for which everybody was held,
+  7.7 s, Virtax needed 7.1 s to write down the machine.
 
 In the forty-third:
 
