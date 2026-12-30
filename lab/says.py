@@ -10,8 +10,6 @@ import glob, math, os, re, sys
 TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SAYS = {
     "README.md": [
-        "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
-        "the one with the original lost its power {D_DEATHS} times",
         "With `cleave replace`, {P_N} times",
         "is committed {AFTER} s after the new version serves",
         "Nobody waited longer than {P_WAIT_MOST} s",
@@ -22,8 +20,6 @@ SAYS = {
         "{ROWS} rows were written by {CLIENTS} clients",
         "Nobody waited longer than {WAIT_OTHERS} s, except where",
         "the longest wait was {LONGEST_MOST} s",
-        "we ended the one with the original {D_DEATHS} times",
-        "{D_ROWS} rows were written meanwhile by {D_CLIENTS} clients",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
@@ -51,8 +47,6 @@ SAYS = {
         "| {M_CAME}, nobody was refused | {S_CAME}, nobody was refused | {R_CAME}, nobody was refused | {P_CAME}, nobody was refused |",
         "| all there, and each once | {P_ROWS_WITHOUT} |",
         "{AFTER} s after the new version served",
-        "The longest that one of them waited was {P_WAIT} | were all cut off |",
-        "| the new version serves after | {P_UP} | {P_UP_WITHOUT} |",
         "| times that the server lost its power | {D_DEATHS} |",
         "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
         "| clients | {D_CLIENTS} |",
@@ -134,10 +128,7 @@ for name in KINDS["P"][1]:
         wrong.append(f"{name}: the transaction or a row is not as it should be")
 N["P_ROWS_WITHOUT"] = from_to(all_of(r"the database has (\d+) rows of", [f"rows-without-{number}" for number in (1, 2, 3)], int), "{}", " of them")
 rows = [name for name, (order, _) in trials.items() if "OF=rows" in order and "long.sh" in order]
-# On twelve runners, and on two servers, of which one loses its power.
-long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0]]
-for name in {name for name, (order, _) in trials.items() if "long.sh" in order} - {*long, *dies}:
-    is_right(name)
+long, dies = ([name for name in rows if ("DIES=1" in trials[name][0]) == has] for has in (False, True))
 for name in long + dies:
     is_right(name)
     if "they are just those that somebody was told of" not in trials[name][1]:

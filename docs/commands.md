@@ -7,10 +7,10 @@ enough ([README](../README.md#try-it)).
 
 Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room for a second machine
 of the same size, for as long as the copy is there. One server is enough for everything but a move to another worker. We
-have used Virtax 0.1.19, 0.1.21 to 0.1.25 and 0.1.27, and no other. Four things that Cleave relies on are not in
-Virtax's documentation, and may change: how a tap is named, the hardware address that follows from a machine's address,
-and what two parts of Virtax's program on an ingress node are called. [What happens then](design.md#limits) differs, so
-try another release with `./try.sh` first.
+have used Virtax 0.1.19 and 0.1.21 to 0.1.25, and no other. Four things that Cleave relies on are not in Virtax's
+documentation, and may change: how a tap is named, the hardware address that follows from a machine's address, and what
+two parts of Virtax's program on an ingress node are called. [What happens then](design.md#limits) differs, so try
+another release with `./try.sh` first.
 
 ## Install
 
@@ -76,8 +76,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 - **If somebody does not come to the copy without the original**, within a minute, the original is not stopped. The
   command names him. Say it again when he has gone, or give it up with `cleave drain`.
 - **The copy goes by itself** when nobody is connected to it any more, and the original has served for a minute without
-  a break. `cleave drain NUMBER --within 600` does not wait longer than ten minutes for them. From `drain` on whoever
-  comes goes to the original, also if that does not serve yet: so say it once the new version is there.
+  a break. `cleave drain NUMBER --within 600` does not wait longer than ten minutes for them.
 
 The command may be killed at any time. Whoever stays with a split goes on with it, and `cleave settle` says how far it
 is.

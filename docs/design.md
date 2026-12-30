@@ -131,18 +131,13 @@ after 0.2 s, then 0.4, 0.8, 1.6 and so on. If the pause is over just after one o
 to come, and for the client a pause of 1.5 s is one of 3 s. So the valve answers each segment that it drops, in the name
 of the other end: "host unreachable". For a connection that stands this is no error, and Linux takes it as a sign to go
 on asking at the first interval ([RFC 6069][]): four or five times a second. Whoever only begins a connection gets no
-such answer, for it would end his attempt, and nor does what only says that something has been heard. The same is said
-to the machine and to its copy, also on a connection of the machine's own of which Cleave does not know yet. A client
-who comes by a published port of the worker's does not get it: on the way back the address is translated for TCP and not
-for this. For him it is as without it, and a pause can be up to twice as long as the hold.
+such answer, for it would end his attempt. The same is said to the machine and to its copy. A client who comes by a
+published port of the worker's does not get it: on the way back the address is translated for TCP and not for this. For
+him it is as without it, and a pause can be up to twice as long as the hold.
 
 **The machine's own address a second time**, on its loopback: Virtax's init takes the old address off the copy's network
 card, and the connections live on through the second one. The copy must not ask its neighbours in the name of the old
-one, so for as long as it is there the machine asks only by the address of its card. And for some ten milliseconds the
-card is down, and the copy has no way to anybody. Its server runs by then: if it began a connection just now, its kernel
-would say at once that the network is unreachable. So the loopback also gets the last of all ways. Whoever begins
-something in that moment sends his first word there, where nobody hears it, and says it again a second later by the
-card. The way goes when the address goes.
+one, so for as long as it is there the machine asks only by the address of its card.
 
 **The hold ends by itself.** It lasts for `--patience` seconds at most (10). Then a thread that waits for nothing else
 sends the connections home, even if Virtax does not answer. If that does not happen within one more second, as the
@@ -293,8 +288,7 @@ things follow from that:
   valve is on its new tap as soon as that is there. It puts another port in the place of that one, there and back, for
   as long as the connection lasts. If the machine is replaced once more by then, that goes along with the connection:
   the next copy has it by the port that the machine knows, and the database by the other. Nor does the copy take a port
-  for something new that the original had. If the worker of the original has lost its power meanwhile, it does not
-  remember which ports these are. So the copy is asked before the original starts there, and the valve is told.
+  for something new that the original had.
 
 **Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
@@ -365,12 +359,12 @@ There are other ways, and most of them are better where they fit.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19, 0.1.21 to 0.1.25 and 0.1.27, and no other. *How a tap is named*: if Cleave finds none of the name
-  that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's
-  network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy
-  would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's
-  program on an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is
-  not there `--edge` refuses.
+  have used 0.1.19 and 0.1.21 to 0.1.25, and no other. *How a tap is named*: if Cleave finds none of the name that it
+  expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's network
+  card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy would
+  not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's program on
+  an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is not there
+  `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
   there is no room for those who are to leave, nothing changes.
 - If the command and its second process are both killed while connections are held, these are the original's again a
@@ -466,9 +460,6 @@ There are other ways, and most of them are better where they fit.
   is lost when that stops, as whenever it is started again.
 - Two versions serve at the same time, for as long as somebody stays with the copy. If both use a database elsewhere it
   has to suit both.
-- Each new version leaves something of its point in the pool, as long as the machine has its disk: some 0.5 GiB in our
-  trials. A machine that got 23 new versions one after the other had no room to start again after that
-  ([found.md](found.md)). The copy went on for everybody.
 - A machine of the cluster that is not connected yet, on a worker that nobody has named with `--worker`, gets to the
   copy by the original's worker only. If it comes new in the seconds in which the original starts again it may lose its
   connection, as whenever a machine starts again.
@@ -554,8 +545,8 @@ new code and lets the old one run beside it, to see whether both say the same. T
 With `replace` nothing is taken over, and nothing is prepared: the old version goes on as it is, in a copy of its
 machine, for as long as its clients like.
 
-What we have looked for and not found is a program that anybody can run which hands the open connections of an
-unprepared server to a copy of its machine, whether the original then goes on beside it or starts again.
+What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends;
+and a server that divides together with those who are connected to it, without knowing anything of it.
 
 [zdr]: https://doi.org/10.1145/3387514.3405885
 [chang]: https://doi.org/10.1002/spe.808

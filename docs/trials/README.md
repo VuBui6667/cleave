@@ -22,9 +22,7 @@ lab/count.py docs/trials/3[56]-*.log                          # Virtax 0.1.25
 lab/count.py docs/trials/38-*.log                             # the same, with release 0.1.6
 lab/count.py docs/trials/39-*.log                             # the same, while release 0.2.0 was made
 lab/count.py docs/trials/4[0-5]-*.log                         # what was to be release 0.2.0, three times
-lab/count.py docs/trials/4[67]-*.log                          # what was to be release 0.2.0
-lab/count.py docs/trials/4[89]-*.log docs/trials/50-*.log     # what was to be release 0.2.1, with Virtax 0.1.27
-lab/count.py docs/trials/5[1-3]-*.log                         # release 0.2.1
+lab/count.py docs/trials/4[67]-*.log                          # release 0.2.0
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -76,9 +74,6 @@ lab/count.py docs/trials/5[1-3]-*.log                         # release 0.2.1
 | `45-almost-0.2.0-twelve-runners.log` | 29 December 2026, 19:24 to 21:13, and 22:37 to 30 December, 00:46 | twelve runners of GitHub's at once, and then 27 more | the same commit, for 100 minutes on each of the twelve. The others are for 45 minutes, and the command is killed just after it has given the clients to the copy: 16 of them with `3780378`, in which that mistake is taken back, to find what was wrong with `rows-7`, and eleven with `d67bdc2`, in which it is mended |
 | `46-release-0.2.0.log` | 30 December 2026, 01:26 to 04:28 | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, `252ccf9`: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
 | `47-release-0.2.0-twelve-runners.log` | 30 December 2026, 01:05 to 03:07 | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
-| `48-almost-0.2.1.log` | 30 December 2026, 09:44 to 11:12, and @T48@ | two workers and an ingress node on a runner of GitHub's, and from the line that says so on **two servers at AWS**, both with **Virtax 0.1.27**. From the line `208874e, in a new lab` on two new labs on a runner | what became release 0.2.1, from commit to commit: for the first time the original's worker loses its power, again and again, and two faults of ours showed. Then `208874e`, which was to be that release: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
-| `49-almost-0.2.1-twelve-runners.log` | 30 December 2026, 11:15 to 13:14 | twelve runners of GitHub's at once, with Virtax 0.1.27 | `208874e`: 100 minutes on each. Three of them showed two faults more |
-| `50-almost-0.2.1-two-servers.log` | 30 December 2026, 11:15 to 15:14 | the two servers at AWS | the same commit: the original's server loses its power 95 times. At the end the faults of the forty-ninth file are looked for, and one more is found. The last three trials are with the program in which all of that is mended, `0a282cd` |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -148,72 +143,6 @@ Four smaller faults that the review showed are mended too, and only the tests be
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
-In the fiftieth:
-
-- **`aws-dies-2`** has no `OK`, as we ended it. It was to go on for an hour. 22 times the original's server had lost its
-  power, and all was right. After the 23rd the original could not start any more: Virtax had no room to write what is on
-  its disk. Each time that a machine is captured its disk gets one more layer, and these stay for as long as the machine
-  has that disk. After 23 rounds they came to 12 GiB, and Virtax had set aside 16 GiB of the pool for that worker, and
-  64 for the other one ([found.md](../found.md)). The copy served everybody meanwhile, those who were there and whoever
-  came. For three minutes nobody noticed anything, and then the script said `cleave drain`, which sends whoever comes to
-  the original. Now it does not say that before the original serves. The database had 78,675 rows of 1,962 clients then,
-  none of them twice, and none missing between the first and the last of each. In the trials after it each has a new
-  machine after 19 minutes.
-- **`few-dies: FAILED`**, by a fault of ours. What has started again may want the port of a connection that goes on in
-  the copy, and the valve then puts another one in its place. After its worker had lost its power the original started
-  without the valve, for there it had nothing to hand over any more. With only a hundred ports in that machine this
-  happened in three of four rounds. The database then heard two machines on one connection, somebody waited for 19 s
-  each time, and two gave up after 30. Now the valve is there first, and knows from the copy which ports these are. In
-  `aws-dies-3` one waited for 19.59 s, with 28,000 ports to choose from. It may have been the same; nobody wrote down
-  enough to know.
-- **`few-held` and `few-ready`** have no `OK`, as we ended them. All of Cleave is killed there in every second round,
-  just before or after the original is silenced, to see the fault of `rows-3` in the forty-ninth. We did not meet it in
-  22 such rounds: the moment is a few hundredths of a second long. That somebody waits for 13 s in both is something
-  else, and as it has to be. Clients from outside go on asking after ever longer times by themselves, and the kernel
-  gives them back after 11.
-- **`aws-early-11: FAILED`**, by the script. The original's server lost its power 5 s after the command had begun, when
-  the copy was still on it. The original served again as it was before, as it has to be then, and the script waited for
-  a new version of it.
-- **`aws-dies-11: FAILED`**, by us. We had ended the trial before it and taken its machines away, and not its journal on
-  the other server. The script read that one. Now it does not begin where something is still open. The trial of this
-  name in the fifty-third file is another one.
-
-In the forty-ninth:
-
-- **`rows-11` and `rows-12`: `FAILED`**, by a fault of ours: 38 answers in all said that the database can not be
-  reached, `Network unreachable`. For some ten milliseconds a copy has no way to anybody, as Virtax gives it another
-  address ([found.md](../found.md)), and these two servers begin a connection with the database at nearly any moment.
-  Now they have one that leads nowhere, and what is said there is said again a second later. On the two servers we
-  measured it: three copies of three heard this, and with that way none of three.
-- **`rows-3`: `FAILED`**: one of 7,187 clients gave up after 26 s without an answer. As far as we can tell from the log
-  it is a fault of ours, but we have not seen it happen again on a real Virtax. If all of Cleave is killed when the
-  original has just been silenced, and has not been asked yet what it has with other machines, the valve drops what it
-  says to the database and does not tell it to ask again soon. TCP then waits twice as long each time: 3.4 s, 6.8, 13.5.
-  The kernel gives everybody back after 11 s, and just then it has nothing to say. It comes to the next hold with that,
-  and then it would be 27 s. A test that kills Cleave in just this moment waits for 7 s with the program as it was, and
-  for 4 now, which is when the kernel gives everybody back there.
-
-In the forty-eighth, in which the original's worker loses its power for the first time:
-
-- **`dies-1: FAILED`**, by a fault of ours. What `--new` had written was only in the machine's memory when Cleave wrote
-  down that it was done. After the loss of power the new version started with an empty configuration, and told everybody
-  that he may not write: 401. Now it is on the disk first. The unit of systemd that begins `cleave settle` was missing
-  too, and is in [commands.md](../commands.md#cleave-settle-cleave-show) since then.
-- **`dies-2`, `dies-3` and `dies-4`: `FAILED`**, by the script. It had not ended the clients of the trial before, and
-  both wrote into the same file. In `dies-3` the server had lost its power nine times and come back each time, but what
-  the clients were told was compared with another trial's, so it says nothing. `dies-5` is the same with that mended.
-- **`early-1: FAILED`**, by a fault of ours. Here the worker dies before the command has said that nobody needs the
-  original any more. It did so before the copy had left it, so both were gone. `cleave settle` went on asking the
-  original, which had started again, for a list that was lost, and the next `replace` was refused. Now a machine that
-  has started again since is not asked.
-- **`early-2: FAILED`**, as is to be expected: whoever is connected while the copy is still on that worker, or is led by
-  it, loses his connection with it. The script did not count one kind of answer as such a loss, and does now.
-- **`aws-dies-1: FAILED`**, by the script: one of 508 clients lost his connection. It ended the server 0.12 s after the
-  command had said `16 connections from outside need the original no more`. He had come in the half second before that,
-  and was not among the 16. The command looks once more for such as him, has them led as well, and only then says
-  `nobody needs the original any more`. That is the line from which on nobody needs it, and from then on the script
-  waited for it.
-
 In the forty-fifth:
 
 - **`rows-3`, `rows-11` and `rows-12`: `FAILED`**, by a mistake that we had made on the same day. One client of each was
@@ -222,8 +151,7 @@ In the forty-fifth:
   no error. We had begun to say it also to a server whose connections Cleave does not know yet, for a case in which all
   of Cleave is killed. PostgREST was beginning one in that moment, and asked its kernel whether it had worked. That
   hands out what a router has said last, and so it had not. It is dropped without a word again, as it was before, and
-  there is a test for it now. (Since release 0.2.1 it is said once more, but only in answer to what carries something.
-  Whoever is just beginning a connection has not said anything yet.)
+  there is a test for it now.
 - **`rows-7`: `FAILED`**, by a fault of ours: one of its 7,125 clients, all of which were a machine of the cluster, got
   no answer any more. Whoever comes from another machine is led to the copy at that machine's own tap. He had begun in
   the moment in which the workers were being told whom to lead. So he was not on the list, and came to the copy by way
