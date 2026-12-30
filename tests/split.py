@@ -4236,7 +4236,10 @@ def world_replace_inner_late():
     # He has looked who is there, and says it to the copy first.
     with open(f"{PLAY}/waits", "w") as file:
         file.write("may-be-direct")
-    same("it is killed", replace(come, die_at="given")[0], -9)
+    # What is new is there already: he goes on to stop the original at once, long before he leads anybody again.
+    with open(f"{PLAY}/version", "w") as file:
+        file.write("second")
+    same("it is killed", replace(come, None, die_at="given")[0], -9)
     result("somebody goes on", wait(lambda: os.path.exists(f"{PLAY}/waited"), 30), cleave("settle")[1])
     late = there(lambda: Clients(2))
     same("they get to the copy by way of the original", count(late.by()), {copy(): 2})
