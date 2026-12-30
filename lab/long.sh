@@ -24,8 +24,9 @@
 # INSIDE=1: the clients are a machine of the cluster, on the same worker as the database. FEW=1: the server's machine has
 # only a hundred ports for what it begins itself, so what has started again wants one that the copy has nearly every time,
 # and gets another one on the way.
-# YOUNG=1: none of its connections to the database gets older than a second, so it begins one at nearly any moment,
-# also in the one between the question what it has and the copy.
+# YOUNG=1: none of its connections to the database gets older than a second, or than so many, so it begins one at nearly any
+# moment, also in the one between the question what it has and the copy.
+# LOOK=1: as soon as somebody has lost his connection everything is written down that there is to see, and that is the end.
 # LATE=1: a small server of ours takes the place of PostgREST (late.py). It does its work first, and only then connects to the
 # database, anew for each row. So nobody sees by its connections that it is at work when its machine is copied.
 # EVERY=1: Cleave is not killed at any moment but at each of its steps in turn, there the command or whoever comes after it,
@@ -113,12 +114,12 @@ rows)
         \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return current_setting('app.settings.version'); end \$\$;" >/dev/null || fail "no database"
     SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON 512M "${FEW:+/few }$([ -n "${LATE:-}" ] && echo "python3 /late.py $(address "$BEHIND")" || echo "/server /server.conf")")
     give "$SERVER" /late.py <"$HERE/late.py"
-    printf '%s\n' '#!/bin/sh' 'echo 40000 40099 >/proc/sys/net/ipv4/ip_local_port_range; exec "$@"' | give "$SERVER" /few
+    printf '%s\n' '#!/bin/sh' "echo ${PORTS:-40000 40099} >/proc/sys/net/ipv4/ip_local_port_range; echo 1 >/proc/sys/net/ipv4/tcp_tw_reuse; exec \"\$@\"" | give "$SERVER" /few
     for one in "${ANY[@]}"; do
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
         tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
     done
-    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = 1"} 'app.settings.version = "v1"' | give "$SERVER" /server.conf
+    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = $YOUNG"} 'app.settings.version = "v1"' | give "$SERVER" /server.conf
     run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server; echo v1 >/version; sync'
     READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
@@ -181,10 +182,24 @@ crowd() {
     there sh -c 'setsid nohup sh -c "python3 -u /comers.py \"\$@\" >/said 2>&1; echo \$? >/code" sh "$@" >/dev/null 2>&1 </dev/null &' sh "$@"
     while [ -z "$code" ] && [ $SECONDS -lt $until ]; do
         sleep 2; code=$(there cat /code 2>/dev/null)
-        there tail -n "+$at" /said >"$R/said" 2>/dev/null && { cat "$R/said"; at=$((at + $(wc -l <"$R/said"))); }
+        there tail -n "+$at" /said >"$R/said" 2>/dev/null && { tee -a "$R/heard" <"$R/said"; at=$((at + $(wc -l <"$R/said"))); }
     done
     return "${code:-1}"
 }
+# What the journal, the database, the machines and the kernel say.
+look() {
+    until grep -q "^    LOST" "$R"/heard 2>/dev/null; do sleep 0.5; done; sleep 1
+    echo "=== LOST in round $(cat "$R/round")"; grep "^    LOST" "$R/heard" | head -n 3; cat "$R/$(cat "$R/round")" "$R/$(cat "$R/round").struck"; date -u +%T
+    echo "--- journal"; home 'cat /var/lib/cleave/*.json; tail -n 40 /var/lib/cleave/*.log'
+    echo "--- database"; sql "select client_addr, client_port, pid, backend_start, state, wait_event, state_change, left(query, 150) from pg_stat_activity where client_port is not null order by client_port"
+    echo "--- database's kernel"; run "$BEHIND" sh -c 'cat /proc/net/tcp'
+    for one in $(vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-") or startswith("box-")) | .id'); do echo "--- $one $(vx machine get "$one" --json | jq -c '[.name, .node, .phase, .shape.devices]')"; run "$one" sh -c 'cat /proc/net/tcp; ip -br addr; ls -la /var/lib/cleave/* | head -40; cat /var/lib/cleave/*/ways' 2>&1 | head -120; done
+    BPF=$(ls /usr/lib/linux-tools/*/bpftool /usr/sbin/bpftool 2>/dev/null | head -n 1)
+    sudo cp "$BPF" /usr/local/bin/bpftool.here; $SECOND sh -c 'cat >/usr/local/bin/bpftool.here; chmod +x /usr/local/bin/bpftool.here' </usr/local/bin/bpftool.here
+    for where in sudo "$SECOND"; do echo "--- maps at: $where"; $where sh -c 'for one in /sys/fs/bpf/cleave/[A-Z]*; do echo "== $one"; /usr/local/bin/bpftool.here -j map dump pinned "$one" | head -c 60000; echo; done; date -u +%T; cat /proc/uptime' 2>&1; done
+    echo "=== that was all"; kill $$
+}
+: >"$R/heard"; echo 0 >"$R/round"; [ -z "${LOOK:-}" ] || look &
 crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums $([ "${DIES:-}" != early ] || echo may-lose) & CROWD=$!
 sleep 15
 
@@ -194,6 +209,7 @@ ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); 
 left() { for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-'; home 'ls /var/lib/cleave/*.json 2>/dev/null'; [ "${DIES:-}" = early ] || run "$SERVER" ls /var/lib/cleave; }
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
+    echo $ROUNDS >"$R/round"
     HOW=(split "$SERVER" --port $PORT ${TO:+--to "$OTHER"})
     [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$BESIDE"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then

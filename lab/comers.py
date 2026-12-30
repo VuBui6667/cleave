@@ -154,6 +154,7 @@ def place(go):
         if why:
             with turn:
                 where.append(f"{time.strftime('%T', time.gmtime())} port {visit.by}: {why}")
+                print("    LOST at", where[-1], flush=True)
             time.sleep(1)
 
 

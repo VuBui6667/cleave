@@ -10,6 +10,9 @@ on:
       minutes:
         description: For how long, on each runner
         default: "100"
+      sets:
+        description: Instead of the twelve kinds what to try, one after the other and from the beginning again, as in "FEW=1 YOUNG=1; LATE=1"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -23,6 +26,7 @@ jobs:
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
+      SETS: ${{ inputs.sets }}
     steps:
       - uses: actions/checkout@v5
       - name: Install Virtax
@@ -34,6 +38,10 @@ jobs:
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
+          if [ -n "$SETS" ]; then
+            IFS=';' read -ra ALL <<<"$SETS"; read -ra SET <<<"${ALL[$(((NUMBER - 1) % ${#ALL[@]}))]}"; echo "${SET[*]}"
+            exec env OF=rows REPLACE=1 "${SET[@]}" lab/long.sh "rows-$NUMBER" "$MINUTES"
+          fi
           # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
           [ $((NUMBER % 2)) = 1 ] || export APART=1
           case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
