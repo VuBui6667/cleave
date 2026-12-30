@@ -6,7 +6,8 @@ set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
 t() {
-    echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
+    echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│" | tee ~/said; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
+    ! grep -q "^[^ ]*: FAILED" ~/said || BAD=1
     echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"
 }
 REPLACES="REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30"
@@ -29,7 +30,7 @@ case $N in
     for step in moved direct; do t "$REPLACES EACH=80 MANY=100 ./split.sh gone-$step sums $step"; done
     for step in left new; do t "AFTER=1 $REPLACES EACH=80 MANY=100 ./split.sh dies-$step sums $step"; done ;;
 9) for step in stopped started up; do t "AFTER=1 $REPLACES EACH=80 MANY=100 ./split.sh dies-$step sums $step"; done
-    t "SICK=1 $REPLACES EACH=80 MANY=100 ./split.sh sick-1 sums" ;;
+    t "SICK=1 $REPLACES EACH=120 MANY=100 ./split.sh sick-1 sums" ;;
 10) # all kinds of replace, for our own server, which checks every answer
     t "$REPLACES EACH=80 MANY=200 ./split.sh again-1 sums"; t "$REPLACES EACH=80 MANY=200 ./split.sh again-2 sums"
     t "$REPLACES EACH=70 MANY=1000 ./split.sh many-1 sums"; t "ASLEEP=1 $REPLACES EACH=80 MANY=60 ./split.sh busy-1 sums"

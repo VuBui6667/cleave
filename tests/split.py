@@ -975,6 +975,23 @@ def world_whole():
     same("the others go on", set(stay), {None})
 
 
+def world_whole_beside():
+    print("== it divides while somebody else is about to have a copy of the same machine")
+    clients = world(6)
+    place = f"{JOURNALS}/split-1"
+    run(*inside("mch_0", "sh", "-c", f"mkdir {place} && echo '[]' >{place}/leave"))
+    run(*inside("mch_0", CLEAVE, "clients", "keep", ORIGINAL, place))
+    same("the other one's copy would be born silent", hushes("mch_0"), True)
+    same("it is done", split()[0], 0)
+    same("and still would be, though this one has its copy and lets it speak", [hushes("mch_0"), hushes(copy())], [True, False])
+    run(*inside("mch_0", CLEAVE, "clients", "release", ORIGINAL, place))
+    same("until nothing comes of the other one", hushes("mch_0"), False)
+    run(*inside("mch_0", "rm", "-r", place))
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 3, copy(): 3}, []])
+    same("it ends", cleave("drain", "1", "--within", "0")[0], 0)
+    settled()
+
+
 BEFORE, AFTER = ("journal", "ready", "held", "captured", "created", "fenced", "checked"), ("given", "ended")
 
 

@@ -2994,5 +2994,5 @@
 @@ -747,3 +747,3 @@
      };
 -    end_all(doubles()?, doubles)?;
-+    let _ = doubles;
++    let _: Result<Vec<Open>> = doubles();
      far::speak(own)?; // the fence is there
