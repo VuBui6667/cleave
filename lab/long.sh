@@ -20,7 +20,7 @@
 # it was killed nobody comes to help for 12 s, or HELP. At the end each row is there that somebody was told of, and once.
 # AIM=hold: in every second round all of it is killed, in the half second after it has said that it is ready to hold, and
 # in the others nothing. So nobody is left to decide while the clients are held, as often as that can be. AIM=given: the
-# same in the 0.3 s after it has said that the copy has them.
+# same in the 0.3 s after it has said that the copy has them. AIM="hold given": in turn.
 # INSIDE=1: the clients are a machine of the cluster, on the same worker as the database. FEW=1: the server's machine has
 # only a hundred ports for what it begins itself, so what has started again wants one that the copy has nearly every time,
 # and gets another one on the way.
@@ -187,7 +187,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck AT_ONCE=("$R/$ROUNDS" "given to the copy" "the decision"); : >"$STRUCK"
         case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "${AT_ONCE[@]}") ;; esac
-        case ${AIM:-} in hold) AT=($((RANDOM % 50)) "$R/$ROUNDS" "ready to hold" "ready to hold") ;; given) AT=($((RANDOM % 30)) "${AT_ONCE[@]}") ;; esac
+        AIMS=(${AIM:-no}); case ${AIMS[$((ROUNDS / 2 % ${#AIMS[@]}))]} in hold) AT=($((RANDOM % 50)) "$R/$ROUNDS" "ready to hold" "ready to hold") ;; given) AT=($((RANDOM % 30)) "${AT_ONCE[@]}") ;; esac
         : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
