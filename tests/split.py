@@ -2265,7 +2265,9 @@ def world_direct_breaks():
     world(0)
     come = edge()
     clients = divided(come)
-    those = [one for one in clients.all if one.by == copy().encode()]
+    news = come(12)  # of those the original's worker knows nothing
+    news.by()
+    those = [one for one in clients.all + news.all if one.by == copy().encode()]
     ports = "{ " + ", ".join(one.name.split(":")[1] for one in those) + " }"
     comes = f"chain comes {{ type filter hook input priority 0; tcp dport {ports} drop; }}"
     come.out_there(lambda: run("nft", f"table ip deaf {{ {comes}; }}"))
@@ -2280,7 +2282,7 @@ def world_direct_breaks():
     come.out_there(lambda: run("nft", "delete table ip deaf"))
     same("and hears that they are gone", [wait(lambda: not left(), 8), left()], [True, set()])
     has("which nobody says to the original", run("nft", "list table ip strays"), "counter packets 0 ")
-    same("the others go on", go_on([one for one in clients.all if one not in those]), [])
+    same("the others go on", go_on([one for one in clients.all + news.all if one not in those]), [])
     same("it can end", cleave("drain", 1)[0], 0)
     settled()
 
@@ -4145,7 +4147,8 @@ def world_replace_meanwhile_here():
     end = replace_slowly(come)
     here = Clients(1)
     same("he is served by the copy", count(here.by()), {copy(): 1})
-    time.sleep(6)
+    result("what is new is there", wait(lambda: version() == "second", 30), version())
+    time.sleep(6)  # so long it would not take until it is stopped
     same("the original waits for him", [stage(), vx("machine", "list").count("running"), here.wrong()], ["new", 2, []])
     here.all[0].leaves = True
     is_replaced(*end(), clients, comers, "original")
