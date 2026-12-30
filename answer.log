@@ -1,50 +1,132 @@
-      | cut 1: ending at the original who has left: nobody has been chosen
-      | 
-      | Caused by:
-      |     No such file or directory (os error 2)
-      | Error: 1 not settled
-      | cut 1: ending at the original who has left: nobody has been chosen
-      | 
-      | Caused by:
-      |     No such file or directory (os error 2)
-      | Error: 1 not settled
-      | Error: ending at the original who has left
-      | 
-      | Caused by:
-      |     nobody has been chosen
-      |     
-      |     Caused by:
-      |         No such file or directory (os error 2)
-early-1: FAILED: round 2: left behind: 4 /var/lib/cleave/1.json split-1798626126261
-      | Caused by:
-      |     No such file or directory (os error 2)
-      | Error: 1 not settled
-      | cut 1: ending at the original who has left: nobody has been chosen
-      | 
-      | Caused by:
-      |     No such file or directory (os error 2)
-      | Error: 1 not settled
-      | cut 1: ending at the original who has left: nobody has been chosen
-      | 
-      | Caused by:
-      |     No such file or directory (os error 2)
-      | Error: 1 not settled
-      | cut 1: ending at the original who has left: nobody has been chosen
-      | 
-      | Caused by:
-      |     No such file or directory (os error 2)
-      | Error: 1 not settled
-      | Error: ending at the original who has left
-      | 
-      | Caused by:
-      |     nobody has been chosen
-      |     
-      |     Caused by:
-      |         No such file or directory (os error 2)
-    round 2: nobody went on with the copy; killed: it is back after 0 s
-the worker, 9.35 s after it was begun, at: Error: cut 1 of this machine ends just now
-    0 rows more were there, of somebody who had lost his connection before he was told
-    the database has 20588 rows of 530 clients, 0 of them twice, written by 1 versions of the server, by 48 processes of the database; they are just those that somebody was told of
-    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
-    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
-    2 rounds, in 2 of them the command was killed; 16 clients went on with a copy, held for 375 to 375 ms, 375 in the middle
+== 1
+      1 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+      1    1.199 s  16 of 16 connections may leave
+      1    2.049 s  ready to hold
+      1    2.212 s  held: nobody speaks on 17 connections, and 17 beside them with machines of the cluster
+      1    2.552 s  given to the copy mch_31f276f40a9c4de65ca7: 16 connections, and 17 beside them with machines of the cluster, held for 375 ms
+      1 killed at: it is back after 0 s
+      1 the worker, 5.01 s after it was begun, at: given to the copy mch_31f276f40a9c4de65ca7: 16 connections, and 17 beside them with machines of the cluster, held for 375 ms
+      1 Error: ending at the original who has left
+      1 
+      1 Caused by:
+      1     nobody has been chosen
+      1     
+      1     Caused by:
+      1         No such file or directory (os error 2)
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+== 2
+      1 Error: cut 1 of this machine ends just now
+      1 killed at: it is back after 0 s
+      1 the worker, 9.35 s after it was begun, at: Error: cut 1 of this machine ends just now
+      1 Error: ending at the original who has left
+      1 
+      1 Caused by:
+      1     nobody has been chosen
+      1     
+      1     Caused by:
+      1         No such file or directory (os error 2)
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+      1 cut 1: ending at the original who has left: nobody has been chosen
+      1 
+      1 Caused by:
+      1     No such file or directory (os error 2)
+      1 Error: 1 not settled
+total 16
+drwxr-xr-x 2 root root 4096 Dec 30 10:33 .
+drwxr-xr-x 1 root root 4096 Dec 30 09:49 ..
+-rw-r--r-- 1 root root    0 Dec 30 09:49 0.lock
+-rw-r--r-- 1 root root  985 Dec 30 10:33 1.json
+-rw-r--r-- 1 root root    0 Dec 30 09:49 1.lock
+-rw-r--r-- 1 root root    0 Dec 30 10:22 1.log
+{"number":1,"name":"cleave-1-1798626127383","machine":"mch_86820fc76c03b7d92caf","work":{"split":{"address":"10.64.0.3","ports":[3000],"together":false,"shared":true,"place":"/var/lib/cleave/split-1798626126261","tap":"virtax-x8f2e8d3","keeps":true,"beside":[],"others":[],"copy":"mch_31f276f40a9c4de65ca7","then":null,"to":"worker-0","from":"worker-1","sends":[],"direct":{"edges":[{"command":"ssh virtax-ingress-0 sudo","addresses":["127.0.0.1","192.168.77.4","10.64.0.1"]}],"workers":[{"command":"","addresses":["127.0.0.1","192.168.77.3","10.64.0.1"]},{"command":"ssh virtax-lab sudo","addresses":["127.0.0.1","10.1.0.154","172.17.0.1","192.168.77.1","192.168.77.2","10.64.0.1"]}],"doors":[],"given":"10.64.0.4","alone":true,"closed":false},"next":{"new":"ln -sf /server-18.0 /server; sed -i 's/^\\(app.settings.version\\).*/\\1 = \"v2\"/' /server.conf","ready":"wget -qO /dev/null http://127.0.0.1:3000/","stage":"leaves","afresh":true,"known":false},"drains":true,"until":null}}}
+ID                        NAME                    KIND  PHASE    CPUS  MEMORY   WORKER
+mch_31f276f40a9c4de65ca7  cleave-1-1798626127383  oci   running  1     512 MiB  worker-1
