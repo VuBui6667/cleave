@@ -21,8 +21,8 @@ lab/count.py docs/trials/3[2-4]-*.log                         # Virtax 0.1.24
 lab/count.py docs/trials/3[56]-*.log                          # Virtax 0.1.25
 lab/count.py docs/trials/38-*.log                             # the same, with release 0.1.6
 lab/count.py docs/trials/39-*.log                             # the same, while release 0.2.0 was made
-lab/count.py docs/trials/4[0-3]-*.log                         # what was to be release 0.2.0, twice
-lab/count.py docs/trials/4[45]-*.log                          # release 0.2.0
+lab/count.py docs/trials/4[0-5]-*.log                         # what was to be release 0.2.0, three times
+lab/count.py docs/trials/4[67]-*.log                          # release 0.2.0
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -70,8 +70,10 @@ lab/count.py docs/trials/4[45]-*.log                          # release 0.2.0
 | `41-almost-0.2.0-ten-runners.log` | 29 December 2026, 14:05 to 17:33 | ten runners of GitHub's at once, each with a Virtax 0.1.25 of its own | the same commit: PostgREST gets one version after the other for 100 minutes on each, and Cleave is killed at random moments. From the lines that say so on it is that program beside the one with the mend, on two runners each, with a server that begins connections all the time |
 | `42-almost-0.2.0.log` | 29 December 2026, 17:24 to 18:35 | two workers and an ingress node on a runner of GitHub's, with Virtax 0.1.25 | `9680f85`, with that mended: all of the fortieth once more. The next file showed another fault, and so there is a forty-fourth |
 | `43-almost-0.2.0-more-runners.log` | 29 December 2026, 16:56 to 19:18 | twelve runners of GitHub's at once, and then six more | the same commit, for 100 minutes on each of the twelve. The six are for half an hour, two of them with the program of `16720df`, and each call of `vx` is written down. At the end it is looked what a killed call leaves in a machine |
-| `44-release-0.2.0.log` | @@WHEN44@@ | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, `edba844`: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
-| `45-release-0.2.0-twelve-runners.log` | @@WHEN45@@ | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
+| `44-almost-0.2.0.log` | 29 December 2026, 19:29 to 22:04 | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | `edba844`, with that mended too: all of it a third time, and `split` with it. The next file showed that one of the mends was a mistake |
+| `45-almost-0.2.0-twelve-runners.log` | 29 December 2026, 19:24 to 21:13 | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
+| `46-release-0.2.0.log` | @@WHEN46@@ | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, @@COMMIT@@: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
+| `47-release-0.2.0-twelve-runners.log` | @@WHEN47@@ | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -128,6 +130,16 @@ Four smaller faults that the review showed are mended too, and only the tests be
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
+In the forty-fifth:
+
+- **`rows-3`, `rows-11` and `rows-12`: `FAILED`**, by a mistake that we had made on the same day. One client of each was
+  told that the database can not be reached: `Host is unreachable`. While everybody is held whoever speaks hears just
+  that from Cleave, in the name of the other end, so that he goes on asking often. For a connection that stands this is
+  no error. We had begun to say it also to a server whose connections Cleave does not know yet, for a case in which all
+  of Cleave is killed. PostgREST was beginning one in that moment, and asked its kernel whether it had worked. That
+  hands out what a router has said last, and so it had not. It is dropped without a word again, as it was before, and
+  there is a test for it now. @@ROWS7@@
+
 In the forty-third:
 
 - **`rows-1: FAILED`**: a fault of ours, as old as Cleave. In round 106 all of it was killed 0.11 s after the command
@@ -148,9 +160,6 @@ In the forty-third:
   14.5 s and 29 s, say. The script began the next round 13 s after the kill, and that held everybody for 0.46 s. Most
   likely the client asked in just that time. The log does not name the client, so this is what the times fit, and not
   something that we have seen. Nothing is changed for it: whoever starts anew that soon after such a kill may see it.
-- While we looked for that we found something else, and mended it. In the moment in which the original has been silenced
-  and has not been asked yet what it has open, what it said to its database was dropped without a word. If all of Cleave
-  was killed just then, it asked again after ever longer times too. Now it hears that it is not now.
 
 In the forty-first:
 

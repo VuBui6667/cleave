@@ -2430,16 +2430,6 @@
 +        if has_enough || !away.shared {
              // At once: whoever comes is the original's, and its tap may have the valve.
 
-# What a server says at another port is dropped as well once it leaves
-# not run yet
---- a/bpf/valve.bpf.c
-+++ b/bpf/valve.bpf.c
-@@ -805,3 +805,3 @@
- 		door.port = headers->tcp.source;
--		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
-+		if (bpf_map_lookup_elem(&SHARES, &door))
- 			return ORIGINAL;
-
 # That a machine leaves is remembered if the command was killed before anybody was held
 # not run yet
 --- a/src/split.rs
@@ -2678,13 +2668,32 @@
 +        true,
          "cut {number} of this machine is not settled yet, and that is tried again until it is: \
 
-# An original that has been silenced and not been asked yet what it has does not hear that it is not now
+# Whoever begins a connection in the moment in which the original is silenced hears that there is no way to that machine
 # not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -871,3 +871,3 @@
- 		// It may be the original's again.
--		return whose == NOBODY ? not_now_here(skb, headers) : TCX_DROP;
-+		return TCX_DROP;
- 	}
+@@ -865,3 +865,3 @@
+ 	if (!cut)
+-		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
++		return says_nothing(skb, headers) ? not_now_here(skb, headers) : by_another_port(skb, headers, 0);
+ 	switch (cut->owner) {
+
+# What a server says at another port is dropped as well once it leaves
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -804,3 +804,3 @@
+ 		door.port = headers->tcp.source;
+-		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
++		if (bpf_map_lookup_elem(&SHARES, &door))
+ 			return 0;
+
+# The original is stopped while another machine that has begun just before still comes by way of it
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -301,3 +301,3 @@
+         let ours = vx::addresses()?;
+-        let is_led = |flow: &Flow| away.leads_machines() || !ours.contains(flow.peer.ip());
++        let is_led = |flow: &Flow| !ours.contains(flow.peer.ip());
+         others.retain(|flow| away.is_clients(flow) && is_led(flow));
 

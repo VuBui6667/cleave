@@ -15,9 +15,10 @@
 # machine starts again with a new version, and the next begins when the copy has gone by itself.
 # OF=rows, with REPLACE=1: PostgREST (16), which writes into a PostgreSQL in another machine, with APART=1 on the other
 # worker. One version of it and another take turns. As soon as the new one serves the copy is told to end when nobody is
-# there any more. In five of six rounds a part of Cleave is killed, or all of it: every second time at any moment of the
-# first 30 s, and else of the first 1.5 s, in which it is decided who goes on. If all of it was killed nobody comes to
-# help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1: the clients are a machine of
+# there any more. In five of six rounds a part of Cleave is killed, or all of it: at any moment of the first 30 s, or of
+# the first 1.5 s, in which it is decided who goes on, or of the 0.8 s after that, a third of the times each. If all of
+# it was killed nobody comes to help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1:
+# the clients are a machine of
 # the cluster, on the same worker as the database. FEW=1: the server's machine has only a hundred ports for what it begins
 # itself, so what has started again wants one that the copy has nearly every time, and gets another one on the way.
 # YOUNG=1: none of its connections to the database gets older than a second, so it begins one at nearly any moment,
@@ -92,11 +93,14 @@ new() {
     [ $OF != rows ] || { echo "ln -sf /server-${ANY[$((ROUNDS % 2))]} /server; sed -i 's/^\(app.settings.version\).*/\1 = \"v$((ROUNDS + 1))\"/' /server.conf"; return; }
     echo "echo v$((ROUNDS + 1)) >/version"
 }
-# Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many hundredths of a second.
+# Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many hundredths of a second:
+# from now on, or from when the command says in this file that the copy has them.
 strike() {
-    local after; after=$(printf '%d.%02d' $(($2 / 100)) $(($2 % 100))); sleep "$after"
+    local after; after=$(printf '%d.%02d' $(($2 / 100)) $(($2 % 100)))
+    [ -z "${3:-}" ] || { for _ in $(seq 1000); do ! grep -q "given to the copy" "$3" 2>/dev/null || break; sleep 0.01; done; }
+    sleep "$after"; after="after $after s${3:+ from the decision}"
     sudo sh -c 'for one in $(pgrep -x cleave); do
-        case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, after $3 s" ;; esac; done' sh "$1" "$2" "$after"
+        case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, $3" ;; esac; done' sh "$1" "$2" "$after"
 }
 # How far the replacement is, as the journal has it.
 stage() { sudo sh -c 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -r '.. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }
@@ -128,7 +132,8 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$SECOND"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
-        [ -z "$DIE" ] || strike "$DIE" $((RANDOM % 2 ? RANDOM % 150 : RANDOM % 3000)) >"$STRUCK" & STRIKE=$!
+        case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "$R/$ROUNDS") ;; esac
+        : >"$R/$ROUNDS"; [ -z "$DIE" ] || strike "$DIE" "${AT[@]}" >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"

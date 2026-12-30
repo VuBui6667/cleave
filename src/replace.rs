@@ -295,10 +295,12 @@ impl Goes {
         let (known, others): (Vec<Flow>, Vec<Flow>) = open.partition(|flow| away.is_led(flow, led));
         let (mut others, only_begun): (Vec<Flow>, Vec<Flow>) =
             others.into_iter().partition(|flow| standing.contains(flow));
-        // Other machines that are not led go on coming by the original's worker, and what
-        // they say while it is not there they say again.
+        // Another machine that has begun just before the edge was told is led there the next
+        // time. Until then it comes by the original's tap, and with that gone it would hear
+        // nothing more.
         let ours = vx::addresses()?;
-        others.retain(|flow| away.is_clients(flow) && !ours.contains(flow.peer.ip()));
+        let is_led = |flow: &Flow| away.leads_machines() || !ours.contains(flow.peer.ip());
+        others.retain(|flow| away.is_clients(flow) && is_led(flow));
         begun.extend(only_begun);
         self.begun.retain(|flow, _| begun.contains(flow));
         for flow in &begun {

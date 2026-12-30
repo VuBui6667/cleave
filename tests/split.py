@@ -3117,7 +3117,6 @@ class Data:
                 if int(one.sock.recv(6, socket.MSG_WAITALL) or b"-1") != one.many:
                     one.over = "end"
                 one.many += 1
-                one.longest, one.last = max(one.longest, time.monotonic() - one.last), time.monotonic()
                 time.sleep(0.005)
         except OSError as error:
             one.over = error.strerror
@@ -3588,7 +3587,7 @@ def keeps(many=12, inner=3, is_elsewhere=False, **more):
     words = ["tcpdump", "-Z", "root", "-i", "any", "-s", "100", "-B", "32768", "-w", f"{PLAY}/inner.pcap", f"host {OTHER} or host 10.9.0.101 or icmp"]
     subprocess.Popen(words, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     data = Data(there, **more)
-    come.inner = lambda many: there(lambda: Clients(many))
+    come.inner, come.at_other = lambda many: there(lambda: Clients(many)), there
     return come, data, come(many), there(lambda: Clients(inner)), Comers(come)
 
 
@@ -3844,10 +3843,25 @@ def world_replace_keeps_divided():
     ends_well(come, "other")
 
 
+# Something in the machine that is no server of its: it says something to another one all the time, by a connection of
+# its own, and looks whether its kernel has anything against that.
+SPEAKS = """import socket, time
+sock = socket.create_connection(("%s", %d))
+print("speaks", flush=True)
+while not (error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)):
+    sock.send(b"x")
+    time.sleep(0.01)
+print("hears", error, flush=True)
+"""
+
+
 def world_replace_keeps_nobody_decides():
     print("== whoever could decide is killed when the original has just been silenced, and not been asked yet what it has")
-    come, data, clients, inner, comers = keeps(has_two=True)
+    come, data, clients, inner, comers = keeps()
     stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
+    door = come.at_other(lambda: socket.create_server((OTHER, DATA + 5)))
+    speaks = subprocess.Popen(inside("mch_0", sys.executable, "-c", SPEAKS % (OTHER, DATA + 5)), stdout=subprocess.PIPE, text=True)
+    same("something else in the machine speaks to somebody", speaks.stdout.readline(), "speaks\n")
 
     def alone():
         wait(stays, 30)
@@ -3860,11 +3874,10 @@ def world_replace_keeps_nobody_decides():
     goes_on = lambda: [set(clients.by().values()), set(inner.by().values())] == [{"original"}, {"original"}]
     same("and all go on with the original by themselves", wait(goes_on, 15), True)
     data.goes_on(clients, inner)
-    # Whoever is held asks for nothing, and the server nobody then. But here it has to say something whenever it hears something.
-    its = data.beside[0]
-    before = its.many
-    same("and so does what it was saying to the other machine", [wait(lambda: its.many > before + 20), its.over], [True, None])
-    result("which it has said again as soon as it could", 3 < its.longest < 5, its.longest)
+    # Whoever has just begun a connection would take that for a machine that is not there.
+    same("nobody in it has heard that there is no way to somebody", select.select([speaks.stdout], [], [], 0)[0], [])
+    speaks.kill()
+    door.close()
     same("what is left is cleared away", cleave("settle")[0], 0)
     same("nothing is left of it", wait(lambda: not journals(), 30), True)
     same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
@@ -4111,6 +4124,28 @@ def world_replace_alone():
     result("somebody goes on", wait(lambda: "ends when nobody" in cleave("settle")[1], 45), cleave("settle")[1])
     is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
     ends_well(come)
+
+
+def world_replace_inner_late():
+    print("== the command is killed, and one more comes from another machine just before the edge is told by whoever goes on")
+    world(0)
+    come, there = edge(), another()
+    clients, inner, comers = come(4), there(lambda: Clients(2)), Comers(come)
+    same("it is killed", replace(come, die_at="given")[0], -9)
+    with open(f"{PLAY}/slow-machine-start", "w") as file:
+        file.write("8")  # so long nobody hears anything by the original's tap
+    # He has looked who is there, and says it to the copy first.
+    with open(f"{PLAY}/waits", "w") as file:
+        file.write("may-be-direct")
+    result("somebody goes on", wait(lambda: os.path.exists(f"{PLAY}/waited"), 30), cleave("settle")[1])
+    late = there(lambda: Clients(2))
+    same("they get to the copy by way of the original", count(late.by()), {copy(): 2})
+    os.unlink(f"{PLAY}/waited")
+    result("it is done", wait(lambda: "ends when nobody" in cleave("settle")[1], 60), cleave("settle")[1])
+    is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
+    same("all from there are with the copy", [count(inner.by()), count(late.by()), inner.wrong() + late.wrong()], [{copy(): 2}, {copy(): 2}, []])
+    has_not_waited("and nobody has waited for the original", *inner.all, *late.all)
+    ends_well(come, "other")
 
 
 def is_killed_at(at, has_data=False):

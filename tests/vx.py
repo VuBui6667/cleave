@@ -15,6 +15,8 @@ somebody asks for what the file says, such as `disk list`.
 With `half-input` the next `vx machine exec --input` passes on the first half of what it is given, and then whoever asked for
 it is killed.
 With `cut-short` the next `vx machine exec` that has in it what the file says does nothing, and says that all went well.
+With `waits` the next one that has in it what the file says is done only once somebody has removed the file `waited`, which
+there is from then on.
 With `mute` the machine that the file names runs, and does not answer whoever asks the word there that follows its name.
 
 With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
@@ -149,6 +151,10 @@ match kind, what:
         if os.path.exists(here("cut-short")) and open(here("cut-short")).read() in " ".join(rest[at:]):
             os.unlink(here("cut-short"))
             sys.exit()
+        if os.path.exists(here("waits")) and open(here("waits")).read() in " ".join(rest[at:]):
+            os.rename(here("waits"), here("waited"))
+            while os.path.exists(here("waited")):
+                time.sleep(0.01)
         given = here(f"input-{os.getpid()}") if "--input" in rest[:at] else "/dev/null"
         is_half = given != "/dev/null" and os.path.exists(here("half-input"))
         if given != "/dev/null":

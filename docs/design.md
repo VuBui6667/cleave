@@ -248,10 +248,10 @@ not a part of them, and what comes back in the original's place may be something
    before the connections are held. So there is no moment in which somebody could still begin one with the original, and
    nothing has to be noticed when it stops.
 2. **Nobody needs the original.** That is looked at in three places: its own kernel has no client's connection, the
-   valve knows nobody whom the ingress nodes do not lead, and the copy says that the last word of each has come
-   directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. Whoever has
-   only begun is waited for for five seconds: he has been answered three times by then, and if he still says nothing he
-   has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
+   valve knows nobody whom neither an ingress node nor a worker leads, and the copy says that the last word of each has
+   come directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. Whoever
+   has only begun is waited for for five seconds: he has been answered three times by then, and if he still says nothing
+   he has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
    stopped. All of this is looked at again when it has got what is new, just before it is stopped: that may have taken a
    while.
 3. **It gets what is new, and starts again.** Virtax starts a machine wherever there is most room, and that may be
@@ -279,8 +279,7 @@ things follow from that:
   the same work under way as the copy, and what it says of it is dropped at its tap: on the old connections, on new ones
   and by anything that is not TCP. Only ARP gets through, and what the machine says by TCP at the other ports on which
   somebody listens, whose clients were not to leave. So nothing is done twice, whatever the server was doing for whom,
-  and nobody has to have his answer first. Until it is decided it hears "not now" for what it says on a connection, also
-  on one that the valve has not been told of yet: if everything goes home, it asks again at once.
+  and nobody has to have his answer first.
 - **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
   believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
   `--new` once is enough, and so it is if the server has nothing with any other machine.
