@@ -4127,8 +4127,9 @@ def world_replace_beside():
     print("== he comes while everything is made ready")
     with open(f"{PLAY}/slow-machine-capture", "w") as file:
         file.write("1.5")
-    late = []
-    threading.Timer(1, lambda: late.append(Clients(1, port=PORT + 1))).start()
+    # Nobody has been there when it was first looked who is.
+    late, ready = [], lambda: wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-capture"), 20) and late.append(Clients(1, port=PORT + 1))
+    threading.Thread(target=ready, daemon=True).start()
     ended, said = replace(come)
     has("that is not done either", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
     has("for the same reason", said, f"by another port, and would be cut off when the original is stopped: {late[0].all[0].name}")
@@ -4353,8 +4354,11 @@ def world_replace_dark_both():
     its_worker_dies(copy())
     finds("mch_0")
     finds(copy(), boot="another", leave="10.7.0.", rest="10.7.0.")
+    moved = lambda: open(f"{PLAY}/calls").read().count(" machine move ")
+    before = moved()
     result("it can be settled", wait(lambda: cleave("settle")[0] == 0, 20), cleave("settle"))
     result("whoever stays with it sees that the copy is gone", wait(lambda: stage() == "waits", 30), stage())
+    same("and a copy that has nobody any more is not moved", moved() - before, 0)
     same("the original has whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
     ends_well(come)
     ended, said = replace(come)

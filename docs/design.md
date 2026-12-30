@@ -359,12 +359,12 @@ There are other ways, and most of them are better where they fit.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19 and 0.1.21 to 0.1.25, and no other. *How a tap is named*: if Cleave finds none of the name that it
-  expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's network
-  card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy would
-  not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's program on
-  an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is not there
-  `--edge` refuses.
+  have used 0.1.19, 0.1.21 to 0.1.25 and 0.1.27, and no other. *How a tap is named*: if Cleave finds none of the name
+  that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's
+  network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy
+  would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's
+  program on an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is
+  not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
   there is no room for those who are to leave, nothing changes.
 - If the command and its second process are both killed while connections are held, these are the original's again a
@@ -460,6 +460,9 @@ There are other ways, and most of them are better where they fit.
   is lost when that stops, as whenever it is started again.
 - Two versions serve at the same time, for as long as somebody stays with the copy. If both use a database elsewhere it
   has to suit both.
+- Each new version leaves something of its point in the pool, as long as the machine has its disk: some 0.5 GiB in our
+  trials. A machine that got 23 new versions one after the other had no room to start again after that
+  ([found.md](found.md)). The copy went on for everybody.
 - A machine of the cluster that is not connected yet, on a worker that nobody has named with `--worker`, gets to the
   copy by the original's worker only. If it comes new in the seconds in which the original starts again it may lose its
   connection, as whenever a machine starts again.
@@ -545,8 +548,8 @@ new code and lets the old one run beside it, to see whether both say the same. T
 With `replace` nothing is taken over, and nothing is prepared: the old version goes on as it is, in a copy of its
 machine, for as long as its clients like.
 
-What we have found nowhere is a program that does this and that anybody can run, with the usual programs at both ends;
-and a server that divides together with those who are connected to it, without knowing anything of it.
+What we have looked for and not found is a program that anybody can run which hands the open connections of an
+unprepared server to a copy of its machine, whether the original then goes on beside it or starts again.
 
 [zdr]: https://doi.org/10.1145/3387514.3405885
 [chang]: https://doi.org/10.1002/spe.808

@@ -1,0 +1,115 @@
+=== two servers at AWS, m8i.large, each a rack of its own, with Virtax 0.1.27, as lab/servers.sh makes them with EDGE=here CROWD=here
+=== 208874e, the program of release 0.2.1
+## OF=rows REPLACE=1 DIES=1 ./long.sh aws-dies-2 62
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 11:15:10.813152271, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 60ac4d3e-0c52-4556-8261-e04de1b61d14, since 2026-12-30 11:10:38, clock 11:15:11.304190106, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 11:15:11.501507241, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+    minute 1: 16 are there, 74 have come, 2,561 rows; the longest wait of this minute 0.63 s
+    round 1: 16 went on with the copy, held for 333 ms; killed: it is back after 4 s, start b1dc0aee, 9.21 s ago
+the worker, 4.85 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 147 have come, 5,504 rows; the longest wait of this minute 0.62 s
+    round 2: 16 went on with the copy, held for 333 ms; killed: it is back after 3 s, start 16f33429, 8.04 s ago
+the worker, 10.43 s after nobody needed the original, at: starts
+    minute 3: 16 are there, 222 have come, 8,256 rows; the longest wait of this minute 0.62 s
+    round 3: 16 went on with the copy, held for 332 ms; killed: it is back after 3 s, start c1651700, 9.49 s ago
+the worker, 12.50 s after nobody needed the original, at: new
+    minute 4: 16 are there, 293 have come, 10,972 rows; the longest wait of this minute 0.62 s
+    round 4: 16 went on with the copy, held for 328 ms; killed: it is back after 1 s, start 5f5309f4, 7.92 s ago
+the worker, 6.61 s after nobody needed the original, at: stops
+    minute 5: 16 are there, 366 have come, 13,822 rows; the longest wait of this minute 0.64 s
+    round 5: 16 went on with the copy, held for 354 ms; killed: it is back after 3 s, start 6284d93c, 8.67 s ago
+the worker, 2.72 s after nobody needed the original, at: stops
+    minute 6: 16 are there, 435 have come, 16,360 rows; the longest wait of this minute 0.62 s
+    round 6: 16 went on with the copy, held for 325 ms; killed: it is back after 1 s, start b1cf00bb, 7.68 s ago
+the worker, 9.04 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 504 have come, 19,139 rows; the longest wait of this minute 0.63 s
+    round 7: 16 went on with the copy, held for 341 ms; killed: it is back after 3 s, start 5d97520b, 8.74 s ago
+the worker, 6.20 s after nobody needed the original, at: stops
+    minute 8: 16 are there, 574 have come, 21,943 rows; the longest wait of this minute 0.62 s
+    round 8: 16 went on with the copy, held for 331 ms; killed: it is back after 3 s, start 9ad47e28, 8.53 s ago
+the worker, 0.58 s after nobody needed the original, at: stops
+    minute 9: 16 are there, 647 have come, 24,977 rows; the longest wait of this minute 0.64 s
+    round 9: 16 went on with the copy, held for 328 ms; killed: it is back after 3 s, start 65b42e19, 9.01 s ago
+the worker, 6.35 s after nobody needed the original, at: stops
+    minute 10: 16 are there, 719 have come, 27,913 rows; the longest wait of this minute 0.63 s
+    round 10: 16 went on with the copy, held for 342 ms; killed: it is back after 3 s, start 73620d78, 8.06 s ago
+the worker, 10.12 s after nobody needed the original, at: starts
+    minute 11: 16 are there, 787 have come, 30,804 rows; the longest wait of this minute 0.17 s
+    minute 12: 16 are there, 862 have come, 33,716 rows; the longest wait of this minute 0.63 s
+    round 11: 16 went on with the copy, held for 339 ms; killed: it is back after 2 s, start ec016610, 8.43 s ago
+the worker, 10.25 s after nobody needed the original, at: starts
+    minute 13: 16 are there, 933 have come, 36,653 rows; the longest wait of this minute 0.63 s
+    round 12: 16 went on with the copy, held for 343 ms; killed: it is back after 1 s, start ea484b66, 7.28 s ago
+the worker, 1.64 s after nobody needed the original, at: stops
+    minute 14: 16 are there, 1,008 have come, 39,547 rows; the longest wait of this minute 0.62 s
+    round 13: 16 went on with the copy, held for 337 ms; killed: it is back after 2 s, start 1f525b7f, 8.72 s ago
+the worker, 7.51 s after nobody needed the original, at: stops
+    minute 15: 16 are there, 1,079 have come, 42,820 rows; the longest wait of this minute 0.63 s
+    round 14: 16 went on with the copy, held for 337 ms; killed: it is back after 3 s, start 9e96fa78, 8.75 s ago
+the worker, 13.82 s after nobody needed the original, at: starts
+    minute 16: 16 are there, 1,155 have come, 45,695 rows; the longest wait of this minute 0.62 s
+    round 15: 16 went on with the copy, held for 333 ms; killed: it is back after 2 s, start 240c9e8e, 6.77 s ago
+the worker, 7.40 s after nobody needed the original, at: stops
+    minute 17: 16 are there, 1,230 have come, 48,699 rows; the longest wait of this minute 0.62 s
+    round 16: 16 went on with the copy, held for 352 ms; killed: it is back after 1 s, start 8ab3782f, 7.14 s ago
+the worker, 2.91 s after nobody needed the original, at: stops
+    minute 18: 16 are there, 1,300 have come, 51,612 rows; the longest wait of this minute 0.65 s
+    round 17: 16 went on with the copy, held for 346 ms; killed: it is back after 2 s, start c8884499, 8.19 s ago
+the worker, 5.31 s after nobody needed the original, at: stops
+    minute 19: 16 are there, 1,374 have come, 54,234 rows; the longest wait of this minute 0.66 s
+    round 18: 16 went on with the copy, held for 339 ms; killed: it is back after 2 s, start c6c004da, 6.79 s ago
+the worker, 7.27 s after nobody needed the original, at: stops
+    minute 20: 16 are there, 1,443 have come, 57,365 rows; the longest wait of this minute 0.63 s
+    round 19: 16 went on with the copy, held for 337 ms; killed: it is back after 3 s, start ed76355c, 8.86 s ago
+the worker, 9.72 s after nobody needed the original, at: stops
+    minute 21: 16 are there, 1,510 have come, 60,313 rows; the longest wait of this minute 0.63 s
+    round 20: 16 went on with the copy, held for 354 ms; killed: it is back after 2 s, start a42285ef, 6.98 s ago
+the worker, 2.93 s after nobody needed the original, at: stops
+    minute 22: 16 are there, 1,586 have come, 63,084 rows; the longest wait of this minute 0.64 s
+    round 21: 16 went on with the copy, held for 352 ms; killed: it is back after 2 s, start 13dece2c, 6.91 s ago
+the worker, 8.58 s after nobody needed the original, at: stops
+    minute 23: 16 are there, 1,664 have come, 65,888 rows; the longest wait of this minute 0.62 s
+    round 22: 16 went on with the copy, held for 342 ms; killed: it is back after 2 s, start ff3e7036, 7.21 s ago
+the worker, 2.90 s after nobody needed the original, at: stops
+    minute 24: 16 are there, 1,741 have come, 68,821 rows; the longest wait of this minute 0.64 s
+    minute 25: 16 are there, 1,811 have come, 71,895 rows; the longest wait of this minute 0.01 s
+    minute 26: 16 are there, 1,889 have come, 74,943 rows; the longest wait of this minute 0.01 s
+    minute 27: 16 are there, 1,952 have come, 77,812 rows; the longest wait of this minute 0.02 s
+    minute 28: 16 are there, 2,669 have come, 78,675 rows; the longest wait of this minute 0.01 s
+    minute 29: 16 are there, 3,629 have come, 78,675 rows; the longest wait of this minute 0.00 s
+    minute 30: 16 are there, 4,589 have come, 78,675 rows; the longest wait of this minute 0.00 s
+Terminated
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 11:46:36.673632051, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 1409473c-0366-46ac-9d2f-dad80d4ab7a9, since 2026-12-30 11:39:12, clock 11:46:36.910662627, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 11:46:37.108058910, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+[exit 143]
+=== looked at before it was ended: the rows, the clients, how many rows are there twice, the versions; and what Virtax's pool has
+Wed Dec 30 11:46:25 UTC 2026
+78675|1962|0|23
+VOLUME  SIZE    USED      HANDED  FREE      WORKERS
+shared  80 GiB  12.9 GiB  80 GiB  67.1 GiB  worker-0 896 MiB of 64 GiB, worker-1 12 GiB of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+      1 starting the original: vx machine start mch_435b5c469f2d4e88c5e1: error: the machine cannot do this in the phase it is in
+      1   toward: running
+      1   phase: stopped
+425 times since it had started its worker has said: no segment granted, refused=the pool has 64 segments free and keeps 64 for what is new: a disk that exists already waits for room

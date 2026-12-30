@@ -33,6 +33,10 @@ them, to the copy.** It does so with small eBPF programs beside Virtax's own, on
 with its own program in the two machines, which it puts there and takes away again. Clients, servers, databases and
 Virtax are the usual builds, and nothing has to be prepared in them.
 
+**Does it hold?** While 100,913 clients had 3,910,436 rows written, the server before their database got 1,344 new
+versions, and Cleave was killed 1,378 times on the way. On two servers at AWS the one with the original lost its power
+@D_DEATHS@ times. [No row is missing, none is there twice, and nobody was cut off](#again-and-again).
+
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, or
 [try it](#try-it).
 
@@ -76,17 +80,27 @@ would be done twice. So from the moment in which everybody is held nothing of wh
 again, but for ARP, and a port that you have excepted with `--without`: [how that is
 done](docs/design.md#what-the-server-has-with-other-machines-goes-along).
 
-**Again and again, and killed at any moment.** On twelve runners at once PostgREST got one new version after the other
-for 100 minutes, 1,344 in all, while 16 or 32 clients at a time came, wrote and left. In 1,378 of 1,686 rounds the
-command, the process that comes after it, or everything that belongs to Cleave was killed at a random moment, two of
-three times within a second or so of the decision who goes on. 3,910,436 rows were written by 100,913 clients. **None is
-missing, none is there twice, and nobody lost a connection** ([log](docs/trials)). Nobody waited longer than 1.8 s,
-except where everything of Cleave was killed while they were held. Then only the kernel is left to give them back, and
-the longest wait was 21.6 s.
+### Again and again
 
-Each of these is the server as its maker ships it as well, and got something new three times. Three times more the
-machine was started again without Cleave. Whoever is connected is a program of ours, which looks whether it gets
-everything:
+**Killed at any moment.** On twelve of GitHub's runners at once, on each of which the two workers share one computer,
+PostgREST got one new version after the other for 100 minutes, 1,344 in all, while 16 or 32 clients at a time came,
+wrote and left. In 1,378 of 1,686 rounds the command, the process that comes after it, or everything that belongs to
+Cleave was killed at a random moment, two of three times within a second or so of the decision who goes on. 3,910,436
+rows were written by 100,913 clients. **None is missing, none is there twice, and nobody lost a connection**
+([log](docs/trials)). Nobody waited longer than 1.8 s, except where everything of Cleave was killed while they were
+held. Then only the kernel is left to give them back, and the longest wait was 21.6 s.
+
+**The original's server may lose its power, too.** Once the command has said `nobody needs the original any more` that
+is so. On two servers at AWS we ended the one with the original @D_DEATHS@ times without a warning, by a reset that
+writes nothing to the disk any more, at any moment from that line until the new version serves. It started again, went
+on by itself, and the new version came. @D_ROWS@ rows were written meanwhile by @D_CLIENTS@ clients. None is missing,
+and nobody lost a connection ([log](docs/trials/50-release-0.2.1-two-servers.log)). Before that line they still need
+that server, and lose their connections with it, as they do without Cleave.
+
+### Three more servers
+
+Each of these is the usual build as well, and got something new three times. Three times more the machine was started
+again without Cleave. Whoever is connected is a program of ours, which looks whether it gets everything:
 
 | Server | Connected to it | With `cleave replace` | The machine started again without it |
 | --- | --- | --- | --- |
@@ -95,10 +109,12 @@ everything:
 | ngircd | 30 talk in a chat room | everybody hears every word of everybody | all are out of the room |
 | all of them | whoever came meanwhile | 2,416 came, and nobody was refused | 72 of 2,477 were refused |
 
-**What one pays for it.** The new version comes 5 to 15 s later than if one just starts the machine again. There are two
-machines until the last of those who were connected has hung up, and the other worker needs room for one. Until the copy
-has moved there the first worker needs it too. If the new version does not come up, whoever comes goes on getting the
-old one, and the command says so.
+### What one pays for it, and who does not need it
+
+The new version comes 5 to 15 s later than if one just starts the machine again. There are two machines until the last
+of those who were connected has hung up, and the other worker needs room for one. Until the copy has moved there the
+first worker needs it too. If the new version does not come up, whoever comes goes on getting the old one, and the
+command says so.
 
 **What goes with them, and what does not.** Everybody goes who is connected by a port that `--port` names. If somebody
 is connected by another one the command names him, and changes nothing. All of them leave together, so what they share
@@ -125,7 +141,7 @@ One command, on a worker of your own cluster. It installs nothing, makes machine
 It needs Virtax on x86-64, `vx`, `jq`, `bc` and `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of
 memory. `replace` takes a cluster with two workers and an ingress node, and Docker, in which the eight people live. If
 you have not built Cleave it takes the program from our [release](../../releases), and checks its sum. We have used
-Virtax 0.1.19 and 0.1.21 to 0.1.25.
+Virtax 0.1.19, 0.1.21 to 0.1.25, and 0.1.27.
 
 **No Virtax at hand?** Fork this repository, turn Actions on in the fork, and clone it. `lab/start 2` then installs
 Virtax on a runner of GitHub Actions, with two workers and an ingress node, in four to eight minutes
@@ -191,8 +207,9 @@ may speak, we have built and tried too: [patches/](patches/README.md). Why there
 ## What it does not do
 
 - **It is young.** We have had two servers, small ones, for some hours at a time. It has not been tried with more, or
-  with bigger ones, or for days. All trials of `replace` were on GitHub's runners, where the two workers share one
-  computer. Four things that it relies on are [not in Virtax's documentation](docs/design.md#limits), and may change.
+  with bigger ones, or for days. The trials with kills and those of the four servers were on GitHub's runners, where the
+  two workers share one computer. Four things that it relies on are [not in Virtax's
+  documentation](docs/design.md#limits), and may change.
 - **What the copy writes is thrown away with it.** So a server that has a file open to write is refused, unless you say
   that this is as it should be. Cleave cannot see files that are opened for one request only, or what a program behind
   the server writes.
@@ -208,44 +225,32 @@ The whole list is in [docs/design.md](docs/design.md#limits).
 
 ## One busy server becomes two
 
-The same hand-over can take half of those who are connected, and then the machine has divided: `cleave split`.
+The same hand-over can take half of those who are connected, and then the machine has divided: `cleave split box --port
+8080 --to worker-1`. 32 people ask a language model on a machine with one processor, all at once, and it cannot keep up.
+A second server would help whoever comes next, and not these. With `split` 16 of them go to it from one word to the
+next, held for 0.6 s, and the words come faster to all of them. **[Press the button
+yourself](https://vubui6667.github.io/cleave/)**, and read what each of the 32 reads.
 
 [![32 people read what one AI server writes for them. The machine divides, the copy goes to a second server with 16 of them, and their answers go on at the next word, in orange](docs/split.gif)](https://vubui6667.github.io/cleave/)
 
-```
-$ cleave split box --port 8080 --to worker-1
-   1.085 s  held: nobody speaks on 16 connections, the other 16 go on
-   1.646 s  given to the copy mch_cf94daaeb1b57b56a95d: 16 connections, held for 561 ms
-   3.961 s  the copy runs on worker-1
-```
-
-32 people ask a language model on a machine with one processor, all at once, and it cannot keep up. A second server
-would help whoever comes next, and not these. This is the run in the picture, between two servers at AWS: nobody waited
-longer than 2.4 s, and then the words come faster to all of them, because two servers compute. [Press the button
-yourself](https://vubui6667.github.io/cleave/), and read what each of the 32 reads. Their last answer was whole after
-28.2 s, against 37.5 s if nothing is done and 31.3 s with another server for those who come next. Where a worker has
-room `resize` is the first thing to try: [docs/split.md](docs/split.md#beside-what-one-can-do-without-it).
-
-**It is safe where what a client has is his own, or nobody changes it**: a language model, downloads, terminals in which
-nothing is saved. **It is not where clients change something together**, as in a chat room, a queue or a database,
-because nothing merges the two halves again. We have divided llama.cpp, Ollama, OpenSSH, Jupyter, nginx, Apache httpd,
-Tomcat and Caddy, each as its maker ships it: [what came of it](docs/split.md).
+It is for what a client has for himself, or nobody changes: a language model, downloads, terminals. It is not for a chat
+room, a queue or a database, because nothing merges the two halves again. What it gains against another server for those
+who come next, where `resize` is better, and the eight servers that we have divided: [docs/split.md](docs/split.md).
 
 ## What is new here
 
-**A new version under those who are connected.** As a rule the new process takes over the door, and the old one gets
-some time to come to its end. [Chang and others][chang] keep the connections, with a changed Xen and a changed Linux
-that write down what comes by each of them. [Mvedsua][] gives the running program its new code, and the program has to
-be prepared for that. Here nothing is taken over and nothing is prepared: the old version goes on as it is, in a copy of
-its machine.
+**The hand-over.** Machines have been copied to get more of them before. [Kaleidoscope][], of 2011, comes closest: it
+copies the machine of a busy server within seconds, for the clients that come next. Those who are connected stay with
+the original. Its authors say that it "does not attempt to hand these off to the clone", where every connection drops.
+That hand-over is what Cleave is.
 
-**A second machine under those who are connected.** Machines have been copied to get more of them before.
-[Kaleidoscope][], of 2011, comes closest to `split`: it copies the machine of a busy server within seconds, for the
-clients that come next. Those who are connected stay with the original. Its authors say that it "does not attempt to
-hand these off to the clone", where every connection drops. That hand-over is what Cleave is.
-
-What we have found nowhere is a server that divides together with those who are connected to it, and is the usual build
-that knows nothing of it. Who did what, and how far it went: [docs/design.md](docs/design.md#earlier-work).
+**What it is good for: a new version under those who are connected.** As a rule the new process takes over the door, and
+the old one gets some time to come to its end. [Chang and others][chang] keep the connections, with a changed Xen and a
+changed Linux that write down what comes by each of them. [Mvedsua][] gives the running program its new code, and the
+program has to be prepared for that. Here nothing is taken over and nothing is prepared: the old version goes on as it
+is, in a copy of its machine. We have looked for a system that does this for a server as its maker ships it, with the
+connections that the server has open itself, and have found none. Who did what, and how far it went:
+[docs/design.md](docs/design.md#earlier-work).
 
 [chang]: https://doi.org/10.1002/spe.808
 [Mvedsua]: https://doi.org/10.1145/3297858.3304063
