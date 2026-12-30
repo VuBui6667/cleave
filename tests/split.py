@@ -2904,6 +2904,8 @@ def world_comes_waiting():
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
     same("he leaves with both", len(json.loads(ask("again", here, *at))), 2)
+    early = inside("mch_0", f"{PLAY}/cleave", "clients", "take", here, "--address", ORIGINAL, "--own", "10.9.0.99", "--patience", "1")
+    has("nobody has come before the copy has its own address too", subprocess.run(early, capture_output=True, text=True).stderr, "does not get its address")
     same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[2,0,[]]")
     ask("rest", here)
     order("mch_0", "wake")
@@ -3790,7 +3792,10 @@ def world_replace_keeps_installed():
     shutil.copy(before, f"{CLEAVE}.new")
     os.rename(f"{CLEAVE}.new", CLEAVE)
     data.goes_on(clients, inner)
-    ends_well(come, "other")
+    for one in clients.all + inner.all:
+        one.leaves = True
+    result("whoever stays with it ends it all the same, once they have left", wait(lambda: not journals(), 75), cleave("settle")[1])
+    same("nothing is left of it", [made("machine"), left_at_the_edge(come)], [["other", "web"], [[], ["web"]]])
 
 
 def is_replaced_again(is_elsewhere=False):
@@ -4068,6 +4073,21 @@ def world_replace_meanwhile():
     is_replaced(*end(), clients, comers, "original")
     same("and stays there", [count(inner.by()), inner.wrong()], [{copy(): 1}, []])
     ends_well(come, "other")
+
+
+def world_replace_meanwhile_here():
+    print("== somebody comes from the worker itself just before the original is stopped, and nobody can lead him")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    end = replace_slowly(come)
+    here = Clients(1)
+    same("he is served by the copy", count(here.by()), {copy(): 1})
+    time.sleep(6)
+    same("the original waits for him", [stage(), vx("machine", "list").count("running"), here.wrong()], ["new", 2, []])
+    here.all[0].leaves = True
+    is_replaced(*end(), clients, comers, "original")
+    ends_well(come)
 
 
 def world_replace_lost():

@@ -2511,7 +2511,7 @@
          }
 
 # What the copy says at first bears the port that only the machine knows
-# not run yet
+# noticed by nobody: TCP says it again a moment later, and by then the copy is on its worker, and speaks by the far way
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -970,3 +970,3 @@

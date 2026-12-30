@@ -10,8 +10,9 @@ fails then too, what it has noticed says nothing.
 
     sudo tests/broken.py [--part 1/4] [--new] [WORDS...]
 
-WORDS: only those that have one of them in their title. With --new only those
-below whose title it says that they have not been run yet. All together take a
+WORDS: only those that have one of them in their title, where an underscore stands
+for a blank. With --new only those below whose title it says that they have not been
+run yet. All together take a
 processor for some three hours. With --part several runs share them, and may go
 on at the same time: each has its own tree, its own /var/lib/cleave and its own
 /sys/fs/bpf.
@@ -91,7 +92,7 @@ def fails(test, tree):
 
 blocks = re.split(r"(?<=\n\n)(?=# )", open(f"{TREE}/tests/broken.patch").read())
 mistakes = [(block.splitlines()[0][2:], block) for block in blocks if block.startswith("# ")]
-mistakes = [one for one in mistakes if not arguments.words or any(word in one[0] for word in arguments.words)]
+mistakes = [one for one in mistakes if not arguments.words or any(word.replace("_", " ") in one[0] for word in arguments.words)]
 mistakes = [one for one in mistakes if not arguments.new or one[1].splitlines()[1] == "# not run yet"]
 
 os.makedirs("/var/lib/cleave", exist_ok=True)
