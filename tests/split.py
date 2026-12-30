@@ -3916,7 +3916,9 @@ def world_replace_keeps_begins_double():
     ended, said = replace(come)
     is_replaced(ended, said, clients, comers, "original")
     result("no other one can get that port by chance", str(port) in re.findall(r"kept free: (.*)", log(copy()))[0].split(","), log(copy()))
-    result("and that one is over at once", wait(lambda: "begun Software caused connection abort" in log(copy())), log(copy()))
+    said = log(copy()).splitlines()
+    [at] = [at for at, line in enumerate(said) if line.startswith("begins")]
+    same("and that one is over at once, before anybody goes on", said[at + 1], "begun Connection reset by peer")
     same("those who come from there are with the copy", [count(inner.by()), inner.wrong()], [{copy(): 3}, []])
     data.goes_on(clients, inner)
     same("the other machine has never heard of it", [line for line in data.done if line.startswith(b"begun")], [])
