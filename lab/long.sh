@@ -144,7 +144,8 @@ dies() {
     for _ in $(seq 600); do [ "$($SECOND echo there 2>/dev/null </dev/null)" != there ] || break; sleep 0.5; done
     $SECOND systemctl is-system-running --wait >/dev/null 2>&1 </dev/null
     for _ in $(seq 600); do vx node list --json | jq -e --arg it "$HOME_IS" '.members[] | select(.name == $it) | .health == "alive"' >/dev/null && break; sleep 0.5; done
-    echo "it is back after $((SECONDS - begun)) s"
+    # A server of its own names each of its starts anew, and a container on this one does not.
+    echo "it is back after $((SECONDS - begun)) s, start $($SECOND cat /proc/sys/kernel/random/boot_id </dev/null | cut -c1-8), $($SECOND cat /proc/uptime </dev/null | cut -d' ' -f1) s ago"
 }
 # How far the replacement is, as the journal has it.
 stage() { home 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -r '.. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }
@@ -220,8 +221,8 @@ if [ $OF = rows ]; then
     # Those that a machine takes itself begin at 32768.
     echo "    $(sql "select count(distinct by) || ' of these processes had a server that went by another port than it knew, and wrote ' || count(*) || ' rows' from rows where port < 32768")"
     echo "    in $(cat "$R"/[0-9]* | grep -c "the server has begun .* since then") rounds it had begun something with the database just before its machine was copied, and that went along as well"
-    # Nobody hangs there for a server that is gone.
-    HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "$HANG" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
+    # Nobody hangs there for a server that is gone, unless that has died with its worker.
+    [ "${DIES:-}" = early ] || HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "${HANG:-0}" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
 fi
 HELD=($(printf '%s\n' "${HELD[@]}" | sort -n))
 [ $ROUNDS = 0 ] || echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[${#HELD[@]} ? ${#HELD[@]} - 1 : 0]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"

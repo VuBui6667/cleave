@@ -63,7 +63,11 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
 | `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed. It is so by itself only if the server is connected to somebody outside the cluster, for that does not go along. `--finish 0` is not to wait |
 | `--apart` | the server writes files, and what the copy writes there may be lost. Without this it is refused |
+| `--without PORT` | whoever is connected by this other port of the machine may be cut off; several with commas |
 
+- **Whoever is connected by a port that you have not named** would be cut off when the original stops. So nothing is
+  changed, and the command names him and his port: say `--port 8080,22` for him to go along, or `--without 22`. It looks
+  again just before everybody is held, and before the original is stopped.
 - **Whoever comes meanwhile is the copy's**, from before the original is stopped until it serves again. Then new ones go
   to the original, and only to it. If it stops serving later they go to the copy again, as long as that is there.
 - **If the new version does not come up** the command says so and ends with an error, and everybody goes on with the

@@ -45,7 +45,7 @@ def news():
 
 def total():
     if lost and lost is not wrong:
-        print(f"    {len(lost)} times one of them lost his connection, or got none")
+        print(f"    {len(lost)} times one of them lost his connection or got none, or his server had lost the database")
     print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, {'and nobody lost a connection; ' * (not lost)}the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
     sys.exit(bool(wrong))
 
@@ -126,8 +126,8 @@ def put(visit, until):
         with line.getresponse() as answer:
             said = answer.read()
         visit.tell(row)
-        if answer.status != 200:
-            return f"for row {row + 1} the server says {answer.status} {said[:200]!r}"
+        if answer.status != 200:  # as when it has lost the database
+            raise ConnectionError(f"for row {row + 1} the server says {answer.status} {said[:200]!r}")
         row += 1
         written[visit.number] = row
         who = json.loads(said)
