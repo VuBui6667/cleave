@@ -285,15 +285,15 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${SICK:+; rm -f /ready}" ${SICK:+--within 20}); }
     echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
     if [ -n "${AFTER:-}" ]; then
-        # Whoever comes after that one begins its log anew, about a second later.
-        export CLEAVE_DIE_AFTER=$DIE; DIE=
-        (while sleep 0.1; do sudo sh -c 'cat /var/lib/cleave/*.log' 2>/dev/null | grep "^killed at: " && break; done) >"$R/killed" & KILLED=$!
+        # Whoever comes after that one begins its log anew, a second later or at once.
+        export CLEAVE_DIE_AFTER=$DIE; DIE=; rm -f "$R/killed.over"
+        sudo sh -c 'until [ -e "$1.over" ]; do grep -hsx "killed at: $2" /var/lib/cleave/*.log && break; sleep 0.002; done' sh "$R/killed" "$CLEAVE_DIE_AFTER" >"$R/killed" & KILLED=$!
     fi
     [ -z "${BOTH:-}" ] || { (until sudo pkill -KILL -f 'cleave settle --until-don[e]'; do sleep 0.02; done) & KILLED=$!; }
     CLEAVE_DIE_AT=$DIE as_root $HOW "$SERVER" --port $PORT "${WORDS[@]}" >"$R/split-$time" 2>&1; CODE=$?
     sed 's/^/    /' "$R/split-$time"
     [ -z "${AFTER:-}" ] || {
-        kill $KILLED 2>/dev/null; grep -qx "killed at: $CLEAVE_DIE_AFTER" "$R/killed" && echo "    whoever stays with it was killed at: $CLEAVE_DIE_AFTER" || fail "nobody was killed at $CLEAVE_DIE_AFTER"
+        : >"$R/killed.over"; wait $KILLED; grep -qx "killed at: $CLEAVE_DIE_AFTER" "$R/killed" && echo "    whoever stays with it was killed at: $CLEAVE_DIE_AFTER" || fail "nobody was killed at $CLEAVE_DIE_AFTER"
     }
     [ -n "$DIE" ] || [ $CODE = "${SICK:-0}" ] || fail "$HOW ended with $CODE"
     [ -z "${SICK:-}" ] || {

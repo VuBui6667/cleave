@@ -31,9 +31,9 @@ case $N in
 9) for step in stopped started up; do t "AFTER=1 $REPLACES EACH=80 MANY=100 ./split.sh dies-$step sums $step"; done
     t "SICK=1 $REPLACES EACH=80 MANY=100 ./split.sh sick-1 sums" ;;
 10) # all kinds of replace, for our own server, which checks every answer
-    t "$REPLACES EACH=50 MANY=200 ./split.sh again-1 sums"; t "$REPLACES EACH=50 MANY=200 ./split.sh again-2 sums"
+    t "$REPLACES EACH=80 MANY=200 ./split.sh again-1 sums"; t "$REPLACES EACH=80 MANY=200 ./split.sh again-2 sums"
     t "$REPLACES EACH=70 MANY=1000 ./split.sh many-1 sums"; t "ASLEEP=1 $REPLACES EACH=80 MANY=60 ./split.sh busy-1 sums"
-    t "AGAIN=1 $REPLACES EACH=50 MANY=100 ./split.sh twice-1 sums" ;;
+    t "AGAIN=1 $REPLACES EACH=80 MANY=100 ./split.sh twice-1 sums" ;;
 11) # and of split
     t "TO=1 ./split.sh now-sums-1 sums"; t "./split.sh now-here-1 sums"; t "OUTSIDE=1 TO=1 EDGE=1 ./split.sh now-direct-1 sums"
     t "OUTSIDE=1 TO=1 EDGE=1 THEN=off ./split.sh now-off-1 sums"; t "TO=1 ./split.sh now-ssh-1 shells"
