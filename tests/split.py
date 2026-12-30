@@ -3237,6 +3237,9 @@ def world_replace():
     is_replaced(ended, said, clients, comers, "original")
     for what in ("nobody needs the original any more", "it is stopped", "it is started again"):
         has("it says how far it is", said, what)
+    done = [line.split(" ", 1)[1].strip() for line in open(f"{PLAY}/calls")]
+    done = [{"machine stop mch_0": "stops"}.get(one, "writes it to the disk" if one.endswith("-- sh -c sync") else "gets it" if "echo second" in one else None) for one in done]
+    same("what is new is on the disk before the machine is stopped", [one for one in done if one], ["gets it", "writes it to the disk", "stops"])
     has("who asks hears of it", cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy")
     news = come(12)
     same("whoever comes gets what is new", count(news.by()), {"second": 12})

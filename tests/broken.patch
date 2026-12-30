@@ -2754,3 +2754,16 @@
 -        unled.may_go_along(&late)?;
          let others = valve::hold_more(cut.number, &late)?;
 
+# What is new is only in the machine's memory when that is stopped
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -369,6 +369,3 @@
+                             })?;
+-                            vx::inside(&machine, &new)?;
+-                            // It is not done again once that is in the journal, and until
+-                            // then only the machine's memory may have it.
+-                            vx::inside(&machine, "sync").context("writing it to the disk")
++                            vx::inside(&machine, &new)
+                         })
+

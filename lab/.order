@@ -1,1 +1,2 @@
-. ~/virtax/env; cd ~/.cleave-lab/crowd/dies-1; date; ls -la --time-sort=yes . | head -20; grep -n "wrong\|minute" said | cut -c1-300 | head; docker exec worker-1 sh -c 'systemctl is-system-running; findmnt /sys/fs/bpf; uptime -s; journalctl -b --no-pager | grep -i "bpf\|virtax" | head -20 | cut -c1-200'
+. ~/virtax/env; cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+cd lab; ./clean.sh crowd >/dev/null 2>&1; OF=rows REPLACE=1 DIES=1 ./long.sh dies-2 9 2>&1 | grep -v "^│" | grep -v "      | cut 1: the split of" | cut -c1-400 | tail -60; for f in ~/.cleave-lab/crowd/dies-2/[0-9]; do echo "== $f"; grep -v "^│" $f | cut -c1-260 | uniq -c | head -40; done

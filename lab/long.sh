@@ -104,7 +104,7 @@ rows)
         tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
     done
     printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = 1"} 'app.settings.version = "v1"' | give "$SERVER" /server.conf
-    run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server'
+    run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server; sync'
     READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
 esac
@@ -133,6 +133,7 @@ dies() {
     eval "$ENDS" >/dev/null 2>&1; echo "the worker, $after s after nobody needed the original, at: $at"
     local begun=$SECONDS
     for _ in $(seq 600); do [ "$($SECOND echo there 2>/dev/null </dev/null)" != there ] || break; sleep 0.5; done
+    $SECOND systemctl is-system-running --wait >/dev/null 2>&1 </dev/null
     for _ in $(seq 600); do vx node list --json | jq -e --arg it "$HOME_IS" '.members[] | select(.name == $it) | .health == "alive"' >/dev/null && break; sleep 0.5; done
     echo "it is back after $((SECONDS - begun)) s"
 }
