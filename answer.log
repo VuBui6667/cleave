@@ -1,10 +1,6 @@
-PID   USER     TIME  COMMAND
-   92 root      0:00 [sh]
- 2570 root      0:00 [sh]
- 2642 root      0:00 sh -c python3 -u /comers.py "$@" >/said 2>&1; echo $? >/code sh rows 192.168.77.4:32028 9 16 /sums
- 2643 root      0:09 python3 -u /comers.py rows 192.168.77.4:32028 9 16 /sums
--rw-r--r--    1 root     root             2 Dec 30 10:08 /code
--rw-r--r--    1 root     root           756 Dec 30 10:08 /said
--rw-r--r--    1 root     root           309 Dec 30 10:08 /sums
-Wed Dec 30 10:09:17 UTC 2026
-1
+dies-4: FAILED: somebody has lost something
+dies-4: FAILED: not what they were told: 1,3c1,3 < 1|45|45|45 < 2|40|40|40 < 3|11|11|11 ---
+    the database has 696 rows of 27 clients, 0 of them twice, written by 1 versions of the server, by 16 processes of the database; they are not just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+cat: '/home/runner/.cleave-lab/crowd/dies-4/[0-9]*': No such file or directory
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
