@@ -1672,7 +1672,7 @@
  /// How long other machines have to come to it without the original's worker.
 
 # What is new is put there though somebody is still connected to the original
-# not run yet
+# noticed by replace: the copy still waits for him: False, not True
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -136,3 +136,3 @@
@@ -2628,7 +2628,7 @@
      }
 
 # It is not written down that the copy has something with another machine, if that has only begun
-# not run yet
+# noticed by split: the other end hears that it is over: [False, [b'begun 1 1\n']], not [True, [b'begun 1 1\n', 'end']]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -868,3 +868,2 @@
@@ -2901,7 +2901,7 @@
          (value.how, value.until) = (how, until);
 
 # An original that has nothing open with others may speak before it has started again
-# not run yet
+# noticed by replace: it has started afresh, and once more with what is new: 1, not 2
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -145,3 +145,3 @@
@@ -2911,7 +2911,7 @@
              known: false,
 
 # An original that everybody has left goes on speaking
-# not run yet
+# noticed by split: and of nothing twice: [('10.7.0.2:33337', '1'), ('10.7.0.2:33337', '2'), ('10.7.0.2:33337', '3'), ('10.7.0.2:33337', '4'), ('10.7.0.2:33337', '5')], not []
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -593,3 +593,3 @@
