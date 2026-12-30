@@ -1,2 +1,1 @@
-cd ~/.cleave-lab/crowd/early-2; ls -la --time-full | awk '{print $7, $9}'; cat said | grep -v wrong; grep -o "'[0-9:]* port [0-9]*: [^']*" said | head -20
-docker exec worker-1 journalctl -u cleave --no-pager -o short-precise 2>/dev/null | tail -60 | cut -c1-260
+cd ~/.cleave-lab/crowd/early-2; stat -c '%y %n' [0-9]* | cut -c12-23,36-; for f in 1 2 3 4; do tail -4 $f.struck; done; sudo journalctl --since "10:40:00" --until "10:41:30" -o short-precise --no-pager 2>/dev/null | grep -i "cleave\|virtax" | cut -c1-220 | tail -60
