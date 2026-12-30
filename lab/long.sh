@@ -144,7 +144,9 @@ for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
 ADDRESS=$(address "$SERVER") ADDRESS_INSIDE=$(address "$SERVER"); [ -z "${REPLACE:-}" ] || ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd $PYTHON 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
 [ -z "${INSIDE:-}" ] || ADDRESS=$ADDRESS_INSIDE:$PORT
-for file in tests/split.py tests/repair.py lab/comers.py lab/crowd.py; do bring "/${file##*/}" <"$HERE/../$file"; done; [ $OF != files ] || bring /sums <"$R/sums"
+for file in tests/split.py tests/repair.py lab/comers.py lab/crowd.py; do bring "/${file##*/}" <"$HERE/../$file"; done
+there rm -f /said /code /sums # of another trial
+[ $OF != files ] || bring /sums <"$R/sums"
 # Whoever listens to a machine for so long may lose the connection, as once after 54 minutes. So what they say is written
 # down where they are, and fetched from there.
 crowd() {
