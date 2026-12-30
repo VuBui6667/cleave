@@ -42,7 +42,7 @@ if [ "$EDGE" = here ]; then
     docker() { sudo docker "$@"; }; sudo usermod -aG docker "$USER"
     # The other server gets there by way of this one, and everything goes as it is.
     docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 \
-        -o com.docker.network.bridge.enable_ip_masquerade=false -o com.docker.network.bridge.gateway_mode_ipv4=nat-unprotected lab >/dev/null
+        -o com.docker.network.bridge.enable_ip_masquerade=false -o com.docker.network.bridge.gateway_mode_ipv4=routed lab >/dev/null
     sudo sysctl -qw net.ipv4.ip_forward=1
     for way in -i -o; do sudo iptables -I DOCKER-USER $way lab0 -j ACCEPT; done
     sudo iptables -t nat -I POSTROUTING -s 192.168.77.0/24 -o "$CARD" -j MASQUERADE

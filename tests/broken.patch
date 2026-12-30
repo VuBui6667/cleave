@@ -2767,3 +2767,44 @@
 +                            vx::inside(&machine, &new)
                          })
 
+# What has started again is still asked whom it has let go
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -642,5 +642,2 @@
+ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
+-    if has_forgotten(place) {
+-        return Ok(BTreeSet::new());
+-    }
+     let is_first = place.join(LEAVE).exists();
+
+# What has started again still ends who had waited at its door
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -740,3 +740,3 @@
+ fn rest(place: &Path) -> Result<()> {
+-    if !place.join(REST).exists() || has_forgotten(place) {
++    if !place.join(REST).exists() {
+         return Ok(()); // it is done
+
+# Whoever is at the original after it has started again is looked for among those who have left
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -792,3 +792,3 @@
+     let mut all: Vec<(Flow, bool)> = all.collect();
+-    if let Some(place) = but.filter(|place| !has_forgotten(place)) {
++    if let Some(place) = but {
+         let left = read(place, LEFT)?;
+
+# A copy that has started again before it had left the worker is led to and moved all the same
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1214,3 +1214,3 @@
+     let is_over = away.is_alone() && is_lost(cut, away);
+-    let copy = away.copy.as_ref().filter(|_| !is_over);
++    let copy = away.copy.as_ref().filter(|_| true);
+     let to = away.to.as_deref().zip(copy.map(String::as_str));
+
