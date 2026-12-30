@@ -1,6 +1,71 @@
-dies-4: FAILED: somebody has lost something
-dies-4: FAILED: not what they were told: 1,3c1,3 < 1|45|45|45 < 2|40|40|40 < 3|11|11|11 ---
-    the database has 696 rows of 27 clients, 0 of them twice, written by 1 versions of the server, by 16 processes of the database; they are not just those that somebody was told of
+    Finished `release` profile [optimized] target(s) in 8.14s
+    minute 1: 16 are there, 81 have come, 2,753 rows; the longest wait of this minute 0.63 s
+    round 1: 16 went on with the copy, held for 412 ms; killed: it is back after 0 s
+the worker, 2.68 s after nobody needed the original, at: stops
+    round 2: 16 went on with the copy, held for 420 ms; killed: it is back after 0 s
+the worker, 2.35 s after nobody needed the original, at: stops
+    minute 2: 16 are there, 152 have come, 5,615 rows; the longest wait of this minute 0.65 s
+    round 3: 16 went on with the copy, held for 389 ms; killed: it is back after 0 s
+the worker, 2.67 s after nobody needed the original, at: stops
+    minute 3: 16 are there, 225 have come, 8,555 rows; the longest wait of this minute 0.68 s
+    round 4: 16 went on with the copy, held for 454 ms; killed: it is back after 0 s
+the worker, 9.81 s after nobody needed the original, at: stops
+    minute 4: 16 are there, 298 have come, 11,614 rows; the longest wait of this minute 0.65 s
+    round 5: 16 went on with the copy, held for 433 ms; killed: it is back after 0 s
+the worker, 15.38 s after nobody needed the original, at: starts
+    minute 5: 16 are there, 367 have come, 14,382 rows; the longest wait of this minute 0.63 s
+    round 6: 16 went on with the copy, held for 453 ms; killed: it is back after 0 s
+the worker, 14.46 s after nobody needed the original, at: new
+    minute 6: 16 are there, 443 have come, 17,133 rows; the longest wait of this minute 0.64 s
+    round 7: 16 went on with the copy, held for 411 ms; killed: it is back after 0 s
+the worker, 7.04 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 518 have come, 19,904 rows; the longest wait of this minute 0.68 s
+    round 8: 16 went on with the copy, held for 493 ms; killed: it is back after 0 s
+the worker, 10.85 s after nobody needed the original, at: stops
+    round 9: 16 went on with the copy, held for 438 ms; killed: it is back after 0 s
+the worker, 1.95 s after nobody needed the original, at: stops
+    minute 8: 16 are there, 589 have come, 22,632 rows; the longest wait of this minute 0.64 s
+    round 10: 16 went on with the copy, held for 491 ms; killed: it is back after 0 s
+the worker, 6.44 s after nobody needed the original, at: stops
+    minute 9: 13 are there, 657 have come, 25,666 rows; the longest wait of this minute 0.70 s
+    11 versions of the server have answered, and nobody got an older one than somebody before him
+    657 clients in 9 minutes, 16 at a time: 25,677 rows, each of them said to be there, and nobody lost a connection; the longest wait was 0.70 s
+    the database has 25677 rows of 657 clients, 0 of them twice, written by 11 versions of the server, by 176 processes of the database; they are just those that somebody was told of
     0 of these processes had a server that went by another port than it knew, and wrote 0 rows
-cat: '/home/runner/.cleave-lab/crowd/dies-4/[0-9]*': No such file or directory
     in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    10 rounds, in 10 of them the command was killed; 160 clients went on with a copy, held for 389 to 493 ms, 438 in the middle
+dies-5: OK
+   1.105 s  16 of 16 connections may leave
+server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+   1.959 s  ready to hold
+   2.159 s  held: nobody speaks on 16 connections, and 14 beside them with machines of the cluster
+   2.545 s  given to the copy mch_3ea2fbacb610b842c3b8: 16 connections, and 14 beside them with machines of the cluster, held for 420 ms
+   8.083 s  the copy runs on worker-0
+  10.219 s  16 connections from outside need the original no more, nor 14 with other machines
+  12.222 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+killed at: it is back after 0 s
+the worker, 2.35 s after nobody needed the original, at: stops
+   1.207 s  whoever comes from now on goes to the original
+   1.215 s  14 connections at the copy
+   2.228 s  12 connections at the copy
+   4.250 s  9 connections at the copy
+   5.262 s  7 connections at the copy
+   8.298 s  6 connections at the copy
+   9.311 s  4 connections at the copy
+  10.323 s  3 connections at the copy
+  16.391 s  2 connections at the copy
+  17.404 s  nobody at the copy
+  19.739 s  the copy is removed
+nothing is open in /var/lib/cleave
+Dec 30 10:20:07 worker-1 systemd[1]: Starting cleave.service - Cleave goes on with what it was doing when this worker stopped...
+Dec 30 10:20:07 worker-1 cleave[222]: this worker has started again; whoever comes from outside is with the copy still
+Dec 30 10:20:07 worker-1 cleave[222]: cut 1: vx machine exec --no-terminal: error: the machine's worker, or init in the machine, does not answer
+Dec 30 10:20:07 worker-1 cleave[222]:   machine: mch_70925b9638b93cf14610
+Dec 30 10:20:07 worker-1 cleave[222]: Error: 1 not settled
+Dec 30 10:20:07 worker-1 systemd[1]: cleave.service: Main process exited, code=exited, status=1/FAILURE
+Dec 30 10:20:07 worker-1 systemd[1]: cleave.service: Failed with result 'exit-code'.
+Dec 30 10:20:07 worker-1 systemd[1]: Failed to start cleave.service - Cleave goes on with what it was doing when this worker stopped.
+Dec 30 10:20:09 worker-1 systemd[1]: cleave.service: Scheduled restart job, restart counter is at 1.
+Dec 30 10:20:09 worker-1 systemd[1]: Starting cleave.service - Cleave goes on with what it was doing when this worker stopped...
+Dec 30 10:20:10 worker-1 cleave[402]: cut 1: the split of mch_70925b9638b93cf14610 starts the original again, 16 connections at the copy mch_30d7e66639df2d23b784; `cleave drain 1` ends it
+Dec 30 10:20:10 worker-1 systemd[1]: Finished cleave.service - Cleave goes on with what it was doing when this worker stopped.
