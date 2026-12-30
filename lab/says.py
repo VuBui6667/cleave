@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.0 in docs/trials/46-*.log and 47-*.log, puts the numbers into the
-sentences below, and looks for each of these in the two documents. It ends with 1 if one is not there, or if a trial
-was not right. With --say it only prints the numbers.
+It counts what came of the trials with release 0.2.0 in docs/trials/46-*.log and 47-*.log, and of the mistakes in
+tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It ends
+with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
 import glob, math, os, re, sys
 
@@ -15,11 +15,18 @@ SAYS = {
         "Nobody waited longer than {P_WAIT_MOST} s",
         "{P_CAME} came, and nobody was refused",
         "{P_REFUSED} of {P_CAME_WITHOUT} were refused",
-        "one new version after the other for {MINUTES} minutes",
+        "for {MINUTES} minutes, {VERSIONS} in all",
         "In {KILLED} of {ROUNDS} rounds",
         "{ROWS} rows were written by {CLIENTS} clients",
+        "Nobody waited longer than {WAIT_OTHERS} s, except where",
+        "the longest wait was {LONGEST_MOST} s",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
+        "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
+    ],
+    "tests/README.md": [
+        "makes {MISTAKES} small mistakes in the program",
+        "{NOTICED} were noticed. Of the other {NOT} it says why not",
     ],
     "docs/replace.md": [
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
@@ -29,8 +36,11 @@ SAYS = {
         "| the new version serves after | {M_UP_WITHOUT} | {S_UP_WITHOUT} | {R_UP_WITHOUT} | {P_UP_WITHOUT} |",
         "| rounds, in each a new version unless Cleave was killed too early | {ROUNDS} |",
         "| in so many something was killed | {KILLED} |",
+        "| new versions that came | {VERSIONS} |",
         "| clients | {CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {ROWS} |",
+        "| the longest that one of them waited | {WAIT_OTHERS} s |",
+        "were held, and only the kernel was left to give them back after 11 s | {LONGEST_MOST} s |",
         "| times that a client went on with a copy | {MOVED}, held for {LONG_HELD} |",
         "| processes of the database that did the work | {PROCESSES} |",
         "| {M_REFUSED} of {M_CAME_WITHOUT} were refused | {S_REFUSED} of {S_CAME_WITHOUT} were refused | {R_REFUSED} of {R_CAME_WITHOUT} were refused | {P_REFUSED} of {P_CAME_WITHOUT} were refused |",
@@ -51,8 +61,9 @@ trials, wrong = {}, []
 for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/4[67]-*.log"))):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
         order, _, said = part.partition("\n")
-        if found := re.search(r"\./(?:replace|split|long)\.sh (\S+)", order):
-            trials[found[1]] = (order, said)
+        if found := re.search(r"\./(replace|split|long)\.sh (\S+)", order):
+            # The long ones have the names of short ones.
+            trials["long " * (found[1] == "long") + found[2]] = (order, said)
 
 
 def all_of(pattern, names, kind=float):
@@ -69,7 +80,7 @@ def from_to(numbers, form="{:.1f}", unit=" s"):
 def is_right(name):
     if name not in trials:
         wrong.append(f"there is no trial {name}")
-    elif not re.search(rf"(?m)^{re.escape(name)}: OK$", trials[name][1]):
+    elif not re.search(rf"(?m)^{re.escape(name.removeprefix('long '))}: OK$", trials[name][1]):
         wrong.append(f"{name} was not right")
 
 
@@ -119,6 +130,8 @@ minutes = {trials[name][0].split()[-1] for name in long}
 N |= {
     "MINUTES": " or ".join(sorted(minutes)),
     "RUNNERS": len(long),
+    # The first one that answers is not new.
+    "VERSIONS": f"{sum(count - 1 for count in all_of(r'(\d+) versions of the server have answered', long, int)):,}",
     "ROUNDS": f"{sum(all_of(r'(\d+) rounds, in \d+ of them', long, int)):,}",
     "KILLED": f"{sum(all_of(r'rounds, in (\d+) of them the command was killed', long, int)):,}",
     "CLIENTS": f"{sum(all_of(r'    ([\d,]+) clients in \d+ minutes', long, int)):,}",
@@ -129,6 +142,23 @@ N |= {
     "LONGEST": from_to(all_of(r"nobody lost a connection; the longest wait was ([\d.]+) s", long)),
     "ANOTHER_PORT": f"{sum(all_of(r'(\d+) of these processes had a server that went by another port', long, int)):,}",
 }
+# If all of Cleave is killed while everybody is held, only the kernel is left to give them back, after eleven seconds.
+# How long did anybody wait in the minutes that have no such round in them, nor just before or after?
+waits, given_back = [], 0
+for name in long:
+    lines = re.findall(r"(?m)^    ((?:minute|round) \d+: .*)", trials[name][1])
+    minutes = [number for number, line in enumerate(lines) if line.startswith("minute")]
+    back = [number for number, line in enumerate(lines) if "nobody went on with the copy; killed: all" in line]
+    given_back += len(back)
+    beside = {one for number in back for one in [m for m in minutes if m < number][-1:] + [m for m in minutes if m > number][:2]}
+    waits += [float(re.search(r"([\d.]+) s$", lines[number])[1]) for number in minutes if number not in beside]
+N |= {"GIVEN_BACK": given_back, "WAIT_OTHERS": f"{math.ceil(max(waits, default=0) * 10) / 10:.1f}"}
+N["LONGEST_MOST"] = N["LONGEST"].split()[-2] if long else "nothing"
+noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
+wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
+by_nobody = sum(by == "noticed by nobody" for _, by in noticed)
+words = "none one two three four five six seven eight nine ten eleven twelve".split()
+N |= {"MISTAKES": len(noticed), "NOTICED": len(noticed) - by_nobody, "NOT": words[by_nobody] if by_nobody < 13 else by_nobody}
 if "--say" in sys.argv:
     print("\n".join(f"{name:20} {number}" for name, number in N.items()))
 else:

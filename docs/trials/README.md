@@ -72,8 +72,8 @@ lab/count.py docs/trials/4[67]-*.log                          # release 0.2.0
 | `43-almost-0.2.0-more-runners.log` | 29 December 2026, 16:56 to 19:18 | twelve runners of GitHub's at once, and then six more | the same commit, for 100 minutes on each of the twelve. The six are for half an hour, two of them with the program of `16720df`, and each call of `vx` is written down. At the end it is looked what a killed call leaves in a machine |
 | `44-almost-0.2.0.log` | 29 December 2026, 19:29 to 22:04 | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | `edba844`, with that mended too: all of it a third time, and `split` with it. The next file showed that one of the mends was a mistake |
 | `45-almost-0.2.0-twelve-runners.log` | 29 December 2026, 19:24 to 21:13, and 22:37 to 30 December, 00:46 | twelve runners of GitHub's at once, and then 27 more | the same commit, for 100 minutes on each of the twelve. The others are for 45 minutes, and the command is killed just after it has given the clients to the copy: 16 of them with `3780378`, in which that mistake is taken back, to find what was wrong with `rows-7`, and eleven with `d67bdc2`, in which it is mended |
-| `46-release-0.2.0.log` | @@WHEN46@@ | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, @@COMMIT@@: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
-| `47-release-0.2.0-twelve-runners.log` | @@WHEN47@@ | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
+| `46-release-0.2.0.log` | 30 December 2026, 01:26 to 04:28 | two workers and an ingress node on a runner of GitHub's, in two new labs, with Virtax 0.1.25 | **the program of release 0.2.0**, `252ccf9`: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, `try.sh`, and an hour of new versions |
+| `47-release-0.2.0-twelve-runners.log` | 30 December 2026, 01:05 to 03:07 | twelve runners of GitHub's at once | the same commit: 100 minutes on each |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -82,13 +82,13 @@ that has changed is what the program says. All of it ran on runners of GitHub Ac
 
 ## All of them, in one table
 
-1,114 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the while. Most were in labs on
-GitHub's runners: two processors, nested KVM, and either one server with everything on it or two workers, which share
-one computer there. Others were on two servers at AWS, on different hardware. At the end of each trial what the clients
-had got was compared byte for byte, and the money was counted. This directory has the log of every one, and says which
-version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4, 25 with that of release 0.1.5 and 64
-with that of release 0.1.6, which were built from the same sources but for their numbers. **All of the last 64 were
-right, and the 60 before them.** `lab/count.py` counts.
+Until release 0.1.6 there were 1,114 trials on Virtax 0.1.19 and 0.1.21 to 0.1.25, with clients who were busy all the
+while. Most were in labs on GitHub's runners: two processors, nested KVM, and either one server with everything on it or
+two workers, which share one computer there. Others were on two servers at AWS, on different hardware. At the end of
+each trial what the clients had got was compared byte for byte, and the money was counted. This directory has the log of
+every one, and says which version of Cleave it was: 52 are with release 0.1.3, 53 with that of release 0.1.4, 25 with
+that of release 0.1.5 and 64 with that of release 0.1.6, which were built from the same sources but for their numbers.
+**All of the last 64 were right, and the 60 before them.** `lab/count.py` counts.
 
 | | Virtax | Trials | Right | Held, or away | The others |
 | --- | --- | --- | --- | --- | --- |
@@ -104,6 +104,19 @@ In 286 of those that were right the command or its second process was killed, at
 both. The connection or the service always ended up in one place, and of what Cleave makes in a cluster for a hand-over
 nothing was left. 59 trials were with [our change](../../patches/README.md) to Virtax, and all others with Virtax as it
 is.
+
+Since then there were 352 more, all with Virtax 0.1.25 on GitHub's runners:
+
+| | Trials | Right | The others |
+| --- | --- | --- | --- |
+| `replace`, with release 0.2.0 (files 46 and 47) | 33 | 33 | |
+| the same for a long time, 21 hours in all | 13 | 13 | |
+| `split`, with release 0.2.0 | 15 | 15 | |
+| `replace`, while that was made (files 39 to 45) | 173 | 169 | By the script. In none of them anybody lost anything |
+| the same for a long time | 92 | 63 | One by the script, and 28 by faults of ours that are mended. Eighteen of these were there to show a fault, with the program as it was before the mend |
+| `split`, while that was made | 26 | 26 | |
+
+Not counted are those in which the same servers were started again without Cleave.
 
 **And three servers for an hour each**, between two servers at AWS. Clients come, stay for a while and leave. The
 machine divides, the copy goes to the other server and ends when its clients have left, and then it divides again. In
