@@ -130,11 +130,11 @@ strike() {
 dies() {
     local after at; after=$(printf '%d.%02d' $(($1 / 100)) $(($1 % 100)))
     if [ "$DIES" = early ]; then
-        sleep "$after"; ! grep -q "need the original no more" "$2" || return
+        sleep "$after"; ! grep -q "nobody needs the original any more" "$2" || return
         at="$after s after it was begun, at: $(tail -n 1 "$2" | sed 's/^ *[0-9.]* s *//')"
     else
-        for _ in $(seq 6000); do ! grep -q "need the original no more" "$2" 2>/dev/null || break; sleep 0.01; done
-        grep -q "need the original no more" "$2" || return
+        for _ in $(seq 6000); do ! grep -q "nobody needs the original any more" "$2" 2>/dev/null || break; sleep 0.01; done
+        grep -q "nobody needs the original any more" "$2" || return
         sleep "$after"; at=$(stage)
         case $at in "started null") ;; "" | started*) return ;; esac
         at="$after s after nobody needed the original, at: $at"
@@ -180,7 +180,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
         case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "$R/$ROUNDS") ;; esac
-        : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1000 || echo 1700))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
+        : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
@@ -221,8 +221,8 @@ if [ $OF = rows ]; then
     # Those that a machine takes itself begin at 32768.
     echo "    $(sql "select count(distinct by) || ' of these processes had a server that went by another port than it knew, and wrote ' || count(*) || ' rows' from rows where port < 32768")"
     echo "    in $(cat "$R"/[0-9]* | grep -c "the server has begun .* since then") rounds it had begun something with the database just before its machine was copied, and that went along as well"
-    # Nobody hangs there for a server that is gone.
-    HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "$HANG" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
+    # Nobody hangs there for a server that is gone, unless that has died with its worker.
+    [ "${DIES:-}" = early ] || HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "${HANG:-0}" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
 fi
 HELD=($(printf '%s\n' "${HELD[@]}" | sort -n))
 [ $ROUNDS = 0 ] || echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[${#HELD[@]} ? ${#HELD[@]} - 1 : 0]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"

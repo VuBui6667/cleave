@@ -10,6 +10,7 @@
 # address of this server, for the control node. Both need KVM, a kernel of 6.17
 # or later and sudo without a password, and may send each other everything.
 # We have used it on two virtual machines at a cloud, on different hardware.
+# MACHINES=10.200.0.0/16: the machines' addresses, if the servers' own are among Virtax's usual ones.
 #
 # EDGE=ubuntu@10.0.0.13: a third server is the ingress node, as it has to be for
 # --edge and for `cleave replace`, with ports from 30000 on for whoever is outside.
@@ -37,6 +38,15 @@ for one in virtax-worker-0 virtax-worker-1; do
     ssh $one 'echo "$(hostname): $(. /etc/os-release; echo $PRETTY_NAME), kernel $(uname -r), $(nproc) processors of $(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | xargs), $(free -m | awk "/Mem:/{print \$2}") MiB"
         sudo -n test -c /dev/kvm && sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends dkms jq bc clang libbpf-dev linux-headers-$(uname -r) >/dev/null'
 done
+# As a /32: with a wider one, what the machines send to the outside may leave with
+# this address, and a cloud lets only the first one of a card out: so do the containers.
+WIDE=$(ip -o -4 addr show dev "$CARD" | grep -oE " ${CONTROL//./\\.}/[0-9]+" | grep -v /32 | tr -d ' ' || true)
+if [ -n "$WIDE" ]; then
+    FIRST=$(ip -o -4 addr show dev "$CARD" | grep -oE " ${ADDRESS//./\\.}/[0-9]+" | tr -d ' ')
+    printf 'addr del %s dev %s\naddr replace %s dev %s\n' "$WIDE" "$CARD" "$FIRST" "$CARD" | sudo ip -batch -
+    ip route | grep -q '^default' || sudo netplan apply
+fi
+ip -o -4 addr | grep -qF " $CONTROL/" || sudo ip addr add "$CONTROL/32" dev "$CARD"
 if [ "$EDGE" = here ]; then
     command -v docker >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null
     docker() { sudo docker "$@"; }; sudo usermod -aG docker "$USER"
@@ -66,15 +76,6 @@ if [ -n "$CROWD" ]; then
     command -v docker >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null
 fi
 CARD_1=$(ssh virtax-worker-1 'ip -4 route get 1.1.1.1' | grep -oP 'dev \K\S+')
-# As a /32: with a wider one, what the machines send to the outside may leave with
-# this address, and a cloud lets only the first one of a card out.
-WIDE=$(ip -o -4 addr show dev "$CARD" | grep -oE " ${CONTROL//./\\.}/[0-9]+" | grep -v /32 | tr -d ' ' || true)
-if [ -n "$WIDE" ]; then
-    FIRST=$(ip -o -4 addr show dev "$CARD" | grep -oE " ${ADDRESS//./\\.}/[0-9]+" | tr -d ' ')
-    printf 'addr del %s dev %s\naddr replace %s dev %s\n' "$WIDE" "$CARD" "$FIRST" "$CARD" | sudo ip -batch -
-    ip route | grep -q '^default' || sudo netplan apply
-fi
-ip -o -4 addr | grep -qF " $CONTROL/" || sudo ip addr add "$CONTROL/32" dev "$CARD"
 echo "from one to the other: $(ping -c 20 -i 0.2 -q "${OTHER#*@}" | tail -n 1)"
 
 step "a pool for both, over NVMe/TCP"
@@ -100,6 +101,7 @@ version = "$VERSION"
 
 [cluster]
 name_servers = ["1.1.1.1", "8.8.8.8"]
+addresses = "${MACHINES:-10.64.0.0/10}"
 
 [cluster.worker.storage.target]
 paths = ["$ADDRESS:4420"]

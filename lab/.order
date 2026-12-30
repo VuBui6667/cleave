@@ -1,1 +1,1 @@
-cd ~/.cleave-lab/crowd/early-2; stat -c '%y %n' [0-9]* | cut -c12-23,36-; for f in 1 2 3 4; do tail -4 $f.struck; done; sudo journalctl --since "10:40:00" --until "10:41:30" -o short-precise --no-pager 2>/dev/null | grep -i "cleave\|virtax" | cut -c1-220 | tail -60
+echo stop
