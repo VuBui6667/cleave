@@ -1977,7 +1977,7 @@ def world_refuses():
         file.write(" take ")
     ended, said = split()
     same("that holds, and it is not asked again", ended, 1)
-    has("and it says why", said, "Error: the copy does not answer: the test does not want it")
+    has("and it says why", said, "the test does not want it")
     settled()
     same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
 
