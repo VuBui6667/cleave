@@ -284,12 +284,23 @@ class Server:
                 pass
         self.select.modify(sock, 3 if state[3] else 1, "client")
 
+    def tells(self, *what):
+        """It is done, and only now it connects to the other machine, to say so there."""
+        try:
+            with socket.create_connection((OTHER, DATA), timeout=60) as there:
+                there.sendall(b"%s %d %d\n" % (what[0].encode(), *what[1:]))
+                self.log("told", there.recv(10))
+        except OSError as error:
+            self.log("told", error)
+
     def work(self):
         """What takes a while changes something on another machine, and is answered then. If the client has gone meanwhile
         it is done as well."""
         for sock, work in [(None, self.left), *((sock, state[4]) for sock, state in self.all.items())]:
             while work and work[0][0] <= time.monotonic():  # one after the other, as they were asked for
                 one = work.pop(0)
+                if os.path.exists(f"{PLAY}/tells"):
+                    threading.Thread(target=self.tells, args=one[1:], daemon=True).start()
                 with open(f"{PLAY}/done", "a") as done:
                     print(*one[1:], file=done)
                 if sock:
@@ -3323,7 +3334,7 @@ def world_replace():
         has("it says how far it is", said, what)
     done = [line.split(" ", 1)[1].strip() for line in open(f"{PLAY}/calls")]
     done = [{"machine stop mch_0": "stops"}.get(one, "writes it to the disk" if one.endswith("-- sh -c sync") else "gets it" if "echo second" in one else None) for one in done]
-    same("what is new is on the disk before the machine is stopped", [one for one in done if one], ["gets it", "writes it to the disk", "stops"])
+    same("it starts afresh, and what is new is on the disk before it is stopped", [one for one in done if one], ["stops", "gets it", "writes it to the disk", "stops"])
     has("who asks hears of it", cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy")
     news = come(12)
     same("whoever comes gets what is new", count(news.by()), {"second": 12})
@@ -3745,7 +3756,7 @@ def world_replace_inner():
     same("those are with the copy too", [count(inner.by()), inner.wrong()], [{copy(): 2}, []])
     has_not_waited("and have not waited longer than the others", *inner.all)
     same("and who comes from there now gets what is new", count(there(lambda: Clients(4)).by()), {"second": 4})
-    same("it has started again once", open(f"{PLAY}/calls").read().count(" machine start "), 1)
+    same("it has started afresh, and once more with what is new", open(f"{PLAY}/calls").read().count(" machine start "), 2)
     ends_well(come, "other")
     same("nor is anything left at the other machine", [len(glob.glob("/sys/fs/bpf/cleave/*edge*")), len(glob.glob("/sys/fs/bpf/cleave/EDGE*"))], [0, 0])
 
@@ -3782,6 +3793,41 @@ def world_replace_keeps():
     same("the other end hears that it is over", wait(lambda: data.all[0].over), "end")
     before = data.all[-1].many
     same("and what is new goes on", [wait(lambda: data.all[-1].many > before + 20), count(news.by()), news.wrong()], [True, {"second": 6}, []])
+
+
+def world_replace_works():
+    print("== the server has nothing open with others, but is at work for its clients, and tells another machine once it is done")
+    world(0)
+    come, there, told = edge(), another(), []
+    door = there(lambda: socket.create_server((OTHER, DATA)))
+
+    def hears():
+        while True:
+            sock, peer = door.accept()
+            if line := sock.makefile("rb").readline():
+                told.append((line.decode().split(), peer[0]))
+                sock.sendall(b"well")
+            sock.close()
+
+    threading.Thread(target=hears, daemon=True).start()
+    clients = come(12)
+    for file, what in ("tells", ""), ("works", "5"):
+        with open(f"{PLAY}/{file}", "w") as one:
+            one.write(what)
+    time.sleep(0.5)  # each of them has asked for something that takes five seconds
+    os.unlink(f"{PLAY}/works")
+    comers = Comers(come)
+    # And it takes a while to get what is new there, in which the original would have time to do it as well.
+    words = ["--new", f"sleep 8; echo second >{PLAY}/version"]
+    ended, said = replace(come, None, words=words)
+    is_replaced(ended, said, clients, comers, "original")
+    has("the original starts afresh before it is given something new", said, "it has started afresh")
+    names = {one.name for one in clients.all}
+    often = collections.Counter((who, number) for (who, number, _), _ in told if who in names)
+    same("the other machine is told by each of them", {who for who, _ in often}, names)
+    same("and of nothing twice", sorted(one for one, times in often.items() if times > 1)[:5], [])
+    same("nor by the original", [one for one in told if one[0][0] in names and one[1] == ORIGINAL][:3], [])
+    ends_well(come, "other")
 
 
 def begins(address, door, when="begins"):
