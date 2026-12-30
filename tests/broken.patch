@@ -2689,6 +2689,7 @@
  			return 0;
 
 # The original is stopped while another machine that has begun just before still comes by way of it
+# not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -301,3 +301,3 @@

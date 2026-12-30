@@ -8,14 +8,14 @@ runs the tests that have to do with that file until one fails, and fails again
 when only that is run. In the end the same tests run without any mistake: if one
 fails then too, what it has noticed says nothing.
 
-    sudo tests/broken.py [--part 1/4] [--new] [WORDS...]
+    sudo tests/broken.py [--part 1/4] [--new] [--worlds WORLD,WORLD...] [WORDS...]
 
 WORDS: only those that have one of them in their title, where an underscore stands
 for a blank. With --new only those below whose title it says that they have not been
-run yet. All together take a
-processor for some three hours. With --part several runs share them, and may go
-on at the same time: each has its own tree, its own /var/lib/cleave and its own
-/sys/fs/bpf.
+run yet. All together take a small machine for some two days. With --part several
+runs share them, and may go on at the same time: each has its own tree, its own
+/var/lib/cleave and its own /sys/fs/bpf. With --worlds only these of split.py are
+run, once, and all that they say is shown.
 """
 
 import argparse, os, re, shutil, subprocess, sys, tempfile, time
@@ -59,6 +59,7 @@ arguments = argparse.ArgumentParser()
 arguments.add_argument("words", nargs="*")
 arguments.add_argument("--part", default="1/1")
 arguments.add_argument("--new", action="store_true")
+arguments.add_argument("--worlds", type=lambda all: all.split(","), default=[])
 arguments = arguments.parse_args()
 part, parts = map(int, arguments.part.split("/"))
 
@@ -72,6 +73,10 @@ def fails(test, tree):
     for kind, where in PLACES:
         subprocess.run(["umount", "--lazy", where], check=True)
         subprocess.run(["mount", "-t", kind, "none", where], check=True)
+    if arguments.worlds:
+        done = run("tests/split.py", PROGRAM, *arguments.worlds, cwd=tree)
+        print(done.stdout + done.stderr)
+        return f"ended with {done.returncode}" if done.returncode else None
     done = run(*TESTS[test], cwd=tree)
     if done.returncode == 0:
         return None

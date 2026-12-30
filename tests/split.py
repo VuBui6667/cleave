@@ -1942,6 +1942,46 @@ def world_comes_late():
     same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
 
 
+def world_killed_meanwhile():
+    print("== the command is killed while Virtax does something for it")
+    clients = world(4)
+    with open(f"{PLAY}/slow-machine-capture", "w") as file:
+        file.write("8")
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    same("it is ordered", wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-capture"), 20), True)
+    since = time.monotonic()
+    begun.kill()
+    begun.wait()
+    same("whoever comes after it is done", wait(lambda: not journals(), 30), True)
+    time.sleep(max(0, since + 9 - time.monotonic()))
+    print("and what was ordered does not come after that")
+    settled()
+    same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
+
+
+def world_nobody_reads():
+    print("== nobody hears any more what it says")
+    clients = world(4)
+    hears, says = os.pipe()
+    os.close(hears)
+    ended = subprocess.run([CLEAVE, "split", "web", "--port", str(PORT)], stdout=says, stderr=says, timeout=40).returncode
+    os.close(says)
+    same("it is done all the same", [ended, count(clients.by())], [0, {"original": 2, copy(): 2}])
+    same("nobody has noticed", clients.wrong(), [])
+
+
+def world_refuses():
+    print("== what Cleave has put into the copy says that it cannot be done")
+    clients = world(4)
+    with open(f"{PLAY}/refuses", "w") as file:
+        file.write(" take ")
+    ended, said = split()
+    same("that holds, and it is not asked again", ended, 1)
+    has("and it says why", said, "Error: the copy does not answer: the test does not want it")
+    settled()
+    same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
+
+
 def world_told_twice():
     print("== they have a while, and then it is asked again that they go")
     clients = world(4)
@@ -2862,6 +2902,28 @@ def world_half_over():
         one.leaves = True
     drain.join(30)
     same("then it goes", done, [0])
+
+
+def world_half_over_silent():
+    print("== somebody has said all, and the server takes its time with the answer, when the copy shall go")
+    world(2)
+    same("it is done", split()[0], 0)
+    who = None
+    while who != copy():
+        late = socket.create_connection((ORIGINAL, PORT), timeout=20)
+        late.sendall(b"1\n")
+        who = late.recv(1 << 16).split()[1].decode()
+    os.kill(int(pid(copy())), signal.SIGSTOP)
+    late.sendall(b"1\n")
+    late.shutdown(socket.SHUT_WR)
+    same("it is to go", cleave("drain", 1, "--detach")[0], 0)
+    time.sleep(8)  # nobody says anything, for longer than last words may take then
+    os.kill(int(pid(copy())), signal.SIGCONT)
+    try:
+        heard = [late.recv(1 << 16), late.recv(1 << 16)]
+    except OSError as error:
+        heard = [error]
+    same("he hears the answer, and the end", heard, [answer(who.encode(), 2, 2), b""])
 
 
 def asked():
@@ -4166,12 +4228,12 @@ def world_replace_inner_late():
     world(0)
     come, there = edge(), another()
     clients, inner, comers = come(4), there(lambda: Clients(2)), Comers(come)
-    same("it is killed", replace(come, die_at="given")[0], -9)
     with open(f"{PLAY}/slow-machine-start", "w") as file:
         file.write("8")  # so long nobody hears anything by the original's tap
     # He has looked who is there, and says it to the copy first.
     with open(f"{PLAY}/waits", "w") as file:
         file.write("may-be-direct")
+    same("it is killed", replace(come, die_at="given")[0], -9)
     result("somebody goes on", wait(lambda: os.path.exists(f"{PLAY}/waited"), 30), cleave("settle")[1])
     late = there(lambda: Clients(2))
     same("they get to the copy by way of the original", count(late.by()), {copy(): 2})
