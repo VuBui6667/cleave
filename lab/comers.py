@@ -138,23 +138,12 @@ def put(visit, until):
     line.close()
 
 
-there_now = {}
-
-
-def stalls():
-    for visit in list(there_now.values()):
-        if time.monotonic() < END - 2 and time.monotonic() - visit.last > 5 and not getattr(visit, "told", False):
-            visit.told = True
-            print(f"STALL port {visit.by} number {visit.number} at {time.strftime('%T', time.gmtime())}, silent for {time.monotonic() - visit.last:.1f} s, rows {written.get(visit.number, 0)}", flush=True)
-
-
 def place(go):
     global came
     while time.monotonic() < END:
         with turn:
             came += 1
             visit = Visit(came)
-            there_now[threading.get_ident()] = visit
         try:
             why = go(visit, min(time.monotonic() + random.uniform(*STAY), END))
         except Exception as error:
@@ -179,7 +168,6 @@ if KIND != "sums":
         time.sleep(2 / MANY)  # not all at the same moment
     while there := sum(one.is_alive() for one in places):
         time.sleep(0.2)
-        stalls()
         if time.monotonic() > said + 60:
             minute(time.monotonic(), there)
     if KIND == "rows":

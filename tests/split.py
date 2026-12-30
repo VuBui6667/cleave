@@ -4126,6 +4126,28 @@ def world_replace_alone():
     ends_well(come)
 
 
+def world_replace_inner_late():
+    print("== the command is killed, and one more comes from another machine just before the edge is told by whoever goes on")
+    world(0)
+    come, there = edge(), another()
+    clients, inner, comers = come(4), there(lambda: Clients(2)), Comers(come)
+    same("it is killed", replace(come, die_at="given")[0], -9)
+    with open(f"{PLAY}/slow-machine-start", "w") as file:
+        file.write("8")  # so long nobody hears anything by the original's tap
+    # He has looked who is there, and says it to the copy first.
+    with open(f"{PLAY}/waits", "w") as file:
+        file.write("may-be-direct")
+    result("somebody goes on", wait(lambda: os.path.exists(f"{PLAY}/waited"), 30), cleave("settle")[1])
+    late = there(lambda: Clients(2))
+    same("they get to the copy by way of the original", count(late.by()), {copy(): 2})
+    os.unlink(f"{PLAY}/waited")
+    result("it is done", wait(lambda: "ends when nobody" in cleave("settle")[1], 60), cleave("settle")[1])
+    is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
+    same("all from there are with the copy", [count(inner.by()), count(late.by()), inner.wrong() + late.wrong()], [{copy(): 2}, {copy(): 2}, []])
+    has_not_waited("and nobody has waited for the original", *inner.all, *late.all)
+    ends_well(come, "other")
+
+
 def is_killed_at(at, has_data=False):
     def killed():
         print(f"== whoever stays with it is killed at: {at}{', and the server has everything from another machine' * has_data}")
