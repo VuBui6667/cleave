@@ -15,6 +15,8 @@
 # --edge and for `cleave replace`, with ports from 30000 on for whoever is outside.
 # CROWD=ubuntu@10.0.0.14: and those live on a fourth, in Docker's containers.
 # Neither needs KVM, and both can be small.
+# EDGE=here: a container on this server is the ingress node, and whoever is outside lives in one beside it. So there is only one
+# other server, and if that loses its power nobody else does: OF=rows REPLACE=1 DIES=1 lab/long.sh.
 set -euo pipefail
 [ "${THROWAWAY:-}" = yes ] || { echo "Virtax has no uninstall, and the disk is written over. If that is what you want: THROWAWAY=yes $0 $*" >&2; exit 1; }
 OTHER=${1:?} DISK=${2:?} CONTROL=${3:?} EDGE=${EDGE:-} CROWD=${CROWD:-}
@@ -22,6 +24,8 @@ VERSION=${VIRTAX_VERSION:-0.1.27} RELEASES=https://storage.googleapis.com/virtax
 step() { printf '\n== %s (at %s s)\n' "$*" "$SECONDS"; }
 [ -z "$(lsblk -no FSTYPE,MOUNTPOINT "$DISK" | tr -d ' \n')" ] || { echo "$DISK is not empty" >&2; exit 1; }
 CARD=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \K\S+') ADDRESS=$(ip -4 route get 1.1.1.1 | grep -oP 'src \K\S+')
+
+. "$(cd "$(dirname "$0")" && pwd)/host.sh"
 
 step "the two servers"
 [ -f ~/.ssh/lab ] || { echo "no ~/.ssh/lab: a key by which this server may come to both" >&2; exit 1; }
@@ -33,6 +37,24 @@ for one in virtax-worker-0 virtax-worker-1; do
     ssh $one 'echo "$(hostname): $(. /etc/os-release; echo $PRETTY_NAME), kernel $(uname -r), $(nproc) processors of $(grep -m1 "model name" /proc/cpuinfo | cut -d: -f2 | xargs), $(free -m | awk "/Mem:/{print \$2}") MiB"
         sudo -n test -c /dev/kvm && sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends dkms jq bc clang libbpf-dev linux-headers-$(uname -r) >/dev/null'
 done
+if [ "$EDGE" = here ]; then
+    command -v docker >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io >/dev/null
+    docker() { sudo docker "$@"; }; sudo usermod -aG docker "$USER"
+    # The other server gets there by way of this one, and everything goes as it is.
+    docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 \
+        -o com.docker.network.bridge.enable_ip_masquerade=false -o com.docker.network.bridge.gateway_mode_ipv4=nat-unprotected lab >/dev/null
+    sudo sysctl -qw net.ipv4.ip_forward=1
+    for way in -i -o; do sudo iptables -I DOCKER-USER $way lab0 -j ACCEPT; done
+    sudo iptables -t nat -I POSTROUTING -s 192.168.77.0/24 -o "$CARD" -j MASQUERADE
+    sudo iptables -t nat -I POSTROUTING -s 192.168.77.0/24 -d "${OTHER#*@}" -j RETURN
+    ssh virtax-worker-1 "printf '%s\n' '[Unit]' 'Before=virtax-worker.service' 'After=network-online.target' 'Wants=network-online.target' '[Service]' 'Type=oneshot' 'ExecStart=/usr/sbin/ip route replace 192.168.77.0/24 via $ADDRESS' 'RemainAfterExit=yes' '[Install]' 'WantedBy=multi-user.target' | sudo tee /etc/systemd/system/way-to-lab.service >/dev/null
+        sudo systemctl enable --now --quiet way-to-lab"
+    PACKAGE=virtax-host-dkms_${VERSION}_all.deb IMAGE=$HOME/ingress-0; mkdir -p "$IMAGE"
+    curl -fsSL "$RELEASES/releases/$VERSION/$PACKAGE" -o "$IMAGE/$PACKAGE"; ssh-keygen -y -f ~/.ssh/lab >"$IMAGE/lab.pub"
+    image "$IMAGE"; host ingress-0 192.168.77.4 ""
+    EDGE=lab@192.168.77.4; known virtax-ingress-0 "$EDGE"
+    for _ in $(seq 60); do ssh -o ConnectTimeout=2 virtax-ingress-0 'sudo -n true' 2>/dev/null && break; sleep 1; done
+fi
 if [ -n "$EDGE" ]; then
     known virtax-ingress-0 "$EDGE"
     ssh virtax-ingress-0 'echo "$(hostname): kernel $(uname -r), $(nproc) processors, for whoever comes in"; sudo -n true'
@@ -134,7 +156,7 @@ export VIRTAX_API="$CONTROL"
 export VIRTAX_API_KEY="\$(cat "$CLUSTER/.virtax-state/api-key")"
 ENV
 # Root here has no names for them.
-[ -z "$EDGE" ] || echo "export INGRESS=\"ssh -F $HOME/.ssh/config virtax-ingress-0 sudo\"" >>"$CLUSTER/env"
+[ -z "$EDGE" ] || [ "$EDGE" = lab@192.168.77.4 ] || echo "export INGRESS=\"ssh -F $HOME/.ssh/config virtax-ingress-0 sudo\"" >>"$CLUSTER/env"
 [ -z "$CROWD" ] || echo 'export DOCKER_HOST=ssh://virtax-crowd' >>"$CLUSTER/env"
 . "$CLUSTER/env"
 vx node list

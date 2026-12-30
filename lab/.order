@@ -1,1 +1,2 @@
-cd lab; ./clean.sh crowd >/dev/null 2>&1; OF=rows REPLACE=1 DIES=early ./long.sh early-1 8 2>&1 | grep -v "^│" | cut -c1-600 | tail -50
+. ~/virtax/env; cd ~/.cleave-lab/crowd/early-1; for f in 1 2; do echo "== $f"; cut -c1-300 $f | uniq -c | head -60; done
+docker exec worker-1 sh -c 'ls -la /var/lib/cleave; cat /var/lib/cleave/*.json' | cut -c1-3000; vx machine list
