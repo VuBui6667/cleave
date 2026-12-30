@@ -79,46 +79,20 @@ done, and 8.1 with a copy on the other worker, once each ([log](trials/31-replac
 
 ## A server that has its data elsewhere
 
-PostgREST answers by HTTP, and has what it is asked for done by a PostgreSQL in another machine, by ten connections or
-so that it keeps open. In `lab/replace.sh NAME rows` version 16.8 becomes 18.0 while eight clients have one row after
-the other written, each of which takes 0.2 s, and a ninth has asked for one that takes 70 s. That is one transaction,
-and it is open all the while. The database writes down with each row by which of its processes it came.
+PostgREST answers by HTTP, and has what it is asked for done by a PostgreSQL, here in another machine. Two things happen
+there that do not happen with the others.
 
-| | `cleave replace` | The machine started again without it |
-| --- | --- | --- |
-@@ROWS@@
+**A row may be written twice.** Each takes 0.2 s here, so most of the time eight are under way. When the machine is
+copied both halves know of them, and both do the work. With `--finish 0`, which is not to mind that, 8 of 2,256 rows
+were there twice, in each of three trials. So Cleave does mind it by itself where a server is connected to somebody
+else: the server first answers everybody who has asked, while nobody may ask anything new, and then the machine is
+copied. That took 0.1 to 0.3 s, and none of 17,984 rows was there twice, in eight trials. Whoever cannot wait for that
+is told so, and nothing is divided.
 
-```
-$ cleave replace box --port 3000 --to worker-1 --edge "docker exec -i ingress-0" \
-    --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-@@SAID@@
-```
-
-**Nobody is told of an error, and nothing is done twice.** The copy has the server with its ten connections, and goes on
-with them where the original was. The original, which believes the same, says nothing to anybody from the moment of the
-hold until it has started again ([how](design.md#what-the-server-has-with-other-machines-goes-along)). As it is asked to
-stop in the middle of all that, and never hears an answer, Virtax ends it after ten seconds. It starts once before it
-gets what is new, and once with it: so the new version serves some twelve seconds later than with a server that has no
-connections of its own. Nobody waits for that, as the copy serves whoever comes.
-
-**If the database is on the other worker** it is the same with `--worker "ssh worker-1"`: there it is led to the copy at
-its own tap. Without that `replace` says what is missing, and changes nothing.
-
-Until release 0.1.6 these connections broke in the copy. PostgREST noticed when it used one, told its client that
-something went wrong (503), and made another one. And as both halves had the same work under way, 8 of 2,256 rows were
-there twice in each of three trials, unless everybody had his answer first.
-
-### Again and again, and killed at any moment
-
-`OF=rows REPLACE=1 lab/long.sh` gives the same server one version after the other, 16.8 and 18.0 in turn. 16 clients at
-a time come, have rows written for 3 to 20 s, and leave, and one more comes for each who leaves. Every eightieth row or
-so takes 8 s. As soon as the new version serves the copy is told to end when nobody is there any more, and then the next
-round begins. In five of six rounds something is killed with `SIGKILL`: the command, the process that comes after it, or
-every process of Cleave on that computer. Half of the time that is at a random moment of the first 30 s, and half of the
-time in the first 1.5 s, in which it is decided who goes on. If all of it was killed nobody comes to help for 12 s. At
-the end the rows that somebody was told of are compared with those that the database has.
-
-@@LONG@@
+**The copy has to connect to the database again.** The connections that it knows are the original's. PostgREST notices
+when it uses one, tells its client that something went wrong (503), and makes another one. Each of the eight was told so
+once or twice, and so were 9 of the 811 who came one after the other. A client that asks again after a 503, as ours do,
+gets its answer then. With a server that tries again by itself nobody would see it.
 
 ## One of ours, that is asked for every answer
 
