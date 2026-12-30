@@ -114,6 +114,31 @@ not become one by that: what each half has come to know stays its own
 **`cleave settle`** finishes or undoes what is left if a command was killed together with its second process. **`cleave
 show`** says who owns which connection.
 
+If the worker itself loses its power nothing of Cleave runs there when it is back, and the journal waits for `cleave
+settle`. This has systemd say it, as `/etc/systemd/system/cleave.service`, with the three variables from above in
+`/root/cleave-env`:
+
+```ini
+[Unit]
+Description=Cleave goes on with what it was doing when this worker stopped
+After=network-online.target virtax-worker.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+EnvironmentFile=/root/cleave-env
+ExecStart=/usr/local/bin/cleave settle
+Restart=on-failure
+RestartSec=2
+# Whoever stays with it goes on when the command has ended.
+KillMode=process
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
 ## More to look at, in a cluster of your own
 
 For these `cleave` has to be installed, and they need what [`try.sh`](../README.md#try-it) needs:

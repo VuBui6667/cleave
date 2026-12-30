@@ -25,7 +25,9 @@
 # also in the one between the question what it has and the copy.
 # DIES=1, with OF=rows REPLACE=1: the server's machine is on the other worker, and Cleave runs there. In each round that whole
 # worker is ended as if by the loss of its power, at any moment from when nobody needs the original any more until somebody
-# serves there again, and `cleave settle` goes on when it is back. The database, the clients and the ingress node are elsewhere.
+# serves there again. When it is back systemd starts `cleave settle` there, as docs/commands.md has it, and nobody else says anything.
+# The database, the clients and the ingress node are elsewhere. DIES=early: at any moment before that, in which the original dies
+# with it, and the copy too as long as it has not moved. Then clients are lost, as they are with any machine, and are counted.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -49,11 +51,12 @@ if [ -n "${DIES:-}" ]; then
     there_is /usr/local/bin/cleave 755 <"$(command -v cleave)"; there_is /usr/local/bin/vx 755 <"$(command -v vx)"
     $SECOND mkdir -p /root/.ssh; there_is /root/.ssh/lab 600 <~/.ssh/lab
     sed 's|IdentityFile .*|IdentityFile /root/.ssh/lab|' ~/.ssh/config | there_is /root/.ssh/config 600
-    printf 'export VIRTAX_API=%q VIRTAX_API_KEY=%q CLEAVE_VX=/usr/local/bin/vx\n' "$VIRTAX_API" "$VIRTAX_API_KEY" | there_is /root/cleave-env 600
-    $SECOND sync
+    printf '%s\n' "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" CLEAVE_VX=/usr/local/bin/vx | there_is /root/cleave-env 600
+    sed -n '/^\[Unit\]/,/^WantedBy/p' "$HERE/../docs/commands.md" | there_is /etc/systemd/system/cleave.service 644
+    $SECOND systemctl enable --quiet cleave; $SECOND sync
     INGRESS="ssh virtax-ingress-0 sudo" APART=1
     ORDER='printf "%s\n" "$1" | $SECOND sh'
-    as_root() { { echo '. /root/cleave-env'; printf 'exec cleave'; printf ' %q' "$@"; echo ' </dev/null'; } | $SECOND bash; }
+    as_root() { { echo 'set -a; . /root/cleave-env'; printf 'exec cleave'; printf ' %q' "$@"; echo ' </dev/null'; } | $SECOND bash; }
     # Without a word to anybody, and it comes back as after a loss of power.
     ENDS=${ENDS:-docker kill -s KILL worker-1; docker start worker-1}
 fi
@@ -125,12 +128,18 @@ strike() {
 # Ends the whole worker of the original, so many hundredths of a second after the command has said in this file that nobody needs
 # it there any more, and waits until it is back. Not if somebody serves there by then: who has come to him would be gone with him.
 dies() {
-    local after; after=$(printf '%d.%02d' $(($1 / 100)) $(($1 % 100)))
-    for _ in $(seq 6000); do ! grep -q "need the original no more" "$2" 2>/dev/null || break; sleep 0.01; done
-    grep -q "need the original no more" "$2" || return
-    sleep "$after"; local at; at=$(stage)
-    case $at in "started null") ;; "" | started*) return ;; esac
-    eval "$ENDS" >/dev/null 2>&1; echo "the worker, $after s after nobody needed the original, at: $at"
+    local after at; after=$(printf '%d.%02d' $(($1 / 100)) $(($1 % 100)))
+    if [ "$DIES" = early ]; then
+        sleep "$after"; ! grep -q "need the original no more" "$2" || return
+        at="$after s after it was begun, at: $(tail -n 1 "$2" | sed 's/^ *[0-9.]* s *//')"
+    else
+        for _ in $(seq 6000); do ! grep -q "need the original no more" "$2" 2>/dev/null || break; sleep 0.01; done
+        grep -q "need the original no more" "$2" || return
+        sleep "$after"; at=$(stage)
+        case $at in "started null") ;; "" | started*) return ;; esac
+        at="$after s after nobody needed the original, at: $at"
+    fi
+    eval "$ENDS" >/dev/null 2>&1; echo "the worker, $at"
     local begun=$SECONDS
     for _ in $(seq 600); do [ "$($SECOND echo there 2>/dev/null </dev/null)" != there ] || break; sleep 0.5; done
     $SECOND systemctl is-system-running --wait >/dev/null 2>&1 </dev/null
@@ -145,7 +154,7 @@ ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | t
 ADDRESS=$(address "$SERVER") ADDRESS_INSIDE=$(address "$SERVER"); [ -z "${REPLACE:-}" ] || ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd $PYTHON 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
 [ -z "${INSIDE:-}" ] || ADDRESS=$ADDRESS_INSIDE:$PORT
 for file in tests/split.py tests/repair.py lab/comers.py lab/crowd.py; do bring "/${file##*/}" <"$HERE/../$file"; done
-there sh -c 'pkill -f comers.py; rm -f /said /code /sums' # of another trial
+there sh -c 'pkill -9 -f "[c]omers.py"; sleep 1; rm -f /said /code /sums' # of another trial
 [ $OF != files ] || bring /sums <"$R/sums"
 # Whoever listens to a machine for so long may lose the connection, as once after 54 minutes. So what they say is written
 # down where they are, and fetched from there.
@@ -158,7 +167,7 @@ crowd() {
     done
     return "${code:-1}"
 }
-crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums & CROWD=$!
+crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums $([ "${DIES:-}" != early ] || echo may-lose) & CROWD=$!
 sleep 15
 
 ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
@@ -170,14 +179,14 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck; : >"$STRUCK"
         case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "$R/$ROUNDS") ;; esac
-        : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % 1700)) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
+        : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1000 || echo 1700))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
         case $DIE in all*) sleep 12 ;; esac
     else CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?; fi
     if [ -n "$DIE" ]; then
-        KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; as_root settle >>"$R/$ROUNDS" 2>&1
+        KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; [ -n "${DIES:-}" ] || as_root settle >>"$R/$ROUNDS" 2>&1
     elif [ $CODE != 0 ]; then fail "round $ROUNDS: ${HOW[0]} ended with $CODE: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; fi
     read -r MOVED MS <<<"$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*held for \([0-9]*\) ms.*/\1 \2/p' "$R/$ROUNDS")"
     if [ -n "$MOVED" ]; then WENT=$((WENT + MOVED)); HELD+=("$MS"); fi
@@ -185,7 +194,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     # Whoever has been killed is not there to do this: so it is told to end only when what is new serves.
     [ $OF != rows ] || for one in $(seq 400); do
         case $(stage) in "started null") ;; "" | started*) break ;; esac
-        [ $((one % 10)) != 0 ] || as_root settle >>"$R/$ROUNDS" 2>&1; sleep 0.3
+        [ -n "${DIES:-}" ] || [ $((one % 10)) != 0 ] || as_root settle >>"$R/$ROUNDS" 2>&1; sleep 0.3
     done
     [ $OF != rows ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     # None of them stays longer than a minute, and the copy goes with the last, when the new version has served for as long.
@@ -193,12 +202,19 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     # Whoever comes after a killed command may take longer: a machine whose program does not end when it is asked to has ten seconds.
     [ -z "$DIE" ] || for _ in $(seq 40); do as_root settle >>"$R/$ROUNDS" 2>&1 && break; sleep 0.5; done
     for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
+    if [ "${DIES:-}" = early ]; then # its worker had it running, and nobody starts it again
+        [ "$(vx machine get "$SERVER" --json | jq -r .phase)" = running ] || vx machine start "$SERVER" >/dev/null 2>&1
+        for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
+    fi
     LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "round $ROUNDS: left behind: $LEFT"
     echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; killed: $DIE}"
 done
 wait $CROWD || fail "somebody has lost something"
 if [ $OF = rows ]; then
     there cat /sums >"$R/told"; sql "select who, count(*), count(distinct number), max(number) from rows group by who order by who" >"$R/there"
+    # Who has lost his connection may have written one more, and has not been told.
+    [ "${DIES:-}" != early ] || awk -F'|' 'NR == FNR { has[$1] = $2; next } $1 in has && $2 == $3 && $3 == $4 && $2 - has[$1] == 1 { $0 = $1 "|" has[$1] "|" has[$1] "|" has[$1]; more++ } !($1 in has) && $2 == 1 { more++; next } 1; END { print more + 0 >"/dev/stderr" }' "$R/told" "$R/there" >"$R/there.new" 2>"$R/more"
+    [ "${DIES:-}" != early ] || { mv "$R/there.new" "$R/there"; echo "    $(cat "$R/more") rows more were there, of somebody who had lost his connection before he was told"; }
     cmp -s "$R/told" "$R/there" || fail "not what they were told: $(diff "$R/told" "$R/there" | head -n 5 | paste -sd' ')"
     echo "    the database has $(sql "select count(*) || ' rows of ' || count(distinct who) || ' clients, ' || count(*) - count(distinct (who, number)) || ' of them twice, written by ' || count(distinct version) || ' versions of the server, by ' || count(distinct by) || ' processes of the database' from rows"); $(cmp -s "$R/told" "$R/there" && echo "they are" || echo "they are not") just those that somebody was told of"
     # Those that a machine takes itself begin at 32768.

@@ -1,1 +1,2 @@
-cd lab; ./clean.sh crowd >/dev/null 2>&1; OF=rows REPLACE=1 DIES=1 ./long.sh dies-4 18 2>&1 | grep -v "^│" | grep -v "      | cut 1: the split of" | cut -c1-600 | tail -70
+. ~/virtax/env; cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+cd lab; ./clean.sh crowd >/dev/null 2>&1; OF=rows REPLACE=1 DIES=1 ./long.sh dies-5 9 2>&1 | grep -v "^│" | cut -c1-600 | tail -60; cat ~/.cleave-lab/crowd/dies-5/2; docker exec worker-1 journalctl -b -u cleave --no-pager | tail -20 | cut -c1-250
