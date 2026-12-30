@@ -68,6 +68,10 @@ pub struct Order {
     /// and without this nothing is done
     #[arg(long, value_name = "COMMAND")]
     pub worker: Vec<String>,
+    /// Another port of the machine, or more: whoever is connected by it is cut off when
+    /// the machine is stopped. Without this nothing is done while somebody is
+    #[arg(long, value_name = "PORT", value_delimiter = ',')]
+    pub without: Vec<u16>,
     /// What is done in the machine before it starts again, in a shell, once
     /// nobody is connected to it: such as to install the new version. It may be
     /// done twice
@@ -307,8 +311,14 @@ impl Goes {
             self.begun.entry(*flow).or_insert_with(Instant::now);
         }
         begun.retain(|flow| self.begun[flow].elapsed() < TO_GO_ON);
+        let (still, beside): (Vec<Flow>, Vec<Flow>) =
+            still.into_iter().partition(|flow| away.is_clients(flow));
         for (who, why) in [
             (&still, "still at the original"),
+            (
+                &beside,
+                "still at the original, by a port that nobody has named",
+            ),
             (&others, "they come to the copy by way of the original"),
             (&begun, "they begin by way of the original"),
         ] {
@@ -547,6 +557,7 @@ fn begun(order: &Order) -> Result<Option<u32>> {
         let afresh = next.afresh;
         *next = Next::of(order);
         (next.stage, next.afresh) = (stage, afresh);
+        away.beside.retain(|port| !order.without.contains(port));
         Ok(())
     });
     changed?.context("somebody else has ended it")?;

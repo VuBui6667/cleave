@@ -445,8 +445,8 @@
 # noticed by split: who is connected to another port is not meant: {'original': 2, 'mch_5'
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -367,3 +367,3 @@
-     let all = connections(at.address)?;
+@@ -519,3 +519,3 @@
+     let flows: Vec<Flow> = all.iter().map(|one| one.flow).collect();
 -    let clients = all.iter().filter(|one| at.leads(&one.flow));
 +    let clients = all.iter();
      let holders: BTreeMap<Flow, _> = clients.map(|one| (one.flow, &one.holders)).collect();
@@ -722,8 +722,8 @@
 # noticed by split: and nobody has noticed: ['10.9.0.102:34221: end', '10.9.0.102:54781: end', '10.9.0.102:37833: end', '10.9.0.102:41269: end'], not []
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -569,3 +569,3 @@
-         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
+@@ -608,3 +608,3 @@
+         unled.may_go_along(&more)?;
 -        let others = valve::hold_more(cut.number, &more)?;
 +        let others = valve::hold_more(cut.number, &[])?;
          beside = more.iter().filter(|one| !away.is_clients(one)).count();
@@ -1068,12 +1068,10 @@
 # noticed by split: one that begins to write while everything is made ready: no 'writes /t
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -432,4 +432,3 @@
+@@ -569,3 +569,2 @@
      );
 -    may_have_its_own(order, &chosen)?;
--    if !chosen.homes.is_empty() {
-+    if !chosen.homes.is_empty() {
-         valve::expect(cut.number, &away.doors, &chosen.homes)?;
+     let mut unled = Unled::default();
 
 # A copy is asked for the clients of its own address
 # noticed by split: the copy itself is not divided: no 'mch_5 is the copy of mch_0 in cut
@@ -2600,14 +2598,14 @@
              comes_back(&machine, worker);
 
 # Whoever nobody leads to the copy is not named
-# noticed by split: replace_keeps_unled ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.v72xrh1h/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', '
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -641,3 +641,3 @@
-         .collect();
--    if !nobody_leads.is_empty() {
-+    if !nobody_leads.is_empty() && peers.is_empty() {
-         let all: Vec<String> = nobody_leads
+@@ -724,3 +724,3 @@
+         let mut there: Vec<_> = peers.iter().filter_map(|peer| self.0.get(peer)).collect();
+-        if there.is_empty() {
++        if there.is_empty() || !peers.is_empty() {
+             return Ok(());
 
 # The copy does not say what its server has begun while the machine was copied
 # noticed by split: and the original starts afresh before it is given something new: no 'it has started afresh' in '   1.139 s  6 of 6 connections may leave\n   1.982 s  ready to hold\n   2.468 s  held: nobody speaks on 
@@ -2697,4 +2695,62 @@
 -        let is_led = |flow: &Flow| away.leads_machines() || !ours.contains(flow.peer.ip());
 +        let is_led = |flow: &Flow| !ours.contains(flow.peer.ip());
          others.retain(|flow| away.is_clients(flow) && is_led(flow));
+
+# Nobody asks whether somebody is connected by a port that has not been named
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -684,3 +684,3 @@
+     all.retain(|flow| !order.without.contains(&flow.machine.port()));
+-    if all.is_empty() {
++    if !all.is_empty() || all.is_empty() {
+         return Ok(());
+
+# Whoever has come by such a port while everything was made ready is not asked about
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -573,3 +573,2 @@
+         // Making ready has taken a while, and the server may have connected to others.
+-        may_stop(order, &chosen)?;
+         unled = may_go_along(away, &chosen, cut.number)?;
+
+# The original is stopped while somebody is connected to it by such a port
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -263,3 +263,3 @@
+         let mut still = vec!["still", "--but", &self.place];
+-        if !beside.is_empty() {
++        if beside == "none" {
+             still.extend(["--beside", &beside]);
+
+# Whoever may be cut off is waited for all the same
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -576,4 +576,3 @@
+         let mut beside = chosen.beside.clone();
+-        beside.retain(|port| !order.without.contains(port));
+-        cut.work.split.beside = beside;
++        cut.work.split.beside = std::mem::take(&mut beside);
+     }
+
+# That somebody may be cut off counts only from the first command
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -559,3 +559,2 @@
+         (next.stage, next.afresh) = (stage, afresh);
+-        away.beside.retain(|port| !order.without.contains(port));
+         Ok(())
+
+# What the server begins last goes along, wherever that is
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -948,3 +948,2 @@
+         // heard, once it is given what it has.
+-        unled.may_go_along(&late)?;
+         let others = valve::hold_more(cut.number, &late)?;
 

@@ -3758,6 +3758,23 @@ def world_replace_begins_first():
     same("the other end hears that it is over", [wait(lambda: len(heard) > 1), heard], [True, [b"begun 1 1\n", "end"]])
 
 
+def world_replace_begins_unled():
+    print("== the server begins a connection to a machine on a worker that nobody has named, when everybody is held already")
+    world(0)
+    come, there = edge(), another(True)
+    door = there(lambda: socket.create_server((OTHER, DATA)))
+    door.settimeout(20)
+    clients, comers = come(6), Comers(come)
+    begins(OTHER, DATA)
+    ended, said = replace(come)
+    has("that is not done", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
+    has("it says what is missing", said, 'other on worker-1: connected to this machine, and nobody would lead them to the copy')
+    wait(lambda: not journals(), 20)
+    same("nothing is left of it", [journals(), made("machine")], [[], ["other", "web"]])
+    same("everybody is where he was", [count(clients.by()), clients.wrong(), comers.end(), comers.wrong], [{"original": 6}, [], ["original"], []])
+    result("and the server is connected to it", bool(there(door.accept)))
+
+
 def world_begins():
     print("== the server connects to somebody just before its machine is copied: nobody would answer the copy")
     clients = world(6)
@@ -4067,7 +4084,7 @@ def world_replace_waits():
     print("== somebody does not come to the copy without the original")
     world(0)
     come = edge()
-    clients, comers, beside = come(6), Comers(come), Clients(2, port=PORT + 1)
+    clients, comers = come(6), Comers(come)
     speak = hush(come, clients.all[:1])
     ended, said = replace(come, timeout=100)
     same("that is an error", ended, 1)
@@ -4077,11 +4094,64 @@ def world_replace_waits():
     speaks = lambda id: subprocess.run(inside(id, "python3", "-c", talk), capture_output=True, text=True).stderr.splitlines()[-1]
     has("it says nothing to anybody any more: what it does goes on in the copy", speaks("mch_0"), "timed out")
     has("which may speak", speaks(copy()), "refused")
-    same("whoever comes by another port was not to leave, and is served there as before", [count(beside.by()), beside.wrong()], [{"original": 2}, []])
-    same("and who comes by that one now is as well", count(Clients(2, port=PORT + 1).by()), {"original": 2})
+    beside = Clients(2, port=PORT + 1)
+    same("whoever comes by another port is served there", [count(beside.by()), beside.wrong()], [{"original": 2}, []])
     speak()
-    is_replaced(*replace(come), clients, comers, "original")
+    # He may be cut off, and that is said only now.
+    is_replaced(*replace(come, words=("--without", PORT + 1)), clients, comers, "original")
     has("and what is new may speak as well", speaks("mch_0"), "refused")
+
+
+def world_replace_beside():
+    print("== somebody is connected by a port that nobody has named, and would be cut off")
+    world(0)
+    come = edge()
+    clients, comers, beside = come(6), Comers(come), Clients(2, port=PORT + 1)
+    ended, said = replace(come)
+    same("that is not done", [ended, journals(), made("machine")], [1, [], ["web"]])
+    has("it says by which port", said, f"(port {PORT + 1}). Name it as well, --port {PORT},{PORT + 1}, or say --without {PORT + 1}")
+    same("and who that is", [one.name in said for one in beside.all], [True, True])
+    same("everybody is where he was", [count(clients.by()), count(beside.by()), clients.wrong() + beside.wrong()], [{"original": 6}, {"original": 2}, []])
+    go = lambda these: ([setattr(one, "leaves", True) for one in these.all], wait(lambda: all(one.over for one in these.all)))
+    go(beside)
+
+    print("== he comes while everything is made ready")
+    with open(f"{PLAY}/slow-machine-capture", "w") as file:
+        file.write("1.5")
+    late = []
+    threading.Timer(1, lambda: late.append(Clients(1, port=PORT + 1))).start()
+    ended, said = replace(come)
+    has("that is not done either", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
+    has("for the same reason", said, f"by another port, and would be cut off when the original is stopped: {late[0].all[0].name}")
+    settled()
+    same("everybody is where he was", [count(clients.by()), count(late[0].by()), clients.wrong() + late[0].wrong()], [{"original": 6}, {"original": 1}, []])
+    go(late[0])
+
+    print("== he comes when all the others are at the copy, and the original is not stopped yet")
+    speak = hush(come, clients.all[:1])
+    words = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo second >{PLAY}/version"]
+    begun = subprocess.Popen([CLEAVE, "replace", "web", *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    result("they are", wait(lambda: stage() == "leaves" and made("machine") != ["web"] and "the copy" in cleave("show")[1], 20), stage())
+    beside = Clients(1, port=PORT + 1)
+    speak()
+    waits = f"still at the original, by a port that nobody has named: {beside.all[0].name}"
+    result("the original waits for him", wait(lambda: waits in open(f"{JOURNALS}/1.log").read(), 30), open(f"{JOURNALS}/1.log").read())
+    time.sleep(3)
+    same("he is served there, and it is not stopped", [count(beside.by()), beside.wrong(), stage()], [{"original": 1}, [], "leaves"])
+    go(beside)
+    said = begun.communicate(timeout=80)[0]
+    is_replaced(begun.returncode, said, clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_beside_cut_off():
+    print("== somebody is connected by another port, and may be cut off")
+    world(0)
+    come = edge()
+    clients, comers, beside = come(6), Comers(come), Clients(2, port=PORT + 1)
+    is_replaced(*replace(come, words=("--without", PORT + 1)), clients, comers, "original")
+    same("he is", wait(lambda: all(one.over for one in beside.all)), True)
+    ends_well(come)
 
 
 def world_replace_before():

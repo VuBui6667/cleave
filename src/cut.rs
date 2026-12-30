@@ -145,6 +145,9 @@ impl Cut {
         serde_json::to_writer(&file, self)?;
         file.sync_all()?;
         fs::rename(&new, &path)?;
+        // Without this an older one may be there again once the power has been lost, and
+        // it would be told by that what is still to be done.
+        File::open(journals())?.sync_all()?;
         Ok(())
     }
 
@@ -254,6 +257,7 @@ impl Cut {
         let path = path(self.number);
         let _ = fs::remove_file(path.with_extension("log"));
         fs::remove_file(path)?;
+        File::open(journals())?.sync_all()?;
         Ok(())
     }
 }

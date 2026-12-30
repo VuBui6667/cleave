@@ -7,7 +7,7 @@
 //! the copy, and removes it when it is not needed any more, is the same who
 //! comes after a crash.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -85,6 +85,10 @@ pub struct Order {
     /// The same for other workers, if other machines are led as well.
     #[arg(skip)]
     worker: Vec<String>,
+    /// Other ports, if the original is to be stopped: who is connected by these may be
+    /// cut off.
+    #[arg(skip)]
+    without: Vec<u16>,
     /// The servers first answer whoever has asked them something, and nobody may ask
     /// anything new meanwhile: so nothing is done twice. If that takes more than this
     /// many seconds everything stays as it was. It is 3 for servers that are
@@ -115,6 +119,7 @@ impl Order {
             to: Some(order.to.clone()),
             edge: order.edge.clone(),
             worker: order.worker.clone(),
+            without: order.without.clone(),
             finish: order.finish,
             patience: order.patience,
         })
@@ -180,6 +185,10 @@ pub struct Away {
     /// Not only clients went along, but also what the machine had with others.
     #[serde(default)]
     pub keeps: bool,
+    /// The other ports of the machine: nobody there leaves, and the original is not
+    /// stopped while somebody is connected by one of them.
+    #[serde(default)]
+    pub beside: Vec<u16>,
     /// Those of these that the other end knows by another port than the machine.
     #[serde(default)]
     others: Vec<(Flow, u16)>,
@@ -249,7 +258,12 @@ impl Away {
 
     /// Whom the original still has, and who has only begun there.
     pub fn still_at(&self, original: &str) -> Result<(Vec<Flow>, Vec<Flow>)> {
-        let still = ["still", "--but", &self.place];
+        let beside: Vec<String> = self.beside.iter().map(u16::to_string).collect();
+        let beside = beside.join(",");
+        let mut still = vec!["still", "--but", &self.place];
+        if !beside.is_empty() {
+            still.extend(["--beside", &beside]);
+        }
         let all = match self.ask_of(original, TO_SAY, &still).flatten() {
             // It has started again from another disk, and knows nobody of before.
             Err(_) if vx::lacks(original, &self.place)? => return Ok((vec![], vec![])),
@@ -421,6 +435,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         place: format!("/var/lib/cleave/split-{}", since.as_millis()),
         tap: valve::tap_name("virtax-x", &machine.id, &machine.net),
         keeps: false,
+        beside: vec![],
         others: vec![],
         shared: order.who.peer.is_empty(),
         copy: None,
@@ -496,6 +511,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     may_divide(order, clock, &chosen, is_whole)?;
     let promised = order.finish(&chosen.servers);
     if is_whole {
+        may_stop(order, &chosen)?;
         may_go_along(away, &chosen, cut.number)?;
     }
     ensure!(
@@ -552,6 +568,16 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         "nobody of them is connected any more"
     );
     may_have_its_own(order, &chosen)?;
+    let mut unled = Unled::default();
+    if is_whole {
+        // Making ready has taken a while, and the server may have connected to others.
+        may_stop(order, &chosen)?;
+        unled = may_go_along(away, &chosen, cut.number)?;
+        let mut beside = chosen.beside.clone();
+        beside.retain(|port| !order.without.contains(port));
+        cut.work.split.beside = beside;
+    }
+    let away = &cut.work.split;
     if !chosen.homes.is_empty() {
         valve::expect(cut.number, &away.doors, &chosen.homes)?;
     }
@@ -579,6 +605,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         let all = away.ask_of(id, held.left(), &again)??;
         let all: Vec<Flow> = serde_json::from_str(&all)?;
         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
+        unled.may_go_along(&more)?;
         let others = valve::hold_more(cut.number, &more)?;
         beside = more.iter().filter(|one| !away.is_clients(one)).count();
         many += more.len() - beside;
@@ -597,7 +624,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         ),
     });
     step("held");
-    let done = hand_over(order, clock, cut, machine, &held, quiet);
+    let done = hand_over(order, clock, cut, machine, &held, quiet, &unled);
     let (copy, (came, beside)) = done.map_err(|error| {
         if held.left().is_zero() {
             anyhow!("the copy was not ready within {} s", order.patience)
@@ -627,7 +654,7 @@ fn goes_on(away: &mut Away, keeps: bool, asks: bool) {
 /// Refuses if another machine that goes along is itself about to be somewhere else, or is
 /// where nobody leads it to the copy: it would get there by the original's tap, and
 /// Virtax may start that one on another worker.
-fn may_go_along(away: &Away, chosen: &Chosen, own: u32) -> Result<()> {
+fn may_go_along(away: &Away, chosen: &Chosen, own: u32) -> Result<Unled> {
     let of = |server: &Server| -> Vec<Ipv4Addr> {
         let peers = server.keeps.iter();
         let peers = peers.filter_map(|peer| peer.parse::<SocketAddrV4>().ok());
@@ -635,34 +662,8 @@ fn may_go_along(away: &Away, chosen: &Chosen, own: u32) -> Result<()> {
     };
     let mut peers: HashSet<Ipv4Addr> = chosen.servers.iter().flat_map(of).collect();
     peers.extend(chosen.leave.iter().map(|flow| *flow.peer.ip()));
-    let workers = away.direct.iter().flat_map(|direct| &direct.workers);
-    let workers: Vec<&edge::Node> = workers.collect();
-    let mut nodes = vx::nodes()?;
-    nodes.retain(|node| workers.iter().any(|one| one.is_at(node.address)));
-    let machines = vx::machines()?;
-    let peers_there = machines.iter().filter(|one| {
-        peers.contains(&one.address) && !nodes.iter().any(|node| node.name == one.worker)
-    });
-    let nobody_leads: BTreeSet<(&str, &str)> = peers_there
-        .map(|one| (one.worker.as_str(), one.name.as_str()))
-        .collect();
-    if !nobody_leads.is_empty() {
-        let all: Vec<String> = nobody_leads
-            .iter()
-            .map(|(worker, name)| format!("{name} on {worker}"))
-            .collect();
-        let workers: BTreeSet<&str> = nobody_leads.iter().map(|(worker, _)| *worker).collect();
-        let words: Vec<String> = workers
-            .iter()
-            .map(|worker| format!("--worker \"ssh {worker}\""))
-            .collect();
-        bail!(
-            "{}: connected to this machine, and nobody would lead them to the copy. Say how to run \
-             something as root on their worker, such as {}",
-            all.join(", "),
-            words.join(" ")
-        );
-    }
+    let unled = Unled::of(away)?;
+    unled.may_be(&peers)?;
     for cut in cut::all().filter(|cut| cut.number != own) {
         let away = &cut.work.split;
         let given = away.direct.as_ref().and_then(|direct| direct.given);
@@ -673,7 +674,79 @@ fn may_go_along(away: &Away, chosen: &Chosen, own: u32) -> Result<()> {
             cut.number
         );
     }
-    Ok(())
+    Ok(unled)
+}
+
+/// Refuses if somebody is connected by a port that nobody has named: he does not leave,
+/// and would be cut off when the original is stopped.
+fn may_stop(order: &Order, chosen: &Chosen) -> Result<()> {
+    let mut all = chosen.elsewhere.clone();
+    all.retain(|flow| !order.without.contains(&flow.machine.port()));
+    if all.is_empty() {
+        return Ok(());
+    }
+    let ports: BTreeSet<u16> = all.iter().map(|flow| flow.machine.port()).collect();
+    let ports: Vec<String> = ports.iter().map(u16::to_string).collect();
+    let ports = ports.join(",");
+    bail!(
+        "somebody is connected by another port, and would be cut off when the original is stopped: \
+         {} (port {ports}). Name it as well, --port {},{ports}, or say --without {ports} if nobody \
+         there has to be kept",
+        replace::names(&all),
+        order
+            .port
+            .iter()
+            .map(u16::to_string)
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
+
+/// The machines on workers that nobody has named, by address: each one's worker, and its
+/// name.
+#[derive(Default)]
+struct Unled(BTreeMap<Ipv4Addr, (String, String)>);
+
+impl Unled {
+    fn of(away: &Away) -> Result<Self> {
+        let workers = away.direct.iter().flat_map(|direct| &direct.workers);
+        let workers: Vec<&edge::Node> = workers.collect();
+        let mut nodes = vx::nodes()?;
+        nodes.retain(|node| workers.iter().any(|one| one.is_at(node.address)));
+        let mut machines = vx::machines()?;
+        machines.retain(|one| !nodes.iter().any(|node| node.name == one.worker));
+        let machines = machines.into_iter();
+        let all = machines.map(|one| (one.address, (one.worker, one.name)));
+        Ok(Self(all.collect()))
+    }
+
+    fn may_be(&self, peers: &HashSet<Ipv4Addr>) -> Result<()> {
+        let mut there: Vec<_> = peers.iter().filter_map(|peer| self.0.get(peer)).collect();
+        if there.is_empty() {
+            return Ok(());
+        }
+        there.sort();
+        there.dedup();
+        let all = there
+            .iter()
+            .map(|(worker, name)| format!("{name} on {worker}"));
+        let all: Vec<String> = all.collect();
+        let workers: BTreeSet<&str> = there.iter().map(|(worker, _)| &**worker).collect();
+        let words = workers.iter();
+        let words = words.map(|worker| format!("--worker \"ssh {worker}\""));
+        let words: Vec<String> = words.collect();
+        bail!(
+            "{}: connected to this machine, and nobody would lead them to the copy. Say how to run \
+             something as root on their worker, such as {}",
+            all.join(", "),
+            words.join(" ")
+        )
+    }
+
+    /// Refuses if one of these is with such a machine.
+    fn may_go_along(&self, flows: &[Flow]) -> Result<()> {
+        self.may_be(&flows.iter().map(|flow| *flow.peer.ip()).collect())
+    }
 }
 
 /// Has the servers answer whoever has asked them something, while nobody may ask
@@ -841,6 +914,7 @@ fn hand_over(
     machine: &Machine,
     held: &Held,
     quiet: Option<(Until, Until)>,
+    unled: &Unled,
 ) -> Result<(String, (usize, usize))> {
     let away = &cut.work.split;
     let name = &*cut.name;
@@ -872,6 +946,7 @@ fn hand_over(
     if !late.is_empty() {
         // The server has begun these while the machine was copied. From the copy they are
         // heard, once it is given what it has.
+        unled.may_go_along(&late)?;
         let others = valve::hold_more(cut.number, &late)?;
         goes_on(&mut cut.work.split, true, true);
         cut.work.split.others.extend(others);
