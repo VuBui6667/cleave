@@ -52,6 +52,10 @@ const TO_COME: Duration = Duration::from_secs(4);
 const TO_ANSWER: Duration = Duration::from_millis(200);
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
+/// Since when the machine runs that was asked who leaves, as its kernel names that. A copy
+/// has it from the original.
+const BOOT: &str = "boot";
+const BOOT_ID: &str = "/proc/sys/kernel/random/boot_id";
 
 #[derive(Subcommand)]
 pub enum Errand {
@@ -354,6 +358,17 @@ fn read(place: &Path, what: &str) -> Result<HashSet<Flow>> {
     text.split_whitespace().map(str::parse).collect()
 }
 
+fn boot() -> String {
+    fs::read_to_string(BOOT_ID).unwrap_or_default()
+}
+
+/// Whether the machine has started again since it was asked who leaves. Then none of them is
+/// here any more, and what was written down of them may be missing, or cut off: its worker
+/// may have lost its power.
+fn has_forgotten(place: &Path) -> bool {
+    fs::read_to_string(place.join(BOOT)).ok() != Some(boot())
+}
+
 /// The machines of the cluster, if everybody leaves.
 fn ours(place: &Path) -> HashSet<Ipv4Addr> {
     let text = fs::read_to_string(place.join(OURS)).unwrap_or_default();
@@ -521,6 +536,7 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     let holders: BTreeMap<Flow, _> = clients.map(|one| (one.flow, &one.holders)).collect();
     let clients: BTreeSet<Flow> = holders.keys().copied().collect();
     let (leave, homes) = who.choose(&clients);
+    fs::write(place.join(BOOT), boot())?;
     write(place, LEAVE, &leave)?;
     let text: Vec<String> = homes.iter().map(Ipv4Addr::to_string).collect();
     fs::write(place.join(HOMES), text.join("\n"))?;
@@ -624,6 +640,9 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
 }
 
 fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
+    if has_forgotten(place) {
+        return Ok(BTreeSet::new());
+    }
     let is_first = place.join(LEAVE).exists();
     let leave = read(place, if is_first { LEAVE } else { LEFT })?;
     if is_first {
@@ -719,7 +738,7 @@ fn reserve(given: &HashSet<Flow>) {
 /// Ends what a program had not accepted yet, once it does: in the copy those who
 /// have not come with it, and in the original those who have left.
 fn rest(place: &Path) -> Result<()> {
-    if !place.join(REST).exists() {
+    if !place.join(REST).exists() || has_forgotten(place) {
         return Ok(()); // it is done
     }
     let until = Instant::now() + TO_ACCEPT;
@@ -771,7 +790,7 @@ fn still(
     // to the original.
     let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
     let mut all: Vec<(Flow, bool)> = all.collect();
-    if let Some(place) = but {
+    if let Some(place) = but.filter(|place| !has_forgotten(place)) {
         let left = read(place, LEFT)?;
         all.retain(|(flow, _)| !left.contains(flow));
     }

@@ -333,11 +333,12 @@ def machine(id, address, point=None):
     while not os.path.exists("/sys/class/net/eth0") or not os.path.exists(f"{PLAY}/runs-{id}"):
         time.sleep(0.005)
     run("ip", "link", "set", "eth0", "address", hardware(address), "up")
-    run("ip", "addr", "add", f"{ORIGINAL}/24", "dev", "eth0")
+    # A copy that has started again has only its own.
+    run("ip", "addr", "add", f"{ORIGINAL if point or id == 'mch_0' else address}/24", "dev", "eth0")
     run("ip", "route", "add", "default", "via", OUTSIDE)
     while not point and os.path.exists(f"{PLAY}/serves-late"):
         time.sleep(0.01)
-    if not point:
+    if id == "mch_0":
         with open(f"{PLAY}/runs", "w") as file:  # what is new is there before it runs
             file.write(version())
     server = Server(running().encode() if id == "mch_0" else id.encode(), come)
@@ -4304,6 +4305,60 @@ def world_replace_alone():
     result("somebody goes on", wait(lambda: "ends when nobody" in cleave("settle")[1], 45), cleave("settle")[1])
     is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
     ends_well(come)
+
+
+def its_worker_dies(*others):
+    """Whatever ran on the original's worker is gone, with all that only its memory knew, and Virtax starts it again."""
+    for one in run("pgrep", "-f", "settle --until-done", check=False).split():
+        os.kill(int(one), signal.SIGKILL)
+    same("nobody stays with it", wait(lambda: not run("pgrep", "-f", "settle --until-done", check=False)), True)
+    for one in ("mch_0", *others):
+        vx("machine", "stop", one)
+    run("sh", "-c", "rm /sys/fs/bpf/cleave/*")
+    for one in ("mch_0", *others):
+        vx("machine", "start", one)
+        result("it runs again", wait(lambda: os.path.exists(f"{PLAY}/runs-{one}"), 10), one)
+
+
+def finds(id, **lists):
+    """What is on such a machine's disk: the program, and this of what had been written last."""
+    with open(f"{JOURNALS}/1.json") as journal:
+        place = json.load(journal)["work"]["split"]["place"]
+    script = f"mkdir -p {place}; cat >{place}/cleave; chmod 700 {place}/cleave"
+    script += "".join(f"; printf '%s' '{text}' >{place}/{name}" for name, text in lists.items())
+    with open(CLEAVE, "rb") as program:
+        subprocess.run(inside(id, "sh", "-c", script), stdin=program, check=True)
+
+
+def world_replace_dark():
+    print("== nobody needs the original any more, and just before it is stopped its worker loses its power")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    has("the command is killed", replace(come, die_at="direct")[1], "killed at: direct")
+    its_worker_dies()
+    same("it was not stopped yet", stage(), "leaves")
+    finds("mch_0", rest="10.7.0.")
+    result("somebody goes on", wait(lambda: "ends when nobody" in cleave("settle")[1], 60), cleave("settle")[1])
+    is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_dark_both():
+    print("== whom the copy has is decided, and before it is on its own worker that of the original loses its power")
+    world(0)
+    come = edge()
+    come(8)
+    same("the command is killed", replace(come, die_at="given")[0], -9)
+    its_worker_dies(copy())
+    finds("mch_0")
+    finds(copy(), boot="another", leave="10.7.0.", rest="10.7.0.")
+    result("it can be settled", wait(lambda: cleave("settle")[0] == 0, 20), cleave("settle"))
+    result("whoever stays with it sees that the copy is gone", wait(lambda: stage() == "waits", 30), stage())
+    same("the original has whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
+    ends_well(come)
+    ended, said = replace(come)
+    same("and then it can be done", [ended, said[-900:] if ended else "", count(come(4).by())], [0, "", {"second": 4}])
 
 
 def world_replace_inner_late():

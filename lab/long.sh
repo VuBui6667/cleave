@@ -47,7 +47,7 @@ ORDER='sudo sh -c "$1"' # what runs something as root on the worker of the origi
 if [ -n "${DIES:-}" ]; then
     HOME_IS=$OTHER OTHER=$WORKER BESIDE="ssh ${THIS:-virtax-lab} sudo"
     # As root it has to get to the other two, and to Virtax.
-    there_is() { $SECOND sh -c "cat >$1; chmod $2 $1"; }
+    there_is() { $SECOND tee "$1" >/dev/null; $SECOND chmod "$2" "$1"; }
     there_is /usr/local/bin/cleave 755 <"$(command -v cleave)"; there_is /usr/local/bin/vx 755 <"$(command -v vx)"
     $SECOND mkdir -p /root/.ssh; there_is /root/.ssh/lab 600 <~/.ssh/lab
     sed 's|IdentityFile .*|IdentityFile /root/.ssh/lab|' ~/.ssh/config | there_is /root/.ssh/config 600
