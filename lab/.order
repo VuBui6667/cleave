@@ -1,4 +1,2 @@
-. ~/virtax/env; cd ~/.cleave-lab/crowd/early-2; diff told there | head; cat more; tail -5 said | cut -c1-1500
-# whether a copy has the original's start
-D=$(vx disk from-image docker.io/library/python:3-alpine --name bt --json | jq -r .id); vx disk wait $D >/dev/null; M=$(vx machine create $D --name bt --cpus 1 --memory 256M --wait --json --command sh -- -c 'sleep 100000' | jq -r .id)
-vx machine exec --no-terminal $M -- cat /proc/sys/kernel/random/boot_id; P=$(vx machine capture $M --json | jq -r .id); echo $P; vx machine create --help | grep -i "point\|from" | head
+cd ~/.cleave-lab/crowd/early-2; ls -la --time-full | awk '{print $7, $9}'; cat said | grep -v wrong; grep -o "'[0-9:]* port [0-9]*: [^']*" said | head -20
+docker exec worker-1 journalctl -u cleave --no-pager -o short-precise 2>/dev/null | tail -60 | cut -c1-260
