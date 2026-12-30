@@ -4127,8 +4127,9 @@ def world_replace_beside():
     print("== he comes while everything is made ready")
     with open(f"{PLAY}/slow-machine-capture", "w") as file:
         file.write("1.5")
-    late = []
-    threading.Timer(1, lambda: late.append(Clients(1, port=PORT + 1))).start()
+    # Nobody has been there when it was first looked who is.
+    late, ready = [], lambda: wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-capture"), 20) and late.append(Clients(1, port=PORT + 1))
+    threading.Thread(target=ready, daemon=True).start()
     ended, said = replace(come)
     has("that is not done either", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
     has("for the same reason", said, f"by another port, and would be cut off when the original is stopped: {late[0].all[0].name}")
