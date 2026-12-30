@@ -798,7 +798,7 @@
  		saw(skb, id, HELD_HEARD);
 
 # Whoever begins while the copy is told of the ways gets none
-# not run yet
+# noticed by split: whoever comes waits for three seconds at most, and says it again: 0.0001660369998717215
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -507,4 +507,2 @@
@@ -2871,7 +2871,7 @@
          }
 
 # If whoever tells the copy of the ways is gone nobody new is let in any more
-# not run yet
+# noticed by split: whoever comes waits for three seconds at most, and says it again: 7.152148882999882
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -507,3 +507,3 @@
@@ -2881,7 +2881,7 @@
  		return cut;
 
 # The far way is taken when the copy may have somebody of whom it has not been told
-# not run yet
+# noticed by split: in a second try: 1, not 2
 --- a/src/valve/ways.rs
 +++ b/src/valve/ways.rs
 @@ -142,3 +142,3 @@
@@ -2891,7 +2891,7 @@
          return Ok(false);
 
 # The second try to tell the copy of the ways has no more time than the first
-# not run yet
+# noticed by split: then it is done: 101, not 0
 --- a/src/valve/ways.rs
 +++ b/src/valve/ways.rs
 @@ -112,3 +112,3 @@
