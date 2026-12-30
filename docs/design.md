@@ -248,10 +248,10 @@ not a part of them, and what comes back in the original's place may be something
    before the connections are held. So there is no moment in which somebody could still begin one with the original, and
    nothing has to be noticed when it stops.
 2. **Nobody needs the original.** That is looked at in three places: its own kernel has no client's connection, the
-   valve knows nobody whom the ingress nodes do not lead, and the copy says that the last word of each has come
-   directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. Whoever has
-   only begun is waited for for five seconds: he has been answered three times by then, and if he still says nothing he
-   has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
+   valve knows nobody whom neither an ingress node nor a worker leads, and the copy says that the last word of each has
+   come directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. Whoever
+   has only begun is waited for for five seconds: he has been answered three times by then, and if he still says nothing
+   he has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
    stopped. All of this is looked at again when it has got what is new, just before it is stopped: that may have taken a
    while.
 3. **It gets what is new, and starts again.** Virtax starts a machine wherever there is most room, and that may be
