@@ -159,6 +159,8 @@ match kind, what:
             os.rename(here("waits"), here("waited"))
             while os.path.exists(here("waited")):
                 time.sleep(0.01)
+        if rest[at + 1 :] == ["sh", "-c", "sync"]:
+            sys.exit()  # these disks are the memory of the computer on which this runs, and it has others
         given = here(f"input-{os.getpid()}") if "--input" in rest[:at] else "/dev/null"
         is_half = given != "/dev/null" and os.path.exists(here("half-input"))
         if given != "/dev/null":

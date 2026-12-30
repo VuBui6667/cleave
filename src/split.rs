@@ -1209,7 +1209,11 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         }
         _ => {}
     }
-    let to = away.to.as_deref().zip(away.copy.as_deref());
+    // If this worker has started again before the copy had left it, the copy has as well, and
+    // nothing can be done for those who were there: whoever stays with the cut says so.
+    let is_over = away.is_alone() && is_lost(cut, away);
+    let copy = away.copy.as_ref().filter(|_| !is_over);
+    let to = away.to.as_deref().zip(copy.map(String::as_str));
     let to = to.filter(|_| !away.drains);
     if let Some((_, copy)) = to
         && !ways::are_taken(cut.number)?
@@ -1223,7 +1227,7 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     {
         share(cut, away)?;
     }
-    if let Some(copy) = &away.copy
+    if let Some(copy) = copy
         && let Err(error) = away.ask(copy, LONG, &["rest", &away.place]).flatten()
         && vx::runs(copy)?
     {
@@ -1238,7 +1242,7 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         return Err(error.context("ending at the original who has left, and was at its door"));
     }
     // It is a machine as the original is, and may speak to the same.
-    if let Some(copy) = &away.copy
+    if let Some(copy) = copy
         && !away.sends.is_empty()
     {
         match vx::let_out(copy, &away.sends) {

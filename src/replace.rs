@@ -367,7 +367,10 @@ impl Goes {
                             vx::until(TO_ANSWER, Duration::from_millis(200), || {
                                 vx::soon(&machine, "true")
                             })?;
-                            vx::inside(&machine, &new)
+                            vx::inside(&machine, &new)?;
+                            // It is not done again once that is in the journal, and until
+                            // then only the machine's memory may have it.
+                            vx::inside(&machine, "sync").context("writing it to the disk")
                         })
                     });
                     if !does.is_finished() {

@@ -21,6 +21,7 @@ RELEASES=https://storage.googleapis.com/virtax-releases
 CLUSTER="${VIRTAX_CLUSTER:-$HOME/virtax}"
 WORKERS="${LAB_WORKERS:-1}"
 
+. "$(cd "$(dirname "$0")" && pwd)/host.sh"
 step() { printf '\n== %s (at %s s)\n' "$*" "$SECONDS"; }
 
 step "this host"
@@ -81,16 +82,7 @@ if [ "$WORKERS" = 2 ]; then
     curl -fsSL "$RELEASES/releases/$VERSION/$PACKAGE" -o "$SECOND/image/$PACKAGE"
     # The package is in the image for the installer: it finds the first
     # worker's module loaded, and leaves it alone only if it knows its source.
-    docker build -q -t lab-worker --build-arg "KERNEL=$(uname -r)" -f - "$SECOND/image" <<'IMAGE' >/dev/null &
-FROM ubuntu:24.04
-ARG KERNEL
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-    systemd systemd-sysv dbus openssh-server sudo iproute2 nftables kmod e2fsprogs curl ca-certificates jq dkms gcc make linux-headers-$KERNEL >/dev/null
-RUN useradd -m -s /bin/bash lab && echo 'lab ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/lab && install -d -o lab -m 700 /home/lab/.ssh && systemctl enable ssh
-COPY *.deb /root/
-RUN dpkg -i /root/*.deb
-COPY --chown=lab lab.pub /home/lab/.ssh/authorized_keys
-IMAGE
+    image "$SECOND/image" &
     IMAGE=$!
     # The kernel module again, under another name: a second host's own.
     (
@@ -105,21 +97,10 @@ IMAGE
     docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 lab >/dev/null
     sudo ip addr add 192.168.77.2/24 dev lab0 # the control node; the first worker and the pool are at .1
     wait $IMAGE
-    # From 0.1.23 on Virtax looks whether a host has the modules that its kernel needs.
-    KERNEL=/lib/modules/$(uname -r) MODULES=()
-    for one in kernel modules.order modules.builtin modules.builtin.modinfo; do MODULES+=(-v "$KERNEL/$one:$KERNEL/$one:ro"); done
-    host() { # name, address, and what comes before its init
-        docker run -d --name "$1" --hostname "$1" --privileged --cgroupns private --network lab --ip "$2" \
-            --tmpfs /run --tmpfs /run/lock --stop-signal SIGRTMIN+3 -v "$1:/var/lib/virtax" "${MODULES[@]}" lab-worker sh -c "
-                rm -f /dev/virtax*; $3
-                depmod
-                tr -d - </proc/sys/kernel/random/uuid >/etc/machine-id # the image's is the same for all
-                mount -t bpf bpf /sys/fs/bpf
-                exec /sbin/init" >/dev/null
-        known "virtax-$1" "$2" lab
-    }
+    known virtax-worker-1 192.168.77.3 lab
     host worker-1 192.168.77.3 'for one in control memory storage; do mknod -m 600 /dev/virtax-$one c $(tr : " " </sys/class/misc/virtax1-$one/dev); done'
     # Virtax wants the ingress node apart from the workers.
+    known virtax-ingress-0 192.168.77.4 lab
     host ingress-0 192.168.77.4 ""
 
     step "a pool for both, over NVMe/TCP"

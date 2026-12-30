@@ -448,6 +448,9 @@ There are other ways, and most of them are better where they fit.
 
 - All that is said of `split` with `--edge`, but for clients that are machines of the cluster and for what the server
   has open itself: [these go along](#what-the-server-has-with-other-machines-goes-along).
+- Who goes along is whoever is connected by a port that `--port` names, and the connections with other machines of the
+  cluster. If somebody is connected by another port the command is refused, unless `--without` says that he may be cut
+  off.
 - What the server has open to somebody outside the cluster does not go along. That is over in the copy, as with `split`,
   and the server has to connect again. So everybody has his answer first, within three seconds, or nothing is changed.
 - Only TCP is handed over. What the copy says by UDP it says from its own address.
@@ -471,7 +474,8 @@ There are other ways, and most of them are better where they fit.
 - What has started again may want a port that the copy still has, and then goes by another one
   ([above](#the-original-starts-again)). Such a connection needs the valve for as long as it stands, also when the copy
   has gone. If the machine is moved to another worker, or a new version of Cleave makes its lists in the kernel anew, it
-  breaks, and the server has to connect again. What a router says of too long a packet on it does not reach the server.
+  breaks, and the server has to connect again. The same if a worker has more than 65,536 of them: it forgets the one
+  first that has been silent the longest. What a router says of too long a packet on it does not reach the server.
 - Whoever begins while the connections are held waits until the copy has them, and knows how to reach everybody. TCP
   asks again every second.
 - Nothing is taken back on the original's disk if the new version does not come up. A capture of the machine (`vx
@@ -480,7 +484,15 @@ There are other ways, and most of them are better where they fit.
   may take as long as it likes: the command waits, and whoever comes gets the old version, until it is done or `cleave
   drain` ends it.
 - If the original's worker stops before the original has started again, nobody goes on with it until that worker is
-  back. Everybody is served by the copy meanwhile.
+  back, and somebody there says `cleave settle` ([a unit for systemd](commands.md#cleave-settle-cleave-show) does). As
+  soon as the command has said that nobody needs the original any more, everybody is served by the copy meanwhile.
+  Before that they need that worker, and as long as the copy has not moved it dies with it: then they are cut off, as
+  they are without Cleave.
+- If an ingress node, or a worker that `--worker` has named, does not answer, Cleave cannot know who is led where. So
+  the original is not stopped, and what has been made is not cleared away, until it answers. If it never comes back
+  somebody has to decide that by hand.
+- A machine of the cluster that has been led to the copy but has said nothing by the new way, though it was asked, is
+  waited for 20 s and no longer. It is led all the same, and has been told; that is only not proved then.
 
 ## Why it is not a service of Virtax's
 
