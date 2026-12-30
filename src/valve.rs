@@ -806,6 +806,26 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr, is: u32) -> Result<()
     Ok(())
 }
 
+/// The copy still has these connections, which the machine had begun with others, some of
+/// them by another port than the copy knows. This node has forgotten that, and is told
+/// again: an original that starts again is to begin none that has both ends of one of them.
+pub fn know(cut: u32, flows: &[Flow], by_others: &[(Flow, u16)]) -> Result<()> {
+    let _turn = turn()?;
+    let mut table = table::<FlowKey, Has>(FLOWS)?;
+    for flow in flows {
+        let (key, mut has) = (FlowKey::from(*flow), Has::by(cut));
+        if let Some((_, port)) = by_others.iter().find(|(one, _)| one == flow) {
+            has.goes_by = port.to_be_bytes();
+        }
+        if let Err(error) = table.insert(&key, &has, BPF_NOEXIST)
+            && table.get(&key, 0).is_err()
+        {
+            return Err(error.into());
+        }
+    }
+    Ok(())
+}
+
 /// The other decision: nothing has happened. It may have been made already, when
 /// the time was over.
 pub fn home(cut: u32) -> Result<()> {

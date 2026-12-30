@@ -345,11 +345,11 @@ fn connections(address: Ipv4Addr) -> Result<Vec<Open>> {
     Ok(all)
 }
 
-/// The same of those that the machine has begun, and nobody has answered yet.
-fn unanswered(address: Ipv4Addr) -> Result<Vec<Open>> {
+/// The same by any of these, of those that the machine has begun, and nobody has answered yet.
+fn unanswered(by: &HashSet<Ipv4Addr>) -> Result<Vec<Open>> {
     let own = sockets::network(FIRST).context("the machine's first process has no network")?;
-    let mut all = sockets::unanswered(|network, remote| network == own && remote != address);
-    all.retain(|one| *one.flow.machine.ip() == address);
+    let mut all = sockets::unanswered(|network, remote| network == own && !by.contains(&remote));
+    all.retain(|one| by.contains(one.flow.machine.ip()));
     Ok(all)
 }
 
@@ -674,18 +674,25 @@ fn take(
     until: Instant,
 ) -> Result<(usize, usize, Vec<Flow>)> {
     let mut here = Netlink::open()?;
-    loop {
-        let has = here.addresses()?;
-        let has = |address| has.iter().any(|one| one.own == Some(address));
-        if has(own) && has(address) {
-            break;
+    let index = loopback(&mut here)?;
+    let kept = loop {
+        let all = here.addresses()?;
+        let has = |address| all.iter().any(|one| one.own == Some(address));
+        // Until it has a way of its own whoever begins something does so by the last one, and
+        // by an address that is kept.
+        if has(own) && has(address) && here.has_way_beside(index)? {
+            let kept = all.iter().filter(|one| one.link == index);
+            let kept = kept
+                .filter_map(|one| one.own)
+                .filter(|own| !own.is_loopback());
+            break kept.collect::<HashSet<_>>();
         }
         ensure!(
             Instant::now() < until,
             "the copy does not get its address, or loses the machine's"
         );
         thread::sleep(TICK);
-    }
+    };
     let leave = read(place, LEAVE)?;
     // In this order: who is accepted between the two is among the second.
     let waiting = sockets::not_taken(FIRST).into_iter();
@@ -705,12 +712,11 @@ fn take(
     // the kernel says it again by the machine's address. Another machine of the cluster may
     // hear it from here once it is known. Nobody else would, for minutes: that is over.
     let ours = ours(place);
-    let mut late = unanswered(address)?;
+    let mut late = unanswered(&kept)?;
     late.retain(|one| !leave.contains(&one.flow));
-    let (late, lost): (Vec<_>, Vec<_>) = late
-        .into_iter()
-        .partition(|one| ours.contains(one.flow.peer.ip()));
-    end_all(lost, || unanswered(address))?;
+    let may_go_on = |flow: &Flow| *flow.machine.ip() == address && ours.contains(flow.peer.ip());
+    let (late, lost): (Vec<_>, Vec<_>) = late.into_iter().partition(|one| may_go_on(&one.flow));
+    end_all(lost, || unanswered(&kept))?;
     let late: Vec<Flow> = late.into_iter().map(|one| one.flow).collect();
     if !late.is_empty() {
         given.extend(&late);
@@ -873,6 +879,10 @@ fn keep(address: Ipv4Addr, place: &Path) -> Result<()> {
     let mut here = Netlink::open()?;
     let index = loopback(&mut here)?;
     here.add_address(index, address, 32)?;
+    // A copy's card gets its new address with nobody on it for a moment, and whoever begins a
+    // connection just then would hear that there is no way. By this one nobody hears him, and
+    // he says it again.
+    here.add_last_way(index)?;
     // Nobody but the card's own address asks the others who they are.
     fs::write(ARP_ANNOUNCE, "2")?;
     Ok(())
@@ -890,6 +900,7 @@ fn release(address: Ipv4Addr, place: &Path) -> Result<()> {
     if !others.any(|other| other.path().join("keeps").exists()) {
         let mut here = Netlink::open()?;
         let index = loopback(&mut here)?;
+        here.remove_last_way(index)?;
         here.remove_addresses(|one| one.link == index && one.own == Some(address))?;
         let before = all.join("arp_announce");
         fs::write(ARP_ANNOUNCE, fs::read(&before)?)?;

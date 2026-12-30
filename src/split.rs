@@ -1694,12 +1694,8 @@ fn tend(cut: &Cut) -> Result<()> {
         if is_over {
             valve::speaks_again(cut.number)?;
         }
-        if away.next.is_some()
-            && !has_original
-            && !away.is_alone()
-            && valve::has_another(&away.tap, cut.number)?
-        {
-            // Somebody else has started it again.
+        if away.next.is_some() && !has_original && valve::has_another(&away.tap, cut.number)? {
+            // Somebody else has started it again, or this worker has.
             valve::Guard::ready()?.put(&away.tap, cut.number)?;
         }
         let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
@@ -1721,6 +1717,13 @@ fn tend(cut: &Cut) -> Result<()> {
                 );
             }
             State::Has(all, _) => {
+                if away.is_alone() {
+                    let begun = |flow: &&Flow| {
+                        !away.is_clients(flow) && *flow.machine.ip() == away.doors.address
+                    };
+                    let begun: Vec<Flow> = all.iter().filter(begun).copied().collect();
+                    valve::know(cut.number, &begun, &away.others)?;
+                }
                 unknown = forget_unknown(cut, all, &unknown)?;
                 if is_shared && !stands {
                     // By the original's tap nobody comes any more. Those from
