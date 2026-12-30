@@ -43,7 +43,8 @@ struct cut {
 	__u32 how;
 	__u32 is;
 	__u32 pad;
-	__u64 until; // nobody owns it for no longer than that, by the clock of this node, or 0
+	__u64 until; // nobody owns it for no longer than that, by the clock of this node, or 0;
+		     // and nobody new is let in for no longer while the copy is told of the ways
 };
 
 // What a cut is.
@@ -502,8 +503,9 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	if (cut->owner == NOBODY)
 		return cut;
 	// Nor while the copy is told of the ways that there are: this would be one
-	// that it does not know.
-	if (cut->how == BOTH)
+	// that it does not know. If that takes too long whoever tells it is gone, or
+	// does it once more: until then this one comes by the copy's tap.
+	if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)
 		return cut;
 	// If there is no room to remember it, it is the original's.
 	if (cut->how == FAR && make_way(flow))

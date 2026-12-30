@@ -798,12 +798,12 @@
  		saw(skb, id, HELD_HEARD);
 
 # Whoever begins while the copy is told of the ways gets none
-# noticed by split: cannot_move ended with 1
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -299,4 +299,2 @@
- 	// that it does not know.
--	if (cut->how == BOTH)
+@@ -507,4 +507,2 @@
+ 	// does it once more: until then this one comes by the copy's tap.
+-	if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)
 -		return cut;
  	// If there is no room to remember it, it is the original's.
 
@@ -2859,7 +2859,7 @@
          here.remove_addresses(|one| one.link == index && one.own == Some(address))?;
 
 # What the original says to others is dropped without a word when it has just been silenced
-# not run yet
+# noticed by split: and what it asked just then was heard as soon as it might be: 6.606007784999974
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -875,5 +875,3 @@
@@ -2879,4 +2879,34 @@
 -            has.hop = other.hop;
 +            let _ = other.hop;
          }
+
+# If whoever tells the copy of the ways is gone nobody new is let in any more
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -507,3 +507,3 @@
+ 	// does it once more: until then this one comes by the copy's tap.
+-	if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)
++	if (cut->how == BOTH)
+ 		return cut;
+
+# The far way is taken when the copy may have somebody of whom it has not been told
+# not run yet
+--- a/src/valve/ways.rs
++++ b/src/valve/ways.rs
+@@ -142,3 +142,3 @@
+     let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+-    if value.how == BOTH && now() + nanos(A_LOOK) > value.until {
++    if false && value.how == BOTH && now() + nanos(A_LOOK) > value.until {
+         return Ok(false);
+
+# The second try to tell the copy of the ways has no more time than the first
+# not run yet
+--- a/src/valve/ways.rs
++++ b/src/valve/ways.rs
+@@ -112,3 +112,3 @@
+     ensure!(value.owner == Owner::Copy as u32, "cut {cut} has no copy");
+-    if value.how <= how {
++    if value.how < how {
+         (value.how, value.until) = (how, until);
 

@@ -195,7 +195,9 @@ what a client says goes there as something that the original says to its copy:
 
 They change over while everybody speaks, in three steps. First the valve understands both ways. Whoever begins a
 connection in that moment is not answered, and asks again a second later, as TCP does. Then the copy answers by the far
-way. Then the valve takes it too. Now it does not matter any more where the copy is, and it moves. It does so once it
+way. Then the valve takes it too. That is a fifth of a second as a rule. As whoever does this may be killed in between,
+it has an end by the kernel's clock as well: after three seconds new ones come by the copy's tap again, and whoever goes
+on with it tells the copy anew, with them. Now it does not matter any more where the copy is, and it moves. It does so once it
 has said something new to each of its clients, or after five seconds if one of them wants nothing. For the copy's memory
 comes from the disk when it wakes, and the live move reads all of it as well: whoever waits for an answer would wait for
 both.
@@ -469,6 +471,11 @@ There are other ways, and most of them are better where they fit.
 - Each new version leaves something of its point in the pool, as long as the machine has its disk: some 0.5 GiB in our
   trials. A machine that got 23 new versions one after the other had no room to start again after that
   ([found.md](found.md)). The copy went on for everybody.
+- If the original's worker loses its power in the first seconds, when Cleave is at work in the machine, its program may
+  stay there: a directory `/var/lib/cleave/split-…` of 4 MB. When the worker is back `cleave settle` finds a machine
+  that does not run yet, says so, and leaves it. If that machine is divided by `split` later on it also keeps its own
+  address a second time, on its loopback, until it starts again. Nobody notices either of the two. The directory can be
+  deleted while nothing of Cleave's is open.
 - A machine of the cluster that is not connected yet, on a worker that nobody has named with `--worker`, gets to the
   copy by the original's worker only. If it comes new in the seconds in which the original starts again it may lose its
   connection, as whenever a machine starts again.
