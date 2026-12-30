@@ -39,6 +39,9 @@ jobs:
           case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
           # On every third one what has started again wants the ports that the copy still has.
           case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
+          # On some it is a server that is at work without anything open with the database, and on others Cleave is killed at each
+          # of its steps in turn, and not at any moment.
+          case $NUMBER in 1 | 2 | 7) export LATE=1 ;; 4 | 5 | 8) export EVERY=1 ;; esac
           # And on the last two it begins something with the database at nearly any moment.
           [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"

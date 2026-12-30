@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.1 in docs/trials/*-release-0.2.1*.log, and of the mistakes
-in tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It ends
+It counts what came of the trials with release 0.2.1 in docs/trials/*-release-0.2.1*.log, of three trials before that in
+docs/trials/50-*.log, and of the mistakes in tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It ends
 with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
 import glob, math, os, re, sys
@@ -10,6 +10,11 @@ import glob, math, os, re, sys
 TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SAYS = {
     "README.md": [
+        "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
+        "the one with the original was reset without a warning {D_DEATHS} times, once nobody needed it any more",
+        "We have reset it in the seconds before that line too, {E_DEATHS} times: {E_LOST} times somebody was cut off or got no connection",
+        "In {L_OLD_ROUNDS} rounds with a server like that {L_OLD_TWICE} rows were there twice",
+        "it has open: {L_VERSIONS} new versions, {L_ROWS} rows, and none twice",
         "With `cleave replace`, {P_N} times",
         "is committed {AFTER} s after the new version serves",
         "Nobody waited longer than {P_WAIT_MOST} s",
@@ -19,7 +24,10 @@ SAYS = {
         "In {KILLED} of {ROUNDS} rounds",
         "{ROWS} rows were written by {CLIENTS} clients",
         "Nobody waited longer than {WAIT_OTHERS} s, except where",
+        "whoever came new just then waited for up to {WAIT_TOLD} s",
         "the longest wait was {LONGEST_MOST} s",
+        "we ended the one with the original {D_DEATHS} times",
+        "{D_ROWS} rows were written meanwhile by {D_CLIENTS} clients",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
@@ -40,14 +48,24 @@ SAYS = {
         "| clients | {CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {ROWS} |",
         "| the longest that one of them waited | {WAIT_OTHERS} s |",
+        "just after the decision, and only the kernel was left to let in whoever comes new | {WAIT_TOLD} s |",
         "were held, and only the kernel was left to give them back after 11 s | {LONGEST_MOST} s |",
         "| times that a client went on with a copy | {MOVED}, held for {LONG_HELD} |",
         "| processes of the database that did the work | {PROCESSES} |",
         "| {M_REFUSED} of {M_CAME_WITHOUT} were refused | {S_REFUSED} of {S_CAME_WITHOUT} were refused | {R_REFUSED} of {R_CAME_WITHOUT} were refused | {P_REFUSED} of {P_CAME_WITHOUT} were refused |",
         "| {M_CAME}, nobody was refused | {S_CAME}, nobody was refused | {R_CAME}, nobody was refused | {P_CAME}, nobody was refused |",
         "| all there, and each once | {P_ROWS_WITHOUT} |",
+        "| those who came one after the other | {P_CAME}, nobody was refused | {P_REFUSED} of {P_CAME_WITHOUT} were refused |",
         "{AFTER} s after the new version served",
-        "| times that the server lost its power | {D_DEATHS} |",
+        "The longest that one of them waited was {P_WAIT} | were all cut off |",
+        "| the new version serves after | {P_UP} | {P_UP_WITHOUT} |",
+        "| times that the server was reset | {D_DEATHS} |",
+        "and the log has {D_DEATHS} different ones",
+        "{E_DEATHS} times in {E_MINUTES} minutes",
+        "{E_LOST} times one of the {E_CLIENTS} clients lost his connection or got none",
+        "In none of the {STEPS_ROUNDS} anybody lost his connection or a row",
+        "In {L_OLD_ROUNDS} rounds {L_OLD_TWICE} rows were there twice",
+        "With that {L_VERSIONS} new versions came, on three runners and on the two servers, {L_ROWS} rows were written, and none of them is there twice",
         "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
         "| clients | {D_CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {D_ROWS} |",
@@ -128,7 +146,26 @@ for name in KINDS["P"][1]:
         wrong.append(f"{name}: the transaction or a row is not as it should be")
 N["P_ROWS_WITHOUT"] = from_to(all_of(r"the database has (\d+) rows of", [f"rows-without-{number}" for number in (1, 2, 3)], int), "{}", " of them")
 rows = [name for name, (order, _) in trials.items() if "OF=rows" in order and "long.sh" in order]
-long, dies = ([name for name in rows if ("DIES=1" in trials[name][0]) == has] for has in (False, True))
+# A server that is at work with nothing open: how it was with the program before that, and how it is.
+late = [name for name in rows if "LATE=1" in trials[name][0]]
+before = {re.search(r"long\.sh (\S+)", part)[1]: part for part in re.split(r"(?m)^## ", open(glob.glob(os.path.join(TOP, "docs/trials/50-*.log"))[0], errors="replace").read())[1:] if "long.sh" in part}
+early, old = [before["aws-early-13"], before["aws-early-14"]], before["aws-late-old"]
+count = lambda pattern, texts: sum(int(number.replace(",", "")) for text in texts for number in re.findall(pattern, text))
+N |= {
+    "L_VERSIONS": f"{sum(count - 1 for count in all_of(r'(\d+) versions of the server have answered', late, int)):,}",
+    "L_ROWS": f"{sum(all_of(r'the database has (\d+) rows of', late, int)):,}",
+    "L_OLD_ROUNDS": len(re.findall(r"(?m)^    round \d+: ", old)),
+    "L_OLD_TWICE": count(r"clients, (\d+) of them twice", [old]),
+    "E_DEATHS": sum(len(re.findall(r"(?m)^the worker, ", text)) for text in early),
+    "E_LOST": count(r"(\d+) times one of them lost his connection", early),
+    "E_CLIENTS": f"{count(r'    ([0-9,]+) clients in', early):,}",
+    "E_MINUTES": count(r"clients in (\d+) minutes", early),
+    "STEPS_ROUNDS": sum(len(re.findall(r"(?m)^    round \d+: .*; killed: \w+, at: \w+$", trials[name][1])) for name in rows),
+}
+# On twelve runners, and on two servers, of which one loses its power.
+long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0]]
+for name in {name for name, (order, _) in trials.items() if "long.sh" in order} - {*long, *dies}:
+    is_right(name)
 for name in long + dies:
     is_right(name)
     if "they are just those that somebody was told of" not in trials[name][1]:
@@ -149,17 +186,22 @@ N |= {
     "LONGEST": from_to(all_of(r"nobody lost a connection; the longest wait was ([\d.]+) s", long)),
     "ANOTHER_PORT": f"{sum(all_of(r'(\d+) of these processes had a server that went by another port', long, int)):,}",
 }
-# If all of Cleave is killed while everybody is held, only the kernel is left to give them back, after eleven seconds.
-# How long did anybody wait in the minutes that have no such round in them, nor just before or after?
-waits, given_back = [], 0
+# If all of Cleave is killed while everybody is held, only the kernel is left to give them back, after eleven seconds. And
+# if that is just after the decision only the kernel is left to let in whoever comes new, after three. How long did anybody
+# wait in the minutes that have no such round in them, nor just before or after?
+waits, waits_told, given_back = [], [], 0
 for name in long:
     lines = re.findall(r"(?m)^    ((?:minute|round) \d+: .*)", trials[name][1])
     minutes = [number for number, line in enumerate(lines) if line.startswith("minute")]
     back = [number for number, line in enumerate(lines) if "nobody went on with the copy; killed: all" in line]
+    # The decision is a second or two after the command begins, if the round does not say how long after the decision it was.
+    told = [number for number, line in enumerate(lines) if re.search(r"\d+ went on .*killed: all, (after (0\.[0-2]\d s from the decision|[0-2]\.\d+ s$)|at: \w+$)", line)]
     given_back += len(back)
-    beside = {one for number in back for one in [m for m in minutes if m < number][-1:] + [m for m in minutes if m > number][:2]}
-    waits += [float(re.search(r"([\d.]+) s$", lines[number])[1]) for number in minutes if number not in beside]
-N |= {"GIVEN_BACK": given_back, "WAIT_OTHERS": f"{math.ceil(max(waits, default=0) * 10) / 10:.1f}"}
+    beside, beside_told = ({one for number in some for one in [m for m in minutes if m < number][-1:] + [m for m in minutes if m > number][:2]} for some in (back, told))
+    waited = {number: float(re.search(r"([\d.]+) s$", lines[number])[1]) for number in minutes}
+    waits += [wait for number, wait in waited.items() if number not in beside | beside_told]
+    waits_told += [wait for number, wait in waited.items() if number in beside_told - beside]
+N |= {"GIVEN_BACK": given_back} | {name: f"{math.ceil(max(some, default=0) * 10) / 10:.1f}" for name, some in (("WAIT_OTHERS", waits), ("WAIT_TOLD", waits_told))}
 N["LONGEST_MOST"] = N["LONGEST"].split()[-2] if long else "nothing"
 # The original's worker has lost its power, each time after nobody needed the original any more, and has started anew.
 at = [stage for name in dies for stage in re.findall(r"(?m)^the worker, [\d.]+ s after nobody needed the original, at: (\w+)", trials[name][1])]

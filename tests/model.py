@@ -166,7 +166,11 @@ def happens(s, rules):
 def fails(s):
     """What may go wrong by itself, once each."""
     if "worker" in s.bad and s.copy == "there":  # before that the copy is lost with it, and nobody can help that
-        yield "the original's worker starts again", s._replace(owner="-", original="starts", is_old=False, silent=False, todo=s.todo - {"original"}, bad=s.bad - {"worker"})
+        again = s._replace(owner="-", original="starts", is_old=False, silent=False, todo=s.todo - {"original"}, bad=s.bad - {"worker"})
+        yield "the original's worker starts again", again
+        # Until it is written down that nobody needs the original any more he may not be led to the copy directly yet.
+        if s.client and s.journal in ("begun", "leaves"):
+            yield "the original's worker starts again, and cuts him off", again._replace(client=False)
     if "copy" in s.bad and s.copy == "there":
         yield "the copy is gone", s._replace(copy="gone", client=False, todo=s.todo - {"copy"}, comers="original", bad=s.bad - {"copy"})
 
