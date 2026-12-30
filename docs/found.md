@@ -55,6 +55,13 @@ may save somebody else's.
 - `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine" (0.1.23).
 - While a machine moves, its memory is there twice. On a small host that is easily more than there is.
 - A pool in a file on the worker's disk only grows. What is removed is used again, but the file does not shrink.
+- **A machine's disk keeps something of every capture** (0.1.27). The point is removed, the copy is removed, and the
+  pool is still fuller than before, by some 0.5 GiB for each new version in our trials, though next to nothing was
+  written to that disk. It is free again when the disk is removed. And the pool is handed out to the workers: of 80 GiB
+  one had got 64 and the other one 16. After 23 new versions, with 67 GiB free in the pool as a whole, the machine on
+  the second one could not start again: `the pool has 64 segments free and keeps 64 for what is new: a disk that exists
+  already waits for room`. Look at `vx cluster pool`, at what is behind each worker's name, and give a machine that is
+  replaced often a new disk before that is full ([log](trials/50-release-0.2.1-two-servers.log), `aws-dies-2`).
 
 **For several workers on one host**
 

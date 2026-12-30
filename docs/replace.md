@@ -1,8 +1,9 @@
 # `cleave replace`, tried
 
-On Virtax 0.1.25, with release 0.2.0, on GitHub's runners, with two workers and an ingress node
-([lab/README.md](../lab/README.md)). What the command does, and every option: [commands.md](commands.md#cleave-replace).
-Why nobody falls between the two: [design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
+On Virtax 0.1.27, with release 0.2.1, on GitHub's runners, with two workers and an ingress node
+([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power). What the command does,
+and every option: [commands.md](commands.md#cleave-replace). Why nobody falls between the two:
+[design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
 
 ## What it is for
 
@@ -158,6 +159,37 @@ there were 32 clients at a time, and none of the server's connections with the d
 | times that a client went on with a copy | 24,915, held for 0.23 to 1.04 s |
 | processes of the database that did the work | 150,215 |
 
+### The original's server loses its power
+
+Two servers at AWS, `m8i.large`, in two racks, with Virtax 0.1.27. On one of them are the original and Cleave. On the
+other one are the database, the clients, and the ingress node, which is a container there. The copy goes there too. In
+each round the first server is ended while `cleave replace` is under way (`DIES=1 lab/long.sh`): its kernel is told to
+reset it at once (`echo b >/proc/sysrq-trigger`), so nothing that was only in its memory gets to the disk any more. That
+is at a random moment of the 15 s after the command has said `nobody needs the original any more`, unless the new
+version serves by then. The server starts again within some ten seconds, and there [systemd says `cleave
+settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything
+([log](trials/50-release-0.2.1-two-servers.log)):
+
+| | |
+| --- | --- |
+| times that the server lost its power | @D_DEATHS@ |
+| when the original was to be stopped, was to get what is new, was to start again | @D_AT@ |
+| new versions that came | @D_VERSIONS@ |
+| clients | @D_CLIENTS@ |
+| rows that somebody was told of, and that are there once | @D_ROWS@ |
+| rows that are missing, or there twice | 0 |
+| clients who lost their connection | 0 |
+| the longest that one of them waited | @D_WAIT@ s |
+
+Each start of a Linux kernel has a number of its own, and the log has @D_DEATHS@ different ones.
+
+**Before that line they need that server.** @EARLY@
+
+**What this has found.** The first of these trials were in our lab, and showed two faults of ours. What `--new` had
+written was in the machine's memory when Cleave wrote into its journal that it was done, and the disk did not have it
+yet: after the loss of power the new version began with files that were cut off. Now it is on the disk before that is
+written down. And if the server died before the copy had left it, `cleave settle` went on asking the original for a list
+that was lost, and never came to an end. Now a machine knows whether it has started again since.
 
 ## One of ours, that is asked for every answer
 

@@ -1,9 +1,1 @@
-cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version; sha256sum /usr/local/bin/cleave | cut -c1-12; vx version | head -2
-cd lab; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│"; echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"; }
-R="REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 EACH=50 LATER=30"
-t "$R MANY=200 ./split.sh again-1 sums"; t "$R MANY=200 ./split.sh again-2 sums"; t "$R EACH=70 MANY=1000 ./split.sh many-1 sums"
-for step in left new stopped started up; do t "AFTER=1 $R MANY=100 ./split.sh dies-$step sums $step"; done
-for step in checked given moved direct; do t "$R MANY=100 ./split.sh gone-$step sums $step"; done
-t "SICK=1 $R EACH=80 MANY=100 ./split.sh sick-1 sums"; t "AGAIN=1 $R EACH=50 MANY=100 ./split.sh twice-1 sums"; t "ASLEEP=1 $R EACH=50 MANY=60 ./split.sh busy-1 sums"
-for one in 1 2 3; do t "./replace.sh model-$one answers"; t "./replace.sh ssh-$one shells"; done
-cd ~/.cleave-lab/replace && wc -l */told && tar cz model-1/told model-2/told model-without-1/told | base64 -w 400 | sed 's/^/TAR /'
+stop
