@@ -4,6 +4,9 @@ use std::io::{Error, ErrorKind, Result};
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
+/// The table of ways that is asked if no rule says otherwise.
+const MAIN: u8 = 254;
+
 pub struct Link {
     pub index: u32,
     pub name: String,
@@ -209,6 +212,50 @@ impl Netlink {
             Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(()),
             done => done,
         }
+    }
+
+    /// The way to everybody by this link, for when there is no other, or that way no more.
+    fn last_way(&mut self, kind: u16, flags: i32, index: u32) -> Result<()> {
+        // family, bits, bits, tos, table, by whom, how far, kind, flags
+        let mut body = [2, 0, 0, 0, MAIN, 4, 253, 1, 0, 0, 0, 0];
+        if kind == libc::RTM_DELROUTE {
+            (body[5], body[6]) = (0, 255); // whoever has made it, and however far
+        }
+        let message = Message::new(kind, libc::NLM_F_ACK | flags, &body)
+            .with(libc::RTA_OIF, &index.to_ne_bytes())
+            .with(libc::RTA_PRIORITY, &u32::MAX.to_ne_bytes());
+        self.order(message)
+    }
+
+    /// That it has it already is no error.
+    pub fn add_last_way(&mut self, index: u32) -> Result<()> {
+        let flags = libc::NLM_F_CREATE | libc::NLM_F_EXCL;
+        match self.last_way(libc::RTM_NEWROUTE, flags, index) {
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => Ok(()),
+            done => done,
+        }
+    }
+
+    /// Nor that it has none.
+    pub fn remove_last_way(&mut self, index: u32) -> Result<()> {
+        match self.last_way(libc::RTM_DELROUTE, 0, index) {
+            Err(error) if error.raw_os_error() == Some(libc::ESRCH) => Ok(()),
+            done => done,
+        }
+    }
+
+    /// Whether there is a way to everybody by another link than this one.
+    pub fn has_way_beside(&mut self, index: u32) -> Result<bool> {
+        let mut body = [0; 12];
+        body[0] = 2;
+        let all = self.ask(Message::new(libc::RTM_GETROUTE, libc::NLM_F_DUMP, &body))?;
+        // To any address, in the main table, and not one that says that there is none.
+        let is_way =
+            |body: &&Vec<u8>| body.len() >= 12 && [body[1], body[4], body[7]] == [0, MAIN, 1];
+        Ok(all.iter().filter(is_way).any(|body| {
+            let by = attributes(&body[12..]).find(|(kind, _)| *kind == libc::RTA_OIF);
+            by.is_some_and(|(_, by)| number(by) != index)
+        }))
     }
 
     pub fn remove_addresses(&mut self, which: impl Fn(&Address) -> bool) -> Result<()> {

@@ -447,7 +447,8 @@ impl Goes {
 
 /// Starts the original again. Whoever is connected to the copy from another machine
 /// still speaks to the original's address: its tap has the valve before it can say to
-/// them that it knows nothing of that.
+/// them that it knows nothing of that. And what it begins itself is not to be taken for
+/// one of the copy's.
 fn start(cut: &Cut, away: &Away) -> Result<()> {
     let (machine, worker) = (cut.machine.clone(), away.from.clone());
     let starts = move || {
@@ -457,9 +458,6 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
         }
         Ok(())
     };
-    if away.is_alone() {
-        return starts(); // nobody comes to the copy by way of it
-    }
     let mut guard = valve::Guard::ready()?;
     let starts = thread::spawn(starts);
     let mut runs = None::<Instant>;
@@ -467,7 +465,8 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
         if valve::has_another(&away.tap, cut.number)? {
             let before = guard.put(&away.tap, cut.number)?;
             step("guarded");
-            if before > 0 {
+            // Nobody comes to the copy by way of a worker that has started again.
+            if before > 0 && !away.is_alone() {
                 note!(
                     "the original had said {before} frames before the valve was there: whoever \
                      comes to the copy from another machine may have been told that it is over"

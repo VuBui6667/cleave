@@ -62,11 +62,8 @@ class Visit:
     def tell(self, piece=None, by=None, **_):
         global longest
         now = time.monotonic()
-        if by:
-            self.by = by
-        else:
-            longest = max(longest, now - self.last)
-        self.last = now
+        longest = max(longest, now - self.last)
+        self.last, self.by = now, by or self.by
 
 
 def fetch(visit, until):

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.0 in docs/trials/46-*.log and 47-*.log, and of the mistakes in
-tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It ends
+It counts what came of the trials with release 0.2.1 in docs/trials/*-release-0.2.1*.log, and of the mistakes
+in tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It ends
 with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
 import glob, math, os, re, sys
@@ -47,6 +47,12 @@ SAYS = {
         "| {M_CAME}, nobody was refused | {S_CAME}, nobody was refused | {R_CAME}, nobody was refused | {P_CAME}, nobody was refused |",
         "| all there, and each once | {P_ROWS_WITHOUT} |",
         "{AFTER} s after the new version served",
+        "| times that the server lost its power | {D_DEATHS} |",
+        "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
+        "| clients | {D_CLIENTS} |",
+        "| rows that somebody was told of, and that are there once | {D_ROWS} |",
+        "| the longest that one of them waited | {D_WAIT} s |",
+        "| new versions that came | {D_VERSIONS} |",
     ],
 }
 # The server, how many are connected to it from the start, and its trials.
@@ -58,7 +64,7 @@ KINDS = {
 }
 
 trials, wrong = {}, []
-for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/4[67]-*.log"))):
+for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/*-release-0.2.1*.log"))):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
         order, _, said = part.partition("\n")
         if found := re.search(r"\./(replace|split|long)\.sh (\S+)", order):
@@ -121,8 +127,9 @@ for name in KINDS["P"][1]:
     if len(set(re.findall(r"by process (\d+)", said))) != 1 or not re.search(r"has (\d+) rows of \1, and 0 of them for the second time", said):
         wrong.append(f"{name}: the transaction or a row is not as it should be")
 N["P_ROWS_WITHOUT"] = from_to(all_of(r"the database has (\d+) rows of", [f"rows-without-{number}" for number in (1, 2, 3)], int), "{}", " of them")
-long = [name for name, (order, _) in trials.items() if "OF=rows" in order and "long.sh" in order]
-for name in long:
+rows = [name for name, (order, _) in trials.items() if "OF=rows" in order and "long.sh" in order]
+long, dies = ([name for name in rows if ("DIES=1" in trials[name][0]) == has] for has in (False, True))
+for name in long + dies:
     is_right(name)
     if "they are just those that somebody was told of" not in trials[name][1]:
         wrong.append(f"{name}: the rows are not those that somebody was told of")
@@ -154,6 +161,19 @@ for name in long:
     waits += [float(re.search(r"([\d.]+) s$", lines[number])[1]) for number in minutes if number not in beside]
 N |= {"GIVEN_BACK": given_back, "WAIT_OTHERS": f"{math.ceil(max(waits, default=0) * 10) / 10:.1f}"}
 N["LONGEST_MOST"] = N["LONGEST"].split()[-2] if long else "nothing"
+# The original's worker has lost its power, each time after nobody needed the original any more, and has started anew.
+at = [stage for name in dies for stage in re.findall(r"(?m)^the worker, [\d.]+ s after nobody needed the original, at: (\w+)", trials[name][1])]
+starts = [start for name in dies for start in re.findall(r"killed: it is back after \d+ s, start (\w+)", trials[name][1])]
+if not len(at) == len(starts) == len(set(starts)):
+    wrong.append(f"{len(at)} times it was to lose its power, and it has started {len(set(starts))} times")
+N |= {
+    "D_DEATHS": len(at),
+    "D_AT": f"{sum(one in ('leaves', 'stops') for one in at)}, {at.count('new')}, {at.count('starts') + at.count('started')}",
+    "D_CLIENTS": f"{sum(all_of(r'    ([\d,]+) clients in \d+ minutes', dies, int)):,}",
+    "D_ROWS": f"{sum(all_of(r'the database has (\d+) rows of', dies, int)):,}",
+    "D_WAIT": f"{max(all_of(r'nobody lost a connection; the longest wait was ([\d.]+) s', dies), default=0):.1f}",
+    "D_VERSIONS": f"{sum(count - 1 for count in all_of(r'(\d+) versions of the server have answered', dies, int)):,}",
+}
 noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
 wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
 by_nobody = sum(by == "noticed by nobody" for _, by in noticed)

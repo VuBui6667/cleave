@@ -724,14 +724,24 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
 pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
+    if flows.is_empty() {
+        return Ok(vec![]);
+    }
     are_nobodys(flows, cut)?;
     let others = table::<FlowKey, Other>(OTHERS)?;
     let tap = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.original_tap;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
+    let known: Vec<(FlowKey, Has)> = table.iter().filter_map(Result::ok).collect();
     let mut by_others = vec![];
     for flow in flows {
         let key = FlowKey::from(*flow);
         let mut has = Has::by(cut);
+        // On one that only the copy has begun nobody has said anything here yet. Another one
+        // with the same machine is reached by the same way.
+        let is_known = |one: &&(FlowKey, Has)| one.0.peer == key.peer && one.1.hop != has.hop;
+        if let Some((_, other)) = known.iter().find(is_known) {
+            has.hop = other.hop;
+        }
         if let Ok(other) = others.get(&key, 0)
             && other.tap == tap
         {
@@ -803,6 +813,26 @@ pub fn regain(cut: u32, address: Ipv4Addr, copy: Ipv4Addr, is: u32) -> Result<()
         until: 0,
     };
     table::<u32, CutValue>(CUTS)?.insert(&cut, &value, BPF_NOEXIST)?;
+    Ok(())
+}
+
+/// The copy still has these connections, which the machine had begun with others, some of
+/// them by another port than the copy knows. This node has forgotten that, and is told
+/// again: an original that starts again is to begin none that has both ends of one of them.
+pub fn know(cut: u32, flows: &[Flow], by_others: &[(Flow, u16)]) -> Result<()> {
+    let _turn = turn()?;
+    let mut table = table::<FlowKey, Has>(FLOWS)?;
+    for flow in flows {
+        let (key, mut has) = (FlowKey::from(*flow), Has::by(cut));
+        if let Some((_, port)) = by_others.iter().find(|(one, _)| one == flow) {
+            has.goes_by = port.to_be_bytes();
+        }
+        if let Err(error) = table.insert(&key, &has, BPF_NOEXIST)
+            && table.get(&key, 0).is_err()
+        {
+            return Err(error.into());
+        }
+    }
     Ok(())
 }
 
