@@ -2667,7 +2667,7 @@
          "cut {number} of this machine is not settled yet, and that is tried again until it is: \
 
 # Whoever begins a connection in the moment in which the original is silenced hears that there is no way to that machine
-# not run yet
+# noticed by split: nobody in it has heard that there is no way to somebody: [<_io.TextIOWrapper name=7 encoding='UTF-8'>], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -636,3 +636,3 @@
@@ -2809,7 +2809,7 @@
      let to = away.to.as_deref().zip(copy.map(String::as_str));
 
 # A worker that has started again does not know what the copy has with other machines
-# not run yet
+# noticed by split: somebody goes on: cut 1: the split of mch_0 waits until the original serves, and whoever comes goes to the copy, 15 connections at the copy mch_5; `cleave drain 1` ends it
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1724,3 +1724,3 @@
@@ -2819,7 +2819,7 @@
                  }
 
 # An original whose worker has lost its power starts again without the valve
-# not run yet
+# noticed by split: somebody goes on: cut 1: the split of mch_0 waits until the original serves, and whoever comes goes to the copy, 16 connections at the copy mch_5; `cleave drain 1` ends it
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1696,3 +1696,7 @@
@@ -2841,7 +2841,7 @@
      let mut guard = valve::Guard::ready()?;
 
 # Whoever begins something in the copy while that gets its address hears that there is no way
-# not run yet
+# noticed by split: it goes along as well: no 'and 2 beside them with machines of the cluster' in '   0.711 s  16 of 16 connections may leave\n   1.243 s  ready to hold\n   1.620 s  held: nobody speaks on 16 connections,
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -884,3 +884,2 @@
@@ -2850,7 +2850,7 @@
      // Nobody but the card's own address asks the others who they are.
 
 # The last way stays in the machine
-# not run yet
+# noticed by split: nor in the machine: [[], 1, 'default proto static scope link metric 4294967295'], not [[], 1, '']
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -902,3 +902,2 @@
@@ -2859,7 +2859,7 @@
          here.remove_addresses(|one| one.link == index && one.own == Some(address))?;
 
 # What the original says to others is dropped without a word when it has just been silenced
-# not run yet
+# noticed by split: and what it asked just then was heard as soon as it might be: 6.606007784999974
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -875,5 +875,3 @@
@@ -2871,7 +2871,7 @@
  	}
 
 # What the copy begins before it has its address does not know the way to the other machine
-# not run yet
+# noticed by split: the copy goes on with it, and has an answer: serves 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -742,3 +742,3 @@

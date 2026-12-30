@@ -7,7 +7,8 @@
 # back), look (the copy is not asked what its server has begun meanwhile), port (what has started again may take the port
 # of a connection that goes on in the copy), way (a copy has no way to anybody while it gets its address), or nothing, for
 # which the program is as it is. Each is a mistake in tests/broken.patch, by which the tests are tried as well. The server
-# does what this rule is there for as often as it can.
+# does what this rule is there for as often as it can. For clock, and for nothing, all of Cleave is killed in every second
+# round when it is about to hold the clients.
 set -euo pipefail
 WHAT=${1:?} MINUTES=${2:?} TREE=$(mktemp -d)
 cd "$(dirname "$0")/.."
@@ -22,7 +23,7 @@ way) TITLE="Whoever begins something in the copy while that gets its address hea
 *) echo "what is $WHAT?" >&2; exit 1 ;;
 esac
 # If all of Cleave is killed nobody comes to help for longer than a client has patience.
-case $WHAT in nothing | clock) export HELP=45 ;; esac
+case $WHAT in nothing | clock) export HELP=45 HOLDS=1 ;; esac
 trap 'rm -rf "$TREE"' EXIT
 tar -c --exclude=./target --exclude=./.git . | tar -x -C "$TREE"
 if [ -n "$TITLE" ]; then
