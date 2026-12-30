@@ -200,4 +200,22 @@ int far_out(struct __sk_buff *skb)
 	return TCX_NEXT;
 }
 
+// This one is on the original's card, from before the machine is copied: so the copy is
+// born with it. It lets out what is said by the original's address, and that is all that
+// the original says. A copy gets another one at once, and Virtax carries nothing that
+// it says by the original's. So it is silent from its first moment, even if nobody is left
+// who would put a fence around it. It is taken away once that is there.
+SEC("classifier")
+int hush(struct __sk_buff *skb)
+{
+	struct ends *between = ends();
+	__be32 from;
+
+	if (!between || skb->protocol != bpf_htons(ETH_P_IP) ||
+	    bpf_skb_load_bytes(skb, ETH_HLEN + offsetof(struct iphdr, saddr), &from, sizeof(from)) ||
+	    from == between->original || !from)
+		return TCX_NEXT;
+	return TCX_DROP;
+}
+
 char LICENSE[] SEC("license") = "GPL";

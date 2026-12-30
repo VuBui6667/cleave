@@ -924,9 +924,9 @@
 +++ b/src/far.rs
 @@ -70,3 +70,3 @@
              .with_context(|| format!("the kernel refuses {name}"))?;
--        match tc::qdisc_detach_program(card, at.into(), name) {
-+        match tc::qdisc_detach_program(card, at.into(), "another") {
-             Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
+-        detach(card, (name, at)).with_context(|| format!("removing an earlier {name}"))?;
++        detach(card, ("another", at)).with_context(|| format!("removing an earlier {name}"))?;
+         let options = NlOptions::default();
 
 # The far end is on the copy's card only for as long as the command runs
 # noticed by split: everybody goes on: {'original': 3, 'nobody': 3}, not {'original': 3, '
@@ -1686,7 +1686,7 @@
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -586,3 +586,2 @@
-         write(place, GIVEN, &given)?;
+         reserve(&given);
 -        leave.extend(given);
      }
 
@@ -2602,7 +2602,7 @@
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -686,3 +686,3 @@
-     reserve(&given);
+     far::speak(own)?; // the fence is there
 -    Ok((came.len(), beside.len() + late.len(), late))
 +    Ok((came.len(), beside.len() + late.len(), vec![]))
  }
@@ -2761,12 +2761,12 @@
 # noticed by split: it can be settled: (1, 'cut 1: ending at the original who has left: nobody has been chosen\n\nCaused by:\n    No such file or directory (os error 2)\nError: 1 not settled\n')
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -642,5 +642,2 @@
+@@ -649,5 +649,2 @@
  fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
 -    if has_forgotten(place) {
 -        return Ok(BTreeSet::new());
 -    }
-     let is_first = place.join(LEAVE).exists();
+     may_speak(place, at.address)?;
 
 # What has started again still ends who had waited at its door
 # noticed by split: somebody goes on: cut 1: ending at the original who has left, and was at its door: a connection is machine:port=peer:port
@@ -2920,3 +2920,79 @@
 +        let _ = beside;
          cut.work.split.keeps |= chosen.servers.iter().any(|one| !one.keeps.is_empty());
 
+# A copy is not born silent
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -913,3 +913,3 @@
+     fs::write(ARP_ANNOUNCE, "2")?;
+-    far::hush(address).context("seeing to it that a copy is born silent")
++    Ok(())
+ }
+
+# A copy stays silent behind its fence
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -748,3 +748,2 @@
+     end_all(doubles()?, doubles)?;
+-    far::speak(own)?; // the fence is there
+     Ok((came.len(), beside.len() + late.len(), late))
+
+# Whoever copies the machine later gets a copy that is silent
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -654,3 +654,2 @@
+     }
+-    may_speak(place, at.address)?;
+     let is_first = place.join(LEAVE).exists();
+
+# The same, when nothing came of it
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -930,3 +930,2 @@
+ fn release(address: Ipv4Addr, place: &Path) -> Result<()> {
+-    may_speak(place, address)?;
+     let all = place.parent().context("no place")?;
+
+# A copy that somebody else is about to make is not born silent
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -923,3 +923,3 @@
+     let mut others = fs::read_dir(all)?.flatten().map(|one| one.path());
+-    if others.any(|other| other != place && other.join(LEAVE).exists()) {
++    if others.any(|_| false) {
+         return Ok(());
+
+# The ports of what the machine has are kept free only once the copy speaks
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -643,3 +643,2 @@
+         }
+-        reserve(&given);
+         leave.extend(given);
+
+# Ports are kept free in the machine when nothing came of it
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -938,5 +938,2 @@
+     }
+-    if let Ok(before) = fs::read(place.join(RESERVED)) {
+-        fs::write(RESERVED_PORTS, before)?;
+-    }
+     let mut others = fs::read_dir(all)?.flatten();
+
+# What the copy has begun by the port of another one goes on
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -747,3 +747,3 @@
+     };
+-    end_all(doubles()?, doubles)?;
++    let _ = doubles;
+     far::speak(own)?; // the fence is there

@@ -37,6 +37,22 @@ struct Ends {
 // SAFETY: plain bytes without padding.
 unsafe impl Pod for Ends {}
 
+impl Ends {
+    fn between(original: Ipv4Addr, own: Ipv4Addr) -> Self {
+        Self {
+            original: original.octets(),
+            own: own.octets(),
+            original_mac: valve::hardware(original),
+            pad: [0; 2],
+        }
+    }
+
+    fn put(self, ebpf: &mut Ebpf) -> Result<()> {
+        let mut ends: Array<_, Self> = ebpf.map_mut(ENDS).context("no map")?.try_into()?;
+        Ok(ends.set(0, &self, 0)?)
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Client {
@@ -74,32 +90,33 @@ const NEVER: u8 = 0;
 const MAY: u8 = 1;
 const DOES: u8 = 2;
 
-const PROGRAMS: [(&str, TcAttachType); 2] = [
+type Program = (&'static str, TcAttachType);
+
+const FAR: [Program; 2] = [
     // What comes is understood before anything is said that asks for it.
     ("far_in", TcAttachType::Ingress),
     ("far_out", TcAttachType::Egress),
 ];
+/// What a copy is born with.
+const HUSH: Program = ("hush", TcAttachType::Egress);
 
-/// Puts both programs on a card, in the place of the ones that an earlier try
+/// Puts these programs on a card, in the place of the ones that an earlier try
 /// has left there. They stay when this process is gone. Nothing holds them but
 /// the card: a pin would be in a file system that whoever runs a command in a
 /// machine of Virtax's has for himself, and that is gone with the command.
-fn attach(mut ebpf: Ebpf, card: u32) -> Result<()> {
+fn attach(mut ebpf: Ebpf, card: u32, programs: &[Program]) -> Result<()> {
     if let Err(error) = tc::qdisc_add_clsact(card)
         && !matches!(&error, TcError::NetlinkError(why) if why.raw_os_error() == Some(libc::EEXIST))
     {
         return Err(error).context("making room for the far end on the card");
     }
-    for (name, at) in PROGRAMS {
+    for &(name, at) in programs {
         let program: &mut SchedClassifier =
             ebpf.program_mut(name).context("no program")?.try_into()?;
         program
             .load()
             .with_context(|| format!("the kernel refuses {name}"))?;
-        match tc::qdisc_detach_program(card, at.into(), name) {
-            Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => {}
-            done => done.with_context(|| format!("removing an earlier {name}"))?,
-        }
+        detach(card, (name, at)).with_context(|| format!("removing an earlier {name}"))?;
         let options = NlOptions::default();
         let to = TcAttach::Netlink {
             parent: at.into(),
@@ -113,6 +130,38 @@ fn attach(mut ebpf: Ebpf, card: u32) -> Result<()> {
     Ok(())
 }
 
+fn detach(card: u32, (name, at): Program) -> Result<()> {
+    match tc::qdisc_detach_program(card, at.into(), name) {
+        Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        done => Ok(done?),
+    }
+}
+
+/// The card that has this address, and not the loopback, which may have it as well.
+fn card(address: Ipv4Addr) -> Result<Option<u32>> {
+    const LOOPBACK: u32 = 1;
+    let addresses = Netlink::open()?.addresses()?;
+    let mut its = addresses.iter().filter(|one| one.own == Some(address));
+    Ok(its.find(|one| one.link != LOOPBACK).map(|one| one.link))
+}
+
+/// From now on this machine speaks by this address only. It has no other one, but a copy
+/// that is made of it gets one: so that is silent as soon as it is there, whoever is
+/// killed before anybody can see to that.
+pub fn hush(original: Ipv4Addr) -> Result<()> {
+    let mut ebpf = EbpfLoader::new()
+        .load(OBJECT)
+        .context("loading what keeps a copy silent")?;
+    Ends::between(original, original).put(&mut ebpf)?;
+    let card = card(original)?.context("the machine's address is on none of its cards")?;
+    attach(ebpf, card, &[HUSH])
+}
+
+/// And now by any, on the card with this address.
+pub fn speak(own: Ipv4Addr) -> Result<()> {
+    card(own)?.map_or(Ok(()), |card| detach(card, HUSH))
+}
+
 /// Whether this machine's kernel takes the programs: tried in a network that is
 /// gone with this process.
 pub fn can() -> Result<()> {
@@ -120,7 +169,8 @@ pub fn can() -> Result<()> {
     // SAFETY: unshare has no conditions, and this process has one thread.
     let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
     ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
-    attach(EbpfLoader::new().load(OBJECT)?, LOOPBACK)
+    let ebpf = EbpfLoader::new().load(OBJECT)?;
+    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH])
 }
 
 /// From now on this machine, a copy, answers by the ways that it is told of, and
@@ -129,14 +179,7 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()>
     let mut ebpf = EbpfLoader::new()
         .load(OBJECT)
         .context("loading the far end")?;
-    let mut ends: Array<_, Ends> = ebpf.map_mut(ENDS).context("no map")?.try_into()?;
-    let between = Ends {
-        original: original.octets(),
-        own: own.octets(),
-        original_mac: valve::hardware(original),
-        pad: [0; 2],
-    };
-    ends.set(0, &between, 0)?;
+    Ends::between(original, own).put(&mut ebpf)?;
 
     let mut all = vec![];
     for line in fs::read_to_string(place.join(FILE))?.lines() {
@@ -164,11 +207,8 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()>
         ways.insert(client, &path, 0)?;
     }
 
-    let mut here = Netlink::open()?;
-    let addresses = here.addresses()?;
-    let card = addresses.iter().find(|one| one.own == Some(own));
-    let card = card.context("the copy has lost its address")?.link;
-    attach(ebpf, card)?;
+    let card = card(own)?.context("the copy has lost its address")?;
+    attach(ebpf, card, &FAR)?;
     fs::write(place.join(LIST), number.to_string())?;
     Ok(())
 }
