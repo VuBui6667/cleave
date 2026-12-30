@@ -32,6 +32,8 @@ jobs:
         if: ${{ !inputs.worlds }}
       - run: tests/model.py
         if: ${{ !inputs.worlds }}
+      - run: lab/says.py
+        if: ${{ !inputs.worlds }}
       - run: cargo build --release
       - run: sudo tests/valve.py 300
         if: ${{ !inputs.worlds }}

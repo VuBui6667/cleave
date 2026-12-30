@@ -1,5 +1,5 @@
 # Who can write nothing falls
-# not run yet
+# noticed by split: it is done all the same: [101, {'original': 4}], not [0, {'original': 2, None: 2}]
 --- a/src/main.rs
 +++ b/src/main.rs
 @@ -12,3 +12,3 @@
@@ -9,7 +9,7 @@
  }
 
 # Two pin the valve at a time
-# not run yet
+# noticed by split: a split waits until that is done: [0, ['BESIDE', 'CUTS', 'FARS', 'FLOWS', 'HOMES', 'LATER', 'LEAVES', 'LISTENS', 'OTHERS', 'OWN', 'OWNS', 'SEEN', 'SHARES', 'SPOKEN', 'WAYS', 'virtax-x1f5e8b0-original_
 --- a/src/pins.rs
 +++ b/src/pins.rs
 @@ -35,3 +35,2 @@
@@ -28,7 +28,7 @@
                      note!("sending the connections home: {error:#}");
 
 # The time is over, and Virtax is still waited for
-# not run yet
+# noticed by split: and Virtax is not waited for any more: 17.64078140258789
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -46,3 +46,2 @@
@@ -37,7 +37,7 @@
              }
 
 # A late fence does not matter
-# not run yet
+# noticed by split: a copy that has spoken is not taken: no 'the fence was late: another copy' in '   0.416 s  1 of 5 connections may leave\n   0.783 s  ready to hold\n   0.968 s  held: nobody speaks on 1 connection, the
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -75,3 +75,3 @@
@@ -77,7 +77,7 @@
          };
 
 # A machine that does not run is waited for
-# not run yet
+# noticed by split: replace_late ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.pxan1ifs/tree/target/x86_64-unknown-linux-musl/release/cleave', 'drain', '1', '--within', '0']' timed out after 40 s
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -161,6 +161,2 @@
@@ -89,7 +89,7 @@
          vx::inside(
 
 # Only the first of several connections is held
-# not run yet
+# noticed by split: half of them are with it: {'original': 4, 'mch_5': 1}, not {'original': 4, 'mch_5': 4}
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -53,3 +53,3 @@
@@ -99,7 +99,7 @@
          let since = Instant::now();
 
 # Nobody comes after
-# not run yet
+# noticed by split: whole ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.zpvwmujv/tree/target/x86_64-unknown-linux-musl/release/cleave', 'drain', '1']' timed out after 12 seconds
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -179,3 +179,3 @@
@@ -109,7 +109,7 @@
              .process_group(0)
 
 # Who comes after tries once
-# not run yet
+# noticed by split: and is tried again until it is: False, not True
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -319,3 +319,3 @@
@@ -119,7 +119,7 @@
          // It stays for as long as the copy does, which may be weeks.
 
 # Who comes after tidies up only once
-# not run yet
+# noticed by split: what was ordered had come meanwhile: no ' point remove ' in '1798601101.486 machine get web\n1798601101.521 machine list\n1798601101.558 machine get mch_0\n1798601101.595 machine exec --no-terminal --
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -130,3 +130,3 @@
@@ -129,7 +129,7 @@
              if round > 0 {
 
 # Settle waits for who is at it
-# not run yet
+# noticed by split: whole ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.wpqdjv22/tree/target/x86_64-unknown-linux-musl/release/cleave', 'settle']' timed out after 40 seconds
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -289,3 +289,3 @@
@@ -139,7 +139,7 @@
              (Some(own), _) => settle_and_say(number, &own),
 
 # Two choose their number at a time
-# not run yet
+# noticed by split: nobody takes one until that is done: [0, ['1.json']], not [None, []]
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -124,3 +124,3 @@
@@ -149,7 +149,7 @@
          let number = unused()?;
 
 # Who comes after goes with the terminal
-# not run yet
+# noticed by split: all are the original's: {'original': 2, 'nobody': 2}, not {'original': 4}
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -180,3 +180,2 @@
@@ -158,7 +158,7 @@
              .stdin(Stdio::null())
 
 # What a killed command had begun goes on
-# not run yet
+# noticed by split: nothing is left of it: [[['web'], [], ['cleave-1-1798620063208'], []], [], []], not [[['web'], [], [], []], [], []]
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -21,3 +21,3 @@
@@ -168,7 +168,7 @@
              Ok(())
 
 # After the time was over nothing begins again
-# not run yet
+# noticed by split: who goes on then hears that it is too late: no 'nothing has changed: everybody stays connected to the original' in '   0.260 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-sp
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -53,3 +53,3 @@
@@ -178,7 +178,7 @@
  }
 
 # A machine that is stopped counts as running
-# not run yet
+# noticed by split: nobody new is sent to it: cut 1: owned by the copy
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -374,3 +374,3 @@
@@ -188,7 +188,7 @@
  }
 
 # What the program inside says is taken for vx's own
-# not run yet
+# noticed by split: that holds, and it is not asked again: 0, not 1
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -142,3 +142,3 @@
@@ -217,7 +217,7 @@
  			serves(has, skb, headers);
 
 # The original's hardware address is not put in
-# not run yet
+# noticed by valve: wrong: what the copy says on the connection does not come from the original's hardware address
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -969,3 +969,2 @@
@@ -226,7 +226,7 @@
  			if (has->goes_by && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))
 
 # The copy's hardware address is not put in
-# not run yet
+# noticed by valve: 60 cuts, 0 MB, 21 s: 60 wrong (seed 7), such as: the client and the copy do not hear each other
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -944,3 +944,2 @@
@@ -245,7 +245,7 @@
  	}
 
 # The held original goes on hearing
-# not run yet
+# noticed by valve: wrong: 3 frames have come to the original that are not for it
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -913,3 +913,3 @@
@@ -265,7 +265,7 @@
  }
 
 # One connection may be held by two cuts
-# not run yet
+# noticed by valve: wrong: hold 1358998 v83359or 10.8.0.2:5431=10.8.0.1:55188: it is done, and not: belongs to cut 1358997 already
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -605,3 +605,3 @@
@@ -288,7 +288,7 @@
      Ok(())
 
 # The tap may be another than the fenced one
-# not run yet
+# noticed by split: nobody is given to it: no 'is another device than the one the fence is on' in 'it is done'
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -366,3 +366,3 @@
@@ -308,7 +308,7 @@
              },
 
 # Forgetting leaves the connection in the table
-# not run yet
+# noticed by split: nothing is left of it: [[['web'], [], [], []], [], ['10.9.0.2:1027 stands for the client of 10.9.0.2:7000=10.7.0.2:53784', '10.9.0.2:1026 stands for the client of 10.9.0.2:7000=10.7.0.2:53732', '10.9.
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -769,3 +769,2 @@
@@ -327,7 +327,7 @@
  	headers = segment(skb);
 
 # A new connection by the port of one that has left comes to the copy
-# not run yet
+# noticed by valve: wrong: whoever begins a connection by the port of one that has left does not come to the original
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -488,3 +488,3 @@
@@ -357,7 +357,7 @@
              return Err(io::ErrorKind::NotFound.into());
 
 # The copy may speak to the outside
-# not run yet
+# noticed by split: it is done: 1, not 0
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -256,5 +256,6 @@
@@ -370,7 +370,7 @@
              make(&all)
 
 # The copy lacks the machine's other disks
-# not run yet
+# noticed by split: it is done: 1, not 0
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -248,5 +248,5 @@
@@ -382,7 +382,7 @@
          }
 
 # Whoever settles does not hear where it was looked
-# not run yet
+# noticed by split: who asks then hears where it was looked: no 'nothing is open in /var/lib/cleave' in ''
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -247,3 +247,3 @@
@@ -392,7 +392,7 @@
          let at = journals();
 
 # The original keeps those who have left
-# not run yet
+# noticed by split: it is done: 1, not 0
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -606,3 +606,3 @@
@@ -422,7 +422,7 @@
              rest.retain(|one| waiting.contains(one));
 
 # The copy is not waited for until it has its address
-# noticed by split: it is done: [1, '   0.516 s  6 of 12 connections may leave\n   0.914 s  ready to hold\n   1.057 s  held: nobody speaks on 6 connections, the other 6 go on\npython3 (process 1) adds to /tmp/cleave-spli
+# noticed by split: it is done: [1, '   0.586 s  6 of 12 connections may leave\n   1.281 s  ready to hold\n   1.511 s  held: nobody speaks on 6 connections, the other 6 go on\npython3 (process 1) adds to /tmp/cleave-spli
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -289,3 +289,3 @@
@@ -481,7 +481,7 @@
      }
 
 # New ones go to both when only one client was to leave
-# not run yet
+# noticed by split: nobody else, and nobody new: [{'original': 4}, {'mch_5': 7, 'original': 5}], not [{'original': 4}, {'original': 12}]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -414,3 +414,3 @@
@@ -543,7 +543,7 @@
                  is_shared = false;
 
 # While it ends new ones still go to the copy
-# not run yet
+# noticed by split: while it ends new ones go to the original: {'mch_5': 7, 'original': 5}, not {'original': 12}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1780,3 +1780,3 @@
@@ -569,7 +569,7 @@
                  return clean(cut, away);
 
 # Nobody is ever over
-# not run yet
+# noticed by split: then it goes: [], not [0]
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -833,3 +833,3 @@
@@ -641,7 +641,7 @@
              if cuts.len() == COPIES {
 
 # What is said again at the beginning goes elsewhere
-# not run yet
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -440,3 +440,3 @@
@@ -660,7 +660,7 @@
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # A connection is over when one of the two has said all
-# not run yet
+# noticed by split: he hears it to the end: [False, ConnectionResetError(104, 'Connection reset by peer')], not [True, 'the end']
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -159,3 +159,3 @@
@@ -719,7 +719,7 @@
          }
 
 # Who has come from an address since it was chosen is not held
-# not run yet
+# noticed by split: and nobody has noticed: ['10.9.0.102:34221: end', '10.9.0.102:54781: end', '10.9.0.102:37833: end', '10.9.0.102:41269: end'], not []
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -569,3 +569,3 @@
@@ -729,7 +729,7 @@
          beside = more.iter().filter(|one| !away.is_clients(one)).count();
 
 # Who has come from an address since it was chosen is not written down
-# not run yet
+# noticed by split: and that one with him: [1, False], not [2, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -577,3 +577,3 @@
@@ -739,7 +739,7 @@
      if all {
 
 # Whom the server has not accepted yet stays with the original
-# not run yet
+# noticed by split: he leaves with both: 1, not 2
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -577,3 +577,3 @@
@@ -788,7 +788,7 @@
      )?;
 
 # The copy hears whoever begins while it is told of the ways, and nobody hears its answer
-# not run yet
+# noticed by split: the copy hears nothing of them yet: ['10.9.0.104:34693', '10.9.0.102:38031', '10.9.0.104:53719', '10.9.0.104:50571', '10.9.0.102:60437', '10.9.0.102:37441'], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -940,3 +940,3 @@
@@ -947,7 +947,7 @@
      {
 
 # Whoever speaks to a machine while the connection is held hears nothing, and asks ever more seldom
-# not run yet
+# noticed by valve: wrong: the machine has to wait for 2.1 s after the connection is home
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -913,3 +913,3 @@
@@ -1162,7 +1162,7 @@
          return Ok(None);
 
 # A copy that was paused gets nobody new when it runs again
-# not run yet
+# noticed by split: then they are again: cut 1: owned by the copy
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1581,3 +1581,3 @@
@@ -1271,7 +1271,7 @@
  			return TCX_NEXT;
 
 # A stray segment that begins a connection takes it from the copy
-# not run yet
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -488,5 +488,3 @@
@@ -1283,7 +1283,7 @@
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # Whoever seems to break off has gone
-# not run yet
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
 @@ -106,3 +106,2 @@
@@ -1292,7 +1292,7 @@
  			ending->over |= CLIENT_BREAKS;
 
 # Whoever has seemed to break off has gone, though he speaks on
-# not run yet
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
 @@ -106,7 +106,5 @@
@@ -1397,7 +1397,7 @@
  		return TCX_DROP;
 
 # Whoever only seems to have begun hears the original no more
-# not run yet
+# noticed by split: whoever waits for an answer gets it: ['10.9.0.1:54181', '10.9.0.1:47511', '10.9.0.1:45369', '10.9.0.1:43895', '10.9.0.1:49533', '10.9.0.1:37775'], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -876,4 +876,2 @@
@@ -1458,7 +1458,7 @@
  			with->answer = begins_with(headers);
 
 # By the original's worker nobody has heard the copy's answer
-# not run yet
+# noticed by split: killed_given ended with 1: ConnectionResetError: [Errno 104] Connection reset by peer
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -349,3 +349,3 @@
@@ -1468,7 +1468,7 @@
  		has->said = begins_with(headers);
 
 # At the edge a stray segment takes somebody from the original
-# not run yet
+# noticed by direct: nobody is lost by them: [48, ['10.7.0.2:57679', '10.7.0.2:43929', '10.7.0.2:56799', '10.7.0.2:50621', '10.7.0.2:35973', '10.7.0.2:44065', '10.7.0.2:36589', '10.7.0.2:51209', '10.7.0.2:44889', '10.7.0.
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -180,3 +180,3 @@
@@ -1507,7 +1507,7 @@
  	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 
 # An old list leads somebody to the copy who has begun since
-# not run yet
+# noticed by direct: whoever has begun since then is not led to the copy by it: [{'10.7.0.2:45509': 'over', '10.7.0.2:46349': 'over', '10.7.0.2:52245': 'mch_5', '10.7.0.2:37363': 'mch_5', '10.7.0.2:51961': 'mch_5', '10.7.
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -413,3 +413,3 @@
@@ -1537,7 +1537,7 @@
      } else if before.is_some() {
 
 # The copy's doors at the edge stay when it goes
-# not run yet
+# noticed by split: nothing is left of it: [[], ['web'], [['EDGE_BACK', 'EDGE_FIRST', 'EDGE_OWN', 'EDGE_SHARES', 'EDGE_WITH', 'outside-edge_in', 'outside-edge_out'], ['web']]], not [[], ['web'], [[], ['web']]]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1181,3 +1181,3 @@
@@ -1595,7 +1595,7 @@
              }
 
 # Whoever only seems to begin at the copy is led there
-# not run yet
+# noticed by split: whoever waits for an answer gets it: ['10.7.0.2:48563'], not []
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -715,3 +715,3 @@
@@ -1634,7 +1634,7 @@
  	path->directly = DOES;
 
 # An ingress node that was not named is not missed
-# not run yet
+# noticed by direct: another node has none of its addresses: no 'those from outside may come by ingress-0 as well' in 'Error: nothing has changed: everybody stays connected to the original\n\nCaused by:\n    nobody is con
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -616,3 +616,3 @@
@@ -1644,7 +1644,7 @@
              "those from outside may come by {} as well: --edge has to be given for it, too",
 
 # The original is stopped before everybody has come to the copy without it
-# not run yet
+# noticed by replace: the original waits for him: ['started', 2, []], not ['new', 2, []]
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -319,3 +319,3 @@
@@ -1664,7 +1664,7 @@
              return Ok(None);
 
 # Whoever has only begun is waited for until the kernel gives him up
-# not run yet
+# noticed by replace: it is done: [1, '   0.864 s  8 of 8 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.r970noq9/replace_begun/said-mch_0: each machine has its own from now on\n   1.503 s  ready to h
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -33,3 +33,3 @@
@@ -1674,7 +1674,7 @@
  /// How long other machines have to come to it without the original's worker.
 
 # What is new is put there though somebody is still connected to the original
-# not run yet
+# noticed by replace: replace_keeps_lost ended with 1: TypeError: expected str, bytes or os.PathLike object, not NoneType
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -136,3 +136,3 @@
@@ -1684,7 +1684,7 @@
              afresh: false,
 
 # Whoever comes from another machine loses his connection when the original stops
-# not run yet
+# noticed by split: nobody has noticed: ["10.7.0.2:57177: b'92 mch_5 43781577653 64ccffd9ea597f0f7f508b1d964ccffd9ea597f', not number 90 with 43211352316", "10.7.0.2:53333: b'92 mch_5 46538426434 6b25e50e726085b5d111ca56
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -586,3 +586,2 @@
@@ -1693,7 +1693,7 @@
      }
 
 # The original is not started again
-# not run yet
+# noticed by replace: replace ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.5buc5f4h/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker-1', '
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -438,3 +438,3 @@
@@ -1726,7 +1726,7 @@
              match &next.stage {
 
 # Nobody looks again who needs the original once what is new is there
-# noticed by replace: the original waits for him: [None, 2, ['10.9.0.1:46457: Connection reset by peer']], not ['new', 2, []]
+# noticed by replace: the original waits for him: ['started', 2, []], not ['new', 2, []]
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -237,3 +237,4 @@
@@ -1777,7 +1777,7 @@
  /// How many are named of those who are in the way.
 
 # The copy stays though nobody needs it
-# not run yet
+# noticed by split: but after a minute: cut 1: the split of mch_0 ends when nobody is connected to its copy, nobody at the copy mch_5; `cleave drain 1` ends it
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1647,3 +1647,3 @@
@@ -1877,7 +1877,7 @@
          Self {
 
 # Whoever has only begun is counted as connected to the copy
-# not run yet
+# noticed by split: and nobody counts him: no ' 8 connections at the copy' in 'cut 1: the split of mch_0 ends when nobody is connected to its copy, 9 connections at the copy mch_5; `cleave drain 1` ends it\n'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1258,3 +1258,3 @@
@@ -1897,7 +1897,7 @@
              let is = fs::metadata(format!("/proc/{process}/root{path}"));
 
 # The original does not remember who has left and was at its door
-# not run yet
+# noticed by split: and this one when it takes him: [0, False], not [0, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -599,3 +599,3 @@
@@ -1907,7 +1907,7 @@
          // What it has with others in the cluster it may keep until it starts again:
 
 # Of those who come with the copy whoever waits at its door is not counted
-# not run yet
+# noticed by split: and has come with both: '[1,0,[]]', not '[2,0,[]]'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -639,3 +639,3 @@
@@ -1927,7 +1927,7 @@
          && vx::runs(&cut.machine)?
 
 # Whoever has left counts as still at the original while its kernel knows him
-# not run yet
+# noticed by split: it is done: [1, '   0.788 s  9 of 9 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.shea97n5/replace_hangs_up/said-mch_0: each machine has its own from now on\n   1.376 s  ready t
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -719,3 +719,3 @@
@@ -1958,7 +1958,7 @@
      Ok(are_open(shown.context("it has not said all of it")?, ports))
 
 # Whoever stays with it anew takes a copy that he has not heard for one that is not there
-# noticed by split: whoever comes is the copy's all the same: {'second': 8}, not {'mch_5': 8}
+# noticed by split: and the edge has not been told anything else: no 'all new ones' in '10.7.0.1:20000: 8 are led to 10.7.0.1:20005, and nobody new'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1057,3 +1057,3 @@
@@ -1968,7 +1968,7 @@
          };
 
 # The edge is told of somebody who has gone already, and leads the next one by his port to the copy
-# not run yet
+# noticed by split: whoever comes by the port of somebody who went before gets what is new: 43
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -963,3 +963,3 @@
@@ -1988,7 +1988,7 @@
              _ => AT_THE_EDGE,
 
 # Nobody decides, and the kernel does not either
-# not run yet
+# noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -53,3 +53,3 @@
@@ -2111,7 +2111,7 @@
  	if (!end)
 
 # What the machine says is not listened to
-# not run yet
+# noticed by split: it divides: [1, '   0.440 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.bxdsq22a/finish_turns/said-mch_0: each machine has its own from now on\n   2.831 s  ready to ho
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -826,3 +826,3 @@
@@ -2247,7 +2247,7 @@
      }
 
 # Whoever says that he ends is believed before the copy has heard it
-# not run yet
+# noticed by valve: wrong: a stray segment that begins a connection, or breaks one off, takes it from the copy
 --- a/bpf/segment.h
 +++ b/bpf/segment.h
 @@ -112,3 +112,3 @@
@@ -2257,7 +2257,7 @@
  }
 
 # Somebody else than the edge says that it was decided there
-# not run yet
+# noticed by split: whoever has said nothing meanwhile is still the copy's: ['over', 'over', 'over', 'over', 'over', 'over', 'over', 'over'], not ['mch_5', 'mch_5', 'mch_5', 'mch_5', 'mch_5', 'mch_5', 'mch_5', 'mch_5']
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -490,3 +490,3 @@
@@ -2267,7 +2267,7 @@
  		bpf_map_delete_elem(&FLOWS, flow);
 
 # A server that turns to somebody late is not waited for
-# not run yet
+# noticed by split: and everybody has had his answer first: no 'everybody has his answer, and may ask again in a moment' in '   0.302 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.kipwpn_
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -514,3 +514,3 @@
@@ -2277,7 +2277,7 @@
      let mut quiet = None;
 
 # The original is stopped though the copy is gone since
-# not run yet
+# noticed by replace: whoever comes after him sees that: started
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -336,3 +336,3 @@
@@ -2287,7 +2287,7 @@
                  let why = "the copy is gone, and who was there with it".to_owned();
 
 # An original that everybody has left goes on speaking
-# not run yet
+# noticed by split: replace_keeps_begins ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.wpqdjv22/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -543,3 +543,3 @@
@@ -2297,7 +2297,7 @@
          let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
 
 # An original that has started again gets no valve
-# not run yet
+# noticed by replace: replace_keeps ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.wiagiuc1/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -443,3 +443,3 @@
@@ -2321,7 +2321,7 @@
          }
 
 # An original that has started again takes the port of a connection that its copy has
-# not run yet
+# noticed by split: replace_keeps_begins ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.9omn2g5j/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -880,3 +880,3 @@
@@ -2331,7 +2331,7 @@
  		saw(skb, id, LATE_SAID);
 
 # The answer to an original that goes by another port comes by that
-# not run yet
+# noticed by split: replace_keeps_begins ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.3480se_s/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -916,3 +916,3 @@
@@ -2341,7 +2341,7 @@
  		if (other_port(skb, offsetof(struct headers, tcp.dest), port, own.machine_port))
 
 # Another machine does not hear that the copy has gone
-# not run yet
+# noticed by split: the other end hears that it is over: [False, [b'begun 1 1\n']], not [True, [b'begun 1 1\n', 'end']]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1173,3 +1173,3 @@
@@ -2351,7 +2351,7 @@
      }
 
 # Nobody leads the other machines
-# not run yet
+# noticed by split: replace_inner ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.3tb_or_7/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -995,3 +995,3 @@
@@ -2361,7 +2361,7 @@
      }
 
 # What is new is put there while the original still does what the copy goes on with
-# not run yet
+# noticed by replace: and the original starts afresh before it is given something new: no 'it has started afresh' in '   1.706 s  6 of 6 connections may leave\n   2.806 s  ready to hold\n   3.389 s  held: nobody speaks on 
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -144,3 +144,3 @@
@@ -2371,7 +2371,7 @@
      }
 
 # Whoever is led on a worker keeps the original's hardware address
-# not run yet
+# noticed by replace: the other end hears that it is over: [True, [b'begun 1 1\n', 'Connection reset by peer']], not [True, [b'begun 1 1\n', 'end']]
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -155,3 +155,3 @@
@@ -2381,7 +2381,7 @@
  		__builtin_memcpy(at, wanted, ETH_ALEN);
 
 # What the copy's worker has been told stays when the copy goes
-# not run yet
+# noticed by split: nor is anything left at the other machine: [2, 5], not [0, 0]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1189,3 +1189,3 @@
@@ -2391,7 +2391,7 @@
          }
 
 # Whoever comes goes on to the copy for a while when what is new serves
-# not run yet
+# noticed by split: one after the other got the old, the copy, and the new one: ['original', 'mch_5'], not ['original', 'mch_5', 'second']
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1568,3 +1568,3 @@
@@ -2401,7 +2401,7 @@
          let is_between = away.next.as_deref().is_some_and(Next::is_between);
 
 # Whoever breaks off what he hears of a copy is taken for one who answers the original
-# not run yet
+# noticed by direct: and hears that they are gone: [False, {'10.7.0.2:57197', '10.7.0.2:40215', '10.7.0.2:52485', '10.7.0.2:38675', '10.7.0.2:47669', '10.7.0.2:59547', '10.7.0.2:45575'}], not [True, set()]
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -203,3 +203,3 @@
@@ -2411,7 +2411,7 @@
  		bpf_map_delete_elem(&EDGE_WITH, &caller);
 
 # Whoever has only begun stays with the original, and all else of his leaves
-# not run yet
+# noticed by split: all that is his is at the copy: {'mch_5': 3, 'original': 8}, not {'mch_5': 11}
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -577,3 +577,3 @@
@@ -2421,7 +2421,7 @@
      if all {
 
 # What somebody begins later is the original's again, though all that he has was to leave
-# not run yet
+# noticed by split: all that is his is at the copy: {'original', 'mch_5'}, not {'mch_5'}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1574,3 +1574,3 @@
@@ -2431,7 +2431,7 @@
              // At once: whoever comes is the original's, and its tap may have the valve.
 
 # That a machine leaves is remembered if the command was killed before anybody was held
-# not run yet
+# noticed by split: and whoever stays is served: [['10.9.0.1:58865', '10.9.0.1:34657', '10.9.0.1:47237', '10.9.0.1:58283'], {'nobody': 4}], not [[], {'original': 4}]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1192,3 +1192,2 @@
@@ -2440,7 +2440,7 @@
      if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
 
 # A machine divides that is itself led to the copy of another one
-# not run yet
+# noticed by replace: that is not done: [1, ['1.json', '2.json']], not [1, ['1.json']]
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -262,4 +262,4 @@
@@ -2452,7 +2452,7 @@
      )
 
 # Nobody has his answer first if the server has just hung up on whom it asks
-# not run yet
+# noticed by split: and so it is: no 'everybody has his answer, and may ask again in a moment' in '   0.409 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.5z7l6qx8/finish_promised/said-mch
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -475,3 +475,3 @@
@@ -2462,7 +2462,7 @@
      if is_whole {
 
 # Whoever stays with it runs what is in the program's place by now
-# not run yet
+# noticed by replace: whoever stays with it ends it all the same, once they have left: cut 1: the split of mch_0 ends when nobody is connected to its copy, nobody at the copy mch_5; `cleave drain 1` ends it
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -575,3 +575,3 @@
@@ -2472,7 +2472,7 @@
          _ => PLACE.to_owned(),
 
 # What comes back to another port is heard as if it were for that one
-# not run yet
+# noticed by split: it divides: [1, '   0.371 s  3 of 6 connections may leave\n   0.753 s  ready to hold\npython3 (process 1) adds to /tmp/cleave-split.fcv936yf/replace_keeps_divided/said-mch_0: each machine has its own 
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -875,3 +875,3 @@
@@ -2482,7 +2482,7 @@
  	}
 
 # What goes by another port is handed over as if it went by its own
-# not run yet
+# noticed by split: one after the other got the old, the copy, and the new one: ['second'], not ['second', 'mch_11', 'second']
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -727,3 +727,2 @@
@@ -2491,7 +2491,7 @@
              by_others.push((*flow, u16::from_be_bytes(other.port)));
 
 # Other machines are led to the copy by the port that the machine knows, and not by that which they know
-# not run yet
+# noticed by split: replace_keeps_again ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.3480se_s/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', '
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -283,3 +283,3 @@
@@ -2501,7 +2501,7 @@
          Caller {
 
 # Whoever goes by another port is taken for one who has gone, where he is led
-# not run yet
+# noticed by split: the other end hears that it is over: None, not 'end'
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -301,3 +301,3 @@
@@ -2521,7 +2521,7 @@
  				return TCX_DROP;
 
 # What the copy says by the far way bears the port that only the machine knows
-# not run yet
+# noticed by split: replace_keeps_again_elsewhere ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.99pufenn/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000',
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -770,3 +770,3 @@
@@ -2531,7 +2531,7 @@
  		return TCX_DROP;
 
 # What went by another port does so for whoever has the address next, too
-# not run yet
+# noticed by split: replace_keeps ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.bzpkehqi/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -826,3 +826,3 @@
@@ -2541,7 +2541,7 @@
  		other = *known;
 
 # What went by another port is handed over so for whoever has the address next, too
-# not run yet
+# noticed by split: whoever was there is with the copy: {'nobody': 6}, not {'mch_11': 6}
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -725,3 +725,3 @@
@@ -2551,7 +2551,7 @@
          {
 
 # A machine cannot divide as long as anybody is led anywhere on its worker
-# not run yet
+# noticed by replace: later that is no reason any more: True, not False
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -263,2 +263,3 @@
@@ -2560,7 +2560,7 @@
              || shares.any(|(_, share)| share.copies > 0),
 
 # An original that does not start again after all goes on with connections that are the copy's
-# not run yet
+# noticed by split: the original's server has heard that its connection is over: False, not True
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1571,3 +1571,3 @@
@@ -2570,7 +2570,7 @@
              begins_anew(cut, away)?;
 
 # Of two that the machine has begun by one port the other end knows both by the last one's
-# not run yet
+# noticed by replace: whoever was there is with the copy: {'nobody': 6}, not {'mch_11': 6}
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -259,3 +259,3 @@
@@ -2580,7 +2580,7 @@
  		known = own;
 
 # What the original has begun by a port that the copy does not use on its way goes to the copy
-# not run yet
+# noticed by split: replace_keeps_two ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.lhwcyiu7/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'wo
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -549,4 +549,2 @@
@@ -2590,7 +2590,7 @@
  	if (!has)
 
 # The original stays on the worker on which Virtax has started it
-# not run yet
+# noticed by replace: replace_keeps_returns ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.zpvwmujv/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to',
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -439,3 +439,3 @@
@@ -2600,7 +2600,7 @@
              comes_back(&machine, worker);
 
 # Whoever nobody leads to the copy is not named
-# not run yet
+# noticed by split: replace_keeps_unled ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.v72xrh1h/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', '
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -641,3 +641,3 @@
@@ -2610,7 +2610,7 @@
          let all: Vec<String> = nobody_leads
 
 # The copy does not say what its server has begun while the machine was copied
-# not run yet
+# noticed by split: and the original starts afresh before it is given something new: no 'it has started afresh' in '   1.139 s  6 of 6 connections may leave\n   1.982 s  ready to hold\n   2.468 s  held: nobody speaks on 
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -686,3 +686,3 @@
@@ -2620,7 +2620,7 @@
  }
 
 # What the copy's server has begun with somebody who will never answer it is not over
-# not run yet
+# noticed by split: the copy's server hears at once that this one is over: begins 10.9.0.2 45672
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -679,3 +679,3 @@
@@ -2630,7 +2630,7 @@
      let late: Vec<Flow> = late.into_iter().map(|one| one.flow).collect();
 
 # What the original has begun since nobody hears it waits for an answer when it goes on after all
-# not run yet
+# noticed by split: and so is what it had begun when nobody heard it any more: False, not True
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -812,3 +812,3 @@
@@ -2640,7 +2640,7 @@
      }
 
 # It is not written down that the copy has something with another machine, if that has only begun
-# not run yet
+# noticed by split: and the original starts afresh before it is given something new: no 'it has started afresh' in '   0.610 s  6 of 6 connections may leave\n   1.080 s  ready to hold\n   1.344 s  held: nobody speaks on 
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -868,3 +868,2 @@
@@ -2649,7 +2649,7 @@
          cut.work.split.others.extend(others);
 
 # A program that came only halfway into the machine keeps everything from being tidied up
-# not run yet
+# noticed by split: nothing is left of it: [False, 'split-1798617950348'], not [True, '']
 --- a/src/cut.rs
 +++ b/src/cut.rs
 @@ -208,3 +208,3 @@
@@ -2659,7 +2659,7 @@
              ),
 
 # Somebody who asks for something new is told that the copy is gone, when only something is in the way
-# not run yet
+# noticed by replace: that is said: [1, False], not [1, True]
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -514,3 +514,3 @@
@@ -2669,7 +2669,7 @@
          "cut {number} of this machine is not settled yet, and that is tried again until it is: \
 
 # Whoever begins a connection in the moment in which the original is silenced hears that there is no way to that machine
-# not run yet
+# noticed by split: nobody in it has heard that there is no way to somebody: [<_io.TextIOWrapper name=7 encoding='UTF-8'>], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -865,3 +865,3 @@
@@ -2679,7 +2679,7 @@
  	switch (cut->owner) {
 
 # What a server says at another port is dropped as well once it leaves
-# not run yet
+# noticed by split: whoever comes by another port was not to leave, and is served there as before: [{'nobody': 2}, []], not [{'original': 2}, []]
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -804,3 +804,3 @@
@@ -2689,7 +2689,7 @@
  			return 0;
 
 # The original is stopped while another machine that has begun just before still comes by way of it
-# not run yet
+# noticed by replace: and nobody has waited for the original: [1.037335252000048, 1.0373619719999851, 13.34095941999999, 13.340970767000044]
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -301,3 +301,3 @@
