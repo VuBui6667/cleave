@@ -26,10 +26,6 @@
 # and gets another one on the way.
 # YOUNG=1: none of its connections to the database gets older than a second, so it begins one at nearly any moment,
 # also in the one between the question what it has and the copy.
-# LATE=1: a small server of ours takes the place of PostgREST (late.py). It does its work first, and only then connects to the
-# database, anew for each row. So nobody sees by its connections that it is at work when its machine is copied.
-# EVERY=1: Cleave is not killed at any moment but at each of its steps in turn, there the command or whoever comes after it,
-# and in the next round everything that belongs to Cleave.
 # DIES=1, with OF=rows REPLACE=1: the server's machine is on the other worker, and Cleave runs there. In each round that whole
 # worker is ended as if by the loss of its power, at any moment from when nobody needs the original any more until somebody
 # serves there again. When it is back systemd starts `cleave settle` there, as docs/commands.md has it, and nobody else says anything.
@@ -102,8 +98,6 @@ answers)
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
 rows)
     MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${AIM:-}" ] || WHO=(all "")
-    # What the command does, and what is done when everybody is with the copy, which is not the command's any more.
-    FIRST=(journal ready silent held captured created fenced checked given moved far understands understood direct) THEN=(left stopped started guarded new up)
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
     BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
@@ -111,21 +105,20 @@ rows)
     sql "create table rows(who int, number int, by int default pg_backend_pid(), port int default inet_client_port(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
         create function put(who int, number int, takes float) returns text language plpgsql volatile as
         \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return current_setting('app.settings.version'); end \$\$;" >/dev/null || fail "no database"
-    SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON 512M "${FEW:+/few }$([ -n "${LATE:-}" ] && echo "python3 /late.py $(address "$BEHIND")" || echo "/server /server.conf")")
-    give "$SERVER" /late.py <"$HERE/late.py"
+    SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON 512M "${FEW:+/few }/server /server.conf")
     printf '%s\n' '#!/bin/sh' 'echo 40000 40099 >/proc/sys/net/ipv4/ip_local_port_range; exec "$@"' | give "$SERVER" /few
     for one in "${ANY[@]}"; do
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
         tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
     done
     printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = 1"} 'app.settings.version = "v1"' | give "$SERVER" /server.conf
-    run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server; echo v1 >/version; sync'
+    run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server; sync'
     READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
 esac
 # What the machine gets in this round.
 new() {
-    [ $OF != rows ] || [ -n "${LATE:-}" ] || { echo "ln -sf /server-${ANY[$((ROUNDS % 2))]} /server; sed -i 's/^\(app.settings.version\).*/\1 = \"v$((ROUNDS + 1))\"/' /server.conf"; return; }
+    [ $OF != rows ] || { echo "ln -sf /server-${ANY[$((ROUNDS % 2))]} /server; sed -i 's/^\(app.settings.version\).*/\1 = \"v$((ROUNDS + 1))\"/' /server.conf"; return; }
     echo "echo v$((ROUNDS + 1)) >/version"
 }
 # Kills the command, whoever has come after it, or every process of Cleave on this computer, after so many hundredths of a second:
@@ -136,11 +129,6 @@ strike() {
     sleep "$after"; after="after $after s${3:+ from $5}"
     sudo sh -c 'for one in $(pgrep -x cleave); do
         case "$1 $(tr "\0" " " </proc/$one/cmdline 2>/dev/null)" in "command "*" replace "*|"second "*" settle "*|"all "*) kill -9 $one && echo "$1, $3" ;; esac; done' sh "$1" "$2" "$after"
-}
-# Kills everything that belongs to Cleave as soon as one of it has been killed at this step.
-strikes() {
-    sudo sh -c 'until [ -e "$2.over" ]; do
-        ! grep -qsx "killed at: $1" "$2" /var/lib/cleave/*.log || { pkill -9 -x cleave; echo "all, at: $1"; exit; }; sleep 0.01; done' sh "$1" "$2"
 }
 # Ends the whole worker of the original, so many hundredths of a second after the command has said in this file that nobody needs
 # it there any more, and waits until it is back. Not if somebody serves there by then: who has come to him would be gone with him.
@@ -200,16 +188,8 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck AT_ONCE=("$R/$ROUNDS" "given to the copy" "the decision"); : >"$STRUCK"
         case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "${AT_ONCE[@]}") ;; esac
         AIMS=(${AIM:-no}); case ${AIMS[$((ROUNDS / 2 % ${#AIMS[@]}))]} in hold) AT=($((RANDOM % 50)) "$R/$ROUNDS" "ready to hold" "ready to hold") ;; given) AT=($((RANDOM % 30)) "${AT_ONCE[@]}") ;; esac
-        CLEAVE_DIE_AT= CLEAVE_DIE_AFTER=
-        if [ -n "${EVERY:-}" ]; then
-            sudo rm -f /var/lib/cleave/*.log; STEP=$(((ROUNDS - 1) / 2 % (${#FIRST[@]} + ${#THEN[@]}))) DIE=second
-            if [ $STEP -lt ${#FIRST[@]} ]; then DIE=command; STEP=${FIRST[$STEP]}; CLEAVE_DIE_AT=$STEP; else STEP=${THEN[$((STEP - ${#FIRST[@]}))]}; CLEAVE_DIE_AFTER=$STEP; fi
-        fi
-        export CLEAVE_DIE_AT CLEAVE_DIE_AFTER
-        : >"$R/$ROUNDS"; if [ -n "${EVERY:-}" ]; then [ $((ROUNDS % 2)) = 1 ] || strikes "$STEP" "$R/$ROUNDS"; elif [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
+        : >"$R/$ROUNDS"; if [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
-        [ -z "${EVERY:-}" ] || { sleep 1; : >"$R/$ROUNDS.over"; }; unset CLEAVE_DIE_AT CLEAVE_DIE_AFTER
-        [ -z "${EVERY:-}" ] || [ $((ROUNDS % 2)) = 0 ] || ! sudo sh -c 'grep -qsx "killed at: $1" "$2" /var/lib/cleave/*.log' sh "$STEP" "$R/$ROUNDS" || echo "$DIE, at: $STEP" >"$STRUCK"
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
         case $DIE in all*) sleep "${HELP:-12}" ;; esac
