@@ -618,7 +618,10 @@ struct unreachable {
 // times, and most of these would be over long after the connection is given. With
 // it TCP does not double the time (RFC 6069), and asks four or five times a
 // second. For a connection that stands this is no error. One that is only being
-// made would end by it: whoever begins gets no answer.
+// made would end by it: whoever begins gets no answer. Nor does what only says that
+// something has been heard, for that is not said again: the kernel remembers this
+// answer, and a program that asks it whether its new connection has come about would
+// be told that there is no way.
 static __always_inline int not_now(struct __sk_buff *skb, struct headers *headers)
 {
 	struct ethhdr ethernet;
@@ -631,7 +634,7 @@ static __always_inline int not_now(struct __sk_buff *skb, struct headers *header
 	};
 	const __u32 ahead = sizeof(struct iphdr) + sizeof(struct tcphdr);
 
-	if (headers->tcp.syn || headers->tcp.rst)
+	if (headers->tcp.syn || headers->tcp.rst || next_after(headers) == bpf_ntohl(headers->tcp.seq))
 		return 0;
 	__builtin_memcpy(ethernet.h_source, headers->ethernet.h_dest, ETH_ALEN);
 	__builtin_memcpy(ethernet.h_dest, headers->ethernet.h_source, ETH_ALEN);
@@ -786,18 +789,23 @@ static __always_inline int from_far(struct __sk_buff *skb, struct headers *heade
 }
 
 // Whether the original has nothing to say, whoever it is to: it leaves as a whole,
-// or has left. Those excepted who are still served there, by a door.
+// or has left. Those excepted who are still served there, by a door. As long as that is
+// not decided it may be the one again that says this.
+#define NOT_NOW 1
+#define NO_MORE 2
+
 static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *headers)
 {
 	struct door door = {};
-	__u32 id = skb->ifindex, *with = bpf_map_lookup_elem(&LEAVES, &id);
+	__u32 id = skb->ifindex, *with = bpf_map_lookup_elem(&LEAVES, &id), owner;
 	struct cut *cut;
 
 	if (!with || skb->protocol == bpf_htons(ETH_P_ARP))
 		return 0;
 	id = *with;
 	cut = cut_of(&id);
-	if (!cut || cut->owner == ORIGINAL)
+	owner = cut ? cut->owner : ORIGINAL;
+	if (owner == ORIGINAL)
 		return 0;
 	if (headers) {
 		door.machine = headers->ip.saddr;
@@ -805,8 +813,8 @@ static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *h
 		if (bpf_map_lookup_elem(&SHARES, &door) || bpf_map_lookup_elem(&BESIDE, &door))
 			return 0;
 	}
-	saw(skb, id, cut->owner == NOBODY ? HELD_SAID : LATE_SAID);
-	return 1;
+	saw(skb, id, owner == NOBODY ? HELD_SAID : LATE_SAID);
+	return owner == NOBODY ? NOT_NOW : NO_MORE;
 }
 
 // The original has started again, and says something on a connection of its own. If
@@ -862,8 +870,13 @@ int original_out(struct __sk_buff *skb)
 	// If it has started again since then this is another connection, and its own.
 	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
 		listen_out(headers);
-	if (!cut)
-		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
+	if (!cut) {
+		int what = says_nothing(skb, headers);
+
+		if (what == NOT_NOW)
+			return not_now_here(skb, headers);
+		return what == NO_MORE ? TCX_DROP : by_another_port(skb, headers, 0);
+	}
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_SAID);

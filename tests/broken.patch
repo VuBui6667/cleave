@@ -982,7 +982,7 @@
 +++ b/bpf/valve.bpf.c
 @@ -391,4 +391,2 @@
  
--	if (headers->tcp.syn || headers->tcp.rst)
+-	if (headers->tcp.syn || headers->tcp.rst || next_after(headers) == bpf_ntohl(headers->tcp.seq))
 -		return 0;
  	__builtin_memcpy(ethernet.h_source, headers->ethernet.h_dest, ETH_ALEN);
 
@@ -2667,14 +2667,14 @@
          "cut {number} of this machine is not settled yet, and that is tried again until it is: \
 
 # Whoever begins a connection in the moment in which the original is silenced hears that there is no way to that machine
-# noticed by split: nobody in it has heard that there is no way to somebody: [<_io.TextIOWrapper name=7 encoding='UTF-8'>], not []
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -865,3 +865,3 @@
- 	if (!cut)
--		return says_nothing(skb, headers) ? TCX_DROP : by_another_port(skb, headers, 0);
-+		return says_nothing(skb, headers) ? not_now_here(skb, headers) : by_another_port(skb, headers, 0);
- 	switch (cut->owner) {
+@@ -636,3 +636,3 @@
+ 
+-	if (headers->tcp.syn || headers->tcp.rst || next_after(headers) == bpf_ntohl(headers->tcp.seq))
++	if (headers->tcp.syn || headers->tcp.rst)
+ 		return 0;
 
 # What a server says at another port is dropped as well once it leaves
 # noticed by split: whoever comes by another port was not to leave, and is served there as before: [{'nobody': 2}, []], not [{'original': 2}, []]
@@ -2857,4 +2857,26 @@
          let index = loopback(&mut here)?;
 -        here.remove_last_way(index)?;
          here.remove_addresses(|one| one.link == index && one.own == Some(address))?;
+
+# What the original says to others is dropped without a word when it has just been silenced
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -875,5 +875,3 @@
+ 
+-		if (what == NOT_NOW)
+-			return not_now_here(skb, headers);
+-		return what == NO_MORE ? TCX_DROP : by_another_port(skb, headers, 0);
++		return what ? TCX_DROP : by_another_port(skb, headers, 0);
+ 	}
+
+# What the copy begins before it has its address does not know the way to the other machine
+# not run yet
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -742,3 +742,3 @@
+         if let Some((_, other)) = known.iter().find(is_known) {
+-            has.hop = other.hop;
++            let _ = other.hop;
+         }
 

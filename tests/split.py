@@ -18,7 +18,7 @@ or from one that has lost or heard twice even one number, the answers do not fit
 Every world is one thing that may happen, and they run at the same time.
 """
 
-import collections, concurrent.futures, ctypes, fcntl, glob, json, os, pickle, random, re, resource, select, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
+import collections, concurrent.futures, contextlib, ctypes, fcntl, glob, json, os, pickle, random, re, resource, select, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
 import threading, time, types
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -3969,13 +3969,13 @@ def world_replace_keeps_divided():
     ends_well(come, "other")
 
 
-# Something in the machine that is no server of its: it says something to another one all the time, by a connection of
-# its own, and looks whether its kernel has anything against that.
-SPEAKS = """import socket, time
+# Something in the machine that is no server of its: another one says something to it all the time, by a connection of
+# its own, and it asks its kernel again and again whether that has come about, as one does who has just begun it.
+LISTENS = """import socket, time
 sock = socket.create_connection(("%s", %d))
-print("speaks", flush=True)
+print("listens", flush=True)
 while not (error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)):
-    sock.send(b"x")
+    sock.recv(100)
     time.sleep(0.01)
 print("hears", error, flush=True)
 """
@@ -3986,8 +3986,17 @@ def world_replace_keeps_nobody_decides():
     come, data, clients, inner, comers = keeps()
     stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
     door = come.at_other(lambda: socket.create_server((OTHER, DATA + 5)))
-    speaks = subprocess.Popen(inside("mch_0", sys.executable, "-c", SPEAKS % (OTHER, DATA + 5)), stdout=subprocess.PIPE, text=True)
-    same("something else in the machine speaks to somebody", speaks.stdout.readline(), "speaks\n")
+    listens = subprocess.Popen(inside("mch_0", sys.executable, "-c", LISTENS % (OTHER, DATA + 5)), stdout=subprocess.PIPE, text=True)
+    same("something else in the machine listens to somebody", listens.stdout.readline(), "listens\n")
+
+    def speaks():
+        with contextlib.suppress(OSError):
+            while True:
+                theirs.sendall(b"x")
+                time.sleep(0.01)
+
+    theirs = door.accept()[0]
+    threading.Thread(target=speaks, daemon=True).start()
 
     def alone():
         wait(stays, 30)
@@ -4001,9 +4010,12 @@ def world_replace_keeps_nobody_decides():
     same("and all go on with the original by themselves", wait(goes_on, 15), True)
     data.goes_on(clients, inner)
     # Whoever has just begun a connection would take that for a machine that is not there.
-    same("nobody in it has heard that there is no way to somebody", select.select([speaks.stdout], [], [], 0)[0], [])
-    speaks.kill()
-    door.close()
+    same("nobody in it has heard that there is no way to somebody", select.select([listens.stdout], [], [], 0)[0], [])
+    # The kernel gives them back after four seconds. Who says it again after ever longer times is not heard for seven.
+    result("and what it says to others was heard as soon as it might be", data.all[0].longest < 5.5, data.all[0].longest)
+    listens.kill()
+    for one in (door, theirs):
+        one.close()
     same("what is left is cleared away", cleave("settle")[0], 0)
     same("nothing is left of it", wait(lambda: not journals(), 30), True)
     same("nobody has noticed", clients.wrong() + inner.wrong() + comers.wrong, [])
