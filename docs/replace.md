@@ -143,7 +143,7 @@ On twelve runners at once, each with a Virtax of its own, for 100 minutes each. 
 the other worker, and on four the clients were a machine of the cluster. On three the server's machine had only a
 hundred ports for what it begins itself, so that what starts again wants one that the copy has nearly every time. On two
 there were 32 clients at a time, and none of the server's connections with the database got older than a second
-([log](trials/47-release-0.2.0-twelve-runners.log)):
+([log](trials/52-release-0.2.1-twelve-runners.log)):
 
 | | |
 | --- | --- |
@@ -168,7 +168,7 @@ reset it at once (`echo b >/proc/sysrq-trigger`), so nothing that was only in it
 is at a random moment of the 15 s after the command has said `nobody needs the original any more`, unless the new
 version serves by then. The server starts again within some ten seconds, and there [systemd says `cleave
 settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything
-([log](trials/50-release-0.2.1-two-servers.log)):
+([log](trials/53-release-0.2.1-two-servers.log)):
 
 | | |
 | --- | --- |
@@ -232,14 +232,14 @@ has gone by itself. In every fifth round the command is killed, at another step 
 | went on with a copy | 7,239, held for 482 to 606 ms, 541 ms as a rule |
 | the longest that one of them waited | 1.56 s |
 
-([log](trials/46-release-0.2.0.log).) With release 0.1.6 it went the same way: 37 new versions, 22,260 clients, and
+([log](trials/51-release-0.2.1.log).) With release 0.1.6 it went the same way: 37 new versions, 22,260 clients, and
 nobody lost a connection ([log](trials/38-release-0.1.6.log)).
 
 ## How many trials
 
 With the program as it is released there were 33 short trials of `replace`, and all of them were right: those above, one
-with PostgREST and `--finish 0`, and the one of `try.sh` ([log](trials/46-release-0.2.0.log)). Beside these are the
-twelve long ones with PostgREST ([log](trials/47-release-0.2.0-twelve-runners.log)) and the hour. While this release was
+with PostgREST and `--finish 0`, and the one of `try.sh` ([log](trials/51-release-0.2.1.log)). Beside these are the
+twelve long ones with PostgREST ([log](trials/52-release-0.2.1-twelve-runners.log)) and the hour. While this release was
 made there were 173 short ones, 169 of them right, and 92 long ones, 63 of them right. Eighteen of the 29 that were not
 were there to show a fault that we knew of, with the program as it was before the mend ([logs](trials/README.md)). With
 earlier releases there were 205, and 182 of these were right. What was wrong in the others is [written

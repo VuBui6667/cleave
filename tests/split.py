@@ -3979,6 +3979,13 @@ while not (error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)):
     time.sleep(0.01)
 print("hears", error, flush=True)
 """
+# And something that asks another one, and waits for the answer before it asks again. So nothing that it says later tells
+# its kernel that something has been lost.
+ASKS = """import socket, time
+sock = socket.create_connection(("%s", %d))
+while sock.sendall(b"x") or sock.recv(1):
+    time.sleep(0.002)
+"""
 
 
 def world_replace_keeps_nobody_decides():
@@ -3997,6 +4004,18 @@ def world_replace_keeps_nobody_decides():
 
     theirs = door.accept()[0]
     threading.Thread(target=speaks, daemon=True).start()
+    asks = subprocess.Popen(inside("mch_0", sys.executable, "-c", ASKS % (OTHER, DATA + 5)))
+    asked, gaps = door.accept()[0], [0.0]
+
+    def answers():
+        last = time.monotonic()
+        with contextlib.suppress(OSError):
+            while asked.recv(1):
+                gaps.append(time.monotonic() - last)
+                last = time.monotonic()
+                asked.sendall(b"y")
+
+    threading.Thread(target=answers, daemon=True).start()
 
     def alone():
         wait(stays, 30)
@@ -4012,9 +4031,11 @@ def world_replace_keeps_nobody_decides():
     # Whoever has just begun a connection would take that for a machine that is not there.
     same("nobody in it has heard that there is no way to somebody", select.select([listens.stdout], [], [], 0)[0], [])
     # The kernel gives them back after four seconds. Who says it again after ever longer times is not heard for seven.
-    result("and what it says to others was heard as soon as it might be", data.all[0].longest < 5.5, data.all[0].longest)
-    listens.kill()
-    for one in (door, theirs):
+    wait(lambda: len(gaps) > gaps.index(max(gaps)) + 20)
+    result("and what it asked just then was heard as soon as it might be", 3.5 < max(gaps) < 5.5, max(gaps))
+    for one in (listens, asks):
+        one.kill()
+    for one in (door, theirs, asked):
         one.close()
     same("what is left is cleared away", cleave("settle")[0], 0)
     same("nothing is left of it", wait(lambda: not journals(), 30), True)

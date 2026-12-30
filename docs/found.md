@@ -32,6 +32,11 @@ may save somebody else's.
   ([log](trials/32-virtax-0.1.24.log)). So `split` and `replace` make the copy beside the original.
 - **The extra addresses of a copy are gone.** Its init gives the network card the new address only. What is on the
   loopback stays, and connections live on through it.
+- **For some ten milliseconds a copy has no network, while its programs run** (0.1.27). Its init takes the card down,
+  gives it the new address, and takes it up again. Whoever begins a connection then hears "Network is unreachable" at
+  once, which a program may take for more than a moment's trouble. We saw it for 9 to 15 ms in three copies of three. A
+  second default route by the loopback, with the highest metric there is, turns that into a first segment that is lost,
+  and is said again after a second.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
   tap is needed to carry an old connection.
 - `--egress eth0=none` leaves the machines of the same network reachable, as the documentation says (0.1.23). That is
@@ -61,7 +66,7 @@ may save somebody else's.
   one had got 64 and the other one 16. After 23 new versions, with 67 GiB free in the pool as a whole, the machine on
   the second one could not start again: `the pool has 64 segments free and keeps 64 for what is new: a disk that exists
   already waits for room`. Look at `vx cluster pool`, at what is behind each worker's name, and give a machine that is
-  replaced often a new disk before that is full ([log](trials/50-release-0.2.1-two-servers.log), `aws-dies-2`).
+  replaced often a new disk before that is full ([log](trials/50-almost-0.2.1-two-servers.log), `aws-dies-2`).
 
 **For several workers on one host**
 

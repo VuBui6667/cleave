@@ -131,13 +131,18 @@ after 0.2 s, then 0.4, 0.8, 1.6 and so on. If the pause is over just after one o
 to come, and for the client a pause of 1.5 s is one of 3 s. So the valve answers each segment that it drops, in the name
 of the other end: "host unreachable". For a connection that stands this is no error, and Linux takes it as a sign to go
 on asking at the first interval ([RFC 6069][]): four or five times a second. Whoever only begins a connection gets no
-such answer, for it would end his attempt. The same is said to the machine and to its copy. A client who comes by a
-published port of the worker's does not get it: on the way back the address is translated for TCP and not for this. For
-him it is as without it, and a pause can be up to twice as long as the hold.
+such answer, for it would end his attempt, and nor does what only says that something has been heard. The same is said
+to the machine and to its copy, also on a connection of the machine's own of which Cleave does not know yet. A client
+who comes by a published port of the worker's does not get it: on the way back the address is translated for TCP and not
+for this. For him it is as without it, and a pause can be up to twice as long as the hold.
 
 **The machine's own address a second time**, on its loopback: Virtax's init takes the old address off the copy's network
 card, and the connections live on through the second one. The copy must not ask its neighbours in the name of the old
-one, so for as long as it is there the machine asks only by the address of its card.
+one, so for as long as it is there the machine asks only by the address of its card. And for some ten milliseconds the
+card is down, and the copy has no way to anybody. Its server runs by then: if it began a connection just now, its kernel
+would say at once that the network is unreachable. So the loopback also gets the last of all ways. Whoever begins
+something in that moment sends his first word there, where nobody hears it, and says it again a second later by the
+card. The way goes when the address goes.
 
 **The hold ends by itself.** It lasts for `--patience` seconds at most (10). Then a thread that waits for nothing else
 sends the connections home, even if Virtax does not answer. If that does not happen within one more second, as the
@@ -288,7 +293,8 @@ things follow from that:
   valve is on its new tap as soon as that is there. It puts another port in the place of that one, there and back, for
   as long as the connection lasts. If the machine is replaced once more by then, that goes along with the connection:
   the next copy has it by the port that the machine knows, and the database by the other. Nor does the copy take a port
-  for something new that the original had.
+  for something new that the original had. If the worker of the original has lost its power meanwhile, it does not
+  remember which ports these are. So the copy is asked before the original starts there, and the valve is told.
 
 **Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the

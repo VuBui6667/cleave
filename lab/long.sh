@@ -17,7 +17,7 @@
 # worker. One version of it and another take turns. As soon as the new one serves the copy is told to end when nobody is
 # there any more. In five of six rounds a part of Cleave is killed, or all of it: at any moment of the first 30 s, or of
 # the first 1.5 s, in which it is decided who goes on, or of the 0.8 s after that, a third of the times each. If all of
-# it was killed nobody comes to help for 12 s. At the end each row is there that somebody was told of, and once. INSIDE=1:
+# it was killed nobody comes to help for 12 s, or HELP. At the end each row is there that somebody was told of, and once. INSIDE=1:
 # the clients are a machine of
 # the cluster, on the same worker as the database. FEW=1: the server's machine has only a hundred ports for what it begins
 # itself, so what has started again wants one that the copy has nearly every time, and gets another one on the way.
@@ -61,6 +61,7 @@ if [ -n "${DIES:-}" ]; then
     ENDS=${ENDS:-docker kill -s KILL worker-1; docker start worker-1}
 fi
 home() { eval "$ORDER"; }
+[ -z "$(home 'ls /var/lib/cleave/*.json 2>/dev/null')" ] || { echo "$NAME: NO TRIAL: something of another one is still open"; exit 1; }
 machine() { # name, image, memory, and what runs in it, once there is /ready
     local disk name=$1 image=$2 memory=$3; shift 3
     disk=$(vx disk list --label $LABEL --json | jq -r --arg name "of $image" '[.disks[] | select(.name == $name)][0].id // empty')
@@ -171,6 +172,8 @@ crowd() {
 crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums $([ "${DIES:-}" != early ] || echo may-lose) & CROWD=$!
 sleep 15
 
+# If the copy has died with the worker, nothing new comes, and the original serves as it did before.
+GONE="what is new"; [ "${DIES:-}" != early ] || GONE="waits the copy is gone"
 ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
 left() { for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-'; home 'ls /var/lib/cleave/*.json 2>/dev/null'; run "$SERVER" ls /var/lib/cleave; }
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
@@ -184,7 +187,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
-        case $DIE in all*) sleep 12 ;; esac
+        case $DIE in all*) sleep "${HELP:-12}" ;; esac
     else CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?; fi
     if [ -n "$DIE" ]; then
         KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; [ -n "${DIES:-}" ] || as_root settle >>"$R/$ROUNDS" 2>&1
@@ -194,11 +197,11 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     [ $OF = rows ] || sleep 10
     # Whoever has been killed is not there to do this: so it is told to end only when what is new serves.
     [ $OF != rows ] || for one in $(seq 400); do
-        case $(stage) in "started null") ;; "" | started*) break ;; esac
+        case $(stage) in "started null") ;; "" | started* | "$GONE"*) break ;; esac
         [ -n "${DIES:-}" ] || [ $((one % 10)) != 0 ] || as_root settle >>"$R/$ROUNDS" 2>&1; sleep 0.3
     done
     # The copy serves everybody then, and goes on with it: that is not taken from them.
-    [ $OF != rows ] || case $(stage) in "started null") ;; "" | started*) ;; *) fail "round $ROUNDS: what is new does not serve, and it is no further than: $(stage)"; break ;; esac
+    [ $OF != rows ] || case $(stage) in "started null") ;; "" | started* | "$GONE"*) ;; *) fail "round $ROUNDS: what is new does not serve, and it is no further than: $(stage)"; break ;; esac
     [ $OF != rows ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     # None of them stays longer than a minute, and the copy goes with the last, when the new version has served for as long.
     [ -z "${REPLACE:-}" ] || for _ in $(seq 170); do home 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done

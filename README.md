@@ -94,7 +94,7 @@ held. Then only the kernel is left to give them back, and the longest wait was 2
 is so. On two servers at AWS we ended the one with the original @D_DEATHS@ times without a warning, by a reset that
 writes nothing to the disk any more, at any moment from that line until the new version serves. It started again, went
 on by itself, and the new version came. @D_ROWS@ rows were written meanwhile by @D_CLIENTS@ clients. None is missing,
-and nobody lost a connection ([log](docs/trials/50-release-0.2.1-two-servers.log)). Before that line they still need
+and nobody lost a connection ([log](docs/trials/53-release-0.2.1-two-servers.log)). Before that line they still need
 that server, and lose their connections with it, as they do without Cleave.
 
 ### Three more servers

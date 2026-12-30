@@ -136,10 +136,7 @@ N["P_ROWS_WITHOUT"] = from_to(all_of(r"the database has (\d+) rows of", [f"rows-
 rows = [name for name, (order, _) in trials.items() if "OF=rows" in order and "long.sh" in order]
 # On twelve runners, and on two servers, of which one loses its power.
 long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0]]
-# Virtax had no room left there after 22 of 23 losses, and we ended it: docs/trials/README.md tells of it, and none of it counts.
-STOPPED = {"long aws-dies-2"}
-dies = [name for name in dies if name not in STOPPED]
-for name in {name for name, (order, _) in trials.items() if "long.sh" in order} - {*long, *dies, *STOPPED}:
+for name in {name for name, (order, _) in trials.items() if "long.sh" in order} - {*long, *dies}:
     is_right(name)
 for name in long + dies:
     is_right(name)
