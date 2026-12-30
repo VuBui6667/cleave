@@ -102,9 +102,11 @@ pub fn bytes(words: &[&str]) -> Result<Vec<u8>> {
     Ok(output.stdout)
 }
 
-/// Puts this very program into a machine.
+/// Puts this very program into a machine, where it is still whole if the machine's worker
+/// loses its power.
 pub fn bring(machine: &str, place: &str) -> Result<()> {
-    let script = "mkdir -p \"$0\" && cat >\"$0/cleave\" && chmod 700 \"$0/cleave\"";
+    let script = "mkdir -p \"$0\" && cat >\"$0/cleave\" && chmod 700 \"$0/cleave\" && \
+                  { sync \"$0/cleave\" 2>/dev/null || :; }";
     let program = File::open("/proc/self/exe")?;
     feed(machine, program, &[script, place]).context("bringing cleave into the machine")
 }
@@ -568,7 +570,7 @@ fn comes_to_be(machine: &str, wanted: &str, how: &str) -> Result<()> {
 /// Whether a machine says that what `bring` has put there is not there: it may
 /// have started again since, from another disk.
 pub fn lacks(machine: &str, place: &str) -> Result<bool> {
-    let script = format!("if [ -e '{place}/cleave' ]; then echo there; else echo gone; fi");
+    let script = format!("if [ -s '{place}/cleave' ]; then echo there; else echo gone; fi");
     Ok(inside(machine, &script)? == "gone")
 }
 

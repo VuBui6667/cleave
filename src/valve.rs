@@ -338,6 +338,9 @@ impl Doors {
     }
 }
 
+/// What the fence has dropped: this is counted for its tap, and all before it for a cut.
+const FENCED: u32 = 7;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct SeenKey {
@@ -1085,14 +1088,16 @@ pub fn forget(cut: u32) -> Result<()> {
     lose(&flows(cut)?)?;
     ways::sweep()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
-    if let Ok(value) = cuts.get(&cut, 0)
-        && let Ok(mut own) = table::<u32, [u8; 4]>(OWN)
-    {
-        let _ = own.remove(&value.copy_tap);
+    let mut seen = table::<SeenKey, Seen>(SEEN)?;
+    if let Ok(value) = cuts.get(&cut, 0) {
+        if let Ok(mut own) = table::<u32, [u8; 4]>(OWN) {
+            let _ = own.remove(&value.copy_tap);
+        }
+        let (place, what) = (value.copy_tap, FENCED);
+        let _ = seen.remove(&SeenKey { place, what });
     }
     cuts.remove(&cut)?;
-    let mut seen = table::<SeenKey, Seen>(SEEN)?;
-    for what in 0..7 {
+    for what in 0..FENCED {
         let _ = seen.remove(&SeenKey { place: cut, what });
     }
     Ok(())

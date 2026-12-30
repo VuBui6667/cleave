@@ -5,14 +5,15 @@
     comers.py files ADDRESS MINUTES MANY FILE   fetch files from a web server, at 1 MB a second, one after the other on
                                                 one connection. FILE has their checksums, as sha256sum writes them
     comers.py answers ADDRESS MINUTES MANY      ask a language model (llama-server), and read its answer
-    comers.py rows ADDRESS MINUTES MANY FILE    have one row after the other written by PostgREST into a PostgreSQL that is
+    comers.py rows ADDRESS MINUTES MANY FILE [may-lose]
+                                                have one row after the other written by PostgREST into a PostgreSQL that is
                                                 in another machine. Now and then a transaction is open for some seconds.
                                                 FILE gets who has how many rows, as `psql -At` says what is there
 
 So many are always there. Each stays for between five seconds and a minute (with `rows` 20 s), or for one answer of the
 model, which is as long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
 files, and that no word of an answer is missing. A line for every minute, and one for all of it. It ends with 1 if
-anybody had a wrong answer, lost the connection or did not get one.
+anybody had a wrong answer, lost the connection or did not get one. With `may-lose` those who lost it are only counted.
 
 If the server of `sums` or `rows` is called v1, v2 and so on, whoever comes has to get what is at least as new as what anybody had
 got before he came, and the same for as long as he stays.
@@ -24,6 +25,7 @@ HOST, _, DOOR = ADDRESS.partition(":")  # from outside one comes by another port
 PATIENCE = 30  # who waits longer than that for a connection or an answer has lost it
 came = left = answers = 0
 longest, waited, wrong = 0.0, 0.0, []
+lost = [] if sys.argv[6:] == ["may-lose"] else wrong
 newest, versions = 0, set()
 begun = said = time.monotonic()
 END = begun + MINUTES * 60
@@ -42,7 +44,9 @@ def news():
 
 
 def total():
-    print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, and nobody lost a connection; the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
+    if lost and lost is not wrong:
+        print(f"    {len(lost)} times one of them lost his connection, or got none")
+    print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, {'and nobody lost a connection; ' * (not lost)}the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
     sys.exit(bool(wrong))
 
 
@@ -144,13 +148,14 @@ def place(go):
         with turn:
             came += 1
             visit = Visit(came)
+        where = wrong
         try:
             why = go(visit, min(time.monotonic() + random.uniform(*STAY), END))
         except Exception as error:
-            why = f"broken off: {error!r}, {time.monotonic() - visit.last:.0f} s after it had got something"
+            why, where = f"broken off: {error!r}, {time.monotonic() - visit.last:.0f} s after it had got something", lost
         if why:
             with turn:
-                wrong.append(f"{time.strftime('%T', time.gmtime())} port {visit.by}: {why}")
+                where.append(f"{time.strftime('%T', time.gmtime())} port {visit.by}: {why}")
             time.sleep(1)
 
 
