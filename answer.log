@@ -1,28 +1,9 @@
-Wed Dec 30 09:57:54 UTC 2026
-ls: unrecognized option '--time-sort=yes'
-Try 'ls --help' for more information.
-1:    4,097 clients in 7 minutes, 16 at a time: 9,089 rows, 3886 wrong: ['09:51:38 port 40996: for row 1 the server says 401 b\'{"code":"PGRST302","details":null,"hint":null,"message":"Anonymous access is disabled"}\'', '09:51:38 port 41012: for row 1 the server says 401 b\'{"code":"PGRST302","detai
-running
-TARGET      SOURCE FSTYPE OPTIONS
-/sys/fs/bpf bpf    bpf    rw,relatime
-2026-12-30 09:36:12
-Dec 30 09:54:54 worker-1 kernel: LSM support for eBPF active
-Dec 30 09:54:54 worker-1 systemd[1]: systemd 255.4-1ubuntu8.19 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +
-Dec 30 09:54:54 worker-1 kernel: virtax_host1: loading out-of-tree module taints kernel.
-Dec 30 09:54:54 worker-1 kernel: virtax_host1: module verification failed: signature and/or required key missing - tainting kernel
-Dec 30 09:54:54 worker-1 systemd[1]: Starting virtax-unanswered.service - Virtax: the host answers nothing of its machines' connections as it boots...
-Dec 30 09:54:54 worker-1 systemd[1]: Finished virtax-unanswered.service - Virtax: the host answers nothing of its machines' connections as it boots.
-Dec 30 09:54:54 worker-1 systemd[1]: Starting virtax-storage.service - Virtax worker storage server...
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.211371Z  INFO virtax_storage: the local store is the one this server had store="b8ad136e8d73f234d69387ba3e08bb2f" fresh=false
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.215185Z  INFO virtax_pool: a path of the pool volume nsid=1 path=192.168.77.1:4420 state=optimized
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.216757Z  INFO virtax_pool: pool volume connected nsid=1 size=274877906944 block=4096 connections=8 largest=1048576
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.216775Z  INFO virtax_storage::pools: pool volume pool=shared size=274877906944 took_ms=5
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.216829Z  INFO virtax_storage::awake: the host's processors are kept out of idle states that take over 10 us to leave while the pool is 
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.217067Z  INFO virtax_storage::engine::layer: the links of the layers here to those they follow are read dirs=0 took=8.272µs
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.217168Z  INFO virtax_storage: the assets a point's state is kept with are packed once a seen file and kept for the next, at most this m
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.217327Z  INFO virtax_guest_program: listening at=/run/virtax/storage/blocks.sock
-Dec 30 09:54:54 worker-1 virtax-worker[127]: 2026-12-30T09:54:54.217358Z  INFO virtax_guest_program: listening at=/run/virtax/storage/link.sock
-Dec 30 09:54:54 worker-1 systemd[1]: Started virtax-storage.service - Virtax worker storage server.
-Dec 30 09:54:54 worker-1 systemd[1]: Starting virtax-worker.service - Virtax worker node...
-Dec 30 09:54:54 worker-1 systemd[1]: Started virtax-worker.service - Virtax worker node.
-Dec 30 09:54:54 worker-1 virtax-worker[198]: 2026-12-30T09:54:54.339940Z  INFO fjall::db: Recovering database at /var/lib/virtax/worker/state.rows
+    Finished `release` profile [optimized] target(s) in 20.50s
+dies-2: FAILED: somebody has lost something
+dies-2: FAILED: not what they were told: 1,211c1,27 < 1|86|86|86 < 2|6|6|6 < 3|23|23|23 < 4|20|20|20
+    the database has 748 rows of 27 clients, 0 of them twice, written by 1 versions of the server, by 16 processes of the database; they are not just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+cat: '/home/runner/.cleave-lab/crowd/dies-2/[0-9]*': No such file or directory
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+== /home/runner/.cleave-lab/crowd/dies-2/[0-9]
+grep: /home/runner/.cleave-lab/crowd/dies-2/[0-9]: No such file or directory
