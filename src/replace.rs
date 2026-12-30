@@ -110,9 +110,11 @@ pub struct Next {
     #[serde(default)]
     ready: Option<String>,
     stage: Stage,
-    /// The original has in its memory what it was doing with others beside its clients.
+    /// The original has in its memory what it was doing, for its clients and with others.
     /// The copy goes on with that, and it would be done twice: it says nothing until it
     /// has started again. If it is to be given something new it starts once more, before.
+    /// Whether it has something open with anybody just then says nothing about that: it
+    /// may be at work, and tell another machine of it later.
     #[serde(default)]
     pub afresh: bool,
     /// The original serves, and the edge has been told.
@@ -141,7 +143,7 @@ impl Next {
             new: order.new.clone(),
             ready: order.ready.clone(),
             stage: Stage::Leaves,
-            afresh: false,
+            afresh: true,
             known: false,
         }
     }
@@ -359,7 +361,8 @@ impl Goes {
             Stage::New => {
                 if let Some(new) = next.new.as_ref().filter(|_| !self.is_new) {
                     let does = self.new.take().unwrap_or_else(|| {
-                        // Nothing is under way in it, and it may need others for that.
+                        // It has started again: nothing is under way in it any more, and it may
+                        // need others for that.
                         let may_speak = valve::speaks_again(cut.number);
                         let (machine, new) = (cut.machine.clone(), new.clone());
                         thread::spawn(move || {

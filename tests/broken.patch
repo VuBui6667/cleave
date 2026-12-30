@@ -1672,14 +1672,14 @@
  /// How long other machines have to come to it without the original's worker.
 
 # What is new is put there though somebody is still connected to the original
-# noticed by replace: replace_keeps_lost ended with 1: TypeError: expected str, bytes or os.PathLike object, not NoneType
+# not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -136,3 +136,3 @@
              ready: order.ready.clone(),
 -            stage: Stage::Leaves,
 +            stage: Stage::New,
-             afresh: false,
+             afresh: true,
 
 # Whoever comes from another machine loses his connection when the original stops
 # noticed by split: nobody has noticed: ["10.7.0.2:57177: b'92 mch_5 43781577653 64ccffd9ea597f0f7f508b1d964ccffd9ea597f', not number 90 with 43211352316", "10.7.0.2:53333: b'92 mch_5 46538426434 6b25e50e726085b5d111ca56
@@ -2284,16 +2284,6 @@
 +            Stage::Stops if false => {
                  let why = "the copy is gone, and who was there with it".to_owned();
 
-# An original that everybody has left goes on speaking
-# noticed by split: replace_keeps_begins ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.wpqdjv22/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 
---- a/src/split.rs
-+++ b/src/split.rs
-@@ -543,3 +543,3 @@
-         };
--        valve::leaves(tap, cut.number, &beside)?;
-+        let _ = beside;
-         let keeps = chosen.servers.iter().any(|one| !one.keeps.is_empty());
-
 # An original that has started again gets no valve
 # noticed by replace: replace_keeps ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.wiagiuc1/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker
 --- a/src/replace.rs
@@ -2638,12 +2628,12 @@
      }
 
 # It is not written down that the copy has something with another machine, if that has only begun
-# noticed by split: and the original starts afresh before it is given something new: no 'it has started afresh' in '   0.610 s  6 of 6 connections may leave\n   1.080 s  ready to hold\n   1.344 s  held: nobody speaks on 
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -868,3 +868,2 @@
          let others = valve::hold_more(cut.number, &late)?;
--        goes_on(&mut cut.work.split, true, true);
+-        cut.work.split.keeps = true;
          cut.work.split.others.extend(others);
 
 # A program that came only halfway into the machine keeps everything from being tidied up
@@ -2909,4 +2899,24 @@
 -    if value.how <= how {
 +    if value.how < how {
          (value.how, value.until) = (how, until);
+
+# An original that has nothing open with others may speak before it has started again
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -145,3 +145,3 @@
+             stage: Stage::Leaves,
+-            afresh: true,
++            afresh: false,
+             known: false,
+
+# An original that everybody has left goes on speaking
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -593,3 +593,3 @@
+         };
+-        valve::leaves(tap, cut.number, &beside)?;
++        let _ = beside;
+         cut.work.split.keeps |= chosen.servers.iter().any(|one| !one.keeps.is_empty());
 
