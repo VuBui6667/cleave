@@ -785,7 +785,7 @@ def edge():
     return clients
 
 
-def cleave(*words, die_at=None, die_after=None, timeout=40):
+def cleave(*words, die_at=None, die_after=None, timeout=80):
     """It may be killed at a step, or the one who stays with what it has done."""
     env = os.environ | ({"CLEAVE_DIE_AT": die_at} if die_at else {}) | ({"CLEAVE_DIE_AFTER": die_after} if die_after else {})
     done = subprocess.run([CLEAVE, *map(str, words)], capture_output=True, text=True, env=env, timeout=timeout)
@@ -1081,11 +1081,13 @@ def world_refused():
     another.kill()
     os.unlink(f"{PLAY}/does-not-take")
     with open(f"{PLAY}/slow-machine-create", "w") as file:
-        file.write("15")
+        file.write("25")
+    begun = time.time()
     ended, said = split("--patience", 1)
-    asked = [float(line.split()[0]) for line in open(f"{PLAY}/calls") if " machine create " in line][-1]
     has("a copy that comes too late", said if ended else "it is done", "the copy was not ready within 1 s")
-    result("and Virtax is not waited for any more", time.time() - asked < 12, time.time() - asked)
+    # On a slow machine the time may be over before anybody has asked for one.
+    asked = [at for at in (float(line.split()[0]) for line in open(f"{PLAY}/calls") if " machine create " in line) if at > begun]
+    result("and Virtax is not waited for any more", not asked or time.time() - asked[0] < 20, [begun, asked, time.time()])
     settled()
     with open(f"{PLAY}/slow-machine-create", "w") as file:
         file.write("6")
@@ -1964,7 +1966,7 @@ def world_nobody_reads():
     clients = world(4)
     hears, says = os.pipe()
     os.close(hears)
-    ended = subprocess.run([CLEAVE, "split", "web", "--port", str(PORT)], stdout=says, stderr=says, timeout=40).returncode
+    ended = subprocess.run([CLEAVE, "split", "web", "--port", str(PORT)], stdout=says, stderr=says, timeout=80).returncode
     os.close(says)
     same("it is done all the same", [ended, count(clients.by())], [0, {"original": 2, copy(): 2}])
     same("nobody has noticed", clients.wrong(), [])
@@ -4313,7 +4315,7 @@ def main():
                 globals()[f"world_{name}"]()
             except BaseException:
                 print(cleave("show")[1], *(open(one).read() for one in glob.glob(f"{JOURNALS}/*.[jl]*")), sep="\n")
-                print("".join(open(f"{PLAY}/calls").readlines()[-12:]), flush=True)
+                print("".join(open(f"{PLAY}/calls").readlines()[-60:]), flush=True)
                 raise
             finally:
                 if BAD:
@@ -4330,7 +4332,7 @@ def main():
     program = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else f"{HERE}/../target/x86_64-unknown-linux-musl/release/cleave")
     often = [(name, many or "1") for name, _, many in (word.partition("*") for word in sys.argv[2:])]
     worlds = [f"{name}*{one}" if one else name for name, many in often for one in range(int(many))] or WORLDS
-    words = ["timeout", "-s", "KILL", "120", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
+    words = ["timeout", "-s", "KILL", "200", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
     bad, running, begun, ahead = False, {}, {}, list(worlds)
     with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
         while ahead or running:

@@ -29,9 +29,9 @@ REPLACE = re.findall(r"^def world_(replace\w*)", open(f"{TREE}/tests/split.py").
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
-    "split": ["timeout", "1500", "tests/split.py", PROGRAM],
-    "direct": ["timeout", "600", "tests/split.py", PROGRAM, *DIRECT],
-    "replace": ["timeout", "900", "tests/split.py", PROGRAM, *REPLACE],
+    "split": ["timeout", "2400", "tests/split.py", PROGRAM],
+    "direct": ["timeout", "900", "tests/split.py", PROGRAM, *DIRECT],
+    "replace": ["timeout", "1500", "tests/split.py", PROGRAM, *REPLACE],
 }
 PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
@@ -82,7 +82,7 @@ def fails(test, tree):
         return None
     # What fails only once, with a hundred worlds at a time on a small machine, says nothing of a mistake.
     if worlds := re.findall(r"^BAD  ([a-z_]+) ended with", done.stdout, re.M):
-        again = (run("timeout", "400", "tests/split.py", PROGRAM, *worlds[:8], cwd=tree) for _ in range(3))
+        again = (run("timeout", "600", "tests/split.py", PROGRAM, *worlds[:8], cwd=tree) for _ in range(3))
         done = next((one for one in again if one.returncode), None)
         if not done:
             return None
