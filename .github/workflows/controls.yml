@@ -1,0 +1,30 @@
+# What each of Cleave's rules is good for: `lab/without.sh`, the trial with PostgREST with one of them taken out, on several
+# runners at once. All but `nothing` are there to fail, and how they do is in the log of the run.
+name: controls
+on:
+  push:
+    branches: [lab-controls]
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: For how long, on each runner
+        default: "40"
+permissions:
+  contents: read
+jobs:
+  without:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [nothing, clock, end, silence, look, port, way]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Virtax
+        run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
+      - name: Replace it again and again
+        env:
+          WHAT: ${{ matrix.what }}
+          MINUTES: ${{ inputs.minutes || '40' }}
+        run: lab/without.sh "$WHAT" "$MINUTES" || [ "$WHAT" != nothing ]

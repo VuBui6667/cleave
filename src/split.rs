@@ -43,6 +43,9 @@ const NOW_AND_THEN: Duration = Duration::from_secs(5);
 const A_WHILE: Duration = Duration::from_secs(1);
 /// How long a machine is listened to at most, before it is copied.
 const LISTEN: Duration = Duration::from_hours(1);
+/// How long nobody new is let in while a copy is told of the ways, at most, the first
+/// time that it is tried. As a rule that takes a fifth of a second.
+const TO_BE_TOLD: Duration = Duration::from_secs(3);
 /// How long it may take to say so.
 const TO_SAY: Duration = Duration::from_secs(10);
 /// How long whoever is himself a client of somebody has for his answers, in
@@ -976,7 +979,18 @@ pub fn is_done(cut: &Cut, change: impl FnOnce(&mut Away)) -> Result<()> {
 /// From now on the copy is reached as one machine reaches another. Everybody
 /// speaks meanwhile.
 fn go_far(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
-    let all = ways::understand(cut.number)?;
+    let mut within = TO_BE_TOLD;
+    while !tell(cut, away, copy, within)? {
+        within *= 2;
+    }
+    step("far");
+    Ok(())
+}
+
+/// One try of that. Gives whether it was done in this time.
+fn tell(cut: &Cut, away: &Away, copy: &str, within: Duration) -> Result<bool> {
+    let all = ways::understand(cut.number, within)?;
+    step("understands");
     let all: Vec<String> = all
         .iter()
         .map(|(flow, way)| format!("{flow} {way}"))
@@ -993,9 +1007,7 @@ fn go_far(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
     let go = ["go-far", &away.place, "--address", &address, "--own", &own];
     away.ask(copy, LONG, &go)??;
     step("understood");
-    ways::take(cut.number)?;
-    step("far");
-    Ok(())
+    ways::take(cut.number)
 }
 
 /// What is to be at the edge.

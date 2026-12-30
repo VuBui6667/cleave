@@ -482,6 +482,9 @@ def play(what, id, *words):
                 sys.exit("Error: it does not, as the test wants it to")
             if " go-far " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/told-slowly"):
                 time.sleep(0.4)
+            if " go-far " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/told-too-slowly"):
+                os.unlink(f"{PLAY}/told-too-slowly")
+                time.sleep(6)
             if " rest " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/rests-slowly"):
                 os.unlink(f"{PLAY}/rests-slowly")
                 time.sleep(1.5)
@@ -2799,6 +2802,78 @@ def world_told_slowly():
     same("nobody has noticed", clients.wrong() + news.wrong(), [])
 
 
+def world_told_too_slowly():
+    print("== telling the copy of the ways takes longer than anybody new should wait")
+    world(0)
+    addresses, clients, done = from_addresses(4), Clients(0), []
+    for one in addresses * 2:
+        Client(clients.all, source=one)
+    clients.by()
+    for name in ("told-too-slowly", "calls"):
+        open(f"{PLAY}/{name}", "a").close()
+    splits = threading.Thread(target=lambda: done.append(split("--together", "--to", "worker-1")), daemon=True)
+    splits.start()
+    wait(lambda: " go-far " in open(f"{PLAY}/calls").read(), 20)
+    news, longest = comes_new(addresses * 3)
+    result("whoever comes waits for three seconds at most, and says it again", 1.9 < longest < 4.9, longest)
+    where = of_each(clients, addresses)
+    same("nobody has been told yet, and they are where the others from there are", [len(done), of_each(news, addresses)], [0, where])
+    splits.join(60)
+    same("then it is done", done[0][0] if done else "it still goes on", 0)
+    same("in a second try", open(f"{PLAY}/calls").read().count(" go-far "), 2)
+    same("and the copy is elsewhere", [json.loads(vx("machine", "get", copy()))["on"], is_here(copy())], ["worker-1", False])
+    later = comes_new(addresses)[0]
+    same("where they all go on, and who comes now", [of_each(one, addresses) for one in (clients, news, later)], [where] * 3)
+    same("nobody has noticed", clients.wrong() + news.wrong() + later.wrong(), [])
+
+
+def comes_new(addresses):
+    """From one after the other. Gives them, and how long one of them has waited until he was let in."""
+    news, longest = Clients(0), 0.0
+    for one in addresses:
+        begun = time.monotonic()
+        Client(news.all, source=one)
+        longest = max(longest, time.monotonic() - begun)
+    return news, longest
+
+
+def far_nobody(step):
+    print(f"== the copy goes to another worker, and all of Cleave is killed at: {step}")
+    world(0)
+    addresses, clients = from_addresses(4), Clients(0)
+    for one in addresses * 2:
+        Client(clients.all, source=one)
+    clients.by()
+    stays = lambda: run("pgrep", "-f", "settle --until-done", check=False).split()
+
+    def alone():
+        wait(stays, 30)
+        for one in stays():
+            os.kill(int(one), signal.SIGKILL)
+
+    threading.Thread(target=alone, daemon=True).start()
+    has("it is killed", split("--together", "--to", "worker-1", die_at=step)[1], f"killed at: {step}")
+    same("nobody is left", stays(), [])
+    news, longest = comes_new(addresses * 3)
+    result("whoever comes waits for three seconds at most, and says it again", 0.9 < longest < 4.9, longest)
+    where = of_each(clients, addresses)
+    same("half of them are the copy's", sorted(count(clients.by()).items()), sorted({"original": 4, copy(): 4}.items()))
+    same("and whoever comes is where the others from there are", of_each(news, addresses), where)
+    same("the copy is still here", is_here(copy()), True)
+    same("somebody comes to help", cleave("settle")[0], 0)
+    there = lambda: [json.loads(vx("machine", "get", copy()))["on"], is_here(copy())]
+    same("and it goes there", [wait(lambda: there() == ["worker-1", False], 30), there()], [True, ["worker-1", False]])
+    later = comes_new(addresses)[0]
+    same("where they all go on, and who comes now", [of_each(one, addresses) for one in (clients, news, later)], [where] * 3)
+    same("nobody has noticed", clients.wrong() + news.wrong() + later.wrong(), [])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+for _step in ("understands", "understood"):
+    globals()[f"world_far_nobody_{_step}"] = lambda step=_step: far_nobody(step)
+
+
 def far_killed(step):
     print(f"== the copy goes to another worker, and it is killed at: {step}")
     clients = world(6)
@@ -2825,7 +2900,7 @@ def far_killed(step):
     settled()
 
 
-for _step in ("given", "understood", "far", "moved"):
+for _step in ("given", "understands", "understood", "far", "moved"):
     globals()[f"world_far_{_step}"] = lambda step=_step: far_killed(step)
 
 
@@ -3979,6 +4054,13 @@ while not (error := sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)):
     time.sleep(0.01)
 print("hears", error, flush=True)
 """
+# And something that asks another one, and waits for the answer before it asks again. So nothing that it says later tells
+# its kernel that something has been lost.
+ASKS = """import socket, time
+sock = socket.create_connection(("%s", %d))
+while sock.sendall(b"x") or sock.recv(1):
+    time.sleep(0.002)
+"""
 
 
 def world_replace_keeps_nobody_decides():
@@ -3997,6 +4079,18 @@ def world_replace_keeps_nobody_decides():
 
     theirs = door.accept()[0]
     threading.Thread(target=speaks, daemon=True).start()
+    asks = subprocess.Popen(inside("mch_0", sys.executable, "-c", ASKS % (OTHER, DATA + 5)))
+    asked, gaps = door.accept()[0], [0.0]
+
+    def answers():
+        last = time.monotonic()
+        with contextlib.suppress(OSError):
+            while asked.recv(1):
+                gaps.append(time.monotonic() - last)
+                last = time.monotonic()
+                asked.sendall(b"y")
+
+    threading.Thread(target=answers, daemon=True).start()
 
     def alone():
         wait(stays, 30)
@@ -4012,9 +4106,11 @@ def world_replace_keeps_nobody_decides():
     # Whoever has just begun a connection would take that for a machine that is not there.
     same("nobody in it has heard that there is no way to somebody", select.select([listens.stdout], [], [], 0)[0], [])
     # The kernel gives them back after four seconds. Who says it again after ever longer times is not heard for seven.
-    result("and what it says to others was heard as soon as it might be", data.all[0].longest < 5.5, data.all[0].longest)
-    listens.kill()
-    for one in (door, theirs):
+    wait(lambda: len(gaps) > gaps.index(max(gaps)) + 20)
+    result("and what it asked just then was heard as soon as it might be", 3.5 < max(gaps) < 5.5, max(gaps))
+    for one in (listens, asks):
+        one.kill()
+    for one in (door, theirs, asked):
         one.close()
     same("what is left is cleared away", cleave("settle")[0], 0)
     same("nothing is left of it", wait(lambda: not journals(), 30), True)

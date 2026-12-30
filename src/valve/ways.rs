@@ -5,7 +5,9 @@
 //!
 //! From one way to the other in three steps, during which everybody speaks:
 //! first the valve understands both, then the copy answers by the far one, then
-//! the valve takes it too.
+//! the valve takes it too. Whoever does this may die in between. So it has a time,
+//! by the kernel's own clock: after that new ones come by the copy's tap again, and
+//! the steps have to be done anew, for these are not known to the copy.
 
 use std::net::Ipv4Addr;
 use std::thread;
@@ -16,7 +18,7 @@ use aya::Pod;
 use aya::maps::{HashMap, MapData};
 
 use super::{BPF_NOEXIST, CUTS, CutValue, FLOWS, Flow, FlowKey, Has, Owner, flows};
-use crate::pins::{table, turn};
+use crate::pins::{now, table, turn};
 
 pub const WAYS: &str = "WAYS";
 pub const FARS: &str = "FARS";
@@ -25,6 +27,8 @@ pub const FARS: &str = "FARS";
 const PORTS: std::ops::Range<u16> = 1024..32768;
 /// How long a frame may take through the valve, and longer.
 const A_FRAME: Duration = Duration::from_millis(10);
+/// The same for this program, from a look at the clock to what follows from it.
+const A_LOOK: Duration = Duration::from_millis(500);
 
 const NEAR: u32 = 0;
 const BOTH: u32 = 1;
@@ -101,33 +105,46 @@ impl Ways {
     }
 }
 
-fn change(cut: u32, how: u32) -> Result<()> {
+/// Never back to an earlier one. Nobody new is let in until then.
+fn change(cut: u32, how: u32, until: u64) -> Result<()> {
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     let mut value = cuts.get(&cut, 0)?;
     ensure!(value.owner == Owner::Copy as u32, "cut {cut} has no copy");
-    if value.how < how {
-        value.how = how;
+    if value.how <= how {
+        (value.how, value.until) = (how, until);
         cuts.insert(&cut, &value, 0)?;
     }
     Ok(())
 }
 
+fn nanos(time: Duration) -> u64 {
+    u64::try_from(time.as_nanos()).expect("some seconds")
+}
+
 /// From now on what a copy says by the far way is understood, and until it is
-/// taken nobody new is let in. Gives the ways that there are.
-pub fn understand(cut: u32) -> Result<Vec<(Flow, u16)>> {
+/// taken nobody new is let in, but for no longer than this. Gives the ways that
+/// there are.
+pub fn understand(cut: u32, within: Duration) -> Result<Vec<(Flow, u16)>> {
     let _turn = turn()?;
     let mut ways = Ways::all()?;
     ways.of(cut)?;
-    change(cut, BOTH)?;
+    change(cut, BOTH, now() + nanos(within))?;
     // The last one who was let in just before.
     thread::sleep(A_FRAME);
     ways.of(cut)
 }
 
-/// From now on the copy is reached by the far way, and new ones as well.
-pub fn take(cut: u32) -> Result<()> {
+/// From now on the copy is reached by the far way, and new ones as well. Not if
+/// the time for it is over, or nearly: the copy may have somebody by then of whom
+/// it has not been told. Gives whether it is done.
+pub fn take(cut: u32) -> Result<bool> {
     let _turn = turn()?;
-    change(cut, FAR)
+    let value = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?;
+    if value.how == BOTH && now() + nanos(A_LOOK) > value.until {
+        return Ok(false);
+    }
+    change(cut, FAR, 0)?;
+    Ok(true)
 }
 
 pub fn show() -> Result<()> {
