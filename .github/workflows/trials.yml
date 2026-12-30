@@ -7,6 +7,9 @@ on:
     branches: [lab-trials]
   workflow_dispatch:
     inputs:
+      kind:
+        description: long, or short for every short trial there is, shared out over the runners (lab/short.sh)
+        default: long
       minutes:
         description: For how long, on each runner
         default: "100"
@@ -27,6 +30,7 @@ jobs:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
       SETS: ${{ inputs.sets }}
+      KIND: ${{ inputs.kind || 'long' }}
     steps:
       - uses: actions/checkout@v5
       - name: Install Virtax
@@ -38,6 +42,7 @@ jobs:
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
+          [ "$KIND" != short ] || exec lab/short.sh "$NUMBER"
           if [ -n "$SETS" ]; then
             IFS=';' read -ra ALL <<<"$SETS"; read -ra SET <<<"${ALL[$(((NUMBER - 1) % ${#ALL[@]}))]}"; echo "${SET[*]}"
             exec env OF=rows REPLACE=1 "${SET[@]}" lab/long.sh "rows-$NUMBER" "$MINUTES"
