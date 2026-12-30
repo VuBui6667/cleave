@@ -3391,8 +3391,10 @@ def world_replace_begun():
     run("ip", "route", "add", "blackhole", "10.77.0.7")  # nobody is there, and nobody says so
     says(4001, SYN, by="10.77.0.7")
     end = replace_slowly(come)
-    says(4002, SYN, by="10.77.0.7")  # that one is the copy's
-    wait(lambda: "4002" in cleave("show")[1], 2)
+    for _ in range(5):  # that one is the copy's, and says it again, as TCP does: the original has only just started again
+        says(4002, SYN, by="10.77.0.7")
+        if wait(lambda: "4002" in cleave("show")[1], 1):
+            break
     has("the valve knows of him", cleave("show")[1], "10.77.0.7:4002")
     is_replaced(*end(), clients, comers, "original")
     same("the copy still waits for him", "10.77.0.7:4002" in known(copy()), True)
@@ -4449,20 +4451,33 @@ def world_replace_lost_late():
     ends_well(come)
 
 
-def world_replace_given_up():
-    print("== somebody gives it up while the original is stopped")
+def given_up(has_what_is_new):
+    """Somebody gives it up while the original is stopped: before it gets what is new, or with that."""
     world(0)
     come = edge()
     clients = come(8)
     words = ["--new", f"echo second >{PLAY}/version", "--port", PORT, "--to", "worker-1", "--edge", come.words]
     begun = subprocess.Popen([CLEAVE, "replace", "web", *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if has_what_is_new:
+        result("what is new is there", wait(lambda: os.path.exists(f"{PLAY}/version") and open(f"{PLAY}/version").read() == "second\n", 40), stage())
     result("it is stopped", wait(lambda: stage() in ("stops", "starts"), 40), stage())
     same("it can end just then", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
     same("the command says so", ["somebody else" in begun.communicate(timeout=30)[0], begun.returncode], [True, 1])
     wait(lambda: not journals(), 40)
     same("nothing is left of it", [journals(), made("machine"), left_at_the_edge(come)], [[], ["web"], [[], ["web"]]])
-    same("and the original runs, with what is new", [vx("machine", "list").count("running"), wait(lambda: count(come(4).by()), 10)], [1, {"second": 4}])
+    runs = "second" if has_what_is_new else "original"
+    same(f"and the original runs, {'with' if has_what_is_new else 'without'} what is new", [vx("machine", "list").count("running"), wait(lambda: count(come(4).by()), 10)], [1, {runs: 4}])
     result("the others hear that it is over", wait(lambda: all(one.over for one in clients.all), 15), [one.over for one in clients.all])
+
+
+def world_replace_given_up():
+    print("== somebody gives it up while the original is stopped")
+    given_up(True)
+
+
+def world_replace_given_up_first():
+    print("== somebody gives it up while the original starts afresh")
+    given_up(False)
 
 
 def world_replace_alone():

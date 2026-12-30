@@ -6,7 +6,8 @@
 # WHAT: silence (an original whose clients have left goes on speaking to others), clock (the kernel does not give anybody
 # back), look (the copy is not asked what its server has begun meanwhile), port (what has started again may take the port
 # of a connection that goes on in the copy), way (a copy has no way to anybody while it gets its address), end (nobody new
-# is let in until somebody has told the copy of the ways), or nothing, for which the program is as it is. Each is a
+# is let in until somebody has told the copy of the ways), restart (an original that has nothing open with others may
+# speak before it has started again), or nothing, for which the program is as it is. Each is a
 # mistake in tests/broken.patch, by which the tests are tried as well. The server does what this rule is there for as
 # often as it can. For clock all of Cleave is killed in every second round when it is about to hold the clients, for end
 # when it has just given them to the copy, and for nothing in these two ways in turn; and then nobody comes to help for
@@ -22,6 +23,7 @@ clock) TITLE="Nobody decides, and the kernel does not either" ;;
 look) TITLE="The copy does not say what its server has begun while the machine was copied"; export YOUNG=1 MANY=32 ;;
 port) TITLE="An original that has started again takes the port of a connection that its copy has"; export FEW=1 ;;
 end) TITLE="If whoever tells the copy of the ways is gone nobody new is let in any more" ;;
+restart) TITLE="An original that has nothing open with others may speak before it has started again"; export LATE=1 ;;
 way) TITLE="Whoever begins something in the copy while that gets its address hears that there is no way"; export YOUNG=1 MANY=32 ;;
 *) echo "what is $WHAT?" >&2; exit 1 ;;
 esac
