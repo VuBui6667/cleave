@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.0 in docs/trials/46-*.log and 47-*.log, puts the numbers into the
-sentences below, and looks for each of these in the two documents. It ends with 1 if one is not there, or if a trial
-was not right. With --say it only prints the numbers.
+It counts what came of the trials with release 0.2.0 in docs/trials/46-*.log and 47-*.log, and of the mistakes in
+tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It ends
+with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
 import glob, math, os, re, sys
 
@@ -22,6 +22,11 @@ SAYS = {
         "the longest wait was {LONGEST_MOST} s",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
+        "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
+    ],
+    "tests/README.md": [
+        "makes {MISTAKES} small mistakes in the program",
+        "{NOTICED} were noticed. Of the other {NOT} it says why not",
     ],
     "docs/replace.md": [
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
@@ -149,6 +154,11 @@ for name in long:
     waits += [float(re.search(r"([\d.]+) s$", lines[number])[1]) for number in minutes if number not in beside]
 N |= {"GIVEN_BACK": given_back, "WAIT_OTHERS": f"{math.ceil(max(waits, default=0) * 10) / 10:.1f}"}
 N["LONGEST_MOST"] = N["LONGEST"].split()[-2] if long else "nothing"
+noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
+wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
+by_nobody = sum(by == "noticed by nobody" for _, by in noticed)
+words = "none one two three four five six seven eight nine ten eleven twelve".split()
+N |= {"MISTAKES": len(noticed), "NOTICED": len(noticed) - by_nobody, "NOT": words[by_nobody] if by_nobody < 13 else by_nobody}
 if "--say" in sys.argv:
     print("\n".join(f"{name:20} {number}" for name, number in N.items()))
 else:

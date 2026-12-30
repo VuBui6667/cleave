@@ -21,6 +21,9 @@ Nobody hears both of the two, the work is done once, and the connection always c
 out each of twelve rules that the program keeps, one at a time, and has to find the shortest way to where that goes
 wrong.
 
-`broken.py` makes 424 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 413 were noticed. Of the other eleven it says
-why not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing.
+`broken.py` makes 261 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[broken.patch](broken.patch) has them all, and says which test noticed. 256 were noticed. Of the other five it says why
+not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. When all
+of them were run for release 0.2.0, another 15 went by at first. Nothing was wrong in the program. The tests looked too
+early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended, and each
+of the 15 is noticed now.

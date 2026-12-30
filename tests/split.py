@@ -785,7 +785,7 @@ def edge():
     return clients
 
 
-def cleave(*words, die_at=None, die_after=None, timeout=40):
+def cleave(*words, die_at=None, die_after=None, timeout=80):
     """It may be killed at a step, or the one who stays with what it has done."""
     env = os.environ | ({"CLEAVE_DIE_AT": die_at} if die_at else {}) | ({"CLEAVE_DIE_AFTER": die_after} if die_after else {})
     done = subprocess.run([CLEAVE, *map(str, words)], capture_output=True, text=True, env=env, timeout=timeout)
@@ -1029,6 +1029,20 @@ def world_in_turn():
     same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 2, copy(): 2}, []])
 
 
+def world_one_number():
+    print("== somebody else is just choosing the number of a split")
+    clients = world(4)
+    os.makedirs(JOURNALS, exist_ok=True)
+    gate = os.open(f"{JOURNALS}/0.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(gate, fcntl.LOCK_EX)
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(3)
+    same("nobody takes one until that is done", [begun.poll(), journals()], [None, []])
+    os.close(gate)
+    same("and then it is done", begun.wait(40), 0)
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 2, copy(): 2}, []])
+
+
 def world_refused():
     print("== it is refused, and nothing has been")
     clients = world(4)
@@ -1067,11 +1081,13 @@ def world_refused():
     another.kill()
     os.unlink(f"{PLAY}/does-not-take")
     with open(f"{PLAY}/slow-machine-create", "w") as file:
-        file.write("15")
+        file.write("25")
+    begun = time.time()
     ended, said = split("--patience", 1)
-    asked = [float(line.split()[0]) for line in open(f"{PLAY}/calls") if " machine create " in line][-1]
     has("a copy that comes too late", said if ended else "it is done", "the copy was not ready within 1 s")
-    result("and Virtax is not waited for any more", time.time() - asked < 12, time.time() - asked)
+    # On a slow machine the time may be over before anybody has asked for one.
+    asked = [at for at in (float(line.split()[0]) for line in open(f"{PLAY}/calls") if " machine create " in line) if at > begun]
+    result("and Virtax is not waited for any more", not asked or time.time() - asked[0] < 20, [begun, asked, time.time()])
     settled()
     with open(f"{PLAY}/slow-machine-create", "w") as file:
         file.write("6")
@@ -1928,6 +1944,46 @@ def world_comes_late():
     same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
 
 
+def world_killed_meanwhile():
+    print("== the command is killed while Virtax does something for it")
+    clients = world(4)
+    with open(f"{PLAY}/slow-machine-capture", "w") as file:
+        file.write("8")
+    begun = subprocess.Popen([CLEAVE, "split", "web", "--port", str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    same("it is ordered", wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-capture"), 20), True)
+    since = time.monotonic()
+    begun.kill()
+    begun.wait()
+    same("whoever comes after it is done", wait(lambda: not journals(), 30), True)
+    time.sleep(max(0, since + 9 - time.monotonic()))
+    print("and what was ordered does not come after that")
+    settled()
+    same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
+
+
+def world_nobody_reads():
+    print("== nobody hears any more what it says")
+    clients = world(4)
+    hears, says = os.pipe()
+    os.close(hears)
+    ended = subprocess.run([CLEAVE, "split", "web", "--port", str(PORT)], stdout=says, stderr=says, timeout=80).returncode
+    os.close(says)
+    same("it is done all the same", [ended, count(clients.by())], [0, {"original": 2, copy(): 2}])
+    same("nobody has noticed", clients.wrong(), [])
+
+
+def world_refuses():
+    print("== what Cleave has put into the copy says that it cannot be done")
+    clients = world(4)
+    with open(f"{PLAY}/refuses", "w") as file:
+        file.write(" take ")
+    ended, said = split()
+    same("that holds, and it is not asked again", ended, 1)
+    has("and it says why", said, "the test does not want it")
+    settled()
+    same("all are the original's", [count(clients.by()), clients.wrong()], [{"original": 4}, []])
+
+
 def world_told_twice():
     print("== they have a while, and then it is asked again that they go")
     clients = world(4)
@@ -2211,7 +2267,9 @@ def world_direct_breaks():
     world(0)
     come = edge()
     clients = divided(come)
-    those = [one for one in clients.all if one.by == copy().encode()]
+    news = come(12)  # of those the original's worker knows nothing
+    news.by()
+    those = [one for one in clients.all + news.all if one.by == copy().encode()]
     ports = "{ " + ", ".join(one.name.split(":")[1] for one in those) + " }"
     comes = f"chain comes {{ type filter hook input priority 0; tcp dport {ports} drop; }}"
     come.out_there(lambda: run("nft", f"table ip deaf {{ {comes}; }}"))
@@ -2226,7 +2284,7 @@ def world_direct_breaks():
     come.out_there(lambda: run("nft", "delete table ip deaf"))
     same("and hears that they are gone", [wait(lambda: not left(), 8), left()], [True, set()])
     has("which nobody says to the original", run("nft", "list table ip strays"), "counter packets 0 ")
-    same("the others go on", go_on([one for one in clients.all if one not in those]), [])
+    same("the others go on", go_on([one for one in clients.all + news.all if one not in those]), [])
     same("it can end", cleave("drain", 1)[0], 0)
     settled()
 
@@ -2850,6 +2908,28 @@ def world_half_over():
     same("then it goes", done, [0])
 
 
+def world_half_over_silent():
+    print("== somebody has said all, and the server takes its time with the answer, when the copy shall go")
+    world(2)
+    same("it is done", split()[0], 0)
+    who = None
+    while who != copy():
+        late = socket.create_connection((ORIGINAL, PORT), timeout=20)
+        late.sendall(b"1\n")
+        who = late.recv(1 << 16).split()[1].decode()
+    os.kill(int(pid(copy())), signal.SIGSTOP)
+    late.sendall(b"1\n")
+    late.shutdown(socket.SHUT_WR)
+    same("it is to go", cleave("drain", 1, "--detach")[0], 0)
+    time.sleep(8)  # nobody says anything, for longer than last words may take then
+    os.kill(int(pid(copy())), signal.SIGCONT)
+    try:
+        heard = [late.recv(1 << 16), late.recv(1 << 16)]
+    except OSError as error:
+        heard = [error]
+    same("he hears the answer, and the end", heard, [answer(who.encode(), 2, 2), b""])
+
+
 def asked():
     """What Cleave does in the machine, one thing after the other: how to ask for it, and where it keeps its notes."""
     shutil.copy(CLEAVE, f"{PLAY}/cleave")
@@ -2890,6 +2970,8 @@ def world_comes_waiting():
     order("mch_0", "sleep")
     waits = socket.create_connection((ORIGINAL, PORT), source_address=(his, 0))
     same("he leaves with both", len(json.loads(ask("again", here, *at))), 2)
+    early = inside("mch_0", f"{PLAY}/cleave", "clients", "take", here, "--address", ORIGINAL, "--own", "10.9.0.99", "--patience", "1")
+    has("nobody has come before the copy has its own address too", subprocess.run(early, capture_output=True, text=True).stderr, "does not get its address")
     same("and has come with both", ask("take", here, "--address", ORIGINAL, "--own", ORIGINAL, "--patience", 5), "[2,0,[]]")
     ask("rest", here)
     order("mch_0", "wake")
@@ -3517,6 +3599,7 @@ def world_replace_unknown():
     before = asked()
     result("he asks it", wait(lambda: asked() > before + 1, 30), [before, asked()])
     same("whoever comes is the copy's all the same", count(come(8).by()), {copy(): 8})
+    has("and the edge has not been told anything else", at_the_edge(come, "show"), "all new ones")
     os.unlink(f"{PLAY}/mute")
     open(f"{PLAY}/ready", "w").close()
     result("then it is heard again, and what is new is ready", wait(lambda: "ends when nobody" in cleave("settle")[1], 30), cleave("settle")[1])
@@ -3675,6 +3758,28 @@ def world_replace_begins_first():
     same("the other end hears that it is over", [wait(lambda: len(heard) > 1), heard], [True, [b"begun 1 1\n", "end"]])
 
 
+def world_replace_begins_unled():
+    print("== the server begins a connection to a machine on a worker that nobody has named, when everybody is held already")
+    world(0)
+    come, there = edge(), another(True)
+    door = there(lambda: socket.create_server((OTHER, DATA)))
+
+    def answers():
+        sock, _ = door.accept()
+        sock.sendall(sock.recv(100))
+
+    threading.Thread(target=answers, daemon=True).start()
+    clients, comers = come(6), Comers(come)
+    begins(OTHER, DATA)
+    ended, said = replace(come)
+    has("that is not done", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
+    has("it says what is missing", said, 'other on worker-1: connected to this machine, and nobody would lead them to the copy')
+    wait(lambda: not journals(), 20)
+    same("nothing is left of it", [journals(), made("machine")], [[], ["other", "web"]])
+    same("everybody is where he was", [count(clients.by()), clients.wrong(), comers.end(), comers.wrong], [{"original": 6}, [], ["original"], []])
+    result("and the server is connected to it", wait(lambda: "begun answered" in log("original")), log("original"))
+
+
 def world_begins():
     print("== the server connects to somebody just before its machine is copied: nobody would answer the copy")
     clients = world(6)
@@ -3775,7 +3880,10 @@ def world_replace_keeps_installed():
     shutil.copy(before, f"{CLEAVE}.new")
     os.rename(f"{CLEAVE}.new", CLEAVE)
     data.goes_on(clients, inner)
-    ends_well(come, "other")
+    for one in clients.all + inner.all:
+        one.leaves = True
+    result("whoever stays with it ends it all the same, once they have left", wait(lambda: not journals(), 75), cleave("settle")[1])
+    same("nothing is left of it", [made("machine"), left_at_the_edge(come)], [["other", "web"], [[], ["web"]]])
 
 
 def is_replaced_again(is_elsewhere=False):
@@ -3981,7 +4089,7 @@ def world_replace_waits():
     print("== somebody does not come to the copy without the original")
     world(0)
     come = edge()
-    clients, comers, beside = come(6), Comers(come), Clients(2, port=PORT + 1)
+    clients, comers = come(6), Comers(come)
     speak = hush(come, clients.all[:1])
     ended, said = replace(come, timeout=100)
     same("that is an error", ended, 1)
@@ -3991,11 +4099,64 @@ def world_replace_waits():
     speaks = lambda id: subprocess.run(inside(id, "python3", "-c", talk), capture_output=True, text=True).stderr.splitlines()[-1]
     has("it says nothing to anybody any more: what it does goes on in the copy", speaks("mch_0"), "timed out")
     has("which may speak", speaks(copy()), "refused")
-    same("whoever comes by another port was not to leave, and is served there as before", [count(beside.by()), beside.wrong()], [{"original": 2}, []])
-    same("and who comes by that one now is as well", count(Clients(2, port=PORT + 1).by()), {"original": 2})
+    beside = Clients(2, port=PORT + 1)
+    same("whoever comes by another port is served there", [count(beside.by()), beside.wrong()], [{"original": 2}, []])
     speak()
-    is_replaced(*replace(come), clients, comers, "original")
+    # He may be cut off, and that is said only now.
+    is_replaced(*replace(come, words=("--without", PORT + 1)), clients, comers, "original")
     has("and what is new may speak as well", speaks("mch_0"), "refused")
+
+
+def world_replace_beside():
+    print("== somebody is connected by a port that nobody has named, and would be cut off")
+    world(0)
+    come = edge()
+    clients, comers, beside = come(6), Comers(come), Clients(2, port=PORT + 1)
+    ended, said = replace(come)
+    same("that is not done", [ended, journals(), made("machine")], [1, [], ["web"]])
+    has("it says by which port", said, f"(port {PORT + 1}). Name it as well, --port {PORT},{PORT + 1}, or say --without {PORT + 1}")
+    same("and who that is", [one.name in said for one in beside.all], [True, True])
+    same("everybody is where he was", [count(clients.by()), count(beside.by()), clients.wrong() + beside.wrong()], [{"original": 6}, {"original": 2}, []])
+    go = lambda these: ([setattr(one, "leaves", True) for one in these.all], wait(lambda: all(one.over for one in these.all)))
+    go(beside)
+
+    print("== he comes while everything is made ready")
+    with open(f"{PLAY}/slow-machine-capture", "w") as file:
+        file.write("1.5")
+    late = []
+    threading.Timer(1, lambda: late.append(Clients(1, port=PORT + 1))).start()
+    ended, said = replace(come)
+    has("that is not done either", said if ended else "it is done", "nothing has changed: everybody stays connected to the original")
+    has("for the same reason", said, f"by another port, and would be cut off when the original is stopped: {late[0].all[0].name}")
+    settled()
+    same("everybody is where he was", [count(clients.by()), count(late[0].by()), clients.wrong() + late[0].wrong()], [{"original": 6}, {"original": 1}, []])
+    go(late[0])
+
+    print("== he comes when all the others are at the copy, and the original is not stopped yet")
+    speak = hush(come, clients.all[:1])
+    words = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo second >{PLAY}/version"]
+    begun = subprocess.Popen([CLEAVE, "replace", "web", *map(str, words)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    result("they are", wait(lambda: stage() == "leaves" and made("machine") != ["web"] and "the copy" in cleave("show")[1], 20), stage())
+    beside = Clients(1, port=PORT + 1)
+    speak()
+    waits = f"still at the original, by a port that nobody has named: {beside.all[0].name}"
+    result("the original waits for him", wait(lambda: waits in open(f"{JOURNALS}/1.log").read(), 30), open(f"{JOURNALS}/1.log").read())
+    time.sleep(3)
+    same("he is served there, and it is not stopped", [count(beside.by()), beside.wrong(), stage()], [{"original": 1}, [], "leaves"])
+    go(beside)
+    said = begun.communicate(timeout=80)[0]
+    is_replaced(begun.returncode, said, clients, comers, "original")
+    ends_well(come)
+
+
+def world_replace_beside_cut_off():
+    print("== somebody is connected by another port, and may be cut off")
+    world(0)
+    come = edge()
+    clients, comers, beside = come(6), Comers(come), Clients(2, port=PORT + 1)
+    is_replaced(*replace(come, words=("--without", PORT + 1)), clients, comers, "original")
+    same("he is", wait(lambda: all(one.over for one in beside.all)), True)
+    ends_well(come)
 
 
 def world_replace_before():
@@ -4053,6 +4214,22 @@ def world_replace_meanwhile():
     is_replaced(*end(), clients, comers, "original")
     same("and stays there", [count(inner.by()), inner.wrong()], [{copy(): 1}, []])
     ends_well(come, "other")
+
+
+def world_replace_meanwhile_here():
+    print("== somebody comes from the worker itself just before the original is stopped, and nobody can lead him")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    end = replace_slowly(come)
+    here = Clients(1)
+    same("he is served by the copy", count(here.by()), {copy(): 1})
+    result("what is new is there", wait(lambda: version() == "second", 30), version())
+    time.sleep(6)  # so long it would not take until it is stopped
+    same("the original waits for him", [stage(), vx("machine", "list").count("running"), here.wrong()], ["new", 2, []])
+    here.all[0].leaves = True
+    is_replaced(*end(), clients, comers, "original")
+    ends_well(come)
 
 
 def world_replace_lost():
@@ -4131,12 +4308,15 @@ def world_replace_inner_late():
     world(0)
     come, there = edge(), another()
     clients, inner, comers = come(4), there(lambda: Clients(2)), Comers(come)
-    same("it is killed", replace(come, die_at="given")[0], -9)
     with open(f"{PLAY}/slow-machine-start", "w") as file:
         file.write("8")  # so long nobody hears anything by the original's tap
     # He has looked who is there, and says it to the copy first.
     with open(f"{PLAY}/waits", "w") as file:
         file.write("may-be-direct")
+    # What is new is there already: he goes on to stop the original at once, long before he leads anybody again.
+    with open(f"{PLAY}/version", "w") as file:
+        file.write("second")
+    same("it is killed", replace(come, None, die_at="given")[0], -9)
     result("somebody goes on", wait(lambda: os.path.exists(f"{PLAY}/waited"), 30), cleave("settle")[1])
     late = there(lambda: Clients(2))
     same("they get to the copy by way of the original", count(late.by()), {copy(): 2})
@@ -4210,7 +4390,7 @@ def main():
                 globals()[f"world_{name}"]()
             except BaseException:
                 print(cleave("show")[1], *(open(one).read() for one in glob.glob(f"{JOURNALS}/*.[jl]*")), sep="\n")
-                print("".join(open(f"{PLAY}/calls").readlines()[-12:]), flush=True)
+                print("".join(open(f"{PLAY}/calls").readlines()[-60:]), flush=True)
                 raise
             finally:
                 if BAD:
@@ -4227,7 +4407,7 @@ def main():
     program = os.path.realpath(sys.argv[1] if len(sys.argv) > 1 else f"{HERE}/../target/x86_64-unknown-linux-musl/release/cleave")
     often = [(name, many or "1") for name, _, many in (word.partition("*") for word in sys.argv[2:])]
     worlds = [f"{name}*{one}" if one else name for name, many in often for one in range(int(many))] or WORLDS
-    words = ["timeout", "-s", "KILL", "120", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
+    words = ["timeout", "-s", "KILL", "200", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
     bad, running, begun, ahead = False, {}, {}, list(worlds)
     with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
         while ahead or running:

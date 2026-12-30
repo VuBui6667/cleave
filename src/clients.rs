@@ -150,6 +150,9 @@ pub enum Errand {
         /// Not those who have left from here
         #[arg(long, value_name = "PLACE")]
         but: Option<PathBuf>,
+        /// By these other ports as well
+        #[arg(long, value_name = "PORT", value_delimiter = ',')]
+        beside: Vec<u16>,
     },
     /// In the copy, before it goes: what it was given beside its clients is over, and
     /// the other end hears it
@@ -323,6 +326,8 @@ pub struct Chosen {
     pub anywhere: bool,
     /// The other ports on which somebody listens.
     pub beside: Vec<u16>,
+    /// Who is connected by one of these.
+    pub elsewhere: Vec<Flow>,
     /// Other programs of the machine that have files open to write anywhere in
     /// them.
     pub others: BTreeSet<String>,
@@ -487,6 +492,14 @@ impl At {
         Ok(all)
     }
 
+    /// These doors, and some others.
+    fn and_by(&self, beside: &[u16]) -> Self {
+        Self {
+            address: self.address,
+            port: [&self.port, beside].concat(),
+        }
+    }
+
     /// The same doors at this address of the machine's, too.
     fn and(&self, own: Option<Ipv4Addr>) -> impl Iterator<Item = Self> {
         let all = [Some(self.address), own].into_iter().flatten();
@@ -503,6 +516,7 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         bail!("nobody listens on port {port} of the machine");
     }
     let all = connections(at.address)?;
+    let flows: Vec<Flow> = all.iter().map(|one| one.flow).collect();
     let clients = all.iter().filter(|one| at.leads(&one.flow));
     let holders: BTreeMap<Flow, _> = clients.map(|one| (one.flow, &one.holders)).collect();
     let clients: BTreeSet<Flow> = holders.keys().copied().collect();
@@ -523,14 +537,14 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         let is_of_the_system = |file: &String| OF_THE_SYSTEM.iter().any(|of| file.starts_with(of));
         !one.writes.iter().all(is_of_the_system)
     });
+    let mut beside = doors.clone();
+    beside.retain(|port| !at.port.contains(port));
+    let by_these = |flow: &Flow| beside.contains(&flow.machine.port());
     Ok(Chosen {
         all: clients.len(),
         anywhere: at.port.iter().all(|port| sockets::is_open(FIRST, *port)),
-        beside: doors
-            .iter()
-            .filter(|port| !at.port.contains(port))
-            .copied()
-            .collect(),
+        elsewhere: flows.into_iter().filter(by_these).collect(),
+        beside: beside.iter().copied().collect(),
         others: others.map(|one| one.name).collect(),
         servers: servers
             .into_iter()
@@ -901,8 +915,9 @@ pub fn run(errand: &Errand) -> Result<String> {
             direct,
             given,
             but,
+            beside,
         } => Ok(serde_json::to_string(&still(
-            doors,
+            &doors.and_by(beside),
             *own,
             direct.as_deref(),
             given.as_deref(),
