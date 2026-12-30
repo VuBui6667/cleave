@@ -3391,8 +3391,10 @@ def world_replace_begun():
     run("ip", "route", "add", "blackhole", "10.77.0.7")  # nobody is there, and nobody says so
     says(4001, SYN, by="10.77.0.7")
     end = replace_slowly(come)
-    says(4002, SYN, by="10.77.0.7")  # that one is the copy's
-    wait(lambda: "4002" in cleave("show")[1], 2)
+    for _ in range(5):  # that one is the copy's, and says it again, as TCP does: the original has only just started again
+        says(4002, SYN, by="10.77.0.7")
+        if wait(lambda: "4002" in cleave("show")[1], 1):
+            break
     has("the valve knows of him", cleave("show")[1], "10.77.0.7:4002")
     is_replaced(*end(), clients, comers, "original")
     same("the copy still waits for him", "10.77.0.7:4002" in known(copy()), True)

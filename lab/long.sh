@@ -29,7 +29,7 @@
 # LATE=1: a small server of ours takes the place of PostgREST (late.py). It does its work first, and only then connects to the
 # database, anew for each row. So nobody sees by its connections that it is at work when its machine is copied.
 # EVERY=1: Cleave is not killed at any moment but at each of its steps in turn, there the command or whoever comes after it,
-# and in the next round everything that belongs to Cleave.
+# and in the next round everything that belongs to Cleave. EVERY=15 begins with the fifteenth step.
 # DIES=1, with OF=rows REPLACE=1: the server's machine is on the other worker, and Cleave runs there. In each round that whole
 # worker is ended as if by the loss of its power, at any moment from when nobody needs the original any more until somebody
 # serves there again. When it is back systemd starts `cleave settle` there, as docs/commands.md has it, and nobody else says anything.
@@ -139,8 +139,8 @@ strike() {
 }
 # Kills everything that belongs to Cleave as soon as one of it has been killed at this step.
 strikes() {
-    sudo sh -c 'until [ -e "$2.over" ]; do
-        ! grep -qsx "killed at: $1" "$2" /var/lib/cleave/*.log || { pkill -9 -x cleave; echo "all, at: $1"; exit; }; sleep 0.01; done' sh "$1" "$2"
+    sudo sh -c 'until [ -e "$3.over" ]; do
+        if grep -qsx "killed at: $2" "$3" /var/lib/cleave/*.log; then [ "$1" = second ] || { pkill -9 -x cleave; exec echo "all, at: $2"; }; exec echo "$4, at: $2"; fi; sleep 0.002; done' sh "$@"
 }
 # Ends the whole worker of the original, so many hundredths of a second after the command has said in this file that nobody needs
 # it there any more, and waits until it is back. Not if somebody serves there by then: who has come to him would be gone with him.
@@ -202,14 +202,13 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
         AIMS=(${AIM:-no}); case ${AIMS[$((ROUNDS / 2 % ${#AIMS[@]}))]} in hold) AT=($((RANDOM % 50)) "$R/$ROUNDS" "ready to hold" "ready to hold") ;; given) AT=($((RANDOM % 30)) "${AT_ONCE[@]}") ;; esac
         CLEAVE_DIE_AT= CLEAVE_DIE_AFTER=
         if [ -n "${EVERY:-}" ]; then
-            sudo rm -f /var/lib/cleave/*.log; STEP=$(((ROUNDS - 1) / 2 % (${#FIRST[@]} + ${#THEN[@]}))) DIE=second
+            sudo rm -f /var/lib/cleave/*.log; STEP=$((((ROUNDS - 1) / 2 + EVERY - 1) % (${#FIRST[@]} + ${#THEN[@]}))) DIE=second
             if [ $STEP -lt ${#FIRST[@]} ]; then DIE=command; STEP=${FIRST[$STEP]}; CLEAVE_DIE_AT=$STEP; else STEP=${THEN[$((STEP - ${#FIRST[@]}))]}; CLEAVE_DIE_AFTER=$STEP; fi
         fi
         export CLEAVE_DIE_AT CLEAVE_DIE_AFTER
-        : >"$R/$ROUNDS"; if [ -n "${EVERY:-}" ]; then [ $((ROUNDS % 2)) = 1 ] || strikes "$STEP" "$R/$ROUNDS"; elif [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
+        : >"$R/$ROUNDS"; if [ -n "${EVERY:-}" ]; then strikes "$([ $((ROUNDS % 2)) = 0 ] && echo all || echo second)" "$STEP" "$R/$ROUNDS" "$DIE"; elif [ -n "${DIES:-}" ]; then dies $((RANDOM % $([ "$DIES" = early ] && echo 1200 || echo 1500))) "$R/$ROUNDS"; elif [ -n "$DIE" ]; then strike "$DIE" "${AT[@]}"; fi >"$STRUCK" & STRIKE=$!
         as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?
         [ -z "${EVERY:-}" ] || { sleep 1; : >"$R/$ROUNDS.over"; }; unset CLEAVE_DIE_AT CLEAVE_DIE_AFTER
-        [ -z "${EVERY:-}" ] || [ $((ROUNDS % 2)) = 0 ] || ! sudo sh -c 'grep -qsx "killed at: $1" "$2" /var/lib/cleave/*.log' sh "$STEP" "$R/$ROUNDS" || echo "$DIE, at: $STEP" >"$STRUCK"
         # Whom nobody has found was not there yet, or no more.
         wait $STRIKE; DIE=$(sort -u "$STRUCK"); [ -z "$DIE" ] || echo "killed at: $DIE" >>"$R/$ROUNDS"
         case $DIE in all*) sleep "${HELP:-12}" ;; esac
