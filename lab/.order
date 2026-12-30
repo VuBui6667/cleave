@@ -1,1 +1,1 @@
-cd ~/.cleave-lab/crowd/dies-3; cut -c1-600 said | tail -14; docker exec crowd ps | grep -v "sleep\| ps" | cut -c1-200; docker exec crowd sh -c 'ls -la /said /code /sums; date; cat /code'
+cd lab; ./clean.sh crowd >/dev/null 2>&1; OF=rows REPLACE=1 DIES=1 ./long.sh dies-4 18 2>&1 | grep -v "^│" | grep -v "      | cut 1: the split of" | cut -c1-600 | tail -70
