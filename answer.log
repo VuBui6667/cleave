@@ -1,97 +1,16 @@
-    Finished `release` profile [optimized] target(s) in 7.54s
-│ Waiting for the machine mch_31f276f40a9c4de65ca7 to be stopped…
-the crowd is gone
-    round 1: nobody went on with the copy; killed: it is back after 0 s
-the worker, 2.48 s after it was begun, at: held: nobody speaks on 17 connections, and 17 beside them with machines of the cluster
-    minute 1: 16 are there, 58 have come, 1,350 rows; the longest wait of this minute 0.62 s
-    minute 2: 16 are there, 132 have come, 4,091 rows; the longest wait of this minute 0.01 s
-    round 2: 4 went on with the copy, held for 378 ms; killed: it is back after 1 s
-the worker, 3.65 s after it was begun, at: given to the copy mch_6ba864eed1e45730c8c0: 4 connections, and 5 beside them with machines of the cluster, held for 378 ms
-    minute 3: 16 are there, 198 have come, 6,316 rows; the longest wait of this minute 0.63 s
-    round 3: 16 went on with the copy, held for 387 ms; killed: it is back after 0 s
-the worker, 8.20 s after it was begun, at: the copy runs on worker-0
-    minute 4: 16 are there, 256 have come, 7,458 rows; the longest wait of this minute 0.65 s
-    minute 5: 16 are there, 328 have come, 10,140 rows; the longest wait of this minute 0.02 s
-    round 4: 14 went on with the copy, held for 456 ms; killed: it is back after 0 s
-the worker, 4.43 s after it was begun, at: given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-    minute 6: 16 are there, 400 have come, 13,153 rows; the longest wait of this minute 0.01 s
+5
     60 times one of them lost his connection, or got none
-    400 clients in 6 minutes, 16 at a time: 13,160 rows, 10 wrong: ['10:40:46 port 50176: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50162: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50200: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50194: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50192: for row 1 the server says 400 b\'{"code":"","details":null,"hint":
-early-2: FAILED: somebody has lost something
-      | server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-      |    1.054 s  11 of 11 connections may leave
-      |    1.965 s  ready to hold
-      |    2.196 s  held: nobody speaks on 14 connections, and 13 beside them with machines of the cluster
-      |    2.608 s  given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-      | killed at: it is back after 0 s
-      | the worker, 4.43 s after it was begun, at: given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-      |    0.654 s  whoever comes from now on goes to the original
-      |    0.663 s  nobody at the copy
-      |    2.484 s  the copy is removed
-      | nothing is open in /var/lib/cleave
-    5 rows more were there, of somebody who had lost his connection before he was told
-    the database has 13165 rows of 389 clients, 0 of them twice, written by 2 versions of the server, by 78 processes of the database; they are just those that somebody was told of
-    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
-    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
-early-2: FAILED: the database has 30 connections with a server that has 20 for its clients
-      | server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-      |    1.054 s  11 of 11 connections may leave
-      |    1.965 s  ready to hold
-      |    2.196 s  held: nobody speaks on 14 connections, and 13 beside them with machines of the cluster
-      |    2.608 s  given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-      | killed at: it is back after 0 s
-      | the worker, 4.43 s after it was begun, at: given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-      |    0.654 s  whoever comes from now on goes to the original
-      |    0.663 s  nobody at the copy
-      |    2.484 s  the copy is removed
-      | nothing is open in /var/lib/cleave
-    4 rounds, in 4 of them the command was killed; 34 clients went on with a copy, held for 378 to 456 ms, 387 in the middle
-== /home/runner/.cleave-lab/crowd/early-2/1
-      1 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-      1    1.260 s  16 of 16 connections may leave
-      1    2.129 s  ready to hold
-      1    2.275 s  held: nobody speaks on 17 connections, and 17 beside them with machines of the cluster
-      1 killed at: it is back after 0 s
-      1 the worker, 2.48 s after it was begun, at: held: nobody speaks on 17 connections, and 17 beside them with machines of the cluster
-      1 nothing is open in /var/lib/cleave
-== /home/runner/.cleave-lab/crowd/early-2/2
-      1    1.062 s  4 of 4 connections may leave
-      1 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-      1    1.772 s  ready to hold
-      1    1.914 s  held: nobody speaks on 4 connections, and 5 beside them with machines of the cluster
-      1    2.267 s  given to the copy mch_6ba864eed1e45730c8c0: 4 connections, and 5 beside them with machines of the cluster, held for 378 ms
-      1 killed at: it is back after 1 s
-      1 the worker, 3.65 s after it was begun, at: given to the copy mch_6ba864eed1e45730c8c0: 4 connections, and 5 beside them with machines of the cluster, held for 378 ms
-      1    0.704 s  whoever comes from now on goes to the original
-      1    0.717 s  nobody at the copy
-      1    2.687 s  the copy is removed
-      1 nothing is open in /var/lib/cleave
-== /home/runner/.cleave-lab/crowd/early-2/3
-      1    1.041 s  16 of 16 connections may leave
-      1 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-      1    1.822 s  ready to hold
-      1    2.004 s  held: nobody speaks on 16 connections, and 17 beside them with machines of the cluster
-      1    2.352 s  given to the copy mch_b3876f131a0e351df0e8: 16 connections, and 17 beside them with machines of the cluster, held for 387 ms
-      1    7.791 s  the copy runs on worker-0
-      1 killed at: it is back after 0 s
-      1 the worker, 8.20 s after it was begun, at: the copy runs on worker-0
-      1    2.261 s  whoever comes from now on goes to the original
-      1    2.270 s  4 connections at the copy
-      1    3.280 s  3 connections at the copy
-      1    9.352 s  2 connections at the copy
-      1   10.364 s  1 connection at the copy
-      1   11.381 s  nobody at the copy
-      1   12.999 s  the copy is removed
-      1 nothing is open in /var/lib/cleave
-== /home/runner/.cleave-lab/crowd/early-2/4
-      1 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-      1    1.054 s  11 of 11 connections may leave
-      1    1.965 s  ready to hold
-      1    2.196 s  held: nobody speaks on 14 connections, and 13 beside them with machines of the cluster
-      1    2.608 s  given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-      1 killed at: it is back after 0 s
-      1 the worker, 4.43 s after it was begun, at: given to the copy mch_3a6ca59c738a21347ec7: 14 connections, and 13 beside them with machines of the cluster, held for 456 ms
-      1    0.654 s  whoever comes from now on goes to the original
-      1    0.663 s  nobody at the copy
-      1    2.484 s  the copy is removed
-      1 nothing is open in /var/lib/cleave
+    400 clients in 6 minutes, 16 at a time: 13,160 rows, 10 wrong: ['10:40:46 port 50176: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50162: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50200: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50194: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'', '10:40:46 port 50192: for row 1 the server says 400 b\'{"code":"","details":null,"hint":null,"message":""}\'']
+│ Waiting for the disk dsk_fca366cdcdc47bf94cdf…
+│ Creating machine mch_86a628375a1576f728d7
+94da5d46-25c3-4dd1-adde-76bb33f5136b
+pnt_1218f42eeba3c3d7fe72
+          the boot disk: for an oci machine a disk made from an image, for an efi machine a disk that holds a system, and with --point a disk of the point
+          oci, to run a command from the files of an image with virtax's init; or efi, to boot the system on the disk through firmware. oci unless given
+          - oci: run a command from the files of an image with virtax's init
+      --point <POINT>
+          carry on from this point, with DISK as the boot disk: a copy of the point's boot disk, or the very disk it was taken of. The machine is then of the point's kind and size, and runs what the point's machine ran
+          what one of its nets may send out, NET=all, NET=none or NET=RULE; give it once for each rule, in the order they are tried; a net it names nowhere lets everything out, or, for a machine made from a point, what its net let out at the point
+          for an efi machine, the architecture of the system on its disk: x86-64 or arm64. An oci machine is of its boot disk's architecture, and a machine made from a point of the point's, so neither takes it
+          for an oci machine of arm64, the interrupt controller it has for life: gic-v3, or gic-v2 for a machine of at most 8 processors, which runs only on workers that give one. What the cluster chooses, unless given. A machine made from a point has the point's, so it does not take it
+      --env-from <ENV_FROM>
