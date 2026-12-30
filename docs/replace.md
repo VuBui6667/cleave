@@ -1,8 +1,9 @@
 # `cleave replace`, tried
 
-On Virtax 0.1.25, with release 0.2.0, on GitHub's runners, with two workers and an ingress node
-([lab/README.md](../lab/README.md)). What the command does, and every option: [commands.md](commands.md#cleave-replace).
-Why nobody falls between the two: [design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
+On Virtax 0.1.27, with release 0.2.1, on GitHub's runners, with two workers and an ingress node
+([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power). What the command does,
+and every option: [commands.md](commands.md#cleave-replace). Why nobody falls between the two:
+[design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
 
 ## What it is for
 
@@ -142,7 +143,7 @@ On twelve runners at once, each with a Virtax of its own, for 100 minutes each. 
 the other worker, and on four the clients were a machine of the cluster. On three the server's machine had only a
 hundred ports for what it begins itself, so that what starts again wants one that the copy has nearly every time. On two
 there were 32 clients at a time, and none of the server's connections with the database got older than a second
-([log](trials/47-release-0.2.0-twelve-runners.log)):
+([log](trials/52-release-0.2.1-twelve-runners.log)):
 
 | | |
 | --- | --- |
@@ -158,6 +159,37 @@ there were 32 clients at a time, and none of the server's connections with the d
 | times that a client went on with a copy | 24,915, held for 0.23 to 1.04 s |
 | processes of the database that did the work | 150,215 |
 
+### The original's server loses its power
+
+Two servers at AWS, `m8i.large`, in two racks, with Virtax 0.1.27. On one of them are the original and Cleave. On the
+other one are the database, the clients, and the ingress node, which is a container there. The copy goes there too. In
+each round the first server is ended while `cleave replace` is under way (`DIES=1 lab/long.sh`): its kernel is told to
+reset it at once (`echo b >/proc/sysrq-trigger`), so nothing that was only in its memory gets to the disk any more. That
+is at a random moment of the 15 s after the command has said `nobody needs the original any more`, unless the new
+version serves by then. The server starts again within some ten seconds, and there [systemd says `cleave
+settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything
+([log](trials/53-release-0.2.1-two-servers.log)):
+
+| | |
+| --- | --- |
+| times that the server lost its power | @D_DEATHS@ |
+| when the original was to be stopped, was to get what is new, was to start again | @D_AT@ |
+| new versions that came | @D_VERSIONS@ |
+| clients | @D_CLIENTS@ |
+| rows that somebody was told of, and that are there once | @D_ROWS@ |
+| rows that are missing, or there twice | 0 |
+| clients who lost their connection | 0 |
+| the longest that one of them waited | @D_WAIT@ s |
+
+Each start of a Linux kernel has a number of its own, and the log has @D_DEATHS@ different ones.
+
+**Before that line they need that server.** @EARLY@
+
+**What this has found.** The first of these trials were in our lab, and showed two faults of ours. What `--new` had
+written was in the machine's memory when Cleave wrote into its journal that it was done, and the disk did not have it
+yet: after the loss of power the new version began with files that were cut off. Now it is on the disk before that is
+written down. And if the server died before the copy had left it, `cleave settle` went on asking the original for a list
+that was lost, and never came to an end. Now a machine knows whether it has started again since.
 
 ## One of ours, that is asked for every answer
 
@@ -200,14 +232,14 @@ has gone by itself. In every fifth round the command is killed, at another step 
 | went on with a copy | 7,239, held for 482 to 606 ms, 541 ms as a rule |
 | the longest that one of them waited | 1.56 s |
 
-([log](trials/46-release-0.2.0.log).) With release 0.1.6 it went the same way: 37 new versions, 22,260 clients, and
+([log](trials/51-release-0.2.1.log).) With release 0.1.6 it went the same way: 37 new versions, 22,260 clients, and
 nobody lost a connection ([log](trials/38-release-0.1.6.log)).
 
 ## How many trials
 
 With the program as it is released there were 33 short trials of `replace`, and all of them were right: those above, one
-with PostgREST and `--finish 0`, and the one of `try.sh` ([log](trials/46-release-0.2.0.log)). Beside these are the
-twelve long ones with PostgREST ([log](trials/47-release-0.2.0-twelve-runners.log)) and the hour. While this release was
+with PostgREST and `--finish 0`, and the one of `try.sh` ([log](trials/51-release-0.2.1.log)). Beside these are the
+twelve long ones with PostgREST ([log](trials/52-release-0.2.1-twelve-runners.log)) and the hour. While this release was
 made there were 173 short ones, 169 of them right, and 92 long ones, 63 of them right. Eighteen of the 29 that were not
 were there to show a fault that we knew of, with the program as it was before the mend ([logs](trials/README.md)). With
 earlier releases there were 205, and 182 of these were right. What was wrong in the others is [written
