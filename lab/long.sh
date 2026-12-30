@@ -144,7 +144,8 @@ dies() {
     for _ in $(seq 600); do [ "$($SECOND echo there 2>/dev/null </dev/null)" != there ] || break; sleep 0.5; done
     $SECOND systemctl is-system-running --wait >/dev/null 2>&1 </dev/null
     for _ in $(seq 600); do vx node list --json | jq -e --arg it "$HOME_IS" '.members[] | select(.name == $it) | .health == "alive"' >/dev/null && break; sleep 0.5; done
-    echo "it is back after $((SECONDS - begun)) s"
+    # A server of its own names each of its starts anew, and a container on this one does not.
+    echo "it is back after $((SECONDS - begun)) s, start $($SECOND cat /proc/sys/kernel/random/boot_id </dev/null | cut -c1-8), $($SECOND cat /proc/uptime </dev/null | cut -d' ' -f1) s ago"
 }
 # How far the replacement is, as the journal has it.
 stage() { home 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -r '.. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }

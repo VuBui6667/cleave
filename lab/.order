@@ -1,3 +1,4 @@
-. ~/virtax/env; cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
-docker exec worker-1 sh -c 'rm -f /var/lib/cleave/*'; cd lab; ./clean.sh crowd 2>&1 | tail -3
-OF=rows REPLACE=1 DIES=early timeout 540 ./long.sh early-2 6 2>&1 | grep -v "^│" | cut -c1-600 | tail -50; for f in ~/.cleave-lab/crowd/early-2/[0-9]; do echo "== $f"; cut -c1-300 $f | uniq -c | head -30; done
+. ~/virtax/env; cd ~/.cleave-lab/crowd/early-2; diff told there | head; cat more; tail -5 said | cut -c1-1500
+# whether a copy has the original's start
+D=$(vx disk from-image docker.io/library/python:3-alpine --name bt --json | jq -r .id); vx disk wait $D >/dev/null; M=$(vx machine create $D --name bt --cpus 1 --memory 256M --wait --json --command sh -- -c 'sleep 100000' | jq -r .id)
+vx machine exec --no-terminal $M -- cat /proc/sys/kernel/random/boot_id; P=$(vx machine capture $M --json | jq -r .id); echo $P; vx machine create --help | grep -i "point\|from" | head

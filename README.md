@@ -6,18 +6,18 @@
 </h1>
 
 **Cleave gives a server a new version while people are connected to it. Nobody is cut off, and what the server has open
-itself goes on too, down to a transaction in its database.**
+with other machines of the cluster goes on too, down to a transaction in its database.**
 
 ![Two recordings, one above the other. With cleave replace eight people read on while the server gets its new version, and whoever comes is served by the old version until the new one is ready. Started again without Cleave all eight are cut off, and for seven seconds whoever comes is refused](docs/replace.svg)
 
 Those who are connected finish with the old version, and whoever comes next gets the new one. They read an answer that
 takes a minute, work in a terminal, or talk in a chat room, and whoever starts the server again cuts all of them off.
 
-**A second machine with the new version does not help them.** On Virtax a public port leads to one machine, and [to
-route it to another one breaks the connections open through it][switch]. A load balancer in front, if there is one
+**A second machine with the new version is for those who come next.** On Virtax a public port leads to one machine, and
+[to route it to another one breaks the connections open through it][switch]. A load balancer in front, if there is one
 already, lets the old machine run empty. That lasts until the last of them leaves, for hours perhaps, and until then
-nobody can start it again. **With Cleave it is free after some seconds**, and keeps its name, its address, its public
-port and its disk:
+nobody can start it again. **With Cleave that very machine is free after some seconds**, and keeps its name, its
+address, its public port and its disk:
 
 ```
 before    box, the old version     eight people, and its connections with the database
@@ -29,8 +29,9 @@ after     box, the new version     whoever comes from now on
 once it has saved the memory for the first time. The copy remembers the open connections too, but cannot use them: it
 has an address of its own, and whoever was talking to the original [keeps talking to the
 original](https://docs.virtax.dev/build/fork#watch-out-for). **Cleave hands these TCP connections, and the work behind
-them, to the copy.** It does so with small eBPF programs beside Virtax's own, on the worker and at the ingress node.
-Clients, servers, databases and Virtax are the usual builds, and nothing has to be prepared in them.
+them, to the copy.** It does so with small eBPF programs beside Virtax's own, on the worker and at the ingress node, and
+with its own program in the two machines, which it puts there and takes away again. Clients, servers, databases and
+Virtax are the usual builds, and nothing has to be prepared in them.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, or
 [try it](#try-it).
@@ -60,9 +61,9 @@ needs the original any more, `--new` is done in it and it starts again. As soon 
 comes gets what is new, and until then the old one. `--to` says on which worker the copy is to live, and `--edge` how to
 reach Virtax's ingress node, by which people come in from outside.
 
-**And its database notices nothing.** [PostgREST][] answers by HTTP, and has everything done by a PostgreSQL in another
-machine. It gets a newer version while eight clients have one row after the other written, and a ninth has a transaction
-open for 70 seconds:
+**And its database notices a pause, and nothing else.** [PostgREST][] answers by HTTP, and has everything done by a
+PostgreSQL in another machine. It gets a newer version while eight clients have one row after the other written, and a
+ninth has a transaction open for 70 seconds:
 
 | | With `cleave replace`, 6 times | The machine started again without it |
 | --- | --- | --- |
@@ -71,8 +72,9 @@ open for 70 seconds:
 | whoever came meanwhile, four or five in a second | 1,571 came, and nobody was refused | 150 of 796 were refused |
 
 For that the original has to be silent. It believes that it has the same connections and the same work, and what it does
-would be done twice. So from the moment in which everybody is held it says nothing to anybody, until it has started
-again: [how that is done](docs/design.md#what-the-server-has-with-other-machines-goes-along).
+would be done twice. So from the moment in which everybody is held nothing of what it says gets out until it has started
+again, but for ARP, and a port that you have excepted with `--without`: [how that is
+done](docs/design.md#what-the-server-has-with-other-machines-goes-along).
 
 **Again and again, and killed at any moment.** On twelve runners at once PostgREST got one new version after the other
 for 100 minutes, 1,344 in all, while 16 or 32 clients at a time came, wrote and left. In 1,378 of 1,686 rounds the
@@ -98,10 +100,12 @@ machines until the last of those who were connected has hung up, and the other w
 has moved there the first worker needs it too. If the new version does not come up, whoever comes goes on getting the
 old one, and the command says so.
 
-**What goes with them, and what does not.** All of them leave together, so what they share in the server's memory is
-still shared. Only whoever comes later is not among them: he comes into another chat room. What the copy writes on its
-own disk is gone when it goes, also a file that somebody saves in such a terminal: what is to be kept has to be
-elsewhere. What the server has open to somebody outside the cluster does not go along, and has to be made again.
+**What goes with them, and what does not.** Everybody goes who is connected by a port that `--port` names. If somebody
+is connected by another one the command names him, and changes nothing. All of them leave together, so what they share
+in the server's memory is still shared. Only whoever comes later is not among them: he comes into another chat room.
+What the copy writes on its own disk is gone when it goes, also a file that somebody saves in such a terminal: what is
+to be kept has to be elsewhere. What the server has open to somebody outside the cluster does not go along, and has to
+be made again.
 
 **Who does not need it.** Some servers start a new process beside the old one, and let that run empty, as nginx, HAProxy
 and Envoy do. Where every answer is short that is enough. Where it is not, the time ends: 20 minutes [at Facebook][zdr].
