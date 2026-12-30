@@ -1,12 +1,45 @@
-/home/runner/work/cleave/cleave
-vx 0.1.27, built from 8b14ca6b60289398feee5ab58a68d2617f6577f2.
-NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
-ctl-0      control  x86-64        192.168.77.2                                 c4473dc9b62ba4b2  5-15
-ingress-0  ingress  x86-64        192.168.77.4  serving                alive   c4473dc9b62ba4b2  5-15
-worker-0   worker   x86-64        192.168.77.1  serving     included   alive   c4473dc9b62ba4b2  5-15
-worker-1   worker   x86-64        192.168.77.3  serving     included   alive   c4473dc9b62ba4b2  5-15
-
-real	0m32.519s
-user	1m20.001s
-sys	0m5.502s
-cleave 0.2.0
+│ Waiting for the disk dsk_34dd1c7a74533d7731b8…
+│ Waiting for the disk dsk_4d102c0247f788b55bbf…
+│ Creating machine mch_4655f13c5b00442aada4
+│ Waiting for the disk dsk_66df974ae556b9dc4675…
+│ Waiting for the disk dsk_5de50fe2737876b29150…
+│ Creating machine mch_1f23b23285f4a0d43c49
+$ cleave replace box-first-rows --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.171 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       1.198 s  ready to hold
+       1.342 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+       1.732 s  given to the copy mch_47e6b2fd2ca18680fb8a: 9 connections, and 11 beside them with machines of the cluster, held for 419 ms
+       7.403 s  the copy runs on worker-1
+       7.872 s  9 connections from outside need the original no more, nor 11 with other machines
+       8.073 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.490 s  it has started afresh
+      20.692 s  it is stopped
+      20.993 s  it is started again
+      22.194 s  it runs, and is waited for
+      24.297 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    274 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.06 s; nobody was refused
+    port 59512: whole, 350 pieces,  4.87 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.63 s while it divides
+    port 59502: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.66 s while it divides
+    port 59486: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.67 s while it divides
+    port 59518: whole, 350 pieces,  4.87 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.83 s while it divides
+    port 59528: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.67 s while it divides
+    port 59544: whole, 350 pieces,  4.87 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.64 s while it divides
+    port 59548: whole, 350 pieces,  4.88 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.62 s while it divides
+    port 59540: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.64 s while it divides
+    port 51198: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 51196: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 51182: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 51204: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.87 pieces a second for each before, 4.88 after, 1.00 times as many; nobody waited longer than 0.83 s
+    8 were there when it began, and had everything 60.8 s after that, the last one 61.0 s
+    4 came later: the first piece after 0.2 s, then 4.88 a second for each
+    one transaction was open before, by process 68; it was when all was done, by process 68, for 25 s; and it ended by process 68: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1411 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 21 s after the last one
+│ Waiting for the machine mch_1f23b23285f4a0d43c49 to be stopped…
+│ Waiting for the machine mch_4655f13c5b00442aada4 to be stopped…
+first-rows: OK
