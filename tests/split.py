@@ -3763,7 +3763,12 @@ def world_replace_begins_unled():
     world(0)
     come, there = edge(), another(True)
     door = there(lambda: socket.create_server((OTHER, DATA)))
-    door.settimeout(20)
+
+    def answers():
+        sock, _ = door.accept()
+        sock.sendall(sock.recv(100))
+
+    threading.Thread(target=answers, daemon=True).start()
     clients, comers = come(6), Comers(come)
     begins(OTHER, DATA)
     ended, said = replace(come)
@@ -3772,7 +3777,7 @@ def world_replace_begins_unled():
     wait(lambda: not journals(), 20)
     same("nothing is left of it", [journals(), made("machine")], [[], ["other", "web"]])
     same("everybody is where he was", [count(clients.by()), clients.wrong(), comers.end(), comers.wrong], [{"original": 6}, [], ["original"], []])
-    result("and the server is connected to it", bool(there(door.accept)))
+    result("and the server is connected to it", wait(lambda: "begun answered" in log("original")), log("original"))
 
 
 def world_begins():

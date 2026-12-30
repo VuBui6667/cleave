@@ -18,7 +18,7 @@
 set -euo pipefail
 [ "${THROWAWAY:-}" = yes ] || { echo "Virtax has no uninstall, and the disk is written over. If that is what you want: THROWAWAY=yes $0 $*" >&2; exit 1; }
 OTHER=${1:?} DISK=${2:?} CONTROL=${3:?} EDGE=${EDGE:-} CROWD=${CROWD:-}
-VERSION=${VIRTAX_VERSION:-0.1.25} RELEASES=https://storage.googleapis.com/virtax-releases CLUSTER=$HOME/virtax
+VERSION=${VIRTAX_VERSION:-0.1.27} RELEASES=https://storage.googleapis.com/virtax-releases CLUSTER=$HOME/virtax
 step() { printf '\n== %s (at %s s)\n' "$*" "$SECONDS"; }
 [ -z "$(lsblk -no FSTYPE,MOUNTPOINT "$DISK" | tr -d ' \n')" ] || { echo "$DISK is not empty" >&2; exit 1; }
 CARD=$(ip -4 route get 1.1.1.1 | grep -oP 'dev \K\S+') ADDRESS=$(ip -4 route get 1.1.1.1 | grep -oP 'src \K\S+')
