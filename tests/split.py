@@ -4897,6 +4897,9 @@ def world_replace_over_dark():
     has("the command is killed", replace(come, "third", words=words, die_at="direct")[1], "killed at: direct")
     its_worker_dies()
     finds("mch_0", 2, rest="10.7.0.")
+    # Nobody has said yet what the first copy has.
+    cleave("settle", 2)
+    time.sleep(8)
     result("somebody goes on with both", wait(lambda: cleave("settle")[1].count("ends when nobody") == 2, 150), cleave("settle")[1])
     is_replaced(0, "it serves: whoever comes from now on goes to it", second.clients, comers, "second", cut=2, new="third")
     first.goes_on()
@@ -4971,9 +4974,9 @@ def world_replace_over_clears():
     all_end(come)
 
 
-def is_gone_over(is_settled_late=False):
+def is_gone_over(is_between=False):
     """There are two copies when the first one is removed, and whoever does that is killed as soon as its machine is gone.
-    The third one gets its address and its port."""
+    The third one gets its address and its port. Then somebody settles what is left of the first."""
     world(0)
     come = edge()
     with open(f"{PLAY}/same-again", "w"):
@@ -4998,20 +5001,18 @@ def is_gone_over(is_settled_late=False):
     same("that is where the first one was", [at(3), net(copy(3))["address"]], [first, address])
     late = come(5)
     same("whoever comes is with it", count(late.by()), {copy(3): 5})
-    if not is_settled_late:
-        asked = time.monotonic()
-        cleave("settle", 1)
-        result("the first one is over", wait(lambda: "1.json" not in journals(), 60), "it is not")
-        result("soon", time.monotonic() - asked < 12, time.monotonic() - asked)
-        same("whoever has come is with it still", [count(late.by()), late.wrong()], [{copy(3): 5}, []])
+    if is_between:
+        with open(f"{PLAY}/slow-machine-start", "w") as file:
+            file.write("4")
+        result("the machine is stopped", wait(lambda: stage(3) == "starts", 90), stage(3))
+    asked = time.monotonic()
+    cleave("settle", 1)
+    result("the first one is over", wait(lambda: "1.json" not in journals(), 60), "it is not")
+    result("soon", time.monotonic() - asked < 12, time.monotonic() - asked)
+    same("whoever has come is with it still", [count(late.by()), late.wrong()], [{copy(3): 5}, []])
     said = command.communicate(timeout=200)[0]
     is_replaced(command.returncode, said, news, comers, "third", cut=3, new="fourth")
-    same("whoever has come stays there", go_on(late.all), [])
-    if is_settled_late:
-        same("the first one is not settled yet", journals(), ["1.json", "2.json", "3.json"])
-        cleave("settle", 1)
-        same("and then it is", journals(), ["2.json", "3.json"])
-        same("and nobody has noticed", go_on(late.all + news.all + clients.all), [])
+    same("nobody has noticed", go_on(late.all + news.all + clients.all), [])
     all_end(come)
 
 
@@ -5020,9 +5021,9 @@ def world_replace_over_gone():
     is_gone_over()
 
 
-def world_replace_over_gone_late():
-    print("== the same, and nobody settles that before the machine has started again")
-    is_gone_over(is_settled_late=True)
+def world_replace_over_gone_between():
+    print("== the same, and that is settled when the machine has just been stopped for the third one")
+    is_gone_over(is_between=True)
 
 
 def world_replace_over_at_once():
@@ -5032,6 +5033,11 @@ def world_replace_over_at_once():
     clients, comers = come(6), Comers(come)
     has("the command is killed", replace(come, die_at="moved")[1], "killed at: moved")
     result("it serves", wait(lambda: '"started":1' in open(f"{JOURNALS}/1.json").read().replace(" ", ""), 150), stage())
+    # Whoever is to tell the edge is held up a little.
+    keeper = [int(one) for one in run("pgrep", "-f", "settle --until-done", check=False).split()]
+    for one in keeper:
+        os.kill(one, signal.SIGSTOP)
+    threading.Timer(3, lambda: [os.kill(one, signal.SIGCONT) for one in keeper]).start()
     ended, said = replace(come, "third")
     same("that is done", [ended, "who came before the last time is still with the copy of cut 1" in said], [0, True])
     same("one after the other got what was newest", comers.end(), ["original", copy(1), *(["second"] if "second" in comers.all else []), copy(2), "third"])
