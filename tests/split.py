@@ -2947,9 +2947,10 @@ def world_nobody_asks():
     print("== nobody wants anything of the copy, and it moves all the same")
     world(0)
     idle = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)]
-    begun = time.monotonic()
-    same("it is done", split("--to", "worker-1")[0], 0)
-    result("after a while", 1 < float(open(f"{PLAY}/moved").read()) - begun < 8, float(open(f"{PLAY}/moved").read()) - begun)
+    ended, said = split("--to", "worker-1")
+    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+    given, moved = (float(re.search(rf"([\d.]+) s  {what}", said)[1]) for what in ("given to the copy", "the copy runs on"))
+    result("after a moment, for somebody might have asked", 0.5 < moved - given < 1.9, said)
     for one in idle:
         one.settimeout(5)
         one.sendall(b"7\n")
@@ -4926,11 +4927,10 @@ def world_replace_full():
     same("nobody is let in, not by the original either", len(late.all), 0)
     empty()
     coming.join(10)
-    same("once there is room the copy has them", count(late.by()), {copy(): 4})
+    same("once there is room the copy has them", [count(late.by()), late.wrong()], [{copy(): 4}, []])
     for one in late.all:
         one.leaves = True
     is_replaced(*end(), clients, comers, "original")
-    same("nobody has noticed", late.wrong(), [])
     ends_well(come)
 
 
@@ -4941,8 +4941,11 @@ def world_replace_pretends():
     clients, comers = come(8), Comers(come)
     run("ip", "route", "add", "blackhole", "10.77.0.7")
     end = replace_slowly(come)
-    says(4003, SYN, by="10.77.0.7", bits=8)
-    has("he is the copy's all the same", wait(lambda: "10.77.0.7:4003" in cleave("show")[1], 5) and cleave("show")[1] or "", "10.77.0.7:4003")
+    for _ in range(5):  # he says it again, as TCP does: the original has only just started again
+        says(4003, SYN, by="10.77.0.7", bits=8)
+        if wait(lambda: "10.77.0.7:4003" in cleave("show")[1], 1):
+            break
+    has("he is the copy's all the same", cleave("show")[1], "10.77.0.7:4003")
     same("and the original has not heard of him", "10.77.0.7:4003" in known("mch_0"), False)
     same("but the copy", "10.77.0.7:4003" in known(copy()), True)
     is_replaced(*end(), clients, comers, "original")

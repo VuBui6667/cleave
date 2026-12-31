@@ -692,6 +692,14 @@ pub fn replace(order: &Order) -> Result<()> {
     follow(number, &clock, Duration::from_secs(order.within))
 }
 
+/// What is to be said as well if there was no room for the copy anywhere else.
+fn only_its_worker(away: &Away) -> &'static str {
+    match away.stays {
+        Some(_) => ", only its worker, on which the copy still is",
+        None => "",
+    }
+}
+
 /// Says how far it is until the original serves again, or it goes no further.
 fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
     let mut before = None;
@@ -710,18 +718,19 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
         if before.as_ref() != Some(&next.stage) && !next.is_news() {
             match &next.stage {
                 Stage::Leaves => {}
-                Stage::Stops if next.is_first() => clock.say(
-                    "nobody needs the original any more, and the copy goes on with what it was \
+                Stage::Stops if next.is_first() => clock.say(format_args!(
+                    "nobody needs the original any more{}, and the copy goes on with what it was \
                      doing: it starts afresh before it is given what is new",
-                ),
+                    only_its_worker(away)
+                )),
                 Stage::Starts if next.is_first() => {}
                 Stage::New if matches!(before, Some(Stage::Stops | Stage::Starts)) => {
                     clock.say("it has started afresh")
                 }
-                Stage::New if away.stays.is_some() => clock.say(
-                    "nobody needs the original any more, only its worker, on which the copy still is",
-                ),
-                Stage::New => clock.say("nobody needs the original any more"),
+                Stage::New => clock.say(format_args!(
+                    "nobody needs the original any more{}",
+                    only_its_worker(away)
+                )),
                 Stage::Stops => clock.say("it is told to stop"),
                 Stage::Starts => clock.say("it has stopped, and is started again"),
                 Stage::Started(None) => clock.say("it runs, and is waited for"),

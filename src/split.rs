@@ -32,11 +32,13 @@ const SHORT: Duration = Duration::from_millis(5);
 /// The live move reads all of the copy's memory, and so does the copy itself when
 /// it wakes. Those whom it has been given would wait for both, so they are
 /// served once before, if they want something. This is how long at most.
-const TO_SERVE: Duration = Duration::from_secs(1);
+const TO_SERVE: Duration = Duration::from_secs(5);
 /// Whoever wants nothing hears nothing. Once somebody has been served, and then nobody
 /// more for so long, the others are such: until the copy has moved all of them need this
 /// worker, and are lost with it.
 const ALL_WHO_ASKED: Duration = Duration::from_millis(250);
+/// Whoever had asked something while nobody was heard has asked it again by then, several times.
+const TO_ASK_AGAIN: Duration = Duration::from_millis(500);
 /// How long after its end something may still be said on a connection,
 /// while the copy is only waited for.
 const LAST_WORDS_NOW: Duration = Duration::from_secs(3);
@@ -1353,11 +1355,14 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     // Until the copy has left this worker, and those from outside come to it directly, all of
     // them are lost with it. So that comes first, and what is still to be done in the two
     // machines goes on beside it.
-    let led = thread::scope(|scope| -> Result<_> {
+    thread::scope(|scope| {
         let ends = scope.spawn(|| part(cut, away, copy));
-        let led = go_there(cut, away, to, clock);
-        ends.join().expect("no panic")?;
-        led
+        if let Some((_, copy)) = to
+            && !ways::are_taken(cut.number)?
+        {
+            go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
+        }
+        ends.join().expect("no panic")
     })?;
     // It is a machine as the original is, and may speak to the same.
     if let Some(copy) = copy
@@ -1370,25 +1375,25 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
             _ => is_done(cut, |away| away.sends = vec![])?,
         }
     }
-    if let Some((worker, copy)) = to {
-        are_served(cut)?;
-        match (vx::go(copy, worker), clock) {
-            (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
-            (Ok(()), None) => {}
-            // It is reached all the same, and can go later.
-            (Err(error), _) => {
-                note!(
-                    "the copy stays where it is, and whoever is with it needs this worker still. \
-                     That it moves to {worker} is tried again every {} s: {error:#}",
-                    TO_MOVE.as_secs()
-                );
-                is_done(cut, |away| away.stays = Some(worker.to_owned()))?;
-            }
-        }
-        step("moved");
-        pins::sweep();
-        is_done(cut, |away| away.to = None)?;
+    if to.is_some() {
+        are_served(cut, away)?;
     }
+    // Without a clock somebody has come after, and looks first who of the two is there.
+    let leads = clock.filter(|_| away.direct.is_some() && !away.drains);
+    let led = thread::scope(|scope| -> Result<_> {
+        let led = leads.zip(copy).map(|(_, copy)| {
+            let is = Edge::of(away, away.is_for_all(), true);
+            scope.spawn(move || {
+                let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
+                step("led");
+                led
+            })
+        });
+        if let Some((worker, copy)) = to {
+            go(cut, copy, worker, clock)?;
+        }
+        Ok(led.map(|led| led.join().expect("no panic")))
+    })?;
     if let (Some(clock), Some(led), Some(copy)) = (clock, led, copy) {
         match led.and_then(|led| are_direct(away, copy, &led)) {
             Ok(said) => clock.say(said),
@@ -1442,41 +1447,41 @@ fn part(cut: &Cut, away: &Away, copy: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// Has the copy reached as it is from another worker, and those from outside come to it
-/// directly. Gives how the latter went: without a clock somebody has come after, and looks
-/// first who of the two is there.
-fn go_there(
-    cut: &Cut,
-    away: &Away,
-    to: Option<(&str, &str)>,
-    clock: Option<&Clock>,
-) -> Result<Option<Result<Vec<Caller>>>> {
-    if let Some((_, copy)) = to
-        && !ways::are_taken(cut.number)?
-    {
-        go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
+/// Moves the copy to its worker.
+fn go(cut: &Cut, copy: &str, worker: &str, clock: Option<&Clock>) -> Result<()> {
+    match (vx::go(copy, worker), clock) {
+        (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
+        (Ok(()), None) => {}
+        // It is reached all the same, and can go later.
+        (Err(error), _) => {
+            note!(
+                "the copy stays where it is, and whoever is with it needs this worker still. That \
+                 it moves to {worker} is tried again every {} s: {error:#}",
+                TO_MOVE.as_secs()
+            );
+            is_done(cut, |away| away.stays = Some(worker.to_owned()))?;
+        }
     }
-    let (Some(_), Some(_), Some(copy), false) = (clock, &away.direct, &away.copy, away.drains)
-    else {
-        return Ok(None);
-    };
-    let is = Edge::of(away, away.is_for_all(), true);
-    let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
-    step("led");
-    Ok(Some(led))
+    step("moved");
+    pins::sweep();
+    is_done(cut, |away| away.to = None)
 }
 
 /// Waits until the copy has answered whoever wants something of it, but not for long.
-fn are_served(cut: &Cut) -> Result<()> {
+fn are_served(cut: &Cut, away: &Away) -> Result<()> {
     let since = Instant::now();
-    let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+    let served = || valve::are_served(cut.number, |flow| away.is_clients(flow));
+    let (mut last, mut before) = (None::<Instant>, served()?);
     while !before.is_all() && since.elapsed() < TO_SERVE {
         thread::sleep(Duration::from_millis(20));
-        let now = valve::are_served(cut.number)?;
+        let now = served()?;
         if now.some > before.some || last.is_none() && now.some > 0 {
             last = Some(Instant::now());
         }
         if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
+            break;
+        }
+        if since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
             break;
         }
         before = now;
