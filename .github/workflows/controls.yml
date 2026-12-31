@@ -9,6 +9,9 @@ on:
       minutes:
         description: For how long, on each runner
         default: "40"
+      what:
+        description: Which of them, as in "clock","end"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -18,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [nothing, clock, end, silence, look, port, way, restart]
+        what: ${{ fromJSON(format('[{0}]', inputs.what || '"nothing","clock","end","silence","look","port","way","restart","hush","ports"')) }}
     steps:
       - uses: actions/checkout@v5
       - name: Install Virtax

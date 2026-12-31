@@ -105,6 +105,7 @@ rows)
     MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${AIM:-}" ] || WHO=(all "")
     # What the command does, and what is done when everybody is with the copy, which is not the command's any more.
     FIRST=(journal ready silent held captured created fenced checked given moved far understands understood direct) THEN=(left stopped started guarded new up)
+    [ -z "${ONLY:-}" ] || FIRST=($ONLY) THEN=()
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
     BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
