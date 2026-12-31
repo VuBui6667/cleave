@@ -43,7 +43,8 @@ case $N in
     t "TO=1 ./split.sh now-nginx-1 files"; t "TO=1 ./split.sh now-ai-1 answers"; t "TO=1 PEOPLE=6 ./split.sh now-talks-1 talks" ;;
 12)
     t "cd .. && ./try.sh replace"; t "cd .. && TO=1 ./try.sh terminal"
-    t "TO=1 ./split.sh now-given-1 sums given"; t "TO=1 ./split.sh now-speaks-1 sums speaks"
+    t "TO=1 ./split.sh now-given-1 sums given"; t "TO=1 ./split.sh now-moved-1 sums moved"
+    t "TO=1 THERE=1 ./split.sh now-there-1 sums"; t "TO=1 THERE=1 ./split.sh now-speaks-1 sums speaks"
     t "TO=1 THEN=home ./split.sh now-home-1 sums"; t "TO=1 THEN=stray ./split.sh now-stray-1 sums" ;;
 13) # what else one can do, while a transaction is open for one minute or for five
     for n in 1 2 3; do t "WITHOUT=beside ./replace.sh rows-beside-$n rows"; t "WITHOUT=move ./replace.sh rows-moved-$n rows"; done
