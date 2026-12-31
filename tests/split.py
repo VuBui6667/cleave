@@ -3549,6 +3549,31 @@ def world_replace():
     same("in the same way", [count(news.by()), count(come(6).by()), news.wrong()], [{copy(): 12}, {"third": 6}, []])
 
 
+def world_probe_debug():
+    print("== where the question goes")
+    world(0)
+    come = edge()
+    clients = come(4)
+    at = elsewhere()
+    all = [subprocess.Popen([*map(str, who), "tcpdump", "-l", "-n", "-e", "-i", "any", "icmp"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for who in ([], at)]
+    time.sleep(1)
+    begun = subprocess.Popen(list(map(str, [CLEAVE, "replace", "web", "--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo second >{PLAY}/version"])), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for _ in range(100):
+        if os.path.exists(f"{PLAY}/pid-mch_1"):
+            time.sleep(0.5)
+            print(run(*inside("mch_1", "tc", "-s", "filter", "show", "dev", "eth0", "ingress"), check=False))
+            print(run(*inside("mch_1", "tc", "-s", "filter", "show", "dev", "eth0", "egress"), check=False))
+            print(run(*inside("mch_1", "ip", "-s", "addr"), check=False))
+            print(run(*at, "bridge", "fdb", "show", "br", "wire", check=False))
+            print(run(*at, "nft", "list", "ruleset", check=False))
+            break
+        time.sleep(0.05)
+    print(begun.communicate(timeout=100)[0])
+    for who, one in zip(("here", "there"), all):
+        one.terminate()
+        print(who, "\n".join(one.communicate()[0].splitlines()[:40]))
+
+
 def world_replace_ends():
     print("== those who were there before leave, and then the copy goes by itself")
     world(0)
