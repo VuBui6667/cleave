@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{Read, Seek, Write};
+use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::os::fd::FromRawFd;
 use std::os::unix::process::CommandExt;
@@ -50,6 +50,11 @@ pub fn go_on() {
 
 /// Runs something to its end, or until there is no time left.
 pub fn output(command: &mut Command) -> Result<Output> {
+    output_from(command, || ())
+}
+
+/// The same, and says so as soon as the first line of what it says is there.
+pub fn output_from(command: &mut Command, begins: impl FnOnce()) -> Result<Output> {
     let command = command.stdout(Stdio::piped()).stderr(Stdio::piped());
     // SAFETY: prctl is async-signal-safe. What a killed command had begun must
     // not go on beside the one who cleans up after it.
@@ -71,7 +76,11 @@ pub fn output(command: &mut Command) -> Result<Output> {
     let (mut stdout, mut stderr) = (vec![], vec![]);
     thread::scope(|scope| {
         scope.spawn(|| err.expect("piped").read_to_end(&mut stderr));
-        out.expect("piped").read_to_end(&mut stdout)
+        let mut out = BufReader::new(out.expect("piped"));
+        if out.read_until(b'\n', &mut stdout)? > 0 {
+            begins();
+        }
+        out.read_to_end(&mut stdout)
     })?;
     // It stays among them until it is over, so that it can still be ended.
     loop {
