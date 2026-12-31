@@ -185,6 +185,7 @@ next time everything that belongs to Cleave as well. The rounds, and who had the
 these 625 rounds anybody lost his connection or a row, and [one table](design.md#who-has-them-at-which-moment) says for
 each step why:
 
+@STEPS_BEGIN@
 | Killed when | Only the one who does it | Everything of Cleave |
 | --- | --- | --- |
 | it is written down that this begins (`journal`) | 18: all with the original | 18: all with the original |
@@ -248,9 +249,6 @@ worker was away:
 | decided for the copy, which is still there | 505 | 4,879 | 9 | 3 |
 | the copy is on the other worker, and they come by way of the original's | 149 | 1,910 | 15 | 4 |
 | led directly, but for the last look | 118 | 595 | 4 | 37 |
-
-About half of the time goes by while the copy is decided for and still there: it moves when it has answered everybody,
-or after 5 s.
 
 Between the two servers at AWS, whose reset is a real one, it was 30 times in 19 minutes (`aws-early-15` in the first of
 the logs above): 435 times one of the 1,079 clients lost his connection or got none, no row that somebody had been told
@@ -341,6 +339,10 @@ All of the above have a machine with 1 GiB of memory and a dozen clients. What t
 Everybody is held for as long as it takes to save what the server has written since the last time that its memory was
 saved. So it is not the size of the memory that counts, but how fast the server writes into it. With 100 MiB in each
 second everybody is held for several seconds, and that is no pause that nobody notices.
+
+With more than 1 GiB `replace` first tries how long a copy takes to begin on the other worker. If that is more than two
+seconds, as here with 4 GiB, the real one is made beside the original, and moves. Then those who are connected need the
+original's worker for some seconds longer, as the table shows.
 
 ### Work that nobody can see from outside
 

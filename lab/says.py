@@ -119,7 +119,11 @@ KINDS = {
 }
 
 trials, wrong = {}, []
-log = lambda number: glob.glob(os.path.join(TOP, f"docs/trials/{number}-*.log"))[0]
+def log(number):
+    found = glob.glob(os.path.join(TOP, f"docs/trials/{number}-*.log"))
+    return found[0] if len(found) == 1 else sys.exit(f"BAD  there is no log {number} in docs/trials, or more than one, and what is said is counted from it")
+
+
 # The short ones and the long ones of this release, and those on two servers, with the program of the day before.
 for path in map(log, (67, 68, 56, 60)):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
@@ -340,6 +344,10 @@ def runners(number, what):
     return all
 
 
+# One program did all of these: the first twelve digits of its sum, as each runner has said it.
+programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in range(67, 72)}
+if len(set.union(*programs.values())) != 1:
+    wrong.append(f"not all of the logs 67 to 71 are of one program: {programs}")
 bad, lab_dies = runners(69, "the bad network"), runners(71, "the loss of power in the lab")
 for kind, all in (("G", bad), ("DL", lab_dies)):
     N |= {

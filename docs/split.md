@@ -152,7 +152,8 @@ this, puts things right. In none of the trials did anybody lose the connection, 
 | --- | --- |
 | the journal was written, the first capture, the holding, the capture, the copy's start, the fence, the look into the copy | the original, with everybody |
 | the decision, the end of the others in the original | each half with its own clients |
-| with `--to`: the decision, the valve's learning of the far way, the change to it, the move | each half with its own clients. The second process finishes what is missing. The copy may stay on this worker, and is reached all the same |
+| with `--to`, before release 0.2.2: the decision, the valve's learning of the far way, the change to it, the move | each half with its own clients. The second process finishes what is missing. The copy may stay on this worker, and is reached all the same |
+| with `--to`, since then: the decision, the copy's first word by its own address, the leading of those from outside | the same, and the copy is on the other worker from the beginning ([the tests](../tests/README.md), and [with `replace`](replace.md#killed-at-each-step)) |
 
 ## From outside, and when the copy does not run
 
@@ -296,8 +297,8 @@ trial that went wrong.
   reached, and Linux goes on asking four or five times a second. (Not those who come by a published port of the
   worker's: to them this answer does not get.)
 - **The copy moved while it was waking.** A copy reads its memory from the disk when it needs it, and the live move
-  reads all of it. Both at once took 6 to 7 s for a language model. Now the copy moves once it has said something new to
-  everybody whom it was given.
+  reads all of it. Both at once took 6 to 7 s for a language model. Then the copy moved only once it had said something
+  new to everybody whom it was given. Since release 0.2.2 it is made where it is to be, and does not move at all.
 - **What the copy's card needs was in a file system** that only the command inside the machine saw. When the command had
   ended and the card was looked for there, nothing was found, and the copy was not reached any more: `far-sums-2`,
   `far-ai-2` and `far-ssh-1`. Now it is on the card itself.

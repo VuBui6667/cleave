@@ -1,11 +1,25 @@
-set -uo pipefail; . ~/virtax/env
-cargo build --release 2>&1 </dev/null | tail -1
-sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
-cd lab
-(TO=1 EDGE=1 ./replace.sh rows-t-2 rows; TO=1 EDGE=1 ./replace.sh rows-t-3 rows) </dev/null 2>&1 | grep "ready to hold\|held for\|need the original no more\|: OK\|FAILED\|no copy on" | cut -c1-200
-export REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=150
-F='a copy on\|ready to hold\|held for\|nobody needs\|longest\|: OK\|FAILED\|no copy on\|it serves'
-MANY=100 MEMORY=1G FILL=600 ./split.sh memory-1-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
-MANY=100 MEMORY=2G FILL=1500 ./split.sh memory-2-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
-MANY=100 MEMORY=4G FILL=3300 ./split.sh memory-4-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
-MANY=100 MEMORY=2G FILL=1500 CHURN=100 ./split.sh churn-2-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
+. ~/virtax/env
+id() { jq -r .id; }; ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+vx version </dev/null
+NET=$(vx network create --name born --json </dev/null | id); IMAGE=docker.io/library/python:3.13-slim
+BASE=$(vx disk from-image $IMAGE --name born-base --json </dev/null | id); vx disk wait $BASE </dev/null >/dev/null
+for size in "512M 60" "2G 1500"; do set -- $size
+d=$(vx disk copy $BASE --name born --json </dev/null | id); vx disk wait $d </dev/null >/dev/null
+m=$(vx machine create $d --name born --on worker-0 --cpus 1 --memory $1 --net eth0=$NET --egress eth0=none --wait --json --command sh -- -c "exec python3 -c 'import os,time
+a=bytearray()
+for _ in range($2): a+=os.urandom(1<<20)
+open(\"/ready\",\"w\").close()
+while True: time.sleep(1)'" </dev/null 2>/dev/null | id)
+for _ in $(seq 200); do vx machine exec $m -- test -e /ready 2>/dev/null </dev/null && break; sleep 0.5; done
+echo "== a machine of $1, with $2 MB in use"
+point() { local a=$(date +%s%N); P=$(vx machine capture $m --name born --json </dev/null | id); vx point wait $P >/dev/null 2>&1 </dev/null; echo "   a point, after $(ms $a) ms"; }
+copy() { local a=$(date +%s%N) d c; d=$(vx disk copy "$(vx point get $P --json </dev/null | jq -r '.disks[] | select(.name == "boot") | .disk')" --name born --json </dev/null | id); vx disk wait $d >/dev/null 2>&1 </dev/null
+  c=$(vx machine create $d --point $P --name born --on $1 --net eth0=$NET --egress eth0=none --json </dev/null 2>/dev/null | id)
+  until vx machine exec $c -- true >/dev/null 2>&1 </dev/null; do sleep 0.01; done; echo "   a copy of it on $1 answers after $(ms $a) ms"
+  vx machine stop $c --force >/dev/null 2>&1 </dev/null; for _ in $(seq 50); do vx machine remove $c --disks all >/dev/null 2>&1 </dev/null && break; sleep 0.1; done; }
+pin() { local b=$(date +%s%N); vx point pin $P --on worker-1 >/dev/null 2>&1 </dev/null; until [ "$(vx point get $P --json </dev/null | jq -r '.pinned.on|length')" = 1 ]; do sleep 0.02; [ $(ms $b) -lt 60000 ] || break; done; echo "   it is kept on worker-1, after $(ms $b) ms"; }
+echo " nothing kept there"; point; copy worker-1; point; copy worker-0
+echo " kept there, five one after the other"; for _ in 1 2 3 4 5; do point; pin; sleep 0.$((RANDOM % 10)); done
+echo " and the next ones not"; for on in worker-1 worker-1 worker-0 worker-0 worker-1; do point; copy $on; done
+vx machine stop $m --force >/dev/null 2>&1 </dev/null; sleep 1; vx machine remove $m --disks all >/dev/null 2>&1 </dev/null
+done
