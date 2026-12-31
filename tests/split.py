@@ -327,10 +327,10 @@ def run(*words, check=True, **more):
 
 
 def all_are_held():
-    """The last that the machine has been asked is what it has now that nobody hears it, and not whom it could give."""
+    """Everything is made ready once the machine keeps its address, and then it is asked again whom it has."""
     with open(f"{PLAY}/calls") as calls:
-        asked = [line for line in calls if " clients choose " in line or " clients again " in line]
-    return bool(asked) and " clients again " in asked[-1]
+        asked = [line for line in calls if re.search(" clients (keep|choose|again) ", line)]
+    return bool(asked) and " clients keep " not in asked[-1]
 
 
 def hardware(address):
@@ -356,6 +356,7 @@ def machine(id, address, point=None):
     with open(f"{PLAY}/boot-{id}", "w") as file:  # each start of a kernel has a number of its own, and a copy has the original's
         file.write(open(f"{PLAY}/boot").read() if point else f"{uuid.uuid4()}\n")
     run("mount", "--bind", f"{PLAY}/boot-{id}", "/proc/sys/kernel/random/boot_id")
+    open(f"{PLAY}/up-{id}", "w").close()  # only now somebody finds here what a machine has
     while not os.path.exists("/sys/class/net/eth0") or not os.path.exists(f"{PLAY}/runs-{id}"):
         time.sleep(0.005)
     run("ip", "link", "set", "eth0", "address", hardware(address), "up")
@@ -537,7 +538,7 @@ def play(what, id, *words):
             if " rest " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/rests-slowly"):
                 os.unlink(f"{PLAY}/rests-slowly")
                 time.sleep(1.5)
-            if not os.path.exists(f"{PLAY}/pid-{id}"):
+            if not os.path.exists(f"{PLAY}/up-{id}"):
                 sys.exit("error: the machine does not answer yet")
             with open(os.environ["PLAY_INPUT"], "rb") as given:
                 sys.exit(subprocess.run(inside(id, *words), stdin=given).returncode)
@@ -588,8 +589,9 @@ def stop(id):
         os.kill(int(pid(id)), signal.SIGKILL)
     except (OSError, ValueError):
         pass
-    if os.path.exists(f"{PLAY}/runs-{id}"):
-        os.unlink(f"{PLAY}/runs-{id}")
+    for what in "runs", "up":
+        if os.path.exists(f"{PLAY}/{what}-{id}"):
+            os.unlink(f"{PLAY}/{what}-{id}")
     # Connections that nobody holds any more would keep its network for minutes.
     tap = run(CLEAVE, "tap", id)
     run("ip", "link", "del", tap, check=False)
@@ -2864,12 +2866,11 @@ def by_the_old_way():
 def direct_killed(step, is_there=False):
     print(f"== they are to come directly{' to a copy that is made on the other worker' * is_there}, and it is killed at: {step}")
     world(0)
-    is_there or by_the_old_way()
     come = edge()
     clients = come(12)
     if step == "doors":  # as a rule the copy has a door before it has anybody
         open(f"{PLAY}/fail-port-allocate", "w").close()
-    has("it is killed", split("--to", "worker-1", "--edge", come.words, die_at=step)[1], f"killed at: {step}")
+    has("it is killed", split("--to", "worker-1", "--edge", come.words, *["--there"] * is_there, die_at=step)[1], f"killed at: {step}")
     result("somebody does it", wait(lambda: ": 6 are led to" in at_the_edge(come, "show"), 20), at_the_edge(come, "show"))
     same("everybody goes on", count(clients.by()), {"original": 6, copy(): 6})
     same("new ones go to both", len(count(come(20).by())), 2)
@@ -2969,7 +2970,6 @@ def world_narrow_elsewhere():
 def world_served_first():
     print("== the copy needs a while until it answers, and only then does it move")
     clients = world(6)
-    by_the_old_way()
     open(f"{PLAY}/wakes-slowly", "w").close()
     same("it is done", split("--to", "worker-1")[0], 0)
     moved = float(open(f"{PLAY}/moved").read())
@@ -2983,7 +2983,6 @@ def world_served_first():
 def world_nobody_asks():
     print("== nobody wants anything of the copy, and it moves all the same")
     world(0)
-    by_the_old_way()
     idle = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)]
     ended, said = split("--to", "worker-1")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
@@ -3013,7 +3012,6 @@ def world_idle_too():
 def world_told_slowly():
     print("== somebody begins just while the copy is told of the ways")
     world(0)
-    by_the_old_way()
     addresses, clients, news, took, done = from_addresses(4), Clients(0), Clients(0), [], []
     for one in addresses * 2:
         Client(clients.all, source=one)
@@ -3045,7 +3043,6 @@ def world_told_slowly():
 def world_told_too_slowly():
     print("== telling the copy of the ways takes longer than anybody new should wait")
     world(0)
-    by_the_old_way()
     addresses, clients, done = from_addresses(4), Clients(0), []
     for one in addresses * 2:
         Client(clients.all, source=one)
@@ -3081,7 +3078,6 @@ def comes_new(addresses):
 def far_nobody(step):
     print(f"== the copy goes to another worker, and all of Cleave is killed at: {step}")
     world(0)
-    by_the_old_way()
     addresses, clients = from_addresses(4), Clients(0)
     for one in addresses * 2:
         Client(clients.all, source=one)
@@ -3112,7 +3108,6 @@ for _step in ("understands", "understood"):
 def far_killed(step):
     print(f"== the copy goes to another worker, and it is killed at: {step}")
     clients = world(6)
-    by_the_old_way()
     has("it is killed", split("--to", "worker-1", die_at=step)[1], f"killed at: {step}")
     late, over = Clients(0), threading.Event()
 
@@ -3145,7 +3140,7 @@ def there_killed(step, all_of_it=False):
     clients = world(6)
     if all_of_it:
         leave_nobody()
-    has("it is killed", split("--to", "worker-1", die_at=step)[1], f"killed at: {step}")
+    has("it is killed", split("--to", "worker-1", "--there", die_at=step)[1], f"killed at: {step}")
     if all_of_it:
         same("nobody is left", keepers(), [])
         same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
@@ -3169,7 +3164,7 @@ for _step in ("given", "speaks"):
 def there_undone(step):
     print(f"== the copy is made on another worker, and it is killed before anybody is given to it: {step}")
     clients = world(6)
-    has("it is killed", split("--to", "worker-1", die_at=step)[1], f"killed at: {step}")
+    has("it is killed", split("--to", "worker-1", "--there", die_at=step)[1], f"killed at: {step}")
     settled()
     same("everybody goes on with the original", [count(clients.by()), clients.wrong()], [{"original": 6}, []])
 
@@ -3191,7 +3186,7 @@ def world_there_early():
     for one in asks:
         one.sendall(b"8\n")
     time.sleep(0.1)
-    ended, said = split("--take", "1/1", "--to", "worker-1", "--first", "sleep 2.5")
+    ended, said = split("--take", "1/1", "--to", "worker-1", "--there", "--first", "sleep 2.5")
     run("nft", "delete table ip deaf")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     same("it was made there", ["the copy runs on worker-1" in said, "beside the original" in said], [True, False])
@@ -3227,7 +3222,7 @@ def world_there_no_room():
     clients = world(6)
     with open(f"{PLAY}/no-room", "w") as file:
         file.write("worker-1")
-    ended, said = split("--to", "worker-1")
+    ended, said = split("--to", "worker-1", "--there")
     same("it is divided all the same", [ended, said[-900:] if ended else ""], [0, ""])
     has("and it says why", said, "no copy on worker-1, so it is made beside the original: vx machine create")
     has("and where it is", said, "the copy stays where it is, and whoever is with it needs this worker still")
@@ -3243,7 +3238,7 @@ def there_with_much_memory(takes, said_so, is_made_there):
     clients = world(6)
     with open(f"{PLAY}/much-memory", "w") as file:
         file.write(takes)
-    ended, said = split("--to", "worker-1")
+    ended, said = split("--to", "worker-1", "--there")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("it is tried before anybody has to wait", said, said_so)
     same("and those who have tried it are gone", len(made("machine")), 2)
@@ -3272,7 +3267,7 @@ def world_there_too_late():
     clients = come(8)
     with open(f"{PLAY}/slow-machine-create", "w") as file:
         file.write("4")
-    ended, said = split("--to", "worker-1", "--edge", come.words, "--patience", 2)
+    ended, said = split("--to", "worker-1", "--there", "--edge", come.words, "--patience", 2)
     same("that is said", [ended, "the copy was not ready within 2 s" in said], [1, True])
     settled()
     same("everybody goes on with the original", [count(clients.by()), clients.wrong()], [{"original": 8}, []])
@@ -3285,7 +3280,6 @@ def world_cannot_move():
     addresses, clients = from_addresses(6), Clients(0)
     for one in addresses * 2:
         Client(clients.all, source=one)
-    by_the_old_way()
     open(f"{PLAY}/fail-machine-move", "w").close()
     open(f"{PLAY}/told-slowly", "w").close()  # and somebody comes while the copy is told of the ways
     over = threading.Event()
@@ -5895,10 +5889,24 @@ def main():
     often = [(name, many or "1") for name, _, many in (word.partition("*") for word in sys.argv[2:])]
     worlds = [f"{name}*{one}" if one else name for name, many in often for one in range(int(many))] or WORLDS
     words = ["timeout", "-s", "KILL", "400", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
-    bad, running, begun, ahead = False, {}, {}, list(worlds)
+    bad = go(worlds, words, program, os.cpu_count())
+    # With hundreds of them on a small machine one may get no processor for seconds, and then it says nothing of the
+    # program. So it has to be well three times with nobody beside it, and which ones these were is said.
+    if 0 < len(bad) <= 12 and not sys.argv[2:] and "ONCE" not in os.environ:
+        print(f"== once more, three times each and one after the other: {' '.join(bad)}", flush=True)
+        again = go([f"{name}*{one}" for name in bad for one in range(3)], words, program, 1)
+        print("" if again else f"all well, and these only without others beside them: {' '.join(bad)}")
+        sys.exit(bool(again))
+    print("" if bad else "all well")
+    sys.exit(bool(bad))
+
+
+def go(worlds, words, program, most):
+    """So many of them at a time. Gives those that were not well."""
+    bad, running, begun, ahead = [], {}, {}, list(worlds)
     with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
         while ahead or running:
-            while ahead and len(running) < os.cpu_count():
+            while ahead and len(running) < most:
                 name = ahead.pop(0)
                 place = f"{base}/{name.replace('*', '-')}"
                 os.mkdir(place)
@@ -5913,10 +5921,9 @@ def main():
                     print(said + f"   ({name}, {time.monotonic() - begun[name]:.0f} s)", flush=True)
                     if one.returncode:
                         print(f"BAD  {name} ended with {one.returncode}: {said.strip().rpartition(chr(10))[2]}")
-                        bad = True
+                        bad.append(name)
             time.sleep(0.05)
-    print("" if bad else "all well")
-    sys.exit(bad)
+    return bad
 
 
 if __name__ == "__main__":

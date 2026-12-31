@@ -101,6 +101,10 @@ pub struct Order {
     /// when the machine's own has no room. They come to it by way of the original
     #[arg(long, value_name = "WORKER")]
     to: Option<String>,
+    /// The copy is made on that worker, and never needs room beside the original. It
+    /// takes some ten seconds to make that ready, and whoever leaves is held for longer
+    #[arg(long, requires = "to")]
+    there: bool,
     /// How to run a command on Virtax's ingress node, such as "ssh ingress-0".
     /// Whoever comes from outside, by a public port, is led to the copy from there:
     /// without the original, and without its worker. Once for each ingress node
@@ -141,6 +145,7 @@ impl Order {
             first: None,
             then: None,
             to: Some(order.to.clone()),
+            there: true,
             edge: order.edge.clone(),
             worker: order.worker.clone(),
             without: order.without.clone(),
@@ -597,7 +602,8 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         .flatten()
         .context("giving the machine its address a second time")?;
     let mut point = capture_until_short(id, name)?;
-    let mut to = order.to.as_deref();
+    // To make it ready there takes a while. If only some leave few of them may be left then.
+    let mut to = order.to.as_deref().filter(|_| order.there);
     to = to.filter(|worker| vx::keep_on(&point, worker, LONG).is_ok());
     if to.is_some() {
         // Meanwhile much may have been written.
