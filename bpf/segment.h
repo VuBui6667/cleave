@@ -167,6 +167,13 @@ static __always_inline int answers(struct headers *headers)
 	return headers->tcp.ack && (headers->tcp.syn || (headers->tcp.rst && !headers->tcp.seq));
 }
 
+// It says how far its sender has heard the other end, and nothing else.
+static __always_inline int only_hears(struct headers *headers)
+{
+	return headers->tcp.ack && !headers->tcp.syn && !headers->tcp.rst &&
+	       next_after(headers) == bpf_ntohl(headers->tcp.seq);
+}
+
 // Something that looks like chance, and is the same when it is said again.
 static __always_inline __u32 mixed(__u32 what)
 {

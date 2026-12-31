@@ -220,6 +220,10 @@ int edge_in(struct __sk_buff *skb)
 		bpf_map_delete_elem(&EDGE_WITH, &caller);
 		with = NULL;
 	}
+	// Or he still knows that one, and only says how far he has heard it. Whoever has begun has to
+	// hear this: he breaks it off, and begins again. The copy may still know it too, and be silent.
+	if (with && with->again && only_hears(headers))
+		with = NULL;
 	if (!with && begins(headers))
 		with = begun(headers, &caller, &decided);
 	if (!with) {

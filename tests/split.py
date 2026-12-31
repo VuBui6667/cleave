@@ -23,7 +23,7 @@ import threading, time, types, uuid
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
-from repair import set_up, take
+from repair import RECEIVED, set_up, take
 
 ME = os.path.realpath(__file__)
 ORIGINAL, OUTSIDE, PORT = "10.9.0.2", "10.9.0.1", 7000
@@ -204,6 +204,10 @@ class Server:
                 self.asks = socket.create_connection((OUTSIDE, 7500))
                 self.asks.sendall(b"what?")
                 self.select.register(self.asks, 1, "asks")
+            elif what == "over":  # what it has begun itself
+                [begun] = [key.fileobj for key in self.select.get_map().values() if key.data == "begun"]
+                self.select.unregister(begun)
+                begun.close()
             elif what == "hangup":
                 self.asks.close()
             elif what == "data":
@@ -1891,7 +1895,7 @@ def world_keeper():
     settled()
 
 
-FIN, SYN, RST = 1, 2, 4
+FIN, SYN, RST, ACK = 1, 2, 4, 16
 
 
 def says(port, flags, other=0, by=OUTSIDE, to=ORIGINAL, door=PORT, number=None, bits=0):
@@ -3616,6 +3620,16 @@ def ends_well(come, *others):
     same("nothing is left of it", [journals(), made("machine"), left_at_the_edge(come)], [[], [*others, "web"], [[], ["web"]]])
 
 
+def in_network(process, what):
+    """Does this in the network of a process: a socket stays in the one in which it was made."""
+    with open("/proc/self/ns/net") as home, open(f"/proc/{process}/ns/net") as its:
+        os.setns(its)
+        try:
+            return what()
+        finally:
+            os.setns(home)
+
+
 def another(is_elsewhere=False):
     """Another machine of the cluster. Gives what runs something there."""
     it = subprocess.Popen(["unshare", "--net", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -3637,12 +3651,7 @@ def another(is_elsewhere=False):
         json.dump(state, file)
 
     def there(what):
-        with open("/proc/self/ns/net") as home, open(f"/proc/{it.pid}/ns/net") as other:
-            os.setns(other)  # a socket stays in the network in which it was made
-            try:
-                return what()
-            finally:
-                os.setns(home)
+        return in_network(it.pid, what)
 
     return there
 
@@ -4516,30 +4525,66 @@ world_replace_keeps_begins_elsewhere = begins_more(True)
 world_replace_keeps_begins_between = begins_more(is_between=True)
 
 
-def world_replace_keeps_ends_unseen():
-    print("== one of these is over, and nobody between the two has seen that. What is new begins another one by its port")
-    come, data, clients, inner, comers = keeps(is_elsewhere=True)
-    there = come.at_other
-    begins(OTHER, DATA)
-    ended, said = replace(come, words=("--worker", " ".join(map(str, elsewhere()))))
-    os.unlink(f"{PLAY}/begins")
-    is_replaced(ended, said, clients, comers, "original")
-    result("the copy has begun one, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
-    [own] = [int(line.split()[2]) for line in log(copy()).splitlines() if line.startswith("begins")]
-    is_known = lambda: f"  {ORIGINAL}:{own}={OTHER}:{DATA}" in cleave("show")[1].splitlines()
-    same("it is the copy's", is_known(), True)
-    both = lambda *words: [there(lambda: run(*words)), run(*inside(copy(), *words))]
-    both("nft", f"table ip unseen {{ chain goes {{ type filter hook output priority 0; tcp sport {own} drop; tcp dport {own} drop; }}; }}")
-    both("ss", "-K", f"sport = :{own} or dport = :{own}")
-    same("neither of the two has it any more", both("ss", "-Htn", f"sport = :{own} or dport = :{own}"), ["", ""])
-    both("nft", "delete table ip unseen")
-    same("nobody else knows that", is_known(), True)
-    result("after a while the original's worker does", wait(lambda: not is_known(), 20), cleave("show")[1])
-    again = f"import socket, time; sock = socket.socket(); sock.setsockopt(1, 2, 1); sock.bind(('', {own})); at = time.monotonic(); sock.settimeout(30); sock.connect(('{OTHER}', {DATA})); sock.sendall(b'again 1 1\\n'); sock.recv(100); print(time.monotonic() - at)"
-    took = float(run(*inside("mch_0", "python3", "-c", again)))
-    result("it has an answer at once", took < 0.9, took)
-    data.goes_on(clients, inner)
-    ends_well(come, "other")
+def hears_of_the_last(own, number):
+    """Somebody begins a connection to the other machine by this port, and with a number that it has heard long ago. Gives
+    whether it says how far it has heard the one before, or nothing."""
+    with socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_TCP) as hears:
+        hears.settimeout(3)
+        says(own, SYN, by=ORIGINAL, to=OTHER, door=DATA, number=number - 1000)
+        until = time.monotonic() + 3
+        with contextlib.suppress(TimeoutError):
+            while time.monotonic() < until:
+                source, dest, _, heard, _, flags = struct.unpack("!HHIIBB", hears.recv(100)[20:34])
+                if (source, dest, flags & (SYN | ACK)) == (DATA, own, ACK):
+                    return (heard - number) % (1 << 32) in (0, 1)  # the end is counted as well
+
+
+def ends_there(waits=False):
+    """One of those with another machine is over, and the original begins another one by its port."""
+
+    def ends():
+        print(f"== one of these is over, {'and both ends still remember it' if waits else 'and nobody between the two has seen that'}. What is new begins another one by its port")
+        come, data, clients, inner, comers = keeps(is_elsewhere=True)
+        there = come.at_other
+        begins(OTHER, DATA)
+        ended, said = replace(come, words=("--worker", " ".join(map(str, elsewhere()))))
+        os.unlink(f"{PLAY}/begins")
+        is_replaced(ended, said, clients, comers, "original")
+        result("the copy has begun one, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
+        [own] = [int(line.split()[2]) for line in log(copy()).splitlines() if line.startswith("begins")]
+        is_known = lambda: f"  {ORIGINAL}:{own}={OTHER}:{DATA}" in cleave("show")[1].splitlines()
+        same("it is the copy's", is_known(), True)
+        both = lambda *words: [there(lambda: run(*words)), run(*inside(copy(), *words))]
+        its = f"sport = :{own} or dport = :{own}"
+        both("nft", f"table ip unseen {{ chain goes {{ type filter hook output priority 0; tcp sport {own} drop; tcp dport {own} drop; }}; }}")
+        if waits:
+            [one] = [one for one in data.all if one.port == own]
+            number = take(one.sock)[RECEIVED][0]
+            order(copy(), "over")
+            one.sock.shutdown(socket.SHUT_WR)
+            both("nft", "delete table ip unseen")
+            states = lambda: [said.split()[:1] for said in both("ss", "-Htan", its)]
+            result("both wait for what may be left of it", wait(lambda: states() == [["TIME-WAIT"]] * 2, 20), states())
+        else:
+            both("ss", "-K", its)
+            same("neither of the two has it any more", both("ss", "-Htn", its), ["", ""])
+            both("nft", "delete table ip unseen")
+        same("nobody else knows that", is_known(), True)
+        result("after a while the original's worker does", wait(lambda: not is_known(), 20), cleave("show")[1])
+        if waits:
+            heard = in_network(pid("mch_0"), lambda: hears_of_the_last(own, number))
+            same("whoever begins by its port hears that the other end has not forgotten it", heard, True)
+        again = f"import socket, time; sock = socket.socket(); sock.setsockopt(1, 2, 1); sock.bind(('', {own})); at = time.monotonic(); sock.settimeout(30); sock.connect(('{OTHER}', {DATA})); sock.sendall(b'again 1 1\\n'); sock.recv(100); print(time.monotonic() - at)"
+        took = float(run(*inside("mch_0", "python3", "-c", again)))
+        result("it has an answer at once", took < 0.9, took)
+        data.goes_on(clients, inner)
+        ends_well(come, "other")
+
+    return ends
+
+
+world_replace_keeps_ends_unseen = ends_there()
+world_replace_keeps_ends_waiting = ends_there(waits=True)
 
 
 def world_replace_begins_first():

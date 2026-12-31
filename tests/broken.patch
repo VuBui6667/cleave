@@ -3479,7 +3479,7 @@
          if !is_soon || begun.elapsed() > TO_BE_KNOWN {
 
 # What the original begins by the port of one whose end nobody has seen is answered to the copy
-# not run yet
+# noticed by replace: it has an answer at once: 1.0350029930000062
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -288,3 +288,3 @@
@@ -3487,4 +3487,14 @@
 -		with->again = 1;
 +		with->again = 0;
  	}
+
+# That the other end still knows the one before by that port is said to the older copy
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -224,3 +224,3 @@
+ 	// hear this: he breaks it off, and begins again. The copy may still know it too, and be silent.
+-	if (with && with->again && only_hears(headers))
++	if (with && with->again && with->here && only_hears(headers))
+ 		with = NULL;
 
