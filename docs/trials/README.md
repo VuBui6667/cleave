@@ -92,6 +92,7 @@ lab/count.py docs/trials/62-*.log                             # the same, with V
 | `60-release-0.2.1-two-servers.log` | 30 December 2026, 21:39 to 22:31 | the two servers at AWS | the same program: what has shown the two faults, once more, and then the original's server loses its power 14 times |
 | `61-what-else.log` | 31 December 2026, 00:21 to 01:09 | a runner of GitHub's, with Virtax 0.1.27 | the same program beside [what else one can do](../replace.md#beside-a-load-balancer): a load balancer and a second machine, or a live move |
 | `62-virtax-0.1.28.log` | 31 December 2026, 00:24 to 01:24 | twelve runners of GitHub's at once, with **Virtax 0.1.28** | the same program, and every short trial that is in file 58 |
+| `63-early-power-loss.log` | 31 December 2026, 01:09 to 02:11 | twelve runners of GitHub's at once, with Virtax 0.1.27 | the same program: the original's worker is ended at any moment of the command, 992 times in all, until nobody needs it any more |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -148,8 +149,9 @@ And 288 with Virtax 0.1.27, on GitHub's runners and between two servers at AWS:
 With Virtax 0.1.28 there were 48, 33 of `replace` and 15 of `split`, and all of them were right (file 62). So were three
 more of `replace` with 0.1.27, beside a load balancer (file 61).
 
-Not counted are those in which the same servers were started again without Cleave, those with a load balancer or a live
-move in its place, and those in which one of Cleave's rules had been taken out of it.
+Not counted are those that end the original's worker while somebody still needs it (`DIES=early`), those in which the
+same servers were started again without Cleave, those with a load balancer or a live move in its place, and those in
+which one of Cleave's rules had been taken out of it.
 
 **And three servers for an hour each**, between two servers at AWS. Clients come, stay for a while and leave. The
 machine divides, the copy goes to the other server and ends when its clients have left, and then it divides again. In

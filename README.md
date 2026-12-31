@@ -108,9 +108,10 @@ version serves. It started again, [systemd said `cleave settle`](docs/commands.m
 the new version came. 215,883 rows were written meanwhile by 5,569 clients. None is missing, and nobody lost a
 connection ([53 of them](docs/trials/56-almost-0.2.1-two-servers.log) some hours before the release, and
 [14](docs/trials/60-release-0.2.1-two-servers.log) with it). Before that line they still need that server, and lose
-their connections with it, as they do without Cleave. We have reset it in the seconds before that line too, 30 times:
-435 times somebody was cut off or got no connection, and still every row that somebody was told of was there, and there
-once.
+their connections with it, as they do without Cleave. We have ended it at any moment before that line too, 992 times in
+the lab and 30 times at AWS. Clients were cut off then, [mostly while the copy had not left that server
+yet](docs/replace.md#the-originals-server-loses-its-power). But every row that somebody was told of was there, and there
+once: 845,008 of them in the lab.
 
 **Work that nobody can see from outside.** PostgREST always has connections with its database. Many small servers have
 none while they compute: they work for some seconds, connect, write, and hang up. Until 30 December Cleave looked at the

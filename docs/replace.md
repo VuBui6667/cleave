@@ -234,18 +234,33 @@ hours before the release ([log](trials/56-almost-0.2.1-two-servers.log)), and th
 
 Each start of a Linux kernel has a number of its own, and the logs have 67 different ones.
 
-**Before that line they need that server.** In one trial more it was reset at any moment of the first 12 s of the
-command, 30 times in 19 minutes (`DIES=early`, `aws-early-15` in the first of these logs). 435 times one of the 1,079
-clients lost his connection or got none, or his server had lost the database. No row that somebody had been told of was
-missing, and none was there twice. How far the hand-over was, and how many losses there were:
+**Before that line they need that server.** On twelve runners of GitHub's we have ended the original's worker at any
+moment of the first 12 s of the command, 992 times in all (`DIES=early`, [log](trials/63-early-power-loss.log)). A
+worker is a container there, and all its programs end at once. So this shows who needs that server, and not what its
+disk loses. 26,627 clients came, 16 at a time, and 8,859 times somebody lost his connection or got none, or his server
+had lost the database. 845,008 rows were written that somebody was told of. All of them are there, and none is there
+twice. How far the hand-over was, and how many were cut off until the next time, those included who came while the
+worker was away:
 
-| How far it was | Times that the server was reset | Losses |
-| --- | --- | --- |
-| the original's, before the hold | 7 | 37 |
-| held, and nobody has them | 1 | 11 |
-| decided for the copy, which is still there | 14 | 220 |
-| the copy is on the other worker, and they come by way of the original's | 4 | 48 |
-| led directly, but for the last look | 4 | 119 |
+| How far it was | Times that the worker was ended | Losses | In the middle | Times that nobody lost anything |
+| --- | --- | --- | --- | --- |
+| the original's, before the hold | 177 | 1,245 | 6 | 14 |
+| held, and nobody has them | 43 | 230 | 4 | 3 |
+| decided for the copy, which is still there | 505 | 4,879 | 9 | 3 |
+| the copy is on the other worker, and they come by way of the original's | 149 | 1,910 | 15 | 4 |
+| led directly, but for the last look | 118 | 595 | 4 | 37 |
+
+About half of the time goes by while the copy is decided for and still there: it moves when it has answered everybody,
+or after 5 s.
+
+Between the two servers at AWS, whose reset is a real one, it was 30 times in 19 minutes (`aws-early-15` in the first of
+the logs above): 435 times one of the 1,079 clients lost his connection or got none, no row that somebody had been told
+of was missing, and none was there twice. 119 of these losses came after the four resets in the last line of the table,
+and nearly all of them after the thirtieth and last reset of the trial. That was most likely the trial's own doing. A
+server that dies with its worker leaves up to twenty connections behind in PostgreSQL, which believes in them for two
+hours and has room for a hundred. When we first tried this in the lab it was just that: 73,592 times the clients heard
+`too many clients already`, and some servers could not start any more. For the trial with 992, which is the second,
+PostgreSQL has more room, and asks after half a minute whether anybody is there.
 
 **What this has found.** The first of these trials were in our lab, and showed two faults of ours. What `--new` had
 written was in the machine's memory when Cleave wrote into its journal that it was done, and the disk did not have it

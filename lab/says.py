@@ -12,7 +12,8 @@ SAYS = {
     "README.md": [
         "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
         "the one with the original was reset without a warning {D_DEATHS} times, once nobody needed it any more",
-        "We have reset it in the seconds before that line too, {E_DEATHS} times: {E_LOST} times somebody was cut off or got no connection",
+        "We have ended it at any moment before that line too, {A_DEATHS} times in the lab and {E_DEATHS} times at AWS",
+        "was there, and there once: {A_ROWS} of them in the lab",
         "In {L_OLD_ROUNDS} rounds with a server like that {L_OLD_TWICE} rows were there twice",
         "it has open: {L_VERSIONS} new versions, {L_ROWS} rows, and none twice",
         "With `cleave replace`, {P_N} times",
@@ -71,7 +72,15 @@ SAYS = {
         "| the new version serves after | {P_UP} | {P_UP_WITHOUT} |",
         "| times that the server was reset | {D_DEATHS} |",
         "and the logs have {D_DEATHS} different ones",
-        "at any moment of the first 12 s of the command, {E_DEATHS} times in {E_MINUTES} minutes",
+        "at any moment of the first 12 s of the command, {A_DEATHS} times in all",
+        "{A_CLIENTS} clients came, 16 at a time, and {A_LOST} times somebody lost his connection",
+        "{A_ROWS} rows were written that somebody was told of",
+        "| the original's, before the hold | {A_BEFORE} |",
+        "| held, and nobody has them | {A_HELD} |",
+        "| decided for the copy, which is still there | {A_DECIDED} |",
+        "by way of the original's | {A_MOVED} |",
+        "| led directly, but for the last look | {A_DIRECT} |",
+        "it was {E_DEATHS} times in {E_MINUTES} minutes",
         "{E_LOST} times one of the {E_CLIENTS} clients lost his connection or got none",
         "In none of these {STEPS_ROUNDS} rounds anybody lost his connection or a row",
         "In {L_OLD_ROUNDS} rounds {L_OLD_TWICE} rows were there twice",
@@ -248,6 +257,24 @@ N |= {
     "D_WAIT": f"{max(all_of(r'nobody lost a connection; the longest wait was ([\d.]+) s', dies), default=0):.1f}",
     "D_VERSIONS": f"{sum(count - 1 for count in all_of(r'(\d+) versions of the server have answered', dies, int)):,}",
 }
+# And at any moment of the command, on twelve runners: how far it was, and who was cut off before the next time.
+seconds = lambda clock: sum(int(part) * weight for part, weight in zip(clock.split(":"), (3600, 60, 1)))
+PARTS = {"need the original no more": "DIRECT", "runs on": "MOVED", "given to the copy": "DECIDED", "held:": "HELD", "": "BEFORE"}
+any_moment = open(glob.glob(os.path.join(TOP, "docs/trials/63-*.log"))[0], errors="replace").read()
+parts = {name: [] for name in PARTS.values()}
+for runner in re.split(r"(?m)^=== runner ", any_moment)[1:]:
+    if "they are just those that somebody was told of" not in runner or ", 0 of them twice, " not in runner or not re.search(r"(?m)^rows-\d+: OK$", runner):
+        wrong.append(f"the loss of power at any moment, runner {runner.split(',')[0]}: not right")
+    deaths = [(seconds(clock), at) for clock, at in re.findall(r"(?m)^the worker, [\d.]+ s after it was begun, ([\d:]{8}), at: ?(.*)$", runner)]
+    lost = [seconds(clock) for clock in re.search(r"(?m)^    at ((?:[\d:]{8} ?)+)", runner)[1].split()]
+    for (begin, at), (end, _) in zip(deaths, deaths[1:] + [(math.inf, "")]):
+        parts[next(name for word, name in PARTS.items() if word in at)].append(sum(begin <= one < end for one in lost))
+N |= {
+    "A_DEATHS": sum(map(len, parts.values())),
+    "A_LOST": f"{sum(map(sum, parts.values())):,}",
+    "A_CLIENTS": f"{count(r'    ([0-9,]+) clients in', [any_moment]):,}",
+    "A_ROWS": f"{count(r': ([0-9,]+) rows, each of them said', [any_moment]):,}",
+} | {f"A_{name}": f"{len(some)} | {sum(some):,} | {sorted(some)[len(some) // 2]} | {some.count(0)}" for name, some in parts.items()}
 noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
 wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
 by_nobody = sum(by == "noticed by nobody" for _, by in noticed)
