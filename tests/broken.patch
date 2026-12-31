@@ -3138,3 +3138,28 @@
 -                    leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
 +                    leads_to(card, door.copy)?.is_none_or(|to| to.is_some()),
                      "Virtax's ingress node does not know yet that {} leads to {own}",
+
+# Somebody who is asked something loses his connection if he does not answer nine times
+# not run yet
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -346,3 +346,3 @@
+         let [state, .., unanswered] = info(&mine)?[0].to_ne_bytes();
+-        if state != LEFT {
++        if state == 0 {
+             // Over this it forgets that somebody else may listen at the same port.
+@@ -353,3 +353,3 @@
+         }
+-        if i32::from(unanswered) + 1 >= option(&mine, TIMES)?.min(3) {
++        if i32::from(unanswered) >= option(&mine, TIMES)?.max(100) {
+             return Ok(None);
+
+# Whoever has been asked something shares his port with nobody any more, and no server can listen there again
+# not run yet
+--- a/src/sockets.rs
++++ b/src/sockets.rs
+@@ -350,3 +350,3 @@
+             set_option(&mine, REPAIRED, 0)?;
+-            set_option(&mine, REUSES, reuses)?;
++            let _ = reuses;
+             return Ok(None);

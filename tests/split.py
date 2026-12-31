@@ -846,6 +846,7 @@ def edge():
         return out_there(lambda: Clients(many, *DOOR, **more))
 
     clients.out_there = out_there
+    clients.outside = " ".join(map(str, outside))
     clients.there = there
     clients.words = " ".join(map(str, ["env", "CLEAVE_CARD=outside", f"CLEAVE_PUBLIC={PLAY}/public", *there]))
     return clients
@@ -3685,6 +3686,53 @@ def is_known_late(title, *before):
         ends_well(come)
 
     return late
+
+
+def shares_its_port(process):
+    """What the kernel says of that for each connection of a process."""
+    holder, all = os.pidfd_open(process), []
+    for one in os.listdir(f"/proc/{process}/fd"):
+        mine = ctypes.CDLL(None).syscall(438, holder, int(one), 0)  # pidfd_getfd
+        try:
+            with socket.socket(fileno=mine) as sock:
+                sock.getpeername()
+                all.append(sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR))
+        except OSError:
+            pass  # it is something else
+    os.close(holder)
+    return all
+
+
+def world_replace_out_of_reach():
+    print("== they are asked something, so that they come to the copy without the original, and have no network for 5 s")
+    world(0)
+    come = edge()
+    clients = come(6)
+    same("they are connected", count(clients.by()), {"original": 6})
+    with open(f"{PLAY}/cuts", "w") as file:
+        file.write(f"""#!/bin/sh
+            case "$*" in *"edge set"*)
+                if mkdir {PLAY}/cut 2>/dev/null; then
+                    {come.outside} nft "table ip deaf {{ chain comes {{ type filter hook input priority 0; drop; }}; chain goes {{ type filter hook output priority 0; drop; }}; }}"
+                    setsid sh -c "sleep 5; {come.outside} nft delete table ip deaf; rmdir {PLAY}/cut/still" >/dev/null 2>&1 </dev/null &
+                    mkdir {PLAY}/cut/still
+                fi ;;
+            esac
+            exec "$@"
+        """)
+    os.chmod(f"{PLAY}/cuts", 0o755)
+    come.words = come.words.replace("nsenter", f"{PLAY}/cuts nsenter", 1)
+    clients.pause.set()  # or else they would say something by themselves
+    time.sleep(0.5)
+    ended, said = replace(come)
+    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+    has("nobody has answered at first", said, "and 6 go on by way of it for now")
+    same("they have their network again", wait(lambda: not os.path.isdir(f"{PLAY}/cut/still"), 10), True)
+    clients.pause.clear()
+    same("and their connections as well", [count(clients.by()), clients.wrong()], [{copy(): 6}, []])
+    # Without that the server could not listen there again before the last of them has gone.
+    same("each may share its port with who listens there, as before", shares_its_port(int(pid(copy()))), [1] * 6)
+    ends_well(come)
 
 
 world_replace_known_late = is_known_late("does not know that")
