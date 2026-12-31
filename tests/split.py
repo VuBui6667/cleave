@@ -583,9 +583,18 @@ def stop(id):
         run(*elsewhere(), "ip", "link", "del", tap, check=False)
 
 
-def leads(id, port=None, to=None):
+def leads(id, port=None, to=None, is_told=False):
+    late = f"{PLAY}/late-at-the-edge"
+    if to and os.path.exists(late) and not is_told:  # until then nobody is led, or to where somebody else was before
+        with open(late) as file:
+            seconds, *before = file.read().split()
+        os.remove(late)
+        threading.Timer(float(seconds), leads, (id, port, to, True)).start()
+        return leads(id, port, *before, is_told=True)
     there = ["nsenter", "--target", open(f"{PLAY}/edge").read(), "--net", "--"]
     run(*there, "nft", f"add table ip {id}; delete table ip {id}")
+    with open(f"{PLAY}/public/{id}", "w") as file:
+        file.write(f"{DOOR[0]}:{port} {to}" if to else "")
     if to:  # Virtax looks at each packet alone, whatever has come before it
         address, own = to.split(":")
         comes = f"chain comes {{ type filter hook prerouting priority -300; ip daddr {DOOR[0]} tcp dport {port} ip daddr set {address} tcp dport set {own}; }}"
@@ -810,6 +819,7 @@ def edge():
         run(*who, "sh", "-c", "echo 1 >/proc/sys/net/ipv4/ip_forward")
     with open(f"{PLAY}/edge", "w") as file:
         file.write(str(node.pid))
+    os.makedirs(f"{PLAY}/public", exist_ok=True)
     leads("prt_0", DOOR[1], f"{ORIGINAL}:{PORT}")
     with open(f"{PLAY}/state") as state:
         known = json.load(state)
@@ -830,7 +840,7 @@ def edge():
 
     clients.out_there = out_there
     clients.there = there
-    clients.words = " ".join(map(str, ["env", "CLEAVE_CARD=outside", *there]))
+    clients.words = " ".join(map(str, ["env", "CLEAVE_CARD=outside", f"CLEAVE_PUBLIC={PLAY}/public", *there]))
     return clients
 
 
@@ -3652,6 +3662,26 @@ def world_replace_unheard():
     same("then it hears of it", wait(lambda: count(come(4).by()) == {"second": 4}, 15), True)
     is_replaced(0, "it serves: whoever comes from now on goes to it", clients, comers, "original")
     ends_well(come)
+
+
+def is_known_late(title, *before):
+    def late():
+        print(f"== the copy has a public port, and for 7 s the ingress node {title}")
+        world(0)
+        come = edge()
+        clients, comers = come(6), Comers(come)
+        with open(f"{PLAY}/late-at-the-edge", "w") as file:
+            file.write(" ".join(["7", *before]))
+        ended, said = replace(come)
+        has("nobody is led there before", said, "Virtax's ingress node does not know yet that")
+        is_replaced(ended, said, clients, comers, "original")
+        ends_well(come)
+
+    return late
+
+
+world_replace_known_late = is_known_late("does not know that")
+world_replace_known_otherwise = is_known_late("leads whoever comes by it to where it led before", f"{ORIGINAL}:1")
 
 
 def world_replace_late():

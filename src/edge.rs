@@ -15,8 +15,9 @@ use std::fs::{self, File};
 use std::io::{self, Read};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use aya::Pod;
 use aya::maps::{HashMap, Map, MapData};
 use aya::programs::SchedClassifier;
@@ -46,6 +47,8 @@ const PROGRAMS: [(&str, TcAttachType); 2] = [
 const VIRTAX: &str = "at_the_edge";
 /// Where this program is, on the ingress node.
 const PLACE: &str = "/var/lib/cleave/edge";
+/// For how long it waits there until Virtax knows a public port. Then it is ordered again.
+const TO_KNOW: Duration = Duration::from_secs(3);
 const COPIES: usize = 7;
 const BPF_NOEXIST: u64 = 1;
 
@@ -122,6 +125,9 @@ pub struct Order {
     /// doors are to be nobody's any more.
     #[serde(default)]
     pub copy: Option<Ipv4Addr>,
+    /// On an ingress node: the copy's own address, to which its public ports lead.
+    #[serde(default)]
+    pub to: Option<Ipv4Addr>,
 }
 
 #[derive(Subcommand)]
@@ -281,11 +287,13 @@ fn outside() -> Result<Vec<String>> {
 /// The public ports, in a list of Virtax's on the ingress node, whose answers go
 /// out by the workers, and never come by here.
 const BY_THE_WORKERS: &str = "VIRTAX_FROM_WOR"; // as much of its name as the kernel keeps
+/// All public ports, in another one, and where they lead.
+const PUBLIC: &str = "VIRTAX_PUBLIC";
 
-/// A public port, as that list has it.
+/// A public port, as these lists have it.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct Answered {
+struct Public {
     address: [u8; 4],
     port: [u8; 2],
     protocol: u8,
@@ -293,10 +301,35 @@ struct Answered {
 }
 
 // SAFETY: plain bytes without padding.
-unsafe impl Pod for Answered {}
+unsafe impl Pod for Public {}
 
-/// Whoever is led to a copy is not to hear it by its own port.
-fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
+impl From<SocketAddrV4> for Public {
+    fn from(at: SocketAddrV4) -> Self {
+        Self {
+            address: at.ip().octets(),
+            port: at.port().to_be_bytes(),
+            protocol: 6, // TCP
+            pad: 0,
+        }
+    }
+}
+
+/// Where one leads, and who may come by it.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Leads {
+    address: [u8; 4],
+    port: [u8; 2],
+    everyone: u8,
+    count: u8,
+    from: [[u8; 8]; 16],
+}
+
+// SAFETY: plain bytes without padding.
+unsafe impl Pod for Leads {}
+
+/// One of the lists that Virtax's program on this card goes by. Nothing: it is not there.
+fn list<V: Pod>(card: &str, name: &str) -> Result<Option<HashMap<MapData, Public, V>>> {
     let card = CString::new(card)?;
     let (_, all) = SchedClassifier::query_tcx(card.as_c_str(), TcAttachType::Ingress)?;
     let ours: Vec<_> = all
@@ -304,40 +337,86 @@ fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
         .filter(|one| one.name_as_str() == Some(VIRTAX))
         .collect();
     if ours.is_empty() {
-        return Ok(()); // a test, without Virtax
+        return Ok(None); // a test, without Virtax
     }
     let lists = ours
         .iter()
         .filter_map(|one| one.map_ids().ok().flatten())
         .flatten();
-    let mut is_known = false;
     for list in lists {
         let list = MapData::from_id(list)?;
-        if list.info()?.name_as_str() != Some(BY_THE_WORKERS) {
-            continue;
-        }
-        is_known = true;
-        let list: HashMap<_, Answered, u8> = Map::HashMap(list).try_into()?;
-        for door in doors {
-            let known = Answered {
-                address: door.known.ip().octets(),
-                port: door.known.port().to_be_bytes(),
-                protocol: 6, // TCP
-                pad: 0,
-            };
-            ensure!(
-                list.get(&known, 0).is_err(),
-                "the answers from {} leave by the workers, and not by the ingress node: --edge is \
-                 not for it",
-                door.known
-            );
+        if list.info()?.name_as_str() == Some(name) {
+            return Ok(Some(Map::HashMap(list).try_into()?));
         }
     }
-    ensure!(
-        is_known,
-        "this Virtax has no list {BY_THE_WORKERS} at its edge, which says whose answers go out by \
-         there: it is another version than Cleave knows"
-    );
+    bail!(
+        "this Virtax has no list {name} at its edge, which says by which public ports somebody \
+         comes and goes: it is another version than Cleave knows"
+    )
+}
+
+/// Whoever is led to a copy is not to hear it by its own port.
+fn hears_answers(card: &str, doors: &[Door]) -> Result<()> {
+    let Some(list) = list::<u8>(card, BY_THE_WORKERS)? else {
+        return Ok(());
+    };
+    for door in doors {
+        ensure!(
+            list.get(&door.known.into(), 0).is_err(),
+            "the answers from {} leave by the workers, and not by the ingress node: --edge is \
+             not for it",
+            door.known
+        );
+    }
+    Ok(())
+}
+
+/// Where whoever comes by this public port gets to, as this node knows it by now. Nothing: it
+/// is not Virtax that leads him.
+fn leads_to(card: &str, port: SocketAddrV4) -> Result<Option<Option<SocketAddrV4>>> {
+    if let Ok(place) = std::env::var("CLEAVE_PUBLIC") {
+        let all = fs::read_dir(place)?.flatten(); // a test, without Virtax
+        let mut all = all.filter_map(|one| fs::read_to_string(one.path()).ok());
+        return Ok(Some(all.find_map(|one| {
+            let (at, to) = one.split_once(' ')?;
+            (at.parse() == Ok(port)).then(|| to.parse().ok())?
+        })));
+    }
+    let Some(list) = list::<Leads>(card, PUBLIC)? else {
+        return Ok(None);
+    };
+    let to = list.get(&port.into(), 0).ok();
+    Ok(Some(to.map(|to| {
+        SocketAddrV4::new(to.address.into(), u16::from_be_bytes(to.port))
+    })))
+}
+
+/// The copy has had its public port for a moment only. As long as Virtax has not told this
+/// node whoever is led there is refused by the node itself, or gets to the machine that had
+/// the port before.
+fn are_known(order: &Order) -> Result<()> {
+    let Some(copy) = order.to else {
+        return Ok(());
+    };
+    let back = table::<End, End>(BACK).ok();
+    let is_led = |door: &Door| {
+        let back = back.as_ref();
+        back.is_some_and(|back| back.get(&door.copy.into(), 0).is_ok())
+    };
+    let cards = outside()?;
+    for door in order.doors.iter().filter(|door| !is_led(door)) {
+        let own = SocketAddrV4::new(copy, door.port);
+        vx::until(TO_KNOW, Duration::from_millis(20), || {
+            for card in &cards {
+                ensure!(
+                    leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
+                    "Virtax's ingress node does not know yet that {} leads to {own}",
+                    door.copy
+                );
+            }
+            Ok(())
+        })?;
+    }
     Ok(())
 }
 
@@ -345,6 +424,7 @@ fn is(order: &Order) -> Result<Vec<Ipv4Addr>> {
     if order.taps.is_none() {
         for card in outside()? {
             hears_answers(&card, &order.doors)?;
+            list::<Leads>(&card, PUBLIC)?;
         }
     }
     let all = Netlink::open()?.addresses()?;
@@ -352,6 +432,7 @@ fn is(order: &Order) -> Result<Vec<Ipv4Addr>> {
 }
 
 fn set(order: &Order) -> Result<Vec<Caller>> {
+    are_known(order)?;
     let turn = pins::turn()?;
     // On a worker only those machines are led that are there.
     let taps = order.taps.as_ref().map(|taps| {

@@ -1053,6 +1053,7 @@ fn say(away: &Away, is: Edge) -> Result<Vec<Caller>> {
         doors: direct.doors.clone(),
         shared: is.shared,
         alone: is.alone,
+        to: direct.given,
         ..edge::Order::default()
     };
     let mut led = edge::order(&direct.edges, &vec![None; direct.edges.len()], order)?;
@@ -1146,6 +1147,7 @@ fn lead(
         gone,
         shared: is.shared,
         alone: is.alone,
+        to: direct.given,
         ..edge::Order::default()
     };
     if !flows.is_empty() {

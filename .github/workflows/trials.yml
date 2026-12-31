@@ -63,6 +63,8 @@ jobs:
           # of its steps in turn, and not at any moment. The second and the last are two of these at once.
           case $NUMBER in 1 | 2 | 7) export LATE=1 ;; esac
           case $NUMBER in 2 | 4 | 5 | 8) export EVERY=1 ;; esac
+          # On nine of them it is replaced again while up to two older copies are there, each with those who came by its version.
+          case $NUMBER in 5 | 9 | 11) ;; *) export OVER=2 ;; esac
           # And on the last two it begins something with the database at nearly any moment.
           [ "$NUMBER" -lt 11 ] || export YOUNG=1; [ "$NUMBER" != 11 ] || export MANY=32
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"

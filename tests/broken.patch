@@ -3119,3 +3119,22 @@
 -        if away.cleared {
 +        if away.cleared && number == 0 {
              continue; // it waits until the machine runs
+
+# Whoever is led to a copy is led to a public port that the ingress node does not know yet
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -440,3 +440,2 @@
+ fn set(order: &Order) -> Result<Vec<Caller>> {
+-    are_known(order)?;
+     let turn = pins::turn()?;
+
+# It is enough that the ingress node knows the copy's public port, wherever that leads
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -410,3 +410,3 @@
+                 ensure!(
+-                    leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
++                    leads_to(card, door.copy)?.is_none_or(|to| to.is_some()),
+                     "Virtax's ingress node does not know yet that {} leads to {own}",

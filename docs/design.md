@@ -430,8 +430,8 @@ There are other ways, and most of them are better where they fit.
   name that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a
   machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given
   to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What
-  Virtax's program on an ingress node is called*, and *its list of the ports whose answers the workers send out*: if
-  either is not there `--edge` refuses.
+  Virtax's program on an ingress node is called*, and *its lists of the public ports*, where each leads and whose
+  answers the workers send out: if one of them is not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
   there is no room for those who are to leave, nothing changes. Whoever comes new while a copy is there takes a place
   with his first segment. So somebody who begins that many and never goes on can fill the table, and then whoever comes
