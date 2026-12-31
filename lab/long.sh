@@ -216,13 +216,13 @@ look() {
     BPF=$(ls /usr/lib/linux-tools/*/bpftool /usr/sbin/bpftool 2>/dev/null | head -n 1)
     sudo cp "$BPF" /usr/local/bin/bpftool.here; $SECOND sh -c 'cat >/usr/local/bin/bpftool.here; chmod +x /usr/local/bin/bpftool.here' </usr/local/bin/bpftool.here
     for where in sudo "$SECOND"; do echo "--- maps at: $where"; $where sh -c 'for one in /sys/fs/bpf/cleave/[A-Z]*; do echo "== $one"; /usr/local/bin/bpftool.here -j map dump pinned "$one" | head -c 60000; echo; done; date -u +%T; cat /proc/uptime' 2>&1; done
-    local port since; port=$(sed -n 's/^    LOST at .* port \([0-9]*\):.*/\1/p' "$R/heard" | head -n 1) since=$(date -u -d '-60 seconds' +%T)
+    local port since; port=$(sed -n 's/^    LOST at .* port \([0-9]*\):.*/\1/p' "$R/heard" | head -n 1) since=$(date -u -d '-100 seconds' +%T)
     sudo pkill -x tcpdump; sleep 1
     for node in here worker-1 ingress-0; do
         echo "--- segments at: $node, of port ${port:=1}"
-        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "port $port" 2>/dev/null; done | cut -d' ' -f2- | tail -n 150
+        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "port $port" 2>/dev/null; done | cut -d' ' -f2- | tail -n 200
         echo "--- segments at: $node, that begin, end or break off something, since $since"
-        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0" 2>/dev/null; done | cut -d' ' -f2- | awk -v since="$since" '$1 >= since' | cut -c1-170 | tail -n 700
+        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0" 2>/dev/null; done | cut -d' ' -f2- | awk -v since="$since" '$1 >= since' | cut -c1-170 | tail -n 1500
     done
     echo "=== that was all"; kill $$
 }
