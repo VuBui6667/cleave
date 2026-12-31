@@ -718,6 +718,9 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
                 Stage::New if matches!(before, Some(Stage::Stops | Stage::Starts)) => {
                     clock.say("it has started afresh")
                 }
+                Stage::New if away.stays.is_some() => clock.say(
+                    "nobody needs the original any more, only its worker, on which the copy still is",
+                ),
                 Stage::New => clock.say("nobody needs the original any more"),
                 Stage::Stops => clock.say("it is told to stop"),
                 Stage::Starts => clock.say("it has stopped, and is started again"),
