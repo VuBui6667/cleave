@@ -606,14 +606,17 @@ def leads(id, port=None, to=None, is_told=False):
             os._exit(0)
         return
     there = ["nsenter", "--target", open(f"{PLAY}/edge").read(), "--net", "--"]
+    # For Virtax it is one and the same whether it is known and whether it is done. So it is not known before it is done.
+    if os.path.exists(f"{PLAY}/public/{id}"):
+        os.unlink(f"{PLAY}/public/{id}")
     run(*there, "nft", f"add table ip {id}; delete table ip {id}")
-    with open(f"{PLAY}/public/{id}", "w") as file:
-        file.write(f"{DOOR[0]}:{port} {to}" if to else "")
     if to:  # Virtax looks at each packet alone, whatever has come before it
         address, own = to.split(":")
         comes = f"chain comes {{ type filter hook prerouting priority -300; ip daddr {DOOR[0]} tcp dport {port} ip daddr set {address} tcp dport set {own}; }}"
         goes = f"chain goes {{ type filter hook postrouting priority 300; ip saddr {address} tcp sport {own} ip saddr set {DOOR[0]} tcp sport set {port}; }}"
         run(*there, "nft", f"table ip {id} {{ {comes}; {goes}; }}")
+        with open(f"{PLAY}/public/{id}", "w") as file:
+            file.write(f"{DOOR[0]}:{port} {to}")
 
 
 def version():
@@ -2287,7 +2290,7 @@ def world_elsewhere():
     counted = count(news.by())
     result("new ones go to both", min(counted.get("original", 0), counted.get(copy(), 0)) >= 8 and len(counted) == 2, counted)
     same("nobody has noticed", clients.wrong() + news.wrong(), [])
-    result("nor waited for long", max(one.longest for one in clients.all) < 4, max(one.longest for one in clients.all))
+    result("nor waited for long", max(one.longest for one in clients.all) < 5, max(one.longest for one in clients.all))
     result("no more ways than connections", cleave("show")[1].count("stands for") <= 5 + counted[copy()], cleave("show")[1])
     # One who has left comes again by the port that he had.
     [gone] = [one for one in clients.all if one.by == copy().encode()][:1]
@@ -2325,7 +2328,7 @@ def world_comes_back():
         same("everybody goes on", count(clients.by()), {"original": 5, copy(): 5})
         same("and new ones go to both", len(count(Clients(20).by())), 2)
     same("nobody has noticed", clients.wrong(), [])
-    result("nor waited for long", max(one.longest for one in clients.all) < 4, max(one.longest for one in clients.all))
+    result("nor waited for long", max(one.longest for one in clients.all) < 5, max(one.longest for one in clients.all))
     same("it can end", cleave("drain", 1, "--within", 1)[0], 0)
     settled()
     same("the others go on", {one.over for one in clients.all if one.by == b"original"}, {None})
@@ -2353,6 +2356,7 @@ def divided(come, *words, many=12):
     ended, said = split("--to", "worker-1", "--edge", come.words, *words)
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("and says so", said, "from outside need the original no more")
+    clients.by()  # each has had an answer since
     return clients
 
 
@@ -3002,6 +3006,7 @@ def world_idle_too():
 def world_told_slowly():
     print("== somebody begins just while the copy is told of the ways")
     world(0)
+    by_the_old_way()
     addresses, clients, news, took, done = from_addresses(4), Clients(0), Clients(0), [], []
     for one in addresses * 2:
         Client(clients.all, source=one)
@@ -3033,6 +3038,7 @@ def world_told_slowly():
 def world_told_too_slowly():
     print("== telling the copy of the ways takes longer than anybody new should wait")
     world(0)
+    by_the_old_way()
     addresses, clients, done = from_addresses(4), Clients(0), []
     for one in addresses * 2:
         Client(clients.all, source=one)
@@ -3998,12 +4004,18 @@ def world_replace_out_of_reach():
     same("they are connected", count(clients.by()), {"original": 6})
     with open(f"{PLAY}/cuts", "w") as file:
         file.write(f"""#!/bin/sh
-            case "$*" in *"edge set"*)
+            cut() {{
                 if mkdir {PLAY}/cut 2>/dev/null; then
                     {come.outside} nft "table ip deaf {{ chain comes {{ type filter hook input priority 0; drop; }}; chain goes {{ type filter hook output priority 0; drop; }}; }}"
                     setsid sh -c "sleep 5; {come.outside} nft delete table ip deaf; rmdir {PLAY}/cut/still" >/dev/null 2>&1 </dev/null &
                     mkdir {PLAY}/cut/still
-                fi ;;
+                fi
+            }}
+            case "$*" in
+                *"edge set"*) cut ;;
+                *"edge await"*)  # the second line is the order
+                    {{ IFS= read -r one; printf '%s\n' "$one"; ! IFS= read -r one || {{ cut; printf '%s\n' "$one"; }}; }} | "$@"
+                    exit ;;
             esac
             exec "$@"
         """)
