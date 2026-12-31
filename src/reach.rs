@@ -1,11 +1,11 @@
 //! Whether a copy on another worker is reached from here, as those are to reach it whom it is
-//! given: something is said to it that its kernel answers, by the way that all of them take,
+//! given: something is said to it that is answered there, by the way that all of them take,
 //! before anything is decided. A worker does not know at once where a new machine is, and
 //! the way between the two may be broken.
 //!
 //! It goes out at the original's tap with a mark, and the valve there turns it round, as if
-//! the original had said it. The answer comes to the original, whose kernel has not asked
-//! and says nothing.
+//! the original had said it. What the copy was born with answers (`echo` in `bpf/far.bpf.c`),
+//! and that comes to the original, whose kernel has not asked and says nothing.
 
 use std::net::Ipv4Addr;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};

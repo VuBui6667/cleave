@@ -109,6 +109,8 @@ const FAR: [Program; 2] = [
 ];
 /// What a copy is born with.
 const HUSH: Program = ("hush", TcAttachType::Egress, 0);
+/// The same: what says to whoever asks that it is reached.
+const ECHO: Program = ("echo", TcAttachType::Ingress, 0);
 /// What it has when it begins to speak by its own address.
 const YOUNG: Program = ("young", TcAttachType::Egress, 0);
 
@@ -170,12 +172,15 @@ pub fn hush(original: Ipv4Addr) -> Result<()> {
         .context("loading what keeps a copy silent")?;
     Ends::between(original, original).put(&mut ebpf)?;
     let card = card(original)?.context("the machine's address is on none of its cards")?;
-    attach(ebpf, card, &[HUSH])
+    attach(ebpf, card, &[HUSH, ECHO])
 }
 
 /// And now by any, on the card with this address.
 pub fn speak(own: Ipv4Addr) -> Result<()> {
-    card(own)?.map_or(Ok(()), |card| detach(card, HUSH))
+    card(own)?.map_or(Ok(()), |card| {
+        detach(card, ECHO)?;
+        detach(card, HUSH)
+    })
 }
 
 /// From now on this machine, a copy, speaks by its own address as well, on the card that has
@@ -199,7 +204,7 @@ pub fn can() -> Result<()> {
     let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
     ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
     let ebpf = EbpfLoader::new().load(OBJECT)?;
-    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, YOUNG])
+    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, ECHO, YOUNG])
 }
 
 /// From now on this machine, a copy, answers by the ways that it is told of, and
