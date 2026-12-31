@@ -5,8 +5,8 @@
   </picture>
 </h1>
 
-**Cleave gives a server a new version while people are connected to it. Nobody is cut off, and what the server has open
-with other machines of the cluster goes on too, down to a transaction in its database.**
+**Cleave gives a server a new version while people are connected to it. They are not cut off, and what the server has
+open with other machines of the cluster goes on too, down to a transaction in its database.**
 
 ![Two recordings, one above the other. With cleave replace eight people read on while the server gets its new version, and whoever comes is served by the old version until the new one is ready. Started again without Cleave all eight are cut off, and for five seconds whoever comes is refused](docs/replace.svg)
 
@@ -16,8 +16,9 @@ takes a minute, work in a terminal, or talk in a chat room, and whoever starts t
 **A second machine with the new version is for those who come next.** On Virtax a public port leads to one machine, and
 [to route it to another one breaks the connections open through it][switch]. A load balancer in front, if there is one
 already, lets the old machine run empty. That lasts until the last of them leaves, for hours perhaps, and until then
-nobody can start it again. **With Cleave that very machine is free after some seconds**, and keeps its name, its
-address, its public port and its disk:
+nobody can start it again. **With Cleave nobody needs that very machine any more after some ten seconds**, and it starts
+again with the new version, which serves after 35 s in the run below. It keeps its name, its address, its public port
+and its disk:
 
 ```
 before    box, the old version     eight people, and its connections with the database
@@ -36,8 +37,10 @@ Virtax are the usual builds, and nothing has to be prepared in them.
 **Does it hold?** While 93,487 clients had 3,616,358 rows written, the server before their database got 1,183 new
 versions, and Cleave was killed 1,492 times on the way. On two servers at AWS the one with the original was reset
 without a warning 67 times, once nobody needed it any more, 14 of them with this release. [No row is missing, none is
-there twice, and nobody was cut off](#again-and-again). Until nobody needs it, for some ten seconds, that server has to
-live: if it dies by then they are cut off, as they are without Cleave.
+there twice, and nobody was cut off](#again-and-again). **Until nobody needs it, for some ten seconds, that server has
+to live.** If it dies by then those who are connected are cut off, as they are without Cleave: we have ended it 992
+times in these seconds, and 8,859 times one of 26,627 clients lost his connection or got none. But no row that somebody
+had been told of was missing then either, and none was there twice.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, or
 [try it](#try-it).
@@ -83,7 +86,9 @@ ninth has a transaction open for 70 seconds:
 For that the original has to be silent. It believes that it has the same connections and the same work, and what it does
 would be done twice. So from the moment in which everybody is held nothing of what it says gets out until it has started
 again, but for ARP, and what it answers by a port of its own to somebody who did not leave: [how that is
-done](docs/design.md#what-the-server-has-with-other-machines-goes-along).
+done](docs/design.md#what-the-server-has-with-other-machines-goes-along). There is one exception. If the copy is lost
+before that, or you end it with `cleave drain`, the original is all that is left, and goes on without a new start. Then
+a server that connects only when its work is done may do that work once more. The command says so.
 
 ### Again and again
 
@@ -101,15 +106,17 @@ two faults more, [12 rows twice, and one client who waited in vain](docs/trials/
 Both are mended, and the tests play them.
 
 **The original's server may lose its power, too.** Once the command has said `nobody needs the original any more` that
-is so. (One thing is not proved then: a machine of the cluster that has said nothing for 20 s, though it was asked to,
-has been led to the copy, but was not seen to come.) On two servers at AWS we ended the one with the original 67 times
-without a warning, by a reset that writes nothing to the disk any more, at any moment from that line until the new
-version serves. It started again, [systemd said `cleave settle`](docs/commands.md#cleave-settle-cleave-show) there, and
-the new version came. 215,883 rows were written meanwhile by 5,569 clients. None is missing, and nobody lost a
-connection ([53 of them](docs/trials/56-almost-0.2.1-two-servers.log) some hours before the release, and
+is so. One thing may not be proved then: a machine of the cluster that has said nothing for 20 s, though it was asked
+to, has been led to the copy, but was not seen to come. If there is one the command names it. On two servers at AWS we
+ended the one with the original 67 times without a warning, by a reset that writes nothing to the disk any more, at any
+moment from that line until the new version serves. It started again, [systemd said `cleave
+settle`](docs/commands.md#cleave-settle-cleave-show) there, and the new version came. 215,883 rows were written
+meanwhile by 5,569 clients. None is missing, and nobody lost a connection ([53 of
+them](docs/trials/56-almost-0.2.1-two-servers.log) some hours before the release, and
 [14](docs/trials/60-release-0.2.1-two-servers.log) with it). Before that line they still need that server, and lose
 their connections with it, as they do without Cleave. We have ended it at any moment before that line too, 992 times in
-the lab and 30 times at AWS. Clients were cut off then, [mostly while the copy had not left that server
+the lab and 30 times at AWS. In the lab 8,859 times one of 26,627 clients was cut off or got no connection, [more than
+half of them while the copy had been given everybody and had not left that server
 yet](docs/replace.md#the-originals-server-loses-its-power). But every row that somebody was told of was there, and there
 once: 845,008 of them in the lab.
 
@@ -135,8 +142,8 @@ again without Cleave. Whoever is connected is a program of ours, which looks whe
 
 The new version comes 6 to 31 s later than if one just starts the machine again. There are two machines until the last
 of those who were connected has hung up, and the other worker needs room for one. Until the copy has moved there the
-first worker needs it too. If the new version does not come up, whoever comes goes on getting the old one, and the
-command says so.
+first worker needs it too. Each new version leaves some 0.5 GiB in Virtax's pool, for as long as the machine has its
+disk. If the new version does not come up, whoever comes goes on getting the old one, and the command says so.
 
 **What goes with them, and what does not.** Everybody goes who is connected by a port that `--port` names. If somebody
 is connected by another one the command names him, and changes nothing. All of them leave together, so what they share
@@ -218,25 +225,27 @@ process reads what was decided, and finishes or undoes the rest.
 
 | What would go wrong | What is done | Where |
 | --- | --- | --- |
-| Everything that could decide is killed while nobody owns the connections | the kernel sends them home when the time is over, by its own clock. That and the decision are the same instruction, compare and swap: whichever comes first counts. The same clock ends the moment after the decision in which nobody new is let in | `cut_of` and `decide` in [valve.bpf.c](bpf/valve.bpf.c) |
+| Everything that could decide is killed while nobody owns the connections | the kernel sends them home, with the first packet that comes when the time is over by its own clock. That and the decision are the same instruction, compare and swap: whichever comes first counts. The same clock ends the moment after the decision in which nobody new is let in | `cut_of` and `decide` in [valve.bpf.c](bpf/valve.bpf.c) |
 | TCP asks again after ever longer times, so for the client a pause of 1.5 s is one of 3 s | whoever is not let through hears "host unreachable" in the name of the other end, and Linux then goes on asking four or five times a second. This does not get to those who come by a public port: for them it can be twice the hold | `not_now` in [valve.bpf.c](bpf/valve.bpf.c) |
-| What the server does for somebody just then is done twice, once in each of the two | the original says nothing any more, whoever it is to, until it has started again. If it is to have something new it starts once before that, too | `says_nothing` in [valve.bpf.c](bpf/valve.bpf.c), [replace.rs](src/replace.rs) |
+| What the server does for somebody just then is done twice, once in each of the two | the original says nothing any more, whoever it is to, until it has started again, [but for one case](docs/design.md#limits). If it is to have something new it starts once before that, too | `says_nothing` in [valve.bpf.c](bpf/valve.bpf.c), [replace.rs](src/replace.rs) |
 | Somebody has to know, after any crash, who has the connections | [one table](docs/design.md#who-has-them-at-which-moment): at each moment who has them, who may speak, and what happens if everything of Cleave is killed then, or the original's worker dies | `settle` in [split.rs](src/split.rs), [cut.rs](src/cut.rs) |
 
 All of this goes through `vx`, with Virtax as it is released. Only the eBPF programs go where it has no way in for
 others yet: beside its own, with no change to them. Why there are never two that go on:
 [docs/design.md](docs/design.md), and [tests/model.py](tests/model.py), which goes through every state of a small model:
-one client, one piece of work, one `replace`.
+one client, one piece of work, one `replace`, and the original's worker may start again at any moment.
 
 The same hand-over can take half of those who are connected, and leave the others where they are, when one machine has
 too much to do. That is `cleave split`: [when it is worth it, and when not](docs/split.md).
 
 ## What it does not do
 
-- **What the copy writes is thrown away with it.** So a server that has a file open to write anywhere in it is refused,
-  unless you say that this is as it should be. If it only adds to a file, as to a log, the command names that and goes
-  on. A database that keeps what it was told in such a file, as Redis can, would lose what the copy is told. And Cleave
-  cannot see files that are opened for one request only, or what a program behind the server writes.
+- **What the copy writes is thrown away with it, also if somebody was told that it is saved.** Cleave cannot see a file
+  that is opened for one request only, as for an upload, nor what a program behind the server writes: such a server is
+  not for Cleave, unless its files are elsewhere. One that has a file open to write anywhere in it is refused, unless
+  you say that this is as it should be. If it only adds to a file, as to a log, or has it as its output (the descriptors
+  0 to 2), the command names that and goes on. A database that keeps what it was told in such a file, as Redis can,
+  would lose what the copy is told.
 - **What the server has open to somebody outside the cluster** is over in the copy, and has to be made again. So that
   nothing is done twice there everybody has his answer first, and if that takes longer than three seconds nothing is
   changed.

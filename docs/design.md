@@ -121,8 +121,8 @@ on saying what never arrives. So the valve reads which connection it is about, a
              tap of the copy ─────[fence]── copy
 ```
 
-**The valve** is three small eBPF programs on the taps of the two machines (`bpf/valve.bpf.c`), ahead of Virtax's own.
-For each connection they look up which hand-over it belongs to, and whose that one is: the original's, nobody's, or the
+**The valve** is three eBPF programs on the taps of the two machines (`bpf/valve.bpf.c`), ahead of Virtax's own. For
+each connection they look up which hand-over it belongs to, and whose that one is: the original's, nobody's, or the
 copy's. The decision is one write into that second map, also for several connections. Nobody sees half of it, and it
 survives the command that made it.
 
@@ -297,7 +297,8 @@ things follow from that:
   says by TCP from a port on which somebody listens in it: by those that `--port` does not name, for their clients were
   not to leave, and by those that it names on a connection that the valve does not know. We know of none: whoever is
   connected by them in that moment is handed over, and whoever comes later is the copy's. So nothing is done twice,
-  whatever the server was doing for whom, and nobody has to have his answer first.
+  whatever the server was doing for whom, and nobody has to have his answer first. That does not hold if the original
+  has to go on after all, because the copy is lost before that, or somebody ends it: see the [limits](#limits).
 - **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
   believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
   `--new` once is enough. Until 30 December it was once as well if the server had nothing open with any other machine
@@ -307,12 +308,13 @@ things follow from that:
   may take the port of a connection that goes on in the copy: for the database that would be one and the same. So the
   valve is on its new tap as soon as that is there. (Virtax starts a machine where there is most room. If that is on
   another worker there is no valve until Cleave has moved it back, which it does at once. If it begins something by such
-  a port in these seconds the two may get in each other's way. In none of our trials with Virtax it has started
-  elsewhere.) It puts another port in the place of that one, there and back, for as long as the connection lasts. If the
-  machine is replaced once more by then, that goes along with the connection: the next copy has it by the port that the
-  machine knows, and the database by the other. Nor does the copy take a port for something new that the original had.
-  If the worker of the original has lost its power meanwhile, it does not remember which ports these are. So the copy is
-  asked before the original starts there, and the valve is told.
+  a port in these seconds the two may get in each other's way. That has happened in [two of our
+  trials](trials/README.md#what-is-not-well-in-them), and in one of them somebody lost his connection by it.) It puts
+  another port in the place of that one, there and back, for as long as the connection lasts. If the machine is replaced
+  once more by then, that goes along with the connection: the next copy has it by the port that the machine knows, and
+  the database by the other. Nor does the copy take a port for something new that the original had. If the worker of the
+  original has lost its power meanwhile, it does not remember which ports these are. So the copy is asked before the
+  original starts there, and the valve is told.
 
 **Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
@@ -540,7 +542,8 @@ There are other ways, and most of them are better where they fit.
 - If it stops halfway like that and you end it with `cleave drain`, or the copy is lost before the original has started
   again, then the original goes on as it is. What its server had open with other machines is over, because the copy has
   gone on with it, and the server has to connect again. One that then does by itself once more what it had not heard the
-  end of does it twice, and so does one that is still at work for somebody who has left.
+  end of does it twice, and so does one that is still at work for somebody who has left and connects to its database
+  only when it is done. The command says that the original goes on without having started again.
 - What has started again may want a port that the copy still has, and then goes by another one
   ([above](#the-original-starts-again)). Such a connection needs the valve for as long as it stands, also when the copy
   has gone. If the machine is moved to another worker, or a new version of Cleave makes its lists in the kernel anew, it
