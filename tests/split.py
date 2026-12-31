@@ -3270,7 +3270,8 @@ def is_replaced(ended, said, clients, comers, *before, slack=3.2, cut=1, new="se
     same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(cut), new])
     same("nobody was refused", comers.wrong, [])
     # Then he may find nobody once more, as the copy moves, and by then he asks every two seconds.
-    result("nor waited for long", comers.longest < nobody_there() + slack, f"{comers.longest}, {comers.slowest}, nobody was there for {nobody_there()}: {said}")
+    # Linux asks after 1, 2, 4 and 8 s: whoever asks just before somebody is there waits for as long again.
+    result("nor waited for long", comers.longest < max(nobody_there() + slack, 2 * nobody_there() + 1), f"{comers.longest}, {comers.slowest}, nobody was there for {nobody_there()}: {said}")
     same("nobody has noticed", clients.wrong(), [])
 
 
@@ -3910,9 +3911,12 @@ def world_replace_works():
     ended, said = replace(come, None, words=words)
     is_replaced(ended, said, clients, comers, "original")
     has("the original starts afresh before it is given something new", said, "it has started afresh")
-    names = {one.name for one in clients.all}
+    names, begun = {one.name for one in clients.all}, time.monotonic()
+    by_all = wait(lambda: {who for (who, *_), _ in told} >= names, 45)
+    sockets = open(f"/proc/{pid(copy())}/net/tcp").read() if copy() else ""
+    result("the other machine is told by each of them", by_all, "\n".join([str(told), said, cleave("show")[1], sockets, log(copy())]))
+    result("and soon", time.monotonic() - begun < 10, f"only after {time.monotonic() - begun:.1f} s: {said}\n{sockets}")
     often = collections.Counter((who, number) for (who, number, _), _ in told if who in names)
-    same("the other machine is told by each of them", {who for who, _ in often}, names)
     same("and of nothing twice", sorted(one for one, times in often.items() if times > 1)[:5], [])
     same("nor by the original", [one for one in told if one[0][0] in names and one[1] == ORIGINAL][:3], [])
     ends_well(come, "other")
