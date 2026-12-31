@@ -589,8 +589,15 @@ def leads(id, port=None, to=None, is_told=False):
         with open(late) as file:
             seconds, *before = file.read().split()
         os.remove(late)
-        threading.Timer(float(seconds), leads, (id, port, to, True)).start()
-        return leads(id, port, *before, is_told=True)
+        leads(id, port, *before, is_told=True)
+        if not os.fork():
+            os.setsid()
+            for one in range(3):  # or whoever ordered it would wait for that
+                os.dup2(os.open(os.devnull, os.O_RDWR), one)
+            time.sleep(float(seconds))
+            leads(id, port, to, is_told=True)
+            os._exit(0)
+        return
     there = ["nsenter", "--target", open(f"{PLAY}/edge").read(), "--net", "--"]
     run(*there, "nft", f"add table ip {id}; delete table ip {id}")
     with open(f"{PLAY}/public/{id}", "w") as file:
