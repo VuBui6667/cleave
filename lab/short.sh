@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Every short trial there is, shared out over thirteen hosts that each have a Virtax of their own, with two workers and an
-# ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 13. One after the other
+# Every short trial there is, shared out over fourteen hosts that each have a Virtax of their own, with two workers and an
+# ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 14. One after the other
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
 set -uo pipefail
 cd "$(dirname "$0")" || exit
@@ -46,5 +46,12 @@ case $N in
 13) # what else one can do, while a transaction is open for one minute or for five
     for n in 1 2 3; do t "WITHOUT=beside ./replace.sh rows-beside-$n rows"; t "WITHOUT=move ./replace.sh rows-moved-$n rows"; done
     for n in 1 2 3; do t "OPEN=300 WITHOUT=beside ./replace.sh rows-beside-long-$n rows"; t "OPEN=300 ./replace.sh rows-long-$n rows"; done ;;
+14) # how long it takes with more memory, and with more clients. A runner has 16 GiB, and the machine is there twice
+    BIG="$REPLACES EACH=240"
+    for n in 1 2; do
+        t "$BIG MANY=100 MEMORY=1G FILL=600 ./split.sh memory-1-$n sums"; t "$BIG MANY=100 MEMORY=2G FILL=1500 ./split.sh memory-2-$n sums"
+        t "$BIG MANY=100 MEMORY=4G FILL=3300 ./split.sh memory-4-$n sums"; t "$BIG MANY=100 MEMORY=4G FILL=3300 CHURN=100 ./split.sh churn-4-$n sums"
+        t "$BIG MANY=5000 MEMORY=1G ./split.sh many-5000-$n sums"
+    done ;;
 esac
 exit $BAD

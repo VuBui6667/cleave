@@ -17,7 +17,7 @@ on:
         description: Instead of the twelve kinds what to try, one after the other and from the beginning again, as in "FEW=1 YOUNG=1; LATE=1"
         default: ""
       numbers:
-        description: Only these of the twelve, or of the thirteen short ones, as in 9,10
+        description: Only these of the twelve, or of the fourteen short ones, as in 9,10
         default: ""
       virtax:
         description: Another release of Virtax than the one that lab/up.sh takes, as in 0.1.28
@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: ${{ fromJSON(format('[{0}]', inputs.numbers || inputs.kind == 'short' && '1,2,3,4,5,6,7,8,9,10,11,12,13' || '1,2,3,4,5,6,7,8,9,10,11,12')) }}
+        number: ${{ fromJSON(format('[{0}]', inputs.numbers || inputs.kind == 'short' && '1,2,3,4,5,6,7,8,9,10,11,12,13,14' || '1,2,3,4,5,6,7,8,9,10,11,12')) }}
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}

@@ -53,6 +53,8 @@
 # command. A STEP is one of the process that stays, if AFTER is set. SICK=1: what is new does not serve, and the command
 # has to say so; then it does, and gets whoever comes. AGAIN=1: once the copy has gone by itself it is replaced again.
 # ASLEEP=1: five more have come whom the server accepts only once they are with the copy.
+# MEMORY=4G: so much its machine has, and not 512M. FILL=3000: so many MiB of that are full of random bytes, and CHURN=100:
+# so many MiB of them are written anew in each second.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -185,8 +187,16 @@ sums)
     [ "${THEN:-}" != ingress ] || LATER=0
     [ -z "${REPLACE:-}" ] || EACH=${EACH:-120}
     MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; case ${THEN:-} in off | ingress) EACH=${EACH:-75} ;; *) EACH=${EACH:-30} ;; esac
-    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine 512M sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(cat /version 2>/dev/null || hostname)')
-    give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; run "$SERVER" touch /ready
+    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine ${MEMORY:-512M} sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(cat /version 2>/dev/null || hostname)')
+    give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; 
+    [ -z "${FILL:-}" ] || {
+        printf '%s\n' 'import os, sys, time' 'many, each, at = int(sys.argv[1]), int(sys.argv[2]), 0' 'all = [bytearray(os.urandom(1 << 20)) for _ in range(many)]' 'open("/full", "w").close()' \
+            'while True:' '    begun = time.monotonic()' '    for _ in range(each):' '        all[at % many][:] = os.urandom(1 << 20); at += 1' '    time.sleep(max(0, 1 - time.monotonic() + begun))' | give "$SERVER" /fill.py
+        run "$SERVER" sh -c "nohup python3 /fill.py $FILL ${CHURN:-0} >/dev/null 2>&1 &"
+        for _ in $(seq 240); do ! run "$SERVER" test -e /full || break; sleep 0.5; done; run "$SERVER" test -e /full || fail "its memory is not full"
+        echo "    its machine has $(run "$SERVER" awk '/MemTotal/ {t = $2} /MemAvailable/ {a = $2} END {printf "%d MiB of memory, and %d of them are in use", t / 1024, (t - a) / 1024}' /proc/meminfo), and ${CHURN:-0} MiB are written anew in each second"
+    }
+    run "$SERVER" touch /ready
     ready() { run "$SERVER" test -e /tmp/play; } ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
