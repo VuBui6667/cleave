@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Every short trial there is, shared out over twelve hosts that each have a Virtax of their own, with two workers and an
-# ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 12. One after the other
+# Every short trial there is, shared out over thirteen hosts that each have a Virtax of their own, with two workers and an
+# ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 13. One after the other
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
 set -uo pipefail
 cd "$(dirname "$0")" || exit
@@ -43,5 +43,8 @@ case $N in
     t "cd .. && ./try.sh replace"; t "cd .. && TO=1 ./try.sh terminal"
     t "TO=1 ./split.sh now-given-1 sums given"; t "TO=1 ./split.sh now-far-1 sums far"
     t "TO=1 THEN=home ./split.sh now-home-1 sums"; t "TO=1 THEN=stray ./split.sh now-stray-1 sums" ;;
+13) # what else one can do, while a transaction is open for one minute or for five
+    for n in 1 2 3; do t "WITHOUT=beside ./replace.sh rows-beside-$n rows"; t "WITHOUT=move ./replace.sh rows-moved-$n rows"; done
+    for n in 1 2 3; do t "OPEN=300 WITHOUT=beside ./replace.sh rows-beside-long-$n rows"; t "OPEN=300 ./replace.sh rows-long-$n rows"; done ;;
 esac
 exit $BAD
