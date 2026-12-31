@@ -1724,9 +1724,13 @@
 # noticed by replace: that is an error: 0, not 1
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -229,6 +229,3 @@
+@@ -425,10 +425,3 @@
                      }
 -                    if let Err(error) = does.join().expect("no panic") {
+-                        // If it cannot be asked whether it runs, that is not why.
+-                        if self.starts_once_more(cut, next).unwrap_or(false) {
+-                            return Ok(());
+-                        }
 -                        let why = format!("what is new does not get there: {error:#}");
 -                        return self.is_at(cut, next, Stage::Waits(why));
 -                    }
@@ -2753,14 +2757,14 @@
 # noticed by replace: what is new is on the disk before the machine is stopped: ['gets it', 'stops'], not ['gets it', 'writes it to the disk', 'stops']
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -369,6 +369,3 @@
-                             })?;
--                            vx::inside(&machine, &new)?;
--                            // It is not done again once that is in the journal, and until
--                            // then only the machine's memory may have it.
--                            vx::inside(&machine, "sync").context("writing it to the disk")
-+                            vx::inside(&machine, &new)
-                         })
+@@ -560,6 +560,3 @@
+     answers(machine)?;
+-    vx::inside(machine, new)?;
+-    // It is not done again once that is in the journal, and until then only the machine's
+-    // memory may have it.
+-    vx::inside(machine, "sync").context("writing it to the disk")
++    vx::inside(machine, new)
+ }
 
 # What has started again is still asked whom it has let go
 # noticed by split: it can be settled: (1, 'cut 1: ending at the original who has left: nobody has been chosen\n\nCaused by:\n    No such file or directory (os error 2)\nError: 1 not settled\n')
@@ -3258,4 +3262,22 @@
 -            runs || !was_between && !starts_again(cut),
 +            runs || !starts_again(cut) || cut.number < was_between.into(),
              "{} is just starting again",
+
+# An original that has been stopped by a late order is not started once more
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -285,3 +285,3 @@
+     fn starts_once_more(&mut self, cut: &Cut, before: &Next) -> Result<bool> {
+-        if self.again >= TO_START_AGAIN || vx::runs(&cut.machine)? {
++        if self.again < 9 || vx::runs(&cut.machine)? {
+             return Ok(false);
+
+# An original that is started once more is not given what is new
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -273,3 +273,3 @@
+                     // What is new comes after that, for it has not got it yet.
+-                    (Stage::New, Stage::Starts) => next.afresh = true,
++                    (Stage::New, Stage::Starts) => next.afresh = false,
+                     _ => {}
 

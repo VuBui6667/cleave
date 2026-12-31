@@ -5348,6 +5348,31 @@ def world_replace_over_gone_between():
     is_gone_over(is_between=True)
 
 
+def is_stopped_late(at, what):
+    """Virtax does late what it was told by somebody who has been killed since, or whom it has not heard at once."""
+
+    def late():
+        print(f"== the original has been started, and is stopped by an order that comes late: {what}")
+        world(0)
+        come = edge()
+        clients, comers = come(6), Comers(come)
+        all = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"sleep 2; echo second >{PLAY}/version"]
+        command = subprocess.Popen([CLEAVE, "replace", "web", *map(str, all)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        result(what, wait(lambda: stage() == at, 60), stage())
+        vx("machine", "stop", "mch_0")
+        said = command.communicate(timeout=200)[0]
+        has("it is started once more", open(f"{JOURNALS}/1.log").read(), "has been stopped since: it is started once more")
+        is_replaced(command.returncode, said, clients, comers, "original")
+        same("and not more often than that", open(f"{PLAY}/calls").read().count(" machine start mch_0"), 3)
+        ends_well(come)
+
+    return late
+
+
+world_replace_stopped_late = is_stopped_late("new", "it is about to get what is new")
+world_replace_stopped_later = is_stopped_late("started", "it has what is new, and does not serve yet")
+
+
 def world_replace_over_gone_started():
     print("== the same, and whoever settles it hears so late that the machine does not run that it does by then")
     is_gone_over(is_between=True, looks=looks_late)

@@ -50,6 +50,14 @@ const TO_BE_KNOWN: Duration = Duration::from_secs(20);
 const TO_BE_TRUSTED: u64 = 60;
 /// How many are named of those who are in the way.
 const TO_NAME: usize = 5;
+/// How often it is started once more if it has been stopped since. Virtax may do late what it
+/// was told before.
+const TO_START_AGAIN: u32 = 3;
+/// For so many seconds after its start it is that which has stopped it, and not somebody who
+/// wants it.
+const TO_BE_STOPPED: u64 = 30;
+/// For so long it may not be seen that a machine is stopped, though nothing goes on in it.
+const TO_END: Duration = Duration::from_secs(2);
 
 #[derive(Args)]
 pub struct Order {
@@ -125,6 +133,9 @@ pub struct Next {
     /// Machines that have been led to the copy, and were not seen to come there.
     #[serde(default)]
     unseen: String,
+    /// When it was started the last time, in seconds since 1970, if it has not served since.
+    #[serde(default)]
+    began: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -151,6 +162,7 @@ impl Next {
             afresh: true,
             known: false,
             unseen: String::new(),
+            began: 0,
         }
     }
 
@@ -230,6 +242,8 @@ pub struct Goes {
     /// somebody did.
     looked: Option<Instant>,
     up: u32,
+    /// How often it has been started once more.
+    again: u32,
     /// Whether there is something else to be done now.
     pub is_further: bool,
 }
@@ -254,11 +268,30 @@ impl Goes {
             if let Some(next) = &mut away.next
                 && next.stage == before.stage
             {
-                next.afresh &= before.stage != Stage::Starts;
+                match (&before.stage, &stage) {
+                    (Stage::Starts, _) => (next.afresh, next.began) = (false, split::now()),
+                    // What is new comes after that, for it has not got it yet.
+                    (Stage::New, Stage::Starts) => next.afresh = true,
+                    // Whoever stops it from now on wants that.
+                    (_, Stage::Started(Some(_))) => next.began = 0,
+                    _ => {}
+                }
                 next.unseen.clone_from(&self.unseen);
                 (next.stage, next.known) = (stage, false);
             }
         })
+    }
+
+    /// Has it started once more if it does not run, though it has been started and nobody has
+    /// come to it since. Gives whether it has.
+    fn starts_once_more(&mut self, cut: &Cut, before: &Next) -> Result<bool> {
+        if self.again >= TO_START_AGAIN || vx::runs(&cut.machine)? {
+            return Ok(false);
+        }
+        self.again += 1;
+        note!("the original was started, and has been stopped since: it is started once more");
+        self.is_at(cut, before, Stage::Starts)?;
+        Ok(true)
     }
 
     /// What comes next: this, once nobody needs the original. Nothing: it is not
@@ -385,13 +418,7 @@ impl Goes {
                         let (machine, new) = (cut.machine.clone(), new.clone());
                         thread::spawn(move || {
                             may_speak?;
-                            vx::until(TO_ANSWER, Duration::from_millis(200), || {
-                                vx::soon(&machine, "true")
-                            })?;
-                            vx::inside(&machine, &new)?;
-                            // It is not done again once that is in the journal, and until
-                            // then only the machine's memory may have it.
-                            vx::inside(&machine, "sync").context("writing it to the disk")
+                            gives(&machine, &new).inspect_err(|_| ends(&machine))
                         })
                     });
                     if !does.is_finished() {
@@ -399,6 +426,10 @@ impl Goes {
                         return Ok(());
                     }
                     if let Err(error) = does.join().expect("no panic") {
+                        // If it cannot be asked whether it runs, that is not why.
+                        if self.starts_once_more(cut, next).unwrap_or(false) {
+                            return Ok(());
+                        }
                         let why = format!("what is new does not get there: {error:#}");
                         return self.is_at(cut, next, Stage::Waits(why));
                     }
@@ -453,6 +484,9 @@ impl Goes {
                         self.is_at(cut, next, Stage::Started(None))?;
                     }
                     Some(_) => {}
+                    None if !serves
+                        && split::now() < next.began + TO_BE_STOPPED
+                        && self.starts_once_more(cut, next)? => {}
                     None => {
                         let is_up = serves && is_ready(cut, next);
                         self.up = if is_up { self.up + 1 } else { 0 };
@@ -521,6 +555,35 @@ fn comes_back(machine: &str, worker: &str) {
     if let Err(error) = vx::until(TO_COME_BACK, often, || vx::go(machine, worker)) {
         note!("the original has started on another worker, and does not come back: {error:#}");
     }
+}
+
+/// Gives it what is new.
+fn gives(machine: &str, new: &str) -> Result<String> {
+    answers(machine)?;
+    vx::inside(machine, new)?;
+    // It is not done again once that is in the journal, and until then only the machine's
+    // memory may have it.
+    vx::inside(machine, "sync").context("writing it to the disk")
+}
+
+/// What was done in it has failed, and that may be because it stops. Waits until it can be seen
+/// that it has, though not for long.
+fn ends(machine: &str) {
+    let _ = vx::until(TO_END, Duration::from_millis(200), || {
+        ensure!(!vx::runs(machine)?, "it runs");
+        Ok(())
+    });
+}
+
+/// Waits until one can do something in it, but not if it does not run.
+fn answers(machine: &str) -> Result<()> {
+    let begun = Instant::now();
+    while let Err(error) = vx::soon(machine, "true") {
+        let is_stopped = vx::runs(machine).is_ok_and(|runs| !runs);
+        ensure!(!is_stopped && begun.elapsed() < TO_ANSWER, error);
+        thread::sleep(Duration::from_millis(200));
+    }
+    Ok(())
 }
 
 fn is_ready(cut: &Cut, next: &Next) -> bool {
