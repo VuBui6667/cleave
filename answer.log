@@ -1,17 +1,9 @@
-Keep all of a point on every worker of its architecture, or on the workers named
-
-Usage: vx point pin [OPTIONS] <ID>
-
-Arguments:
-  <ID>  the point
-
-Options:
-      --json         print the answer as JSON in place of the view
-      --on <WORKER>  a worker to keep it on; give it once for each. Every worker of its architecture when not given
-      --help         print the usage
-vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
-NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
-ctl-0      control  x86-64        192.168.77.2                                 c4473dc9b62ba4b2  5-15
-ingress-0  ingress  x86-64        192.168.77.4  serving                alive   c4473dc9b62ba4b2  5-15
-worker-0   worker   x86-64        192.168.77.1  serving     included   alive   c4473dc9b62ba4b2  5-15
-worker-1   worker   x86-64        192.168.77.3  serving     included   alive   c4473dc9b62ba4b2  5-15
+No networks.
+No disks.
+No machines.
+lab/long.sh:62:NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+lab/replace.sh:41:NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+lab/servers.sh:54:    docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 \
+lab/silent.sh:17:NET=$(vx network create --name silent --label $LABEL --json | id); trap 'end >/dev/null 2>&1' EXIT
+lab/split.sh:86:NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
+net null disk null
