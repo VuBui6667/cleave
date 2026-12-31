@@ -1,4 +1,9 @@
 . ~/virtax/env
-vx point pin --help 2>&1 | head -30
-vx version
-vx node list
+W=($(vx node list --json </dev/null | jq -r '.members[] | select(.kind == "worker") | .name'))
+id() { jq -r .id; }
+ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+vx network list </dev/null; vx disk list </dev/null | head; vx machine list </dev/null
+grep -n "disk create\|network create" lab/*.sh | head -5
+NET=$(vx network list --json </dev/null | jq -r '.networks[0].id')
+BASE=$(vx disk list --json </dev/null | jq -r '.disks[0].id')
+echo "net $NET disk $BASE"
