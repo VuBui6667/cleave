@@ -19,7 +19,7 @@ Every world is one thing that may happen, and they run at the same time.
 """
 
 import collections, concurrent.futures, contextlib, ctypes, fcntl, glob, json, os, pickle, random, re, resource, select, selectors, shutil, signal, socket, struct, subprocess, sys, tempfile
-import threading, time, types
+import threading, time, types, uuid
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
@@ -343,8 +343,11 @@ def machine(id, address, point=None):
         for way in open(f"{PLAY}/ways").read().splitlines():
             run("ip", "route", "add", *way.split(), "dev", "lo")
         come = pickle.load(open(point, "rb"))
-    elif os.path.exists(f"{PLAY}/disk-{id}"):  # it has been stopped, and its disk is still there
+    elif os.path.exists(f"{PLAY}/disk-{id}") and not os.path.exists(f"{PLAY}/new-disk"):  # it has been stopped, and its disk is still there
         run("cp", "-a", f"{PLAY}/disk-{id}/.", JOURNALS)
+    with open(f"{PLAY}/boot-{id}", "w") as file:  # each start of a kernel has a number of its own, and a copy has the original's
+        file.write(open(f"{PLAY}/boot").read() if point else f"{uuid.uuid4()}\n")
+    run("mount", "--bind", f"{PLAY}/boot-{id}", "/proc/sys/kernel/random/boot_id")
     while not os.path.exists("/sys/class/net/eth0") or not os.path.exists(f"{PLAY}/runs-{id}"):
         time.sleep(0.005)
     run("ip", "link", "set", "eth0", "address", hardware(address), "up")
@@ -534,6 +537,7 @@ def play(what, id, *words):
             order(id, "point")
             run("rm", "-rf", f"{PLAY}/disk")
             shutil.copytree(f"/proc/{pid(id)}/root{JOURNALS}", f"{PLAY}/disk")
+            shutil.copyfile(f"{PLAY}/boot-{id}", f"{PLAY}/boot")
             own = json.loads(run(*inside(id, "ip", "-j", "-4", "addr", "show", "lo")))[0]["addr_info"]
             with open(f"{PLAY}/loopback", "w") as file:
                 file.write(" ".join(f"{one['local']}/{one['prefixlen']}" for one in own if one["local"] != "127.0.0.1"))
@@ -2458,6 +2462,7 @@ def world_direct_forgotten():
 def world_direct_alone():
     print("== the original's worker starts again, and knows nothing any more")
     world(0)
+    open(f"{PLAY}/new-disk", "w").close()  # nor does the machine, which gets another disk
     come = edge()
     clients = divided(come)
     news = come(20)
@@ -3740,7 +3745,7 @@ def world_replace_out_of_reach():
     ends_well(come)
 
 
-def world_replace_unheard():
+def world_replace_comes_unheard():
     print("== it is replaced once more. All are with the copy, and the edge is told so 1.5 s late. Somebody comes, and does not hear that he may")
     world(0)
     come = edge()
