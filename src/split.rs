@@ -1647,7 +1647,11 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>, soon: Option<Soon>) -> R
         let led = soon.map_or_else(
             || order(None),
             |soon| {
-                order(Some(soon)).or_else(|error| {
+                let led = order(Some(soon));
+                if let (Ok(led), Some(clock)) = (&led, clock) {
+                    clock.say(format_args!("led there directly: {}", some(led.len())));
+                }
+                led.or_else(|error| {
                     note!("leading those from outside to the copy, for the first time: {error:#}");
                     order(None)
                 })
