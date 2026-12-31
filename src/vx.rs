@@ -522,9 +522,14 @@ pub fn is_worker(name: &str) -> Result<()> {
     Ok(())
 }
 
+/// Whether a machine is on this worker.
+pub fn is_on(machine: &str, worker: &str) -> Result<bool> {
+    Ok(json(&["machine", "get", machine])?["on"] == worker)
+}
+
 /// Moves a machine to another worker, live, unless it is there.
 pub fn go(machine: &str, worker: &str) -> Result<()> {
-    if json(&["machine", "get", machine])?["on"] != worker {
+    if !is_on(machine, worker)? {
         run(&["machine", "move", machine, "--to", worker, "--wait"])?;
     }
     Ok(())

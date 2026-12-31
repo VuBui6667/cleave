@@ -29,11 +29,11 @@ worker while one hand-over is under way. Nobody new gets to an older copy when t
 that is about to stop. No port of a connection that one of the copies has is taken by something else. And each copy can
 come to its end, in any order, with nothing left. It has five rules more to leave out. Both models know only the moments
 that we thought of: the one between the copy and the fence around it was not among them until a trial had shown [what
-may happen there](../docs/trials/README.md#what-is-not-well-in-them).
+may happen there](../docs/trials/README.md#what-is-not-well-in-them). Nor do they have a network that loses and delays
+what is said. What [that has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
 
-`broken.py` makes 290 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 285 were noticed. Of the other five it says why
-not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. When all
-of them were run on 29 December, another 15 went by at first. Nothing was wrong in the program. The tests looked too
-early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended, and each
-of the 15 is noticed now.
+`broken.py` makes 319 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[broken.patch](broken.patch) has them all, and says which test noticed. 314 were noticed. Of the other five it says why not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. All of
+them were run on @WHEN@, with the program as it is in `@WITH@`, which is that of release 0.2.2. Two days before, 15 of
+the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in the
+wrong place, or were not run for that file, or there was none for it. They have been mended.

@@ -33,6 +33,10 @@ impl Clock {
 
 /// A place where the tests kill this program.
 pub fn step(name: &str) {
+    if std::env::var("CLEAVE_DIE_AT").is_ok_and(|at| at == "show") {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).expect("later");
+        note!("STEP {:.3} {name}", now.as_secs_f64());
+    }
     if std::env::var("CLEAVE_DIE_AT").is_ok_and(|at| at == name) {
         note!("killed at: {name}");
         // SAFETY: kill and getpid have no conditions.

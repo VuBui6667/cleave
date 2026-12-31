@@ -2852,6 +2852,8 @@ def direct_killed(step):
     world(0)
     come = edge()
     clients = come(12)
+    if step == "doors":  # as a rule the copy has a door before it has anybody
+        open(f"{PLAY}/fail-port-allocate", "w").close()
     has("it is killed", split("--to", "worker-1", "--edge", come.words, die_at=step)[1], f"killed at: {step}")
     result("somebody does it", wait(lambda: ": 6 are led to" in at_the_edge(come, "show"), 20), at_the_edge(come, "show"))
     same("everybody goes on", count(clients.by()), {"original": 6, copy(): 6})
@@ -2863,7 +2865,7 @@ def direct_killed(step):
     same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 
 
-for _step in ("given", "moved", "doors", "direct"):
+for _step in ("given", "doors", "led", "moved", "direct"):
     globals()[f"world_direct_{_step}"] = lambda step=_step: direct_killed(step)
 
 
@@ -2947,7 +2949,7 @@ def world_nobody_asks():
     idle = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)]
     begun = time.monotonic()
     same("it is done", split("--to", "worker-1")[0], 0)
-    result("after a while", 4 < float(open(f"{PLAY}/moved").read()) - begun < 12, float(open(f"{PLAY}/moved").read()) - begun)
+    result("after a while", 1 < float(open(f"{PLAY}/moved").read()) - begun < 8, float(open(f"{PLAY}/moved").read()) - begun)
     for one in idle:
         one.settimeout(5)
         one.sendall(b"7\n")
@@ -3113,7 +3115,7 @@ def world_cannot_move():
     for one in come:
         one.join()
     same("it is divided all the same", ended, 0)
-    has("and says where the copy is", said, "the copy stays where it is until `vx machine move")
+    has("and says where the copy is", said, "the copy stays where it is, and whoever is with it needs this worker still")
     each = lambda: sorted((who[0] if len(who) == 1 else who for who in of_each(clients, addresses).values()), key=str)
     same("there it is", [is_here(copy()), each()], [True, sorted([copy()] * 3 + ["original"] * 3)])
     same("it can go later", vx("machine", "move", copy(), "--to", "worker-1"), "")
@@ -3129,6 +3131,26 @@ def world_cannot_move():
     same("they go to the original", count(news.by()), {"original": 6})
     same("it can be ended", cleave("drain", 1)[0], 0)
     settled()
+
+
+def world_moves_later():
+    print("== there is no room for the copy on the other worker, and later there is")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    open(f"{PLAY}/fail-machine-move", "w").close()
+    ended, said = replace(come)
+    is_replaced(ended, said, clients, comers, "original")
+    has("nobody says that the worker is not needed", said, "nobody needs the original any more, only its worker, on which the copy still is")
+    has("who asks hears of it", cleave("settle")[1], "is still on worker-0")
+    same("there it is", is_here(copy()), True)
+    result("it goes as soon as it can", wait(lambda: not is_here(copy()), 45), cleave("settle")[1])
+    result("which is written down", wait(lambda: "still on" not in cleave("settle")[1], 10), cleave("settle")[1])
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{copy(): 8}, []])
+    vx("machine", "move", copy(), "--to", "worker-0")
+    time.sleep(35)
+    same("whoever moves it back wants it there", is_here(copy()), True)
+    ends_well(come)
 
 
 def world_said_again():
@@ -4862,6 +4884,67 @@ def world_replace_meanwhile_here():
     time.sleep(6)  # so long it would not take until it is stopped
     same("the original waits for him", [stage(), vx("machine", "list").count("running"), here.wrong()], ["new", 2, []])
     here.all[0].leaves = True
+    is_replaced(*end(), clients, comers, "original")
+    ends_well(come)
+
+
+def fill(what, number):
+    """A list of the valve's that has eight bytes for whose it is, and twelve for what, is as full as it can be. Gives what
+    makes room again."""
+    ask = lambda what, *words: ctypes.CDLL(None, use_errno=True).syscall(321, what, ctypes.create_string_buffer(struct.pack(*words), 32), 32)
+    path = ctypes.create_string_buffer(b"/sys/fs/bpf/cleave/" + what)
+    is_open = ask(7, "=QII", ctypes.addressof(path), 0, 0)  # BPF_OBJ_GET
+    assert is_open > 0, what
+    key, value = ctypes.create_string_buffer(8), ctypes.create_string_buffer(12)
+    all = [struct.pack("!IHH", 1, one % 65536, one // 65536) for one in range(number)]
+    for one in all:
+        key.raw = one
+        if ask(2, "=IIQQQ", is_open, 0, ctypes.addressof(key), ctypes.addressof(value), 0):  # BPF_MAP_UPDATE_ELEM
+            break
+    else:
+        raise RuntimeError("there is still room")
+
+    def empty():
+        for one in all:
+            key.raw = one
+            ask(3, "=IIQ", is_open, 0, ctypes.addressof(key))  # BPF_MAP_DELETE_ELEM
+        os.close(is_open)
+
+    return empty
+
+
+def world_replace_full():
+    print("== the valve has room for nobody else while everybody goes to the copy")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    end = replace_slowly(come, seconds=8)
+    empty, late = fill(b"FARS", 1 << 17), Clients(0)
+    coming = threading.Thread(target=lambda: [Client(late.all) for _ in range(4)], daemon=True)
+    coming.start()  # from here, so nobody can lead them
+    time.sleep(1.5)
+    same("nobody is let in, not by the original either", len(late.all), 0)
+    empty()
+    coming.join(10)
+    same("once there is room the copy has them", count(late.by()), {copy(): 4})
+    for one in late.all:
+        one.leaves = True
+    is_replaced(*end(), clients, comers, "original")
+    same("nobody has noticed", late.wrong(), [])
+    ends_well(come)
+
+
+def world_replace_pretends():
+    print("== somebody says that it was decided at the edge that he is the original's, while everybody goes to the copy")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    run("ip", "route", "add", "blackhole", "10.77.0.7")
+    end = replace_slowly(come)
+    says(4003, SYN, by="10.77.0.7", bits=8)
+    has("he is the copy's all the same", wait(lambda: "10.77.0.7:4003" in cleave("show")[1], 5) and cleave("show")[1] or "", "10.77.0.7:4003")
+    same("and the original has not heard of him", "10.77.0.7:4003" in known("mch_0"), False)
+    same("but the copy", "10.77.0.7:4003" in known(copy()), True)
     is_replaced(*end(), clients, comers, "original")
     ends_well(come)
 

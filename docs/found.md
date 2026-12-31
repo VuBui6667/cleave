@@ -64,6 +64,10 @@ may save somebody else's.
 - A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit. Nothing promises
   that it stays so.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
+- **What has just been started may be stopped again** (0.1.28). On a bad network we had a machine stopped and started,
+  and it ran. When we wanted to do something in it a moment later its phase was `stopped`, though nobody had asked for
+  that any more. That was once in 982 rounds. We believe that an order from before was still on its way, and have not
+  proved it. Whoever starts a machine to use it looks once more whether it still runs.
 - `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine" (0.1.23).
 - While a machine moves, its memory is there twice. On a small host that is easily more than there is.
 - A pool in a file on the worker's disk only grows. What is removed is used again, but the file does not shrink.

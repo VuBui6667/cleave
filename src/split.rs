@@ -32,11 +32,11 @@ const SHORT: Duration = Duration::from_millis(5);
 /// The live move reads all of the copy's memory, and so does the copy itself when
 /// it wakes. Those whom it has been given would wait for both, so they are
 /// served once before, if they want something. This is how long at most.
-const TO_SERVE: Duration = Duration::from_secs(5);
+const TO_SERVE: Duration = Duration::from_secs(1);
 /// Whoever wants nothing hears nothing. Once somebody has been served, and then nobody
 /// more for so long, the others are such: until the copy has moved all of them need this
 /// worker, and are lost with it.
-const ALL_WHO_ASKED: Duration = Duration::from_millis(500);
+const ALL_WHO_ASKED: Duration = Duration::from_millis(250);
 /// How long after its end something may still be said on a connection,
 /// while the copy is only waited for.
 const LAST_WORDS_NOW: Duration = Duration::from_secs(3);
@@ -45,11 +45,16 @@ const NOW_AND_THEN: Duration = Duration::from_secs(5);
 /// How much longer than it may take a machine may be with its answer, or the
 /// kernel with letting everybody ask again.
 const A_WHILE: Duration = Duration::from_secs(1);
+/// How often a machine is captured at most before anybody waits, and when that was short enough.
+const CAPTURES: u32 = 5;
+const IS_SHORT: Duration = Duration::from_secs(1);
 /// How long a machine is listened to at most, before it is copied.
 const LISTEN: Duration = Duration::from_hours(1);
 /// How long nobody new is let in while a copy is told of the ways, at most, the first
 /// time that it is tried. As a rule that takes a fifth of a second.
 const TO_BE_TOLD: Duration = Duration::from_secs(3);
+/// How often it is tried to move a copy for which there was no room on the other worker.
+const TO_MOVE: Duration = Duration::from_secs(30);
 /// How long it may take to say so.
 const TO_SAY: Duration = Duration::from_secs(10);
 /// How long whoever is himself a client of somebody has for his answers, in
@@ -231,6 +236,9 @@ pub struct Away {
     /// whatever becomes of the original: he is for the copy that was made after it.
     #[serde(default)]
     pub past: bool,
+    /// The copy could not go to this worker yet: whoever is with it needs the original's still.
+    #[serde(default)]
+    pub stays: Option<String>,
     /// Nothing leads to the copy any more, and it is being removed, or that is done. By now its
     /// address and its ports may be those of another copy, and nothing is to be said of them.
     #[serde(default)]
@@ -474,6 +482,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         drains: false,
         until: None,
         past: false,
+        stays: None,
         cleared: false,
     };
     if away.shared {
@@ -569,9 +578,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     vx::ask(id, &away.place, LONG, &keep)
         .flatten()
         .context("giving the machine its address a second time")?;
-    // One capture while everything runs, so that the next has little to save.
-    let first = vx::make(&["machine", "capture", id, "--name", name])?;
-    vx::run(&["point", "wait", &first])?;
+    capture_until_short(id, name)?;
     clock.say("ready to hold");
     step("ready");
 
@@ -665,6 +672,25 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         held.since.elapsed().as_millis()
     ));
     step("given");
+    Ok(())
+}
+
+/// Captures the machine while everything runs, so that the capture for which everybody waits has
+/// little to save: only what is written after the last one. The first one saves all of the
+/// memory, and what is written meanwhile is much if that takes long. So it is done again until
+/// it gets no shorter.
+fn capture_until_short(id: &str, name: &str) -> Result<()> {
+    let mut before = None::<Duration>;
+    for _ in 0..CAPTURES {
+        let since = Instant::now();
+        let point = vx::make(&["machine", "capture", id, "--name", name])?;
+        vx::run(&["point", "wait", &point])?;
+        let took = since.elapsed();
+        if took < IS_SHORT || before.is_some_and(|before| took > before * 3 / 4) {
+            break;
+        }
+        before = Some(took);
+    }
     Ok(())
 }
 
@@ -947,6 +973,12 @@ fn hand_over(
     }
     let fenced = held.copy(clock, machine, &point, name)?;
     let copy = &fenced.copy;
+    // While it comes to itself: so whoever is to come to it directly need not wait for that.
+    let doors = away.direct.as_ref().map(|_| {
+        let (machine, ports) = (cut.machine.clone(), away.doors.ports.clone());
+        let (name, copy) = (cut.name.clone(), copy.id.clone());
+        thread::spawn(move || doors(&machine, &ports, &name, &copy))
+    });
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
     let left = (held.left().as_secs() + 1).to_string();
     let take = ["take", &away.place, "--address", &address, "--own", &own];
@@ -974,6 +1006,10 @@ fn hand_over(
     }
     if let Some(first) = &order.first {
         vx::inside(&copy.id, first).context("what the copy does first")?;
+    }
+    // If it has none yet it gets them later.
+    if let (Some(doors), Some(direct)) = (doors, &mut cut.work.split.direct) {
+        direct.doors = doors.join().expect("no panic").unwrap_or_default();
     }
     cut.work.split.copy = Some(copy.id.clone());
     cut.write()?;
@@ -1200,16 +1236,23 @@ fn are_direct(away: &Away, copy: &str, led: &[Caller]) -> Result<String> {
     Ok(said)
 }
 
-/// Gets the copy public ports of its own, beside those of the original.
-fn open_doors(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
+/// Gets the copy public ports of its own, beside those of the original. Gives those that it
+/// has if this is done again.
+fn doors(machine: &str, ports: &[u16], name: &str, copy: &str) -> Result<Vec<edge::Door>> {
     let mut doors = vec![];
-    for port in vx::Port::of(&cut.machine, &away.doors.ports)? {
+    for port in vx::Port::of(machine, ports)? {
         doors.push(edge::Door {
             known: port.at,
-            copy: port.beside(&cut.name, copy)?,
+            copy: port.beside(name, copy)?,
             port: port.port,
         });
     }
+    Ok(doors)
+}
+
+/// The same, if there was none when it was made.
+fn open_doors(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
+    let doors = doors(&cut.machine, &away.doors.ports, &cut.name, copy)?;
     step("doors");
     is_done(cut, |away| {
         if let Some(direct) = &mut away.direct {
@@ -1302,6 +1345,70 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
             }
         })?;
     }
+    // If this worker has started again before the copy had left it, the copy has as well, and
+    // nothing can be done for those who were there: whoever stays with the cut says so.
+    let is_over = away.is_alone() && is_lost(cut, away);
+    let copy = away.copy.as_deref().filter(|_| !is_over);
+    let to = away.to.as_deref().zip(copy).filter(|_| !away.drains);
+    // Until the copy has left this worker, and those from outside come to it directly, all of
+    // them are lost with it. So that comes first, and what is still to be done in the two
+    // machines goes on beside it.
+    let led = thread::scope(|scope| -> Result<_> {
+        let ends = scope.spawn(|| part(cut, away, copy));
+        let led = go_there(cut, away, to, clock);
+        ends.join().expect("no panic")?;
+        led
+    })?;
+    // It is a machine as the original is, and may speak to the same.
+    if let Some(copy) = copy
+        && !away.sends.is_empty()
+    {
+        match vx::let_out(copy, &away.sends) {
+            Err(error) if vx::runs(copy)? => {
+                return Err(error.context("letting the copy speak to the outside"));
+            }
+            _ => is_done(cut, |away| away.sends = vec![])?,
+        }
+    }
+    if let Some((worker, copy)) = to {
+        are_served(cut)?;
+        match (vx::go(copy, worker), clock) {
+            (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
+            (Ok(()), None) => {}
+            // It is reached all the same, and can go later.
+            (Err(error), _) => {
+                note!(
+                    "the copy stays where it is, and whoever is with it needs this worker still. \
+                     That it moves to {worker} is tried again every {} s: {error:#}",
+                    TO_MOVE.as_secs()
+                );
+                is_done(cut, |away| away.stays = Some(worker.to_owned()))?;
+            }
+        }
+        step("moved");
+        pins::sweep();
+        is_done(cut, |away| away.to = None)?;
+    }
+    if let (Some(clock), Some(led), Some(copy)) = (clock, led, copy) {
+        match led.and_then(|led| are_direct(away, copy, &led)) {
+            Ok(said) => clock.say(said),
+            // They get there all the same, and this is tried again.
+            Err(error) => note!("leading those from outside to the copy: {error:#}"),
+        }
+        step("direct");
+    }
+    if let Some(then) = &away.then {
+        // Who is divided stays so, whatever comes of it.
+        if let Err(error) = vx::inside(&cut.machine, then) {
+            note!("what the original was to do then: {error:#}");
+        }
+        is_done(cut, |away| away.then = None)?;
+    }
+    Ok(())
+}
+
+/// Ends in each of the two who is with the other one, and has new ones divided.
+fn part(cut: &Cut, away: &Away, copy: Option<&str>) -> Result<()> {
     // At the original those who have left are gone, as they are for whoever
     // serves them there. One that has started again from another disk knows
     // nothing of them, nor of this program.
@@ -1315,93 +1422,64 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         }
         _ => {}
     }
-    // If this worker has started again before the copy had left it, the copy has as well, and
-    // nothing can be done for those who were there: whoever stays with the cut says so.
-    let is_over = away.is_alone() && is_lost(cut, away);
-    let copy = away.copy.as_ref().filter(|_| !is_over);
-    let to = away.to.as_deref().zip(copy.map(String::as_str));
-    let to = to.filter(|_| !away.drains);
-    if let Some((_, copy)) = to
-        && !ways::are_taken(cut.number)?
-    {
-        go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
-    }
     if away.shared && !away.has_enough() && !away.is_alone() {
         share(cut, away)?;
     }
+    let rest = ["rest", &away.place];
     if let Some(copy) = copy
-        && let Err(error) = away.ask(copy, LONG, &["rest", &away.place]).flatten()
+        && let Err(error) = away.ask(copy, LONG, &rest).flatten()
         && vx::runs(copy)?
     {
         return Err(error.context("ending in the copy who has not come"));
     }
     // Somebody may have left whom the original's server had not accepted yet.
-    let rest = ["rest", &away.place];
     if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
         && vx::runs(&cut.machine)?
         && !vx::lacks(&cut.machine, &away.place)?
     {
         return Err(error.context("ending at the original who has left, and was at its door"));
     }
-    // It is a machine as the original is, and may speak to the same.
-    if let Some(copy) = copy
-        && !away.sends.is_empty()
+    Ok(())
+}
+
+/// Has the copy reached as it is from another worker, and those from outside come to it
+/// directly. Gives how the latter went: without a clock somebody has come after, and looks
+/// first who of the two is there.
+fn go_there(
+    cut: &Cut,
+    away: &Away,
+    to: Option<(&str, &str)>,
+    clock: Option<&Clock>,
+) -> Result<Option<Result<Vec<Caller>>>> {
+    if let Some((_, copy)) = to
+        && !ways::are_taken(cut.number)?
     {
-        match vx::let_out(copy, &away.sends) {
-            Err(error) if vx::runs(copy)? => {
-                return Err(error.context("letting the copy speak to the outside"));
-            }
-            _ => is_done(cut, |away| away.sends = vec![])?,
-        }
+        go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
     }
-    if let Some(then) = &away.then {
-        // Who is divided stays so, whatever comes of it.
-        if let Err(error) = vx::inside(&cut.machine, then) {
-            note!("what the original was to do then: {error:#}");
+    let (Some(_), Some(_), Some(copy), false) = (clock, &away.direct, &away.copy, away.drains)
+    else {
+        return Ok(None);
+    };
+    let is = Edge::of(away, away.is_for_all(), true);
+    let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
+    step("led");
+    Ok(Some(led))
+}
+
+/// Waits until the copy has answered whoever wants something of it, but not for long.
+fn are_served(cut: &Cut) -> Result<()> {
+    let since = Instant::now();
+    let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+    while !before.is_all() && since.elapsed() < TO_SERVE {
+        thread::sleep(Duration::from_millis(20));
+        let now = valve::are_served(cut.number)?;
+        if now.some > before.some || last.is_none() && now.some > 0 {
+            last = Some(Instant::now());
         }
-        is_done(cut, |away| away.then = None)?;
-    }
-    if let Some((worker, copy)) = to {
-        let since = Instant::now();
-        let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
-        while !before.is_all() && since.elapsed() < TO_SERVE {
-            thread::sleep(Duration::from_millis(50));
-            let now = valve::are_served(cut.number)?;
-            if now.some > before.some || last.is_none() && now.some > 0 {
-                last = Some(Instant::now());
-            }
-            if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
-                break;
-            }
-            before = now;
+        if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
+            break;
         }
-        match (vx::go(copy, worker), clock) {
-            (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
-            (Ok(()), None) => {}
-            // It is reached all the same, and can go later.
-            (Err(error), _) => {
-                note!(
-                    "the copy stays where it is until `vx machine move {copy} --to {worker}`: {error:#}"
-                );
-            }
-        }
-        step("moved");
-        pins::sweep();
-        is_done(cut, |away| away.to = None)?;
-    }
-    // Without a clock somebody has come after, and looks first who of the two is
-    // there.
-    if let (Some(clock), Some(_), Some(copy), false) =
-        (clock, &away.direct, &away.copy, away.drains)
-    {
-        let is = Edge::of(away, away.is_for_all(), true);
-        let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
-        match led.and_then(|led| are_direct(away, copy, &led)) {
-            Ok(said) => clock.say(said),
-            // They get there all the same, and this is tried again.
-            Err(error) => note!("leading those from outside to the copy: {error:#}"),
-        }
-        step("direct");
+        before = now;
     }
     Ok(())
 }
@@ -1605,12 +1683,15 @@ pub fn describe(cut: &Cut, away: &Away) -> Result<()> {
         (_, false, Some(next)) => next.how(),
         (_, false, None) => "stands".to_owned(),
     };
+    let still = match (&away.stays, &away.from) {
+        (Some(_), Some(worker)) => format!(", which is still on {worker}"),
+        _ => String::new(),
+    };
     say!(
-        "cut {}: the split of {} {how}, {} at the copy {}; `cleave drain {}` ends it",
+        "cut {}: the split of {} {how}, {} at the copy {copy}{still}; `cleave drain {}` ends it",
         cut.number,
         cut.machine,
         some(left),
-        copy,
         cut.number
     );
     Ok(())
@@ -1816,6 +1897,7 @@ fn tend(cut: &Cut) -> Result<()> {
     let mut unknown = BTreeSet::new();
     let (mut told, mut is_served) = (Told::default(), true);
     let mut looked: Option<Instant> = None;
+    let mut moves = Instant::now();
     let mut goes = Goes::default();
     loop {
         // Whoever wants it to end writes that there.
@@ -1934,6 +2016,11 @@ fn tend(cut: &Cut) -> Result<()> {
                 continue;
             }
         }
+        // While the original starts again there is something else to do.
+        if away.stays.is_some() && !is_between && !away.drains && moves.elapsed() >= TO_MOVE {
+            goes_after_all(cut, away)?;
+            moves = Instant::now();
+        }
         let over = if away.drains {
             LAST_WORDS_NOW
         } else {
@@ -1975,6 +2062,19 @@ fn tend(cut: &Cut) -> Result<()> {
         }
         thread::sleep(Duration::from_secs(1));
     }
+}
+
+/// Moves a copy for which there was no room before, unless somebody else has done that since.
+fn goes_after_all(cut: &Cut, away: &Away) -> Result<()> {
+    let (Some(worker), Some(copy)) = (&away.stays, &away.copy) else {
+        return Ok(());
+    };
+    let is_here = vx::is_on(copy, away.from.as_deref().unwrap_or_default());
+    if is_here.unwrap_or(true) && vx::go(copy, worker).is_err() {
+        return Ok(());
+    }
+    note!("the copy has left this worker");
+    is_done(cut, |away| away.stays = None)
 }
 
 /// The original goes on as it is, and does not start again after all. It believes that it

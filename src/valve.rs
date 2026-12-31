@@ -774,7 +774,9 @@ pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
 /// It is decided in the kernel, where the time for it may be over in the same
 /// moment: between a look and a write from here it could be.
 fn decide(cut: u32, owner: Owner, tap: u32, mac: [u8; 6], copy: Ipv4Addr) -> Result<()> {
-    let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+    // Whoever changes something else of a cut writes all of it, and must not have read it before.
+    let turn = turn()?;
+    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
     let program: &mut SchedClassifier = ebpf
         .program_mut("decide")
         .context("no program decide")?
