@@ -118,7 +118,7 @@ rows)
     # The database has room for a hundred connections if nobody says otherwise, and a server of ours takes up to twenty. A server
     # that dies with its worker leaves them behind there, and it believes in them for two hours: then it asks after half a minute
     # whether anybody is there.
-    LASTS="-c max_connections=300 ${DIES:+-c tcp_keepalives_idle=30 -c tcp_keepalives_interval=10 -c tcp_keepalives_count=3}"
+    LASTS="-c max_connections=${ROOM:-300} ${DIES:+-c tcp_keepalives_idle=30 -c tcp_keepalives_interval=10 -c tcp_keepalives_count=3}"
     BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M "env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres $LASTS")
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
@@ -213,6 +213,7 @@ look() {
     echo "=== LOST in round $(cat "$R/round")"; grep "^    LOST" "$R/heard" | head -n 3; cat "$R/$(cat "$R/round")" "$R/$(cat "$R/round").struck"; date -u +%T
     echo "--- journal"; home 'cat /var/lib/cleave/*.json; tail -n 40 /var/lib/cleave/*.log'
     echo "--- database"; sql "select client_addr, client_port, pid, backend_start, state, wait_event, state_change, left(query, 150) from pg_stat_activity where client_port is not null order by client_port"
+    vx machine logs "$BEHIND" 2>&1 | tail -n 30
     echo "--- database's kernel"; run "$BEHIND" sh -c 'cat /proc/net/tcp'
     for one in $(vx machine list --json | jq -r '.machines[] | select(.name | startswith("cleave-") or startswith("box-")) | .id'); do echo "--- $one $(vx machine get "$one" --json | jq -c '[.name, .node, .phase, .shape.devices]')"; run "$one" sh -c 'cat /proc/net/tcp; ip -br addr; ls -la /var/lib/cleave/* | head -40; cat /var/lib/cleave/*/ways' 2>&1 | head -120; done
     BPF=$(ls /usr/lib/linux-tools/*/bpftool /usr/sbin/bpftool 2>/dev/null | head -n 1)
@@ -325,6 +326,7 @@ if [ $OF = rows ]; then
     # Those that a machine takes itself begin at 32768.
     echo "    $(sql "select count(distinct by) || ' of these processes had a server that went by another port than it knew, and wrote ' || count(*) || ' rows' from rows where port < 32768")"
     echo "    in $(cat "$R"/[0-9]* | grep -c "the server has begun .* since then") rounds it had begun something with the database just before its machine was copied, and that went along as well"
+    echo "    $(vx machine logs "$BEHIND" 2>&1 | grep -c "too many clients") times the database had no room for one more connection"
     # Nobody hangs there for a server that is gone, unless that has died with its worker.
     [ "${DIES:-}" = early ] || HANG=$(sql "select count(*) from pg_stat_activity where client_addr = '$ADDRESS_INSIDE' "); [ "${HANG:-0}" -le $((MANY + 6)) ] || fail "the database has $HANG connections with a server that has $((MANY + 4)) for its clients"
 fi
