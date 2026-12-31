@@ -9,6 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::net::{Ipv4Addr, SocketAddrV4};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -20,8 +21,9 @@ use crate::clients::{self, Chosen, Server, Talk, Who};
 use crate::cut::{self, Clock, Cut, step};
 use crate::edge::{self, Caller};
 use crate::far;
-use crate::held::Held;
+use crate::held::{Fenced, Held};
 use crate::pins;
+use crate::reach;
 use crate::replace::{self, Goes, Next, Seen};
 use crate::sockets::Last;
 use crate::valve::{self, Doors, Flow, Given, LAST_WORDS, Owner, Until, ways};
@@ -55,6 +57,9 @@ const LISTEN: Duration = Duration::from_hours(1);
 /// How long nobody new is let in while a copy is told of the ways, at most, the first
 /// time that it is tried. As a rule that takes a fifth of a second.
 const TO_BE_TOLD: Duration = Duration::from_secs(3);
+/// How long a copy on another worker may take to answer whoever asks whether it is reached, once
+/// it is awake.
+const TO_ANSWER: Duration = Duration::from_secs(1);
 /// How often it is tried to move a copy for which there was no room on the other worker.
 const TO_MOVE: Duration = Duration::from_secs(30);
 /// How long it may take to say so.
@@ -241,6 +246,9 @@ pub struct Away {
     /// The copy could not go to this worker yet: whoever is with it needs the original's still.
     #[serde(default)]
     pub stays: Option<String>,
+    /// The copy was made on this other worker.
+    #[serde(default)]
+    there: Option<String>,
     /// Nothing leads to the copy any more, and it is being removed, or that is done. By now its
     /// address and its ports may be those of another copy, and nothing is to be said of them.
     #[serde(default)]
@@ -485,6 +493,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         until: None,
         past: false,
         stays: None,
+        there: None,
         cleared: false,
     };
     if away.shared {
@@ -580,7 +589,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     vx::ask(id, &away.place, LONG, &keep)
         .flatten()
         .context("giving the machine its address a second time")?;
-    capture_until_short(id, name)?;
+    let there = capture_until_short(id, name, order.to.as_deref())?;
     clock.say("ready to hold");
     step("ready");
 
@@ -659,7 +668,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         ),
     });
     step("held");
-    let done = hand_over(order, clock, cut, machine, &held, quiet, &unled);
+    let done = hand_over(order, clock, cut, machine, &held, quiet, &unled, there);
     let (copy, (came, beside)) = done.map_err(|error| {
         if held.left().is_zero() {
             anyhow!("the copy was not ready within {} s", order.patience)
@@ -680,20 +689,26 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
 /// Captures the machine while everything runs, so that the capture for which everybody waits has
 /// little to save: only what is written after the last one. The first one saves all of the
 /// memory, and what is written meanwhile is much if that takes long. So it is done again until
-/// it gets no shorter.
-fn capture_until_short(id: &str, name: &str) -> Result<()> {
+/// it gets no shorter. If the copy is to be on another worker all of that is brought there as
+/// well, so that it starts there as soon as here. Gives that worker, if this Virtax does so.
+fn capture_until_short<'a>(
+    id: &str,
+    name: &str,
+    mut to: Option<&'a str>,
+) -> Result<Option<&'a str>> {
     let mut before = None::<Duration>;
     for _ in 0..CAPTURES {
         let since = Instant::now();
         let point = vx::make(&["machine", "capture", id, "--name", name])?;
         vx::run(&["point", "wait", &point])?;
+        to = to.filter(|worker| vx::keep_on(&point, worker, LONG).is_ok());
         let took = since.elapsed();
         if took < IS_SHORT || before.is_some_and(|before| took > before * 3 / 4) {
             break;
         }
         before = Some(took);
     }
-    Ok(())
+    Ok(to)
 }
 
 /// Refuses if another machine that goes along is itself about to be somewhere else, or is
@@ -952,6 +967,7 @@ fn may_have_its_own(order: &Order, chosen: &Chosen) -> Result<()> {
 
 /// What is done while the connections are held: gives the copy's id, and how
 /// many have come with it.
+#[expect(clippy::too_many_arguments)]
 fn hand_over(
     order: &Order,
     clock: &Clock,
@@ -960,6 +976,7 @@ fn hand_over(
     held: &Held,
     quiet: Option<(Until, Until)>,
     unled: &Unled,
+    there: Option<&str>,
 ) -> Result<(String, (usize, usize))> {
     let away = &cut.work.split;
     let name = &*cut.name;
@@ -973,23 +990,29 @@ fn hand_over(
              command has been at it, or that took too long"
         );
     }
-    let fenced = held.copy(clock, machine, &point, name)?;
+    let mut is_there = there;
+    let (fenced, (came, beside, late)) = loop {
+        let Some(worker) = is_there else {
+            let fenced = held.copy(clock, machine, &point, name)?;
+            let came = wakes(away, held, &fenced.copy, &[])?;
+            break (fenced, came);
+        };
+        match wakes_there(away, held, machine, worker, &point, name) {
+            Ok(done) => break done,
+            // Everybody waits. If there is time for another one it is made here, and moves later.
+            Err(error) => {
+                note!("no copy on {worker}, so it is made beside the original: {error:#}");
+                is_there = None;
+            }
+        }
+    };
     let copy = &fenced.copy;
-    // While it comes to itself: so whoever is to come to it directly need not wait for that.
+    // So whoever is to come to it directly need not wait for that.
     let doors = away.direct.as_ref().map(|_| {
         let (machine, ports) = (cut.machine.clone(), away.doors.ports.clone());
         let (name, copy) = (cut.name.clone(), copy.id.clone());
         thread::spawn(move || doors(&machine, &ports, &name, &copy))
     });
-    let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
-    let left = (held.left().as_secs() + 1).to_string();
-    let take = ["take", &away.place, "--address", &address, "--own", &own];
-    let take = [&take[..], &["--patience", &left]].concat();
-    let came = vx::until(held.left(), SHORT, || {
-        away.ask(&copy.id, held.left(), &take)
-    })
-    .context("the copy does not answer")??;
-    let (came, beside, late): (usize, usize, Vec<Flow>) = serde_json::from_str(&came)?;
     ensure!(
         came > 0 || away.next.is_some(),
         "nobody of them is connected any more"
@@ -1006,6 +1029,12 @@ fn hand_over(
             some(late.len())
         ));
     }
+    if is_there.is_some() {
+        // From the first moment on it is reached by the way that leads everywhere.
+        let ways = valve::leads_there(cut.number, copy.address)?;
+        teach(&cut.work.split, &copy.id, copy.address, &ways)?;
+        step("taught");
+    }
     if let Some(first) = &order.first {
         vx::inside(&copy.id, first).context("what the copy does first")?;
     }
@@ -1014,9 +1043,70 @@ fn hand_over(
         direct.doors = doors.join().expect("no panic").unwrap_or_default();
     }
     cut.work.split.copy = Some(copy.id.clone());
+    if let Some(worker) = is_there {
+        cut.work.split.there = Some(worker.to_owned());
+        cut.work.split.to = None;
+    }
     cut.write()?;
     step("checked");
     Ok((held.give(fenced)?, (came, beside)))
+}
+
+/// How many clients a copy has, how many connections beside them, and which of these nobody knows
+/// but the copy.
+type Came = (usize, usize, Vec<Flow>);
+
+/// Whom the copy has once it is awake.
+fn wakes(away: &Away, held: &Held, copy: &Machine, more: &[&str]) -> Result<Came> {
+    let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
+    let left = (held.left().as_secs() + 1).to_string();
+    let take = ["take", &away.place, "--address", &address, "--own", &own];
+    let take = [&take[..], &["--patience", &left], more].concat();
+    let came = vx::until(held.left(), SHORT, || {
+        away.ask(&copy.id, held.left(), &take)
+    })
+    .context("the copy does not answer")??;
+    Ok(serde_json::from_str(&came)?)
+}
+
+/// The same with a copy that is made on another worker, and reached from here.
+fn wakes_there(
+    away: &Away,
+    held: &Held,
+    machine: &Machine,
+    worker: &str,
+    point: &str,
+    name: &str,
+) -> Result<(Fenced, Came)> {
+    let fenced = held.copy_there(machine, worker, point, name)?;
+    let copy = &fenced.copy;
+    let until = Instant::now() + held.left();
+    let is_awake = AtomicBool::new(false);
+    let done = thread::scope(|scope| -> Result<_> {
+        let reached = scope.spawn(|| {
+            reach::is_reached(&away.tap, machine.address, copy.address, || {
+                Instant::now() < until && !is_awake.load(Ordering::Relaxed)
+            })
+        });
+        let came = wakes(away, held, copy, &["--hushed"]);
+        // Once it is awake it has a little time to answer.
+        if came.is_ok() && !reached.is_finished() {
+            let since = Instant::now();
+            while !reached.is_finished() && since.elapsed() < TO_ANSWER {
+                thread::sleep(SHORT);
+            }
+        }
+        is_awake.store(true, Ordering::Relaxed);
+        let reached = reached.join().expect("no panic");
+        let came = came?;
+        reached.context("it is not reached from here")?;
+        Ok(came)
+    });
+    if done.is_err() {
+        // Its name is the cut's, so it is removed with all else.
+        let _ = vx::run(&["machine", "stop", &copy.id]);
+    }
+    Ok((fenced, done?))
 }
 
 /// Writes into the journal that something is done which must not be done again.
@@ -1043,7 +1133,14 @@ fn go_far(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
 fn tell(cut: &Cut, away: &Away, copy: &str, within: Duration) -> Result<bool> {
     let all = ways::understand(cut.number, within)?;
     step("understands");
-    let all: Vec<String> = all
+    teach(away, copy, Given::of(cut.number)?.address, &all)?;
+    step("understood");
+    ways::take(cut.number)
+}
+
+/// Tells a copy the ways by which it is reached. From now on it answers by them.
+fn teach(away: &Away, copy: &str, own: Ipv4Addr, ways: &[(Flow, u16)]) -> Result<()> {
+    let all: Vec<String> = ways
         .iter()
         .map(|(flow, way)| format!("{flow} {way}"))
         .collect();
@@ -1052,14 +1149,10 @@ fn tell(cut: &Cut, away: &Away, copy: &str, within: Duration) -> Result<bool> {
         &format!("{}/{}", away.place, far::FILE),
         &all.join("\n"),
     )?;
-    let (address, own) = (
-        away.doors.address.to_string(),
-        Given::of(cut.number)?.address.to_string(),
-    );
+    let (address, own) = (away.doors.address.to_string(), own.to_string());
     let go = ["go-far", &away.place, "--address", &address, "--own", &own];
     away.ask(copy, LONG, &go)??;
-    step("understood");
-    ways::take(cut.number)
+    Ok(())
 }
 
 /// What is to be at the edge.
@@ -1352,6 +1445,19 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     let is_over = away.is_alone() && is_lost(cut, away);
     let copy = away.copy.as_deref().filter(|_| !is_over);
     let to = away.to.as_deref().zip(copy).filter(|_| !away.drains);
+    if let (Some(worker), Some(copy)) = (&away.there, copy) {
+        // Everybody is its own now, and nobody else speaks for them.
+        let own = given.address.to_string();
+        if let Err(error) = away.ask(copy, LONG, &["speak", "--own", &own]).flatten()
+            && vx::runs(copy)?
+        {
+            return Err(error.context("letting the copy speak"));
+        }
+        if let Some(clock) = clock {
+            clock.say(format_args!("the copy runs on {worker}"));
+        }
+        step("speaks");
+    }
     // Until the copy has left this worker, and those from outside come to it directly, all of
     // them are lost with it. So that comes first, and what is still to be done in the two
     // machines goes on beside it.

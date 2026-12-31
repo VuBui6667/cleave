@@ -1,0 +1,1734 @@
+=== 7fc1463, the program of release 0.2.2: twelve runners at once, each with a Virtax of its own and a bad network, for 40 minutes
+=== runner 1, 09:52 to 10:39: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=2 BADLY=1 APART=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-1 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1973ms
+    rtt min/avg/max/mdev = 2.501/3.914/5.569/0.754 ms
+    round 1: 16 went on with the copy, held for 406 ms; killed: second, after 0.33 s
+    minute 1: 16 are there, 80 have come, 2,563 rows; the longest wait of this minute 1.60 s
+    round 2: 1 went on with the copy, held for 402 ms; killed: all, after 14.78 s
+    round 3: nobody went on with the copy
+    round 4: nobody went on with the copy; killed: all, after 0.44 s
+    minute 2: 16 are there, 149 have come, 5,100 rows; the longest wait of this minute 2.08 s
+    round 5: 16 went on with the copy, held for 431 ms
+    round 6: nobody went on with the copy; killed: command, after 0.71 s from the decision
+    minute 3: 16 are there, 217 have come, 7,656 rows; the longest wait of this minute 2.29 s
+    round 7: nobody went on with the copy; killed: second, after 5.69 s
+    round 8: 3 went on with the copy, held for 443 ms; killed: all, after 9.47 s
+    round 9: nobody went on with the copy; killed: command, after 0.18 s
+    round 10: nobody went on with the copy; killed: all, after 0.30 s from the decision
+    minute 4: 16 are there, 287 have come, 10,176 rows; the longest wait of this minute 4.60 s
+    round 11: 1 went on with the copy, held for 445 ms
+    round 12: 1 went on with the copy, held for 431 ms
+    minute 5: 16 are there, 362 have come, 13,028 rows; the longest wait of this minute 1.07 s
+    round 13: 4 went on with the copy, held for 499 ms; killed: second, after 0.62 s from the decision
+    round 14: 3 went on with the copy, held for 548 ms; killed: all, after 10.02 s
+    minute 6: 16 are there, 436 have come, 15,532 rows; the longest wait of this minute 3.87 s
+    round 15: nobody went on with the copy
+    round 16: 9 went on with the copy, held for 521 ms; killed: all, after 14.44 s
+    minute 7: 16 are there, 508 have come, 18,092 rows; the longest wait of this minute 4.77 s
+    round 17: nobody went on with the copy
+    round 18: nobody went on with the copy; killed: command, after 0.57 s
+    round 19: 5 went on with the copy, held for 562 ms; killed: second, after 1.05 s
+    minute 8: 16 are there, 582 have come, 20,771 rows; the longest wait of this minute 3.27 s
+    round 20: 5 went on with the copy, held for 573 ms; killed: all, after 0.78 s from the decision
+    round 21: 1 went on with the copy, held for 491 ms; killed: command, after 0.48 s from the decision
+    minute 9: 16 are there, 649 have come, 23,203 rows; the longest wait of this minute 3.68 s
+    round 22: 1 went on with the copy, held for 540 ms; killed: all, after 0.72 s from the decision
+    round 23: 1 went on with the copy, held for 519 ms
+    round 24: 1 went on with the copy, held for 488 ms; killed: command, after 10.03 s
+    minute 10: 16 are there, 724 have come, 26,027 rows; the longest wait of this minute 3.67 s
+    round 25: 2 went on with the copy, held for 536 ms; killed: second, after 0.81 s
+    round 26: nobody went on with the copy; killed: all, after 0.12 s
+    minute 11: 16 are there, 801 have come, 28,483 rows; the longest wait of this minute 3.68 s
+    round 27: 16 went on with the copy, held for 472 ms; killed: command, after 16.12 s
+    round 28: 1 went on with the copy, held for 515 ms; killed: all, after 0.73 s from the decision
+    minute 12: 16 are there, 873 have come, 31,327 rows; the longest wait of this minute 3.33 s
+    round 29: 2 went on with the copy, held for 491 ms
+    round 30: 1 went on with the copy, held for 601 ms
+    round 31: 2 went on with the copy, held for 507 ms; killed: second, after 1.25 s
+    minute 13: 16 are there, 949 have come, 33,780 rows; the longest wait of this minute 3.27 s
+    round 32: 1 went on with the copy, held for 680 ms; killed: all, after 0.27 s from the decision
+    round 33: nobody went on with the copy
+    minute 14: 16 are there, 1,020 have come, 36,167 rows; the longest wait of this minute 3.69 s
+    round 34: 11 went on with the copy, held for 487 ms; killed: all, after 20.00 s
+    minute 15: 16 are there, 1,096 have come, 38,269 rows; the longest wait of this minute 3.59 s
+    round 35: nobody went on with the copy
+    round 36: 2 went on with the copy, held for 547 ms; killed: command, after 10.66 s
+    round 37: nobody went on with the copy; killed: second, after 1.37 s
+    minute 16: 16 are there, 1,167 have come, 40,775 rows; the longest wait of this minute 6.69 s
+    round 38: nobody went on with the copy; killed: all, after 0.52 s
+    round 39: nobody went on with the copy; killed: command, after 0.58 s
+    round 40: 16 went on with the copy, held for 541 ms; killed: all, after 19.65 s
+    minute 17: 16 are there, 1,243 have come, 43,246 rows; the longest wait of this minute 3.86 s
+    round 41: 1 went on with the copy, held for 508 ms
+    round 42: 1 went on with the copy, held for 469 ms; killed: command, after 7.50 s
+    minute 18: 16 are there, 1,325 have come, 45,519 rows; the longest wait of this minute 3.71 s
+    round 43: nobody went on with the copy; killed: second, after 9.83 s
+    round 44: nobody went on with the copy; killed: all, after 0.17 s
+    round 45: 12 went on with the copy, held for 623 ms; killed: command, after 16.03 s
+    minute 19: 16 are there, 1,395 have come, 47,977 rows; the longest wait of this minute 7.52 s
+    round 46: 3 went on with the copy, held for 537 ms; killed: all, after 13.18 s
+    minute 20: 16 are there, 1,468 have come, 50,637 rows; the longest wait of this minute 1.93 s
+    round 47: 1 went on with the copy, held for 492 ms
+    round 48: 1 went on with the copy, held for 513 ms; killed: command, after 23.66 s
+    round 49: 1 went on with the copy, held for 518 ms; killed: second, after 0.45 s
+    minute 21: 16 are there, 1,538 have come, 53,080 rows; the longest wait of this minute 3.34 s
+    round 50: 2 went on with the copy, held for 637 ms; killed: all, after 0.66 s from the decision
+    minute 22: 16 are there, 1,616 have come, 55,686 rows; the longest wait of this minute 3.67 s
+    round 51: 2 went on with the copy, held for 605 ms; killed: command, after 0.78 s from the decision
+    round 52: 2 went on with the copy, held for 532 ms; killed: all, after 0.39 s from the decision
+    minute 23: 16 are there, 1,693 have come, 58,173 rows; the longest wait of this minute 3.56 s
+    round 53: nobody went on with the copy
+    round 54: 1 went on with the copy, held for 534 ms; killed: command, after 0.78 s from the decision
+    minute 24: 16 are there, 1,764 have come, 60,680 rows; the longest wait of this minute 1.60 s
+    round 55: 3 went on with the copy, held for 549 ms; killed: second, after 0.07 s
+    round 56: 6 went on with the copy, held for 584 ms; killed: all, after 0.10 s from the decision
+    minute 25: 16 are there, 1,836 have come, 63,016 rows; the longest wait of this minute 4.11 s
+    round 57: 1 went on with the copy, held for 595 ms; killed: command, after 0.03 s from the decision
+    minute 26: 16 are there, 1,907 have come, 65,166 rows; the longest wait of this minute 3.66 s
+    round 58: 4 went on with the copy, held for 519 ms; killed: all, after 1.37 s
+    round 59: 2 went on with the copy, held for 499 ms
+    round 60: nobody went on with the copy; killed: command, after 10.87 s
+    minute 27: 16 are there, 1,983 have come, 67,577 rows; the longest wait of this minute 3.84 s
+    round 61: nobody went on with the copy; killed: second, after 0.73 s from the decision
+    WAITED until 10:26:13 port 54054: 13.90 s for an answer
+    round 62: nobody went on with the copy; killed: all, after 1.14 s
+    minute 28: 16 are there, 2,049 have come, 69,686 rows; the longest wait of this minute 13.90 s
+    round 63: 16 went on with the copy, held for 592 ms; killed: command, after 8.93 s
+    round 64: nobody went on with the copy; killed: all, after 0.34 s
+    round 65: 11 went on with the copy, held for 539 ms
+    round 66: nobody went on with the copy; killed: command, after 0.47 s
+    minute 29: 16 are there, 2,126 have come, 72,014 rows; the longest wait of this minute 3.58 s
+    round 67: 2 went on with the copy, held for 556 ms; killed: second, after 1.47 s
+    round 68: 1 went on with the copy, held for 602 ms; killed: all, after 2.86 s
+    minute 30: 16 are there, 2,194 have come, 74,322 rows; the longest wait of this minute 6.94 s
+    round 69: 2 went on with the copy, held for 572 ms; killed: command, after 0.16 s from the decision
+    minute 31: 16 are there, 2,268 have come, 76,596 rows; the longest wait of this minute 3.70 s
+    round 70: 2 went on with the copy, held for 591 ms; killed: all, after 27.63 s
+    round 71: 16 went on with the copy, held for 536 ms
+    round 72: nobody went on with the copy; killed: command, after 0.71 s
+    minute 32: 16 are there, 2,343 have come, 79,067 rows; the longest wait of this minute 3.94 s
+    round 73: 5 went on with the copy, held for 601 ms; killed: second, after 1.40 s
+    round 74: 2 went on with the copy, held for 774 ms; killed: all, after 0.75 s from the decision
+    minute 33: 16 are there, 2,418 have come, 81,592 rows; the longest wait of this minute 3.79 s
+    round 75: 1 went on with the copy, held for 621 ms; killed: command, after 0.13 s from the decision
+    round 76: 3 went on with the copy, held for 579 ms; killed: all, after 0.31 s from the decision
+    minute 34: 16 are there, 2,491 have come, 83,948 rows; the longest wait of this minute 6.70 s
+    round 77: 2 went on with the copy, held for 629 ms
+    round 78: nobody went on with the copy; killed: command, after 12.22 s
+    minute 35: 16 are there, 2,570 have come, 86,577 rows; the longest wait of this minute 1.84 s
+    round 79: 1 went on with the copy, held for 687 ms; killed: second, after 0.02 s from the decision
+    round 80: 2 went on with the copy, held for 688 ms; killed: all, after 0.56 s from the decision
+    minute 36: 16 are there, 2,639 have come, 89,127 rows; the longest wait of this minute 3.63 s
+    round 81: 1 went on with the copy, held for 537 ms; killed: command, after 9.01 s
+    round 82: 3 went on with the copy, held for 545 ms; killed: all, after 8.65 s
+    minute 37: 16 are there, 2,718 have come, 91,532 rows; the longest wait of this minute 1.76 s
+    round 83: 2 went on with the copy, held for 646 ms
+    round 84: nobody went on with the copy
+    minute 38: 16 are there, 2,788 have come, 93,778 rows; the longest wait of this minute 3.61 s
+    round 85: 3 went on with the copy, held for 620 ms; killed: second, after 0.76 s
+    round 86: nobody went on with the copy; killed: all, after 0.44 s
+    round 87: 15 went on with the copy, held for 587 ms; killed: command, after 0.17 s from the decision
+    minute 39: 16 are there, 2,863 have come, 96,263 rows; the longest wait of this minute 3.01 s
+    round 88: 2 went on with the copy, held for 580 ms; killed: all, after 13.29 s
+    minute 40: 6 are there, 2,929 have come, 98,745 rows; the longest wait of this minute 3.30 s
+    77 versions of the server have answered, and nobody got an older one than somebody before him
+    2,929 clients in 40 minutes, 16 at a time: 98,751 rows, each of them said to be there, and nobody lost a connection; the longest wait was 13.90 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    78 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 98751 rows of 2929 clients, 0 of them twice, written by 77 versions of the server, by 1189 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    88 rounds, in 68 of them the command was killed; 257 clients went on with a copy, held for 402 to 774 ms, 540 in the middle
+rows-1: OK
+=== runner 2, 09:13 to 09:59: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=3 BADLY=1 INSIDE=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-2 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1969ms
+    rtt min/avg/max/mdev = 2.169/3.988/5.609/0.766 ms
+    round 1: 16 went on with the copy, held for 303 ms; killed: second, after 1.16 s
+    minute 1: 16 are there, 81 have come, 2,637 rows; the longest wait of this minute 3.57 s
+    round 2: 1 went on with the copy, held for 312 ms; killed: all, after 0.69 s from the decision
+    round 3: 2 went on with the copy, held for 295 ms; killed: command, after 0.17 s from the decision
+    round 4: 3 went on with the copy, held for 302 ms; killed: all, after 2.93 s
+    minute 2: 16 are there, 155 have come, 5,174 rows; the longest wait of this minute 1.02 s
+    round 5: nobody went on with the copy
+    round 6: nobody went on with the copy; killed: command, after 1.05 s
+    round 7: 1 went on with the copy, held for 313 ms; killed: second, after 1.13 s
+    minute 3: 16 are there, 226 have come, 8,000 rows; the longest wait of this minute 1.02 s
+    round 8: 2 went on with the copy, held for 331 ms; killed: all, after 0.26 s from the decision
+    round 9: 1 went on with the copy, held for 322 ms; killed: command, after 0.79 s from the decision
+    minute 4: 16 are there, 298 have come, 10,469 rows; the longest wait of this minute 7.06 s
+    round 10: 1 went on with the copy, held for 302 ms; killed: all, after 0.01 s from the decision
+    round 11: 1 went on with the copy, held for 306 ms
+    round 12: 1 went on with the copy, held for 324 ms; killed: command, after 0.40 s from the decision
+    round 13: nobody went on with the copy; killed: second, after 0.13 s from the decision
+    minute 5: 16 are there, 369 have come, 12,954 rows; the longest wait of this minute 3.25 s
+    round 14: nobody went on with the copy; killed: all, after 0.55 s
+    WAITED until 09:24:01 port 53978: 19.54 s for a connection, and asked 9 times
+    round 15: 14 went on with the copy, held for 308 ms; killed: command, after 23.74 s
+    round 16: nobody went on with the copy; killed: all, after 0.80 s
+    WAITED until 09:24:41 port 47866: 19.51 s for a connection, and asked 9 times
+    minute 6: 16 are there, 438 have come, 14,869 rows; the longest wait of this minute 19.54 s
+    round 17: 12 went on with the copy, held for 321 ms
+    round 18: nobody went on with the copy; killed: command, after 0.32 s
+    round 19: 5 went on with the copy, held for 300 ms; killed: second, after 0.51 s
+    minute 7: 16 are there, 512 have come, 17,445 rows; the longest wait of this minute 1.82 s
+    round 20: 1 went on with the copy, held for 302 ms; killed: all, after 11.71 s
+    round 21: 1 went on with the copy, held for 321 ms; killed: command, after 0.31 s from the decision
+    round 22: nobody went on with the copy; killed: all, after 0.39 s from the decision
+    minute 8: 16 are there, 591 have come, 20,125 rows; the longest wait of this minute 1.56 s
+    round 23: nobody went on with the copy
+    round 24: 1 went on with the copy, held for 334 ms
+    round 25: 9 went on with the copy, held for 322 ms; killed: second, after 20.16 s
+    minute 9: 16 are there, 661 have come, 22,616 rows; the longest wait of this minute 1.82 s
+    round 26: nobody went on with the copy; killed: all, after 0.69 s
+    round 27: 16 went on with the copy, held for 334 ms; killed: command, after 0.70 s from the decision
+    minute 10: 16 are there, 736 have come, 25,273 rows; the longest wait of this minute 11.26 s
+    round 28: nobody went on with the copy; killed: all, after 10.46 s
+    round 29: nobody went on with the copy
+    round 30: nobody went on with the copy; killed: command, after 0.23 s from the decision
+    round 31: 1 went on with the copy, held for 346 ms; killed: second, after 0.68 s from the decision
+    minute 11: 16 are there, 809 have come, 27,695 rows; the longest wait of this minute 3.56 s
+    round 32: 1 went on with the copy, held for 325 ms; killed: all, after 23.47 s
+    round 33: 1 went on with the copy, held for 346 ms; killed: command, after 0.37 s from the decision
+    minute 12: 16 are there, 881 have come, 30,285 rows; the longest wait of this minute 4.42 s
+    round 34: 1 went on with the copy, held for 323 ms; killed: all, after 1.11 s
+    round 35: 2 went on with the copy, held for 341 ms
+    round 36: nobody went on with the copy; killed: command, after 4.08 s
+    minute 13: 16 are there, 951 have come, 33,080 rows; the longest wait of this minute 1.09 s
+    round 37: 1 went on with the copy, held for 333 ms; killed: second, after 0.26 s from the decision
+    round 38: 1 went on with the copy, held for 346 ms; killed: all, after 0.16 s from the decision
+    round 39: nobody went on with the copy; killed: command, after 0.91 s
+    minute 14: 16 are there, 1,022 have come, 35,646 rows; the longest wait of this minute 1.03 s
+    round 40: nobody went on with the copy; killed: all, after 1.21 s
+    round 41: 3 went on with the copy, held for 325 ms
+    round 42: nobody went on with the copy; killed: command, after 0.45 s from the decision
+    minute 15: 16 are there, 1,095 have come, 38,447 rows; the longest wait of this minute 1.03 s
+    round 43: 3 went on with the copy, held for 379 ms; killed: second, after 0.56 s from the decision
+    round 44: nobody went on with the copy; killed: all, after 0.59 s
+    round 45: 15 went on with the copy, held for 349 ms; killed: command, after 0.05 s from the decision
+    minute 16: 16 are there, 1,167 have come, 40,853 rows; the longest wait of this minute 11.34 s
+    round 46: 2 went on with the copy, held for 348 ms; killed: all, after 27.65 s
+    round 47: 16 went on with the copy, held for 338 ms
+    minute 17: 16 are there, 1,235 have come, 43,383 rows; the longest wait of this minute 3.73 s
+    round 48: 1 went on with the copy, held for 375 ms; killed: command, after 1.09 s
+    round 49: nobody went on with the copy; killed: second, after 1.45 s
+    round 50: nobody went on with the copy; killed: all, after 0.24 s
+    minute 18: 16 are there, 1,307 have come, 46,072 rows; the longest wait of this minute 1.08 s
+    round 51: 16 went on with the copy, held for 402 ms; killed: command, after 0.27 s from the decision
+    round 52: nobody went on with the copy; killed: all, after 29.28 s
+    minute 19: 16 are there, 1,378 have come, 49,044 rows; the longest wait of this minute 1.01 s
+    round 53: 16 went on with the copy, held for 339 ms
+    round 54: 1 went on with the copy, held for 338 ms
+    minute 20: 16 are there, 1,456 have come, 51,571 rows; the longest wait of this minute 1.75 s
+    round 55: 15 went on with the copy, held for 359 ms; killed: second, after 0.65 s
+    round 56: nobody went on with the copy; killed: all, after 0.88 s
+    WAITED until 09:39:11 port 39968: 19.47 s for a connection, and asked 9 times
+    round 57: 13 went on with the copy, held for 347 ms; killed: command, after 0.21 s from the decision
+    minute 21: 16 are there, 1,523 have come, 53,746 rows; the longest wait of this minute 19.47 s
+    round 58: nobody went on with the copy; killed: all, after 0.12 s
+    round 59: 12 went on with the copy, held for 385 ms
+    round 60: nobody went on with the copy; killed: command, after 0.60 s
+    round 61: 4 went on with the copy, held for 359 ms; killed: second, after 0.58 s from the decision
+    minute 22: 16 are there, 1,599 have come, 56,197 rows; the longest wait of this minute 3.48 s
+    round 62: 1 went on with the copy, held for 373 ms; killed: all, after 4.53 s
+    round 63: nobody went on with the copy
+    round 64: nobody went on with the copy; killed: all, after 0.70 s
+    minute 23: 16 are there, 1,673 have come, 58,733 rows; the longest wait of this minute 11.26 s
+    round 65: 16 went on with the copy, held for 381 ms
+    round 66: nobody went on with the copy; killed: command, after 0.75 s from the decision
+    round 67: 2 went on with the copy, held for 387 ms; killed: second, after 9.60 s
+    minute 24: 16 are there, 1,750 have come, 61,320 rows; the longest wait of this minute 1.55 s
+    round 68: nobody went on with the copy; killed: all, after 1.44 s
+    round 69: nobody went on with the copy; killed: command, after 0.07 s from the decision
+    minute 25: 16 are there, 1,819 have come, 63,819 rows; the longest wait of this minute 7.16 s
+    round 70: 2 went on with the copy, held for 388 ms; killed: all, after 0.57 s from the decision
+    round 71: nobody went on with the copy
+    round 72: 2 went on with the copy, held for 394 ms; killed: command, after 5.05 s
+    round 73: nobody went on with the copy; killed: second, after 0.28 s from the decision
+    minute 26: 16 are there, 1,897 have come, 66,470 rows; the longest wait of this minute 1.21 s
+    round 74: 4 went on with the copy, held for 397 ms; killed: all, after 1.04 s
+    round 75: nobody went on with the copy; killed: command, after 0.40 s
+    minute 27: 16 are there, 1,980 have come, 69,613 rows; the longest wait of this minute 1.01 s
+    round 76: 5 went on with the copy, held for 395 ms; killed: all, after 0.63 s from the decision
+    round 77: nobody went on with the copy
+    round 78: nobody went on with the copy; killed: command, after 0.34 s
+    minute 28: 16 are there, 2,052 have come, 72,305 rows; the longest wait of this minute 3.20 s
+    round 79: 4 went on with the copy, held for 389 ms; killed: second, after 5.20 s
+    round 80: nobody went on with the copy; killed: all, after 0.73 s
+    round 81: 11 went on with the copy, held for 414 ms; killed: command, after 0.66 s from the decision
+    minute 29: 16 are there, 2,136 have come, 74,935 rows; the longest wait of this minute 11.38 s
+    round 82: 1 went on with the copy, held for 378 ms; killed: all, after 10.37 s
+    round 83: nobody went on with the copy
+    minute 30: 16 are there, 2,202 have come, 77,517 rows; the longest wait of this minute 1.73 s
+    round 84: nobody went on with the copy
+    round 85: 4 went on with the copy, held for 413 ms; killed: second, after 1.27 s
+    minute 31: 16 are there, 2,271 have come, 80,587 rows; the longest wait of this minute 1.02 s
+    round 86: 2 went on with the copy, held for 436 ms; killed: all, after 29.98 s
+    round 87: nobody went on with the copy; killed: command, after 0.92 s
+    minute 32: 16 are there, 2,341 have come, 83,564 rows; the longest wait of this minute 1.01 s
+    round 88: 5 went on with the copy, held for 451 ms; killed: all, after 0.24 s from the decision
+    round 89: nobody went on with the copy
+    minute 33: 16 are there, 2,410 have come, 86,197 rows; the longest wait of this minute 3.99 s
+    round 90: nobody went on with the copy; killed: command, after 13.16 s
+    round 91: nobody went on with the copy; killed: second, after 0.84 s
+    minute 34: 16 are there, 2,483 have come, 88,635 rows; the longest wait of this minute 1.32 s
+    round 92: nobody went on with the copy; killed: all, after 0.12 s from the decision
+    round 93: nobody went on with the copy; killed: command, after 0.93 s
+    minute 35: 16 are there, 2,557 have come, 91,292 rows; the longest wait of this minute 1.03 s
+    round 94: 5 went on with the copy, held for 382 ms; killed: all, after 0.65 s from the decision
+    round 95: nobody went on with the copy
+    round 96: 1 went on with the copy, held for 415 ms; killed: command, after 0.14 s from the decision
+    minute 36: 16 are there, 2,627 have come, 94,189 rows; the longest wait of this minute 1.03 s
+    round 97: nobody went on with the copy; killed: second, after 18.45 s
+    minute 37: 16 are there, 2,697 have come, 97,041 rows; the longest wait of this minute 2.48 s
+    round 98: 1 went on with the copy, held for 432 ms; killed: all, after 1.33 s
+    round 99: nobody went on with the copy; killed: command, after 26.37 s
+    minute 38: 16 are there, 2,762 have come, 99,644 rows; the longest wait of this minute 1.26 s
+    round 100: nobody went on with the copy; killed: all, after 23.83 s
+    round 101: 1 went on with the copy, held for 430 ms
+    round 102: nobody went on with the copy; killed: command, after 0.52 s
+    minute 39: 16 are there, 2,832 have come, 102,279 rows; the longest wait of this minute 1.74 s
+    round 103: nobody went on with the copy; killed: second, after 0.08 s from the decision
+    minute 40: 4 are there, 2,902 have come, 105,201 rows; the longest wait of this minute 0.31 s
+    88 versions of the server have answered, and nobody got an older one than somebody before him
+    2,902 clients in 40 minutes, 16 at a time: 105,203 rows, each of them said to be there, and nobody lost a connection; the longest wait was 19.54 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    80 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 105203 rows of 2902 clients, 0 of them twice, written by 88 versions of the server, by 1297 processes of the database; they are just those that somebody was told of
+    1 of these processes had a server that went by another port than it knew, and wrote 186 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    103 rounds, in 82 of them the command was killed; 280 clients went on with a copy, held for 295 to 451 ms, 346 in the middle
+rows-2: OK
+=== runner 3, 09:57 to 10:46: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=2 BADLY=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-3 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1971ms
+    rtt min/avg/max/mdev = 2.615/3.794/5.522/0.838 ms
+    round 1: 16 went on with the copy, held for 538 ms; killed: second, after 0.24 s from the decision
+    minute 1: 16 are there, 77 have come, 2,566 rows; the longest wait of this minute 1.60 s
+    round 2: 2 went on with the copy, held for 483 ms; killed: all, after 29.03 s
+    round 3: 15 went on with the copy, held for 560 ms; killed: command, after 0.42 s from the decision
+    minute 2: 16 are there, 149 have come, 4,912 rows; the longest wait of this minute 3.87 s
+    round 4: 1 went on with the copy, held for 492 ms; killed: all, after 0.43 s from the decision
+    round 5: 3 went on with the copy, held for 448 ms
+    minute 3: 16 are there, 219 have come, 7,334 rows; the longest wait of this minute 3.35 s
+    round 6: 1 went on with the copy, held for 494 ms; killed: command, after 17.04 s
+    round 7: 2 went on with the copy, held for 488 ms; killed: second, after 0.55 s
+    round 8: 3 went on with the copy, held for 616 ms; killed: all, after 2.77 s
+    minute 4: 16 are there, 292 have come, 10,123 rows; the longest wait of this minute 1.69 s
+    round 9: nobody went on with the copy; killed: command, after 0.11 s
+    round 10: 5 went on with the copy, held for 525 ms; killed: all, after 0.60 s from the decision
+    round 11: 3 went on with the copy, held for 523 ms
+    minute 5: 16 are there, 363 have come, 12,479 rows; the longest wait of this minute 1.79 s
+    round 12: nobody went on with the copy; killed: command, after 0.45 s
+    round 13: 1 went on with the copy, held for 484 ms; killed: second, after 1.09 s
+    round 14: 2 went on with the copy, held for 563 ms; killed: all, after 3.10 s
+    minute 6: 16 are there, 432 have come, 14,786 rows; the longest wait of this minute 3.95 s
+    round 15: nobody went on with the copy
+    round 16: 5 went on with the copy, held for 546 ms; killed: all, after 0.75 s from the decision
+    minute 7: 16 are there, 501 have come, 16,977 rows; the longest wait of this minute 7.15 s
+    round 17: nobody went on with the copy
+    round 18: 1 went on with the copy, held for 481 ms; killed: command, after 7.51 s
+    round 19: 2 went on with the copy, held for 544 ms; killed: second, after 0.45 s from the decision
+    minute 8: 16 are there, 573 have come, 19,419 rows; the longest wait of this minute 4.47 s
+    round 20: nobody went on with the copy; killed: all, after 0.84 s
+    round 21: 14 went on with the copy, held for 537 ms; killed: command, after 19.76 s
+    round 22: nobody went on with the copy; killed: all, after 1.28 s
+    WAITED until 10:13:57 port 35814: 13.93 s for an answer
+    WAITED until 10:14:05 port 35884: 19.45 s for a connection, and asked 9 times    WAITED until 10:14:05 port 35876: 19.76 s for a connection, and asked 9 times
+
+    minute 9: 16 are there, 650 have come, 21,399 rows; the longest wait of this minute 19.76 s
+    round 23: 13 went on with the copy, held for 519 ms
+    round 24: nobody went on with the copy; killed: command, after 0.01 s
+    round 25: 2 went on with the copy, held for 533 ms; killed: second, after 28.82 s
+    minute 10: 16 are there, 728 have come, 23,876 rows; the longest wait of this minute 2.10 s
+    round 26: 16 went on with the copy, held for 537 ms; killed: all, after 21.92 s
+    round 27: nobody went on with the copy; killed: command, after 0.32 s
+    round 28: 6 went on with the copy, held for 485 ms; killed: all, after 16.57 s
+    minute 11: 16 are there, 802 have come, 26,071 rows; the longest wait of this minute 3.50 s
+    round 29: nobody went on with the copy
+    round 30: nobody went on with the copy; killed: command, after 0.56 s
+    round 31: 1 went on with the copy, held for 547 ms; killed: second, after 0.04 s from the decision
+    minute 12: 16 are there, 873 have come, 28,615 rows; the longest wait of this minute 1.84 s
+    round 32: 2 went on with the copy, held for 440 ms; killed: all, after 26.91 s
+    round 33: 15 went on with the copy, held for 537 ms; killed: command, after 11.43 s
+    round 34: nobody went on with the copy; killed: all, after 0.17 s
+    minute 13: 16 are there, 949 have come, 31,177 rows; the longest wait of this minute 1.93 s
+    round 35: 14 went on with the copy, held for 555 ms
+    round 36: nobody went on with the copy; killed: command, after 0.23 s
+    round 37: 2 went on with the copy, held for 559 ms; killed: second, after 28.45 s
+    minute 14: 16 are there, 1,021 have come, 33,836 rows; the longest wait of this minute 3.33 s
+    round 38: 6 went on with the copy, held for 628 ms; killed: all, after 0.27 s from the decision
+    round 39: nobody went on with the copy; killed: command, after 1.31 s
+    round 40: nobody went on with the copy; killed: all, after 0.20 s
+    minute 15: 16 are there, 1,095 have come, 36,553 rows; the longest wait of this minute 1.56 s
+    round 41: 16 went on with the copy, held for 600 ms
+    round 42: nobody went on with the copy; killed: command, after 0.53 s from the decision
+    round 43: 3 went on with the copy, held for 564 ms; killed: second, after 0.15 s
+    minute 16: 16 are there, 1,165 have come, 38,848 rows; the longest wait of this minute 4.13 s
+    round 44: 6 went on with the copy, held for 516 ms; killed: all, after 0.74 s from the decision
+    round 45: nobody went on with the copy; killed: command, after 1.47 s
+    round 46: nobody went on with the copy; killed: all, after 0.72 s
+    round 47: 15 went on with the copy, held for 540 ms
+    minute 17: 16 are there, 1,240 have come, 41,270 rows; the longest wait of this minute 1.84 s
+    round 48: nobody went on with the copy; killed: command, after 1.27 s
+    round 49: 5 went on with the copy, held for 559 ms; killed: second, after 1.27 s
+    minute 18: 16 are there, 1,315 have come, 43,692 rows; the longest wait of this minute 3.38 s
+    round 50: 1 went on with the copy, held for 649 ms; killed: all, after 0.32 s from the decision
+    round 51: 4 went on with the copy, held for 531 ms; killed: command, after 0.44 s from the decision
+    round 52: nobody went on with the copy; killed: all, after 1.28 s
+    minute 19: 16 are there, 1,386 have come, 46,300 rows; the longest wait of this minute 3.71 s
+    round 53: 16 went on with the copy, held for 528 ms
+    round 54: nobody went on with the copy; killed: command, after 0.75 s
+    round 55: 4 went on with the copy, held for 536 ms; killed: second, after 25.80 s
+    minute 20: 16 are there, 1,452 have come, 49,173 rows; the longest wait of this minute 1.57 s
+    round 56: nobody went on with the copy; killed: all, after 5.30 s
+    minute 21: 16 are there, 1,529 have come, 51,872 rows; the longest wait of this minute 2.11 s
+    round 57: 2 went on with the copy, held for 550 ms; killed: command, after 0.56 s from the decision
+    round 58: nobody went on with the copy; killed: all, after 16.46 s
+    minute 22: 16 are there, 1,594 have come, 54,208 rows; the longest wait of this minute 4.09 s
+    round 59: 3 went on with the copy, held for 617 ms
+    round 60: 3 went on with the copy, held for 631 ms; killed: command, after 10.81 s
+    minute 23: 16 are there, 1,659 have come, 56,957 rows; the longest wait of this minute 1.84 s
+    round 61: 2 went on with the copy, held for 650 ms; killed: second, after 1.25 s
+    round 62: 2 went on with the copy, held for 718 ms; killed: all, after 22.99 s
+    minute 24: 16 are there, 1,723 have come, 59,487 rows; the longest wait of this minute 7.10 s
+    round 63: nobody went on with the copy; killed: command, after 1.07 s
+    round 64: 5 went on with the copy, held for 570 ms; killed: all, after 11.95 s
+    minute 25: 16 are there, 1,799 have come, 62,185 rows; the longest wait of this minute 3.60 s
+    round 65: 3 went on with the copy, held for 563 ms
+    round 66: 1 went on with the copy, held for 613 ms; killed: command, after 19.17 s
+    round 67: 1 went on with the copy, held for 582 ms; killed: second, after 0.32 s from the decision
+    minute 26: 16 are there, 1,872 have come, 65,027 rows; the longest wait of this minute 1.45 s
+    round 68: 1 went on with the copy, held for 642 ms; killed: all, after 12.97 s
+    minute 27: 16 are there, 1,949 have come, 67,901 rows; the longest wait of this minute 1.20 s
+    round 69: 1 went on with the copy, held for 516 ms; killed: command, after 9.23 s
+    round 70: 2 went on with the copy, held for 556 ms; killed: all, after 5.83 s
+    minute 28: 16 are there, 2,029 have come, 70,427 rows; the longest wait of this minute 3.25 s
+    round 71: nobody went on with the copy
+    round 72: nobody went on with the copy; killed: command, after 1.38 s
+    round 73: 5 went on with the copy, held for 684 ms; killed: second, after 1.73 s
+    minute 29: 16 are there, 2,097 have come, 72,925 rows; the longest wait of this minute 2.06 s
+    round 74: 1 went on with the copy, held for 711 ms; killed: all, after 15.49 s
+    round 75: nobody went on with the copy; killed: command, after 24.25 s
+    minute 30: 16 are there, 2,176 have come, 75,566 rows; the longest wait of this minute 3.69 s
+    round 76: 2 went on with the copy, held for 600 ms; killed: all, after 8.78 s
+    round 77: nobody went on with the copy
+    round 78: nobody went on with the copy; killed: command, after 0.59 s
+    minute 31: 16 are there, 2,246 have come, 77,907 rows; the longest wait of this minute 3.60 s
+    round 79: 5 went on with the copy, held for 712 ms; killed: second, after 20.76 s
+    minute 32: 16 are there, 2,317 have come, 80,377 rows; the longest wait of this minute 3.70 s
+    round 80: 1 went on with the copy, held for 705 ms; killed: all, after 0.24 s from the decision
+    round 81: nobody went on with the copy; killed: command, after 0.65 s
+    round 82: 1 went on with the copy, held for 619 ms; killed: all, after 0.64 s from the decision
+    minute 33: 16 are there, 2,393 have come, 82,989 rows; the longest wait of this minute 1.02 s
+    round 83: 1 went on with the copy, held for 613 ms
+    round 84: nobody went on with the copy; killed: command, after 0.15 s
+    round 85: 5 went on with the copy, held for 624 ms; killed: second, after 0.53 s
+    round 86: nobody went on with the copy; killed: all, after 1.22 s
+    minute 34: 16 are there, 2,465 have come, 85,678 rows; the longest wait of this minute 1.86 s
+    round 87: 16 went on with the copy, held for 655 ms; killed: command, after 0.22 s from the decision
+    minute 35: 16 are there, 2,532 have come, 88,051 rows; the longest wait of this minute 1.47 s
+    round 88: 1 went on with the copy, held for 866 ms; killed: all, after 0.54 s from the decision
+    round 89: 4 went on with the copy, held for 625 ms
+    minute 36: 16 are there, 2,604 have come, 90,404 rows; the longest wait of this minute 3.63 s
+    round 90: 3 went on with the copy, held for 636 ms; killed: command, after 19.39 s
+    round 91: 1 went on with the copy, held for 683 ms; killed: second, after 15.50 s
+    minute 37: 16 are there, 2,679 have come, 92,973 rows; the longest wait of this minute 1.62 s
+    round 92: 3 went on with the copy, held for 811 ms; killed: all, after 19.79 s
+    round 93: 2 went on with the copy, held for 646 ms; killed: command, after 10.41 s
+    minute 38: 16 are there, 2,751 have come, 95,675 rows; the longest wait of this minute 4.15 s
+    round 94: 5 went on with the copy, held for 710 ms; killed: all, after 0.69 s from the decision
+    minute 39: 16 are there, 2,834 have come, 98,454 rows; the longest wait of this minute 3.60 s
+    round 95: 4 went on with the copy, held for 664 ms
+    round 96: nobody went on with the copy; killed: command, after 1.40 s
+    round 97: 4 went on with the copy, held for 613 ms; killed: second, after 1.25 s
+    minute 40: 7 are there, 2,904 have come, 100,985 rows; the longest wait of this minute 3.87 s
+    75 versions of the server have answered, and nobody got an older one than somebody before him
+    2,904 clients in 40 minutes, 16 at a time: 100,992 rows, each of them said to be there, and nobody lost a connection; the longest wait was 19.76 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    78 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 100992 rows of 2904 clients, 0 of them twice, written by 75 versions of the server, by 1169 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    97 rounds, in 80 of them the command was killed; 313 clients went on with a copy, held for 440 to 866 ms, 563 in the middle
+rows-3: OK
+=== runner 4, 09:30 to 10:17: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## BADLY=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-4 40
+    40 packets transmitted, 39 received, 2.5% packet loss, time 1974ms
+    rtt min/avg/max/mdev = 2.206/4.107/5.466/0.804 ms
+    minute 1: 16 are there, 75 have come, 2,749 rows; the longest wait of this minute 3.66 s
+    round 1: 16 went on with the copy, held for 463 ms; killed: second, after 16.75 s
+    round 2: 16 went on with the copy, held for 435 ms; killed: all, after 25.41 s
+    round 3: nobody went on with the copy; killed: command, after 0.17 s
+    minute 2: 16 are there, 148 have come, 5,339 rows; the longest wait of this minute 3.56 s
+    round 4: 16 went on with the copy, held for 449 ms; killed: all, after 12.36 s
+    minute 3: 16 are there, 226 have come, 7,945 rows; the longest wait of this minute 3.71 s
+    round 5: 16 went on with the copy, held for 418 ms
+    minute 4: 16 are there, 297 have come, 10,750 rows; the longest wait of this minute 1.06 s
+    round 6: 16 went on with the copy, held for 417 ms; killed: command, after 2.74 s
+    minute 5: 16 are there, 371 have come, 13,213 rows; the longest wait of this minute 6.94 s
+    round 7: 16 went on with the copy, held for 392 ms; killed: second, after 1.07 s
+    minute 6: 16 are there, 444 have come, 15,919 rows; the longest wait of this minute 3.49 s
+    round 8: 16 went on with the copy, held for 439 ms; killed: all, after 25.47 s
+    round 9: 16 went on with the copy, held for 429 ms; killed: command, after 14.05 s
+    minute 7: 16 are there, 519 have come, 18,697 rows; the longest wait of this minute 6.65 s
+    round 10: 15 went on with the copy, held for 456 ms; killed: all, after 0.33 s from the decision
+    minute 8: 16 are there, 595 have come, 21,459 rows; the longest wait of this minute 3.71 s
+    round 11: 16 went on with the copy, held for 453 ms
+    minute 9: 16 are there, 667 have come, 24,022 rows; the longest wait of this minute 1.98 s
+    round 12: 16 went on with the copy, held for 471 ms; killed: command, after 0.09 s from the decision
+    minute 10: 16 are there, 747 have come, 26,670 rows; the longest wait of this minute 2.08 s
+    round 13: 16 went on with the copy, held for 433 ms; killed: second, after 21.99 s
+    WAITED until 09:47:34 port 50682: 13.74 s for an answer
+    WAITED until 09:47:35 port 50608: 13.79 s for an answer
+    round 14: nobody went on with the copy; killed: all, after 1.47 s
+    minute 11: 16 are there, 812 have come, 28,912 rows; the longest wait of this minute 13.79 s
+    round 15: 17 went on with the copy, held for 430 ms; killed: command, after 3.30 s
+    minute 12: 16 are there, 890 have come, 31,591 rows; the longest wait of this minute 1.06 s
+    round 16: 16 went on with the copy, held for 431 ms; killed: all, after 7.55 s
+    round 17: 16 went on with the copy, held for 403 ms
+    minute 13: 16 are there, 953 have come, 34,043 rows; the longest wait of this minute 3.59 s
+    round 18: 16 went on with the copy, held for 529 ms; killed: command, after 23.95 s
+    minute 14: 16 are there, 1,025 have come, 36,404 rows; the longest wait of this minute 3.75 s
+    round 19: 16 went on with the copy, held for 408 ms; killed: second, after 2.41 s
+    minute 15: 16 are there, 1,098 have come, 38,820 rows; the longest wait of this minute 1.53 s
+    round 20: 16 went on with the copy, held for 485 ms; killed: all, after 0.57 s from the decision
+    round 21: nobody went on with the copy; killed: command, after 0.28 s
+    WAITED until 09:53:00 port 40420: 13.65 s for an answer
+    WAITED until 09:53:00 port 40404: 13.59 s for an answer
+    WAITED until 09:53:00 port 40328: 13.60 s for an answer
+    WAITED until 09:53:01 port 40376: 13.51 s for an answer
+    round 22: nobody went on with the copy; killed: all, after 0.93 s
+    minute 16: 16 are there, 1,171 have come, 41,213 rows; the longest wait of this minute 13.65 s
+    round 23: 16 went on with the copy, held for 477 ms
+    minute 17: 16 are there, 1,247 have come, 44,001 rows; the longest wait of this minute 1.01 s
+    round 24: 16 went on with the copy, held for 449 ms; killed: command, after 0.31 s from the decision
+    minute 18: 16 are there, 1,321 have come, 46,830 rows; the longest wait of this minute 4.52 s
+    round 25: 16 went on with the copy, held for 463 ms; killed: second, after 0.25 s
+    minute 19: 16 are there, 1,392 have come, 49,649 rows; the longest wait of this minute 4.36 s
+    round 26: 16 went on with the copy, held for 481 ms; killed: all, after 3.82 s
+    minute 20: 16 are there, 1,465 have come, 52,624 rows; the longest wait of this minute 3.56 s
+    round 27: 16 went on with the copy, held for 438 ms; killed: command, after 0.78 s from the decision
+    minute 21: 16 are there, 1,541 have come, 55,205 rows; the longest wait of this minute 1.05 s
+    round 28: 16 went on with the copy, held for 505 ms; killed: all, after 0.35 s from the decision
+    minute 22: 16 are there, 1,610 have come, 57,698 rows; the longest wait of this minute 1.82 s
+    round 29: 16 went on with the copy, held for 446 ms
+    round 30: nobody went on with the copy; killed: command, after 0.03 s
+    round 31: 16 went on with the copy, held for 492 ms; killed: second, after 1.31 s
+    minute 23: 16 are there, 1,676 have come, 60,067 rows; the longest wait of this minute 1.04 s
+    round 32: 16 went on with the copy, held for 494 ms; killed: all, after 0.46 s from the decision
+    minute 24: 16 are there, 1,750 have come, 62,824 rows; the longest wait of this minute 1.07 s
+    round 33: 16 went on with the copy, held for 562 ms; killed: command, after 0.24 s from the decision
+    minute 25: 16 are there, 1,818 have come, 65,410 rows; the longest wait of this minute 3.62 s
+    round 34: nobody went on with the copy; killed: all, after 1.24 s
+    minute 26: 16 are there, 1,890 have come, 67,782 rows; the longest wait of this minute 3.69 s
+    round 35: 16 went on with the copy, held for 488 ms
+    round 36: nobody went on with the copy; killed: command, after 0.59 s
+    minute 27: 16 are there, 1,959 have come, 70,283 rows; the longest wait of this minute 3.69 s
+    round 37: 16 went on with the copy, held for 513 ms; killed: second, after 0.75 s from the decision
+    round 38: 16 went on with the copy, held for 444 ms; killed: all, after 7.29 s
+    minute 28: 16 are there, 2,034 have come, 72,982 rows; the longest wait of this minute 3.57 s
+    round 39: 15 went on with the copy, held for 469 ms; killed: command, after 0.45 s from the decision
+    minute 29: 16 are there, 2,105 have come, 75,607 rows; the longest wait of this minute 3.24 s
+    round 40: 16 went on with the copy, held for 456 ms; killed: all, after 19.59 s
+    minute 30: 16 are there, 2,176 have come, 78,117 rows; the longest wait of this minute 3.59 s
+    round 41: 16 went on with the copy, held for 495 ms
+    minute 31: 16 are there, 2,249 have come, 80,943 rows; the longest wait of this minute 0.69 s
+    round 42: 16 went on with the copy, held for 541 ms; killed: command, after 0.63 s from the decision
+    minute 32: 16 are there, 2,316 have come, 83,645 rows; the longest wait of this minute 3.28 s
+    round 43: 16 went on with the copy, held for 483 ms; killed: second, after 0.73 s from the decision
+    minute 33: 16 are there, 2,392 have come, 86,259 rows; the longest wait of this minute 4.78 s
+    round 44: 16 went on with the copy, held for 474 ms; killed: all, after 0.58 s from the decision
+    minute 34: 16 are there, 2,456 have come, 88,656 rows; the longest wait of this minute 0.68 s
+    round 45: 16 went on with the copy, held for 457 ms; killed: command, after 0.05 s from the decision
+    minute 35: 16 are there, 2,525 have come, 91,321 rows; the longest wait of this minute 3.63 s
+    round 46: 16 went on with the copy, held for 497 ms; killed: all, after 0.06 s from the decision
+    round 47: 16 went on with the copy, held for 453 ms
+    minute 36: 16 are there, 2,598 have come, 94,000 rows; the longest wait of this minute 0.68 s
+    round 48: 16 went on with the copy, held for 531 ms; killed: command, after 0.58 s from the decision
+    minute 37: 16 are there, 2,671 have come, 96,685 rows; the longest wait of this minute 3.74 s
+    round 49: 16 went on with the copy, held for 479 ms; killed: second, after 8.92 s
+    round 50: nobody went on with the copy; killed: all, after 0.86 s
+    minute 38: 16 are there, 2,743 have come, 99,370 rows; the longest wait of this minute 1.06 s
+    round 51: 16 went on with the copy, held for 504 ms; killed: command, after 0.74 s from the decision
+    minute 39: 16 are there, 2,815 have come, 102,397 rows; the longest wait of this minute 1.26 s
+    round 52: 16 went on with the copy, held for 508 ms; killed: all, after 0.27 s from the decision
+    minute 40: 9 are there, 2,878 have come, 104,884 rows; the longest wait of this minute 3.25 s
+    45 versions of the server have answered, and nobody got an older one than somebody before him
+    2,878 clients in 40 minutes, 16 at a time: 104,893 rows, each of them said to be there, and nobody lost a connection; the longest wait was 13.79 s
+    77 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 104893 rows of 2878 clients, 0 of them twice, written by 45 versions of the server, by 715 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    52 rounds, in 44 of them the command was killed; 703 clients went on with a copy, held for 392 to 562 ms, 463 in the middle
+rows-4: OK
+=== runner 5, 09:13 to 09:59: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=2 BADLY=1 APART=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-5 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1974ms
+    rtt min/avg/max/mdev = 2.173/4.168/5.634/0.829 ms
+    round 1: 16 went on with the copy, held for 286 ms; killed: second, after 2.70 s
+    minute 1: 16 are there, 76 have come, 2,558 rows; the longest wait of this minute 3.68 s
+    round 2: 1 went on with the copy, held for 303 ms; killed: all, after 1.43 s
+    minute 2: 16 are there, 138 have come, 4,857 rows; the longest wait of this minute 3.58 s
+    round 3: nobody went on with the copy; killed: command, after 0.67 s from the decision
+    round 4: nobody went on with the copy; killed: all, after 1.26 s
+    minute 3: 16 are there, 209 have come, 7,253 rows; the longest wait of this minute 6.75 s
+    round 5: nobody went on with the copy
+    round 6: 1 went on with the copy, held for 299 ms; killed: command, after 1.00 s
+    minute 4: 16 are there, 282 have come, 9,525 rows; the longest wait of this minute 1.57 s
+    round 7: 1 went on with the copy, held for 351 ms; killed: second, after 0.22 s from the decision
+    round 8: 4 went on with the copy, held for 302 ms; killed: all, after 0.56 s from the decision
+    minute 5: 16 are there, 355 have come, 11,947 rows; the longest wait of this minute 2.06 s
+    round 9: 2 went on with the copy, held for 306 ms; killed: command, after 0.45 s from the decision
+    round 10: 2 went on with the copy, held for 305 ms; killed: all, after 11.08 s
+    minute 6: 16 are there, 423 have come, 14,405 rows; the longest wait of this minute 3.75 s
+    round 11: 2 went on with the copy, held for 303 ms
+    round 12: 2 went on with the copy, held for 313 ms; killed: command, after 26.04 s
+    round 13: nobody went on with the copy; killed: second, after 1.09 s
+    minute 7: 16 are there, 491 have come, 17,053 rows; the longest wait of this minute 7.26 s
+    round 14: nobody went on with the copy; killed: all, after 6.87 s
+    round 15: nobody went on with the copy; killed: command, after 0.64 s
+    round 16: nobody went on with the copy; killed: all, after 0.06 s
+    round 17: 13 went on with the copy, held for 320 ms
+    minute 8: 16 are there, 562 have come, 19,480 rows; the longest wait of this minute 6.79 s
+    round 18: nobody went on with the copy; killed: command, after 0.18 s from the decision
+    round 19: 1 went on with the copy, held for 330 ms; killed: second, after 0.70 s from the decision
+    minute 9: 16 are there, 639 have come, 21,947 rows; the longest wait of this minute 3.57 s
+    round 20: 8 went on with the copy, held for 310 ms; killed: all, after 0.42 s from the decision
+    round 21: nobody went on with the copy; killed: command, after 0.53 s from the decision
+    minute 10: 16 are there, 711 have come, 24,638 rows; the longest wait of this minute 1.76 s
+    round 22: nobody went on with the copy; killed: all, after 4.16 s
+    round 23: 1 went on with the copy, held for 305 ms
+    round 24: nobody went on with the copy; killed: command, after 0.19 s from the decision
+    round 25: 1 went on with the copy, held for 378 ms; killed: second, after 19.30 s
+    minute 11: 16 are there, 787 have come, 27,076 rows; the longest wait of this minute 3.71 s
+    round 26: 10 went on with the copy, held for 311 ms; killed: all, after 1.10 s
+    round 27: 2 went on with the copy, held for 333 ms; killed: command, after 0.39 s from the decision
+    minute 12: 16 are there, 860 have come, 29,563 rows; the longest wait of this minute 3.67 s
+    round 28: 1 went on with the copy, held for 309 ms; killed: all, after 10.47 s
+    round 29: 1 went on with the copy, held for 313 ms
+    round 30: nobody went on with the copy; killed: command, after 0.62 s
+    minute 13: 16 are there, 927 have come, 32,082 rows; the longest wait of this minute 1.87 s
+    round 31: 5 went on with the copy, held for 322 ms; killed: second, after 29.92 s
+    WAITED until 09:32:39 port 35904: 13.59 s for an answer
+    WAITED until 09:32:39 port 35866: 13.65 s for an answer
+    round 32: nobody went on with the copy; killed: all, after 0.82 s
+    minute 14: 16 are there, 1,003 have come, 34,107 rows; the longest wait of this minute 13.65 s
+    round 33: 16 went on with the copy, held for 318 ms; killed: command, after 1.35 s
+    round 34: nobody went on with the copy; killed: all, after 0.47 s
+    round 35: 13 went on with the copy, held for 311 ms
+    minute 15: 16 are there, 1,073 have come, 37,051 rows; the longest wait of this minute 3.68 s
+    round 36: 1 went on with the copy, held for 318 ms; killed: command, after 23.13 s
+    round 37: 1 went on with the copy, held for 306 ms; killed: second, after 0.34 s from the decision
+    round 38: 1 went on with the copy, held for 331 ms; killed: all, after 5.64 s
+    round 39: nobody went on with the copy; killed: command, after 0.26 s from the decision
+    minute 16: 16 are there, 1,141 have come, 39,527 rows; the longest wait of this minute 2.09 s
+    round 40: 1 went on with the copy, held for 310 ms; killed: all, after 3.48 s
+    round 41: 4 went on with the copy, held for 312 ms
+    round 42: nobody went on with the copy; killed: command, after 0.14 s
+    minute 17: 16 are there, 1,216 have come, 42,260 rows; the longest wait of this minute 1.86 s
+    round 43: 1 went on with the copy, held for 341 ms; killed: second, after 0.68 s from the decision
+    round 44: 7 went on with the copy, held for 423 ms; killed: all, after 0.04 s from the decision
+    round 45: 1 went on with the copy, held for 351 ms; killed: command, after 0.01 s from the decision
+    minute 18: 16 are there, 1,291 have come, 44,653 rows; the longest wait of this minute 4.14 s
+    round 46: nobody went on with the copy; killed: all, after 0.26 s
+    round 47: 14 went on with the copy, held for 384 ms
+    round 48: nobody went on with the copy; killed: command, after 0.56 s from the decision
+    minute 19: 16 are there, 1,356 have come, 47,472 rows; the longest wait of this minute 1.81 s
+    round 49: nobody went on with the copy; killed: second, after 18.04 s
+    round 50: 6 went on with the copy, held for 354 ms; killed: all, after 1.08 s
+    minute 20: 16 are there, 1,424 have come, 49,777 rows; the longest wait of this minute 3.79 s
+    round 51: 1 went on with the copy, held for 337 ms
+    round 52: 12 went on with the copy, held for 334 ms; killed: all, after 28.61 s
+    minute 21: 16 are there, 1,499 have come, 52,472 rows; the longest wait of this minute 3.51 s
+    round 53: 15 went on with the copy, held for 328 ms
+    round 54: 2 went on with the copy, held for 346 ms; killed: command, after 0.23 s from the decision
+    round 55: nobody went on with the copy; killed: second, after 0.43 s from the decision
+    minute 22: 16 are there, 1,571 have come, 55,368 rows; the longest wait of this minute 3.62 s
+    round 56: 2 went on with the copy, held for 360 ms; killed: all, after 0.15 s from the decision
+    round 57: 1 went on with the copy, held for 356 ms; killed: command, after 19.23 s
+    round 58: 1 went on with the copy, held for 381 ms; killed: all, after 3.74 s
+    minute 23: 16 are there, 1,639 have come, 57,974 rows; the longest wait of this minute 3.70 s
+    round 59: nobody went on with the copy
+    round 60: nobody went on with the copy; killed: command, after 0.45 s from the decision
+    round 61: 1 went on with the copy, held for 368 ms; killed: second, after 0.27 s
+    minute 24: 16 are there, 1,713 have come, 60,519 rows; the longest wait of this minute 1.59 s
+    round 62: 7 went on with the copy, held for 354 ms; killed: all, after 9.36 s
+    round 63: nobody went on with the copy; killed: command, after 0.24 s
+    minute 25: 16 are there, 1,785 have come, 63,042 rows; the longest wait of this minute 4.88 s
+    round 64: 3 went on with the copy, held for 366 ms; killed: all, after 0.99 s
+    round 65: 1 went on with the copy, held for 338 ms
+    minute 26: 16 are there, 1,851 have come, 65,144 rows; the longest wait of this minute 2.06 s
+    round 66: 1 went on with the copy, held for 397 ms
+    round 67: 6 went on with the copy, held for 395 ms; killed: second, after 0.65 s from the decision
+    minute 27: 16 are there, 1,926 have come, 67,466 rows; the longest wait of this minute 3.44 s
+    round 68: 6 went on with the copy, held for 394 ms; killed: all, after 0.64 s from the decision
+    round 69: nobody went on with the copy; killed: command, after 0.71 s from the decision
+    minute 28: 16 are there, 2,002 have come, 69,852 rows; the longest wait of this minute 3.85 s
+    round 70: 1 went on with the copy, held for 371 ms; killed: all, after 9.19 s
+    round 71: nobody went on with the copy
+    round 72: nobody went on with the copy; killed: command, after 0.11 s
+    round 73: 1 went on with the copy, held for 412 ms; killed: second, after 1.47 s
+    minute 29: 16 are there, 2,073 have come, 72,257 rows; the longest wait of this minute 3.92 s
+    round 74: 5 went on with the copy, held for 326 ms; killed: all, after 1.43 s
+    round 75: nobody went on with the copy; killed: command, after 17.98 s
+    minute 30: 16 are there, 2,146 have come, 74,773 rows; the longest wait of this minute 1.83 s
+    round 76: 4 went on with the copy, held for 370 ms; killed: all, after 24.58 s
+    minute 31: 16 are there, 2,219 have come, 77,447 rows; the longest wait of this minute 1.97 s
+    round 77: 1 went on with the copy, held for 404 ms
+    round 78: nobody went on with the copy; killed: command, after 0.15 s
+    round 79: nobody went on with the copy; killed: second, after 1.44 s
+    minute 32: 16 are there, 2,293 have come, 79,704 rows; the longest wait of this minute 4.15 s
+    round 80: 1 went on with the copy, held for 381 ms; killed: all, after 0.34 s from the decision
+    round 81: nobody went on with the copy; killed: command, after 0.49 s from the decision
+    minute 33: 16 are there, 2,368 have come, 82,058 rows; the longest wait of this minute 3.69 s
+    round 82: nobody went on with the copy; killed: all, after 1.07 s
+    round 83: 2 went on with the copy, held for 426 ms
+    minute 34: 16 are there, 2,435 have come, 84,325 rows; the longest wait of this minute 2.51 s
+    round 84: nobody went on with the copy; killed: command, after 0.31 s from the decision
+    round 85: nobody went on with the copy; killed: second, after 0.15 s
+    round 86: 1 went on with the copy, held for 393 ms; killed: all, after 0.35 s from the decision
+    round 87: nobody went on with the copy; killed: command, after 0.57 s
+    minute 35: 16 are there, 2,506 have come, 86,525 rows; the longest wait of this minute 3.49 s
+    round 88: 2 went on with the copy, held for 400 ms; killed: all, after 14.00 s
+    round 89: 1 went on with the copy, held for 425 ms
+    minute 36: 16 are there, 2,578 have come, 88,928 rows; the longest wait of this minute 0.98 s
+    round 90: 2 went on with the copy, held for 411 ms; killed: command, after 0.62 s from the decision
+    minute 37: 16 are there, 2,651 have come, 91,131 rows; the longest wait of this minute 3.58 s
+    round 91: 1 went on with the copy, held for 335 ms; killed: second, after 0.36 s
+    round 92: 2 went on with the copy, held for 411 ms; killed: all, after 0.64 s from the decision
+    minute 38: 16 are there, 2,726 have come, 93,382 rows; the longest wait of this minute 3.63 s
+    round 93: 1 went on with the copy, held for 383 ms; killed: command, after 0.73 s from the decision
+    round 94: 2 went on with the copy, held for 435 ms; killed: all, after 29.42 s
+    minute 39: 16 are there, 2,798 have come, 96,059 rows; the longest wait of this minute 3.50 s
+    round 95: 1 went on with the copy, held for 411 ms
+    minute 40: 10 are there, 2,868 have come, 98,338 rows; the longest wait of this minute 3.58 s
+    85 versions of the server have answered, and nobody got an older one than somebody before him
+    2,868 clients in 40 minutes, 16 at a time: 98,347 rows, each of them said to be there, and nobody lost a connection; the longest wait was 13.65 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    81 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 98347 rows of 2868 clients, 0 of them twice, written by 85 versions of the server, by 1266 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    95 rounds, in 77 of them the command was killed; 227 clients went on with a copy, held for 286 to 435 ms, 341 in the middle
+rows-5: OK
+=== runner 6, 09:13 to 10:03: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=3 BADLY=1 INSIDE=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-6 40
+    40 packets transmitted, 39 received, +2 duplicates, 2.5% packet loss, time 1971ms
+    rtt min/avg/max/mdev = 2.608/4.000/5.392/0.692 ms
+    round 1: 16 went on with the copy, held for 306 ms; killed: second, after 0.08 s from the decision
+    minute 1: 16 are there, 83 have come, 2,745 rows; the longest wait of this minute 1.03 s
+    round 2: 1 went on with the copy, held for 293 ms; killed: all, after 28.06 s
+    round 3: 16 went on with the copy, held for 296 ms; killed: command, after 21.13 s
+    minute 2: 16 are there, 154 have come, 5,644 rows; the longest wait of this minute 0.45 s
+    round 4: 1 went on with the copy, held for 286 ms; killed: all, after 0.17 s from the decision
+    round 5: 1 went on with the copy, held for 288 ms
+    minute 3: 16 are there, 230 have come, 8,546 rows; the longest wait of this minute 1.01 s
+    round 6: 1 went on with the copy, held for 304 ms; killed: command, after 20.88 s
+    round 7: nobody went on with the copy; killed: second, after 0.09 s from the decision
+    minute 4: 16 are there, 310 have come, 11,279 rows; the longest wait of this minute 1.03 s
+    round 8: 2 went on with the copy, held for 297 ms; killed: all, after 0.62 s from the decision
+    round 9: nobody went on with the copy; killed: command, after 1.42 s
+    round 10: nobody went on with the copy; killed: all, after 0.16 s
+    round 11: 16 went on with the copy, held for 309 ms
+    minute 5: 16 are there, 384 have come, 13,959 rows; the longest wait of this minute 3.26 s
+    round 12: nobody went on with the copy; killed: command, after 8.97 s
+    round 13: 1 went on with the copy, held for 322 ms; killed: second, after 1.01 s
+    minute 6: 16 are there, 455 have come, 16,632 rows; the longest wait of this minute 1.02 s
+    round 14: 4 went on with the copy, held for 320 ms; killed: all, after 0.19 s from the decision
+    round 15: nobody went on with the copy; killed: command, after 0.63 s
+    round 16: 3 went on with the copy, held for 296 ms; killed: all, after 15.47 s
+    round 17: nobody went on with the copy
+    round 18: nobody went on with the copy; killed: command, after 0.30 s
+    minute 7: 16 are there, 527 have come, 19,233 rows; the longest wait of this minute 0.67 s
+    round 19: 3 went on with the copy, held for 321 ms; killed: second, after 0.53 s
+    round 20: 2 went on with the copy, held for 308 ms; killed: all, after 2.22 s
+    minute 8: 16 are there, 597 have come, 21,608 rows; the longest wait of this minute 3.56 s
+    round 21: 2 went on with the copy, held for 314 ms; killed: command, after 0.11 s from the decision
+    round 22: nobody went on with the copy; killed: all, after 0.60 s
+    round 23: 13 went on with the copy, held for 308 ms
+    minute 9: 16 are there, 668 have come, 23,829 rows; the longest wait of this minute 11.39 s
+    round 24: 1 went on with the copy, held for 325 ms; killed: command, after 0.30 s from the decision
+    round 25: 1 went on with the copy, held for 311 ms; killed: second, after 1.46 s
+    round 26: nobody went on with the copy; killed: all, after 25.54 s
+    minute 10: 16 are there, 744 have come, 26,339 rows; the longest wait of this minute 3.64 s
+    round 27: 16 went on with the copy, held for 315 ms; killed: command, after 1.16 s
+    minute 11: 16 are there, 813 have come, 28,969 rows; the longest wait of this minute 2.04 s
+    round 28: 1 went on with the copy, held for 317 ms; killed: all, after 28.96 s
+    round 29: 16 went on with the copy, held for 335 ms
+    round 30: 1 went on with the copy, held for 344 ms; killed: command, after 0.16 s from the decision
+    round 31: nobody went on with the copy; killed: second, after 0.65 s from the decision
+    minute 12: 16 are there, 889 have come, 31,487 rows; the longest wait of this minute 3.24 s
+    round 32: 2 went on with the copy, held for 322 ms; killed: all, after 25.27 s
+    round 33: nobody went on with the copy; killed: command, after 0.72 s
+    minute 13: 16 are there, 968 have come, 34,139 rows; the longest wait of this minute 1.03 s
+    round 34: 16 went on with the copy, held for 331 ms; killed: all, after 1.39 s
+    round 35: nobody went on with the copy
+    round 36: nobody went on with the copy
+    round 37: 10 went on with the copy, held for 379 ms; killed: second, after 0.46 s from the decision
+    minute 14: 16 are there, 1,044 have come, 36,692 rows; the longest wait of this minute 0.46 s
+    round 38: 3 went on with the copy, held for 354 ms; killed: all, after 1.31 s
+    round 39: 1 went on with the copy, held for 335 ms; killed: command, after 10.54 s
+    minute 15: 16 are there, 1,114 have come, 39,399 rows; the longest wait of this minute 3.50 s
+    round 40: 1 went on with the copy, held for 333 ms; killed: all, after 9.55 s
+    round 41: 2 went on with the copy, held for 321 ms
+    minute 16: 16 are there, 1,187 have come, 41,900 rows; the longest wait of this minute 1.02 s
+    round 42: 2 went on with the copy, held for 348 ms; killed: command, after 14.90 s
+    round 43: nobody went on with the copy; killed: second, after 1.12 s
+    round 44: 3 went on with the copy, held for 343 ms; killed: all, after 3.86 s
+    round 45: 1 went on with the copy, held for 343 ms; killed: command, after 0.71 s from the decision
+    minute 17: 16 are there, 1,266 have come, 44,384 rows; the longest wait of this minute 3.58 s
+    round 46: 1 went on with the copy, held for 343 ms; killed: all, after 0.22 s from the decision
+    round 47: nobody went on with the copy
+    round 48: 1 went on with the copy, held for 331 ms; killed: command, after 1.37 s
+    minute 18: 16 are there, 1,336 have come, 47,028 rows; the longest wait of this minute 3.51 s
+    round 49: 1 went on with the copy, held for 336 ms; killed: second, after 0.57 s from the decision
+    round 50: 1 went on with the copy, held for 333 ms; killed: all, after 18.90 s
+    round 51: nobody went on with the copy; killed: command, after 0.20 s
+    minute 19: 16 are there, 1,404 have come, 49,730 rows; the longest wait of this minute 1.03 s
+    round 52: 16 went on with the copy, held for 353 ms; killed: all, after 1.31 s
+    round 53: nobody went on with the copy
+    round 54: nobody went on with the copy; killed: command, after 0.66 s from the decision
+    round 55: 1 went on with the copy, held for 348 ms; killed: second, after 12.45 s
+    minute 20: 16 are there, 1,472 have come, 52,456 rows; the longest wait of this minute 1.02 s
+    round 56: nobody went on with the copy; killed: all, after 0.77 s
+    round 57: 14 went on with the copy, held for 343 ms; killed: command, after 0.53 s from the decision
+    minute 21: 16 are there, 1,542 have come, 55,072 rows; the longest wait of this minute 11.38 s
+    round 58: 1 went on with the copy, held for 343 ms; killed: all, after 9.01 s
+    round 59: 1 went on with the copy, held for 362 ms
+    minute 22: 16 are there, 1,614 have come, 58,328 rows; the longest wait of this minute 2.85 s
+    round 60: 2 went on with the copy, held for 375 ms; killed: command, after 0.12 s from the decision
+    round 61: 1 went on with the copy, held for 365 ms; killed: second, after 0.51 s from the decision
+    minute 23: 16 are there, 1,689 have come, 61,086 rows; the longest wait of this minute 1.03 s
+    round 62: 2 went on with the copy, held for 360 ms; killed: all, after 0.52 s from the decision
+    round 63: 2 went on with the copy, held for 367 ms; killed: command, after 3.98 s
+    minute 24: 16 are there, 1,766 have come, 63,993 rows; the longest wait of this minute 1.33 s
+    round 64: 1 went on with the copy, held for 359 ms; killed: all, after 1.25 s
+    round 65: nobody went on with the copy
+    round 66: nobody went on with the copy; killed: command, after 0.58 s
+    round 67: 6 went on with the copy, held for 357 ms; killed: second, after 0.51 s from the decision
+    minute 25: 16 are there, 1,842 have come, 67,145 rows; the longest wait of this minute 1.00 s
+    round 68: nobody went on with the copy; killed: all, after 0.14 s
+    round 69: nobody went on with the copy; killed: command, after 0.17 s
+    round 70: 12 went on with the copy, held for 359 ms; killed: all, after 0.10 s from the decision
+    minute 26: 16 are there, 1,918 have come, 69,969 rows; the longest wait of this minute 1.21 s
+    round 71: 1 went on with the copy, held for 353 ms
+    round 72: 2 went on with the copy, held for 371 ms; killed: command, after 0.00 s from the decision
+    minute 27: 16 are there, 1,983 have come, 72,403 rows; the longest wait of this minute 1.22 s
+    round 73: 1 went on with the copy, held for 366 ms; killed: second, after 0.17 s from the decision
+    round 74: nobody went on with the copy; killed: all, after 4.36 s
+    minute 28: 16 are there, 2,056 have come, 74,844 rows; the longest wait of this minute 2.50 s
+    round 75: 2 went on with the copy, held for 358 ms
+    minute 29: 16 are there, 2,126 have come, 77,502 rows; the longest wait of this minute 0.86 s
+    round 76: 4 went on with the copy, held for 372 ms; killed: all, after 0.76 s from the decision
+    round 77: 1 went on with the copy, held for 344 ms
+    round 78: 1 went on with the copy, held for 358 ms; killed: command, after 0.64 s from the decision
+    minute 30: 16 are there, 2,202 have come, 80,241 rows; the longest wait of this minute 1.31 s
+    round 79: 3 went on with the copy, held for 360 ms; killed: second, after 0.35 s from the decision
+    minute 31: 16 are there, 2,277 have come, 83,149 rows; the longest wait of this minute 1.02 s
+    round 80: 4 went on with the copy, held for 359 ms; killed: all, after 0.54 s from the decision
+    minute 32: 16 are there, 2,349 have come, 86,051 rows; the longest wait of this minute 1.25 s
+    minute 33: 16 are there, 2,424 have come, 88,903 rows; the longest wait of this minute 0.02 s
+    round 81: 1 went on with the copy, held for 415 ms; killed: command, after 0.00 s from the decision
+    minute 34: 16 are there, 2,496 have come, 91,892 rows; the longest wait of this minute 0.01 s
+    minute 35: 16 are there, 2,564 have come, 94,780 rows; the longest wait of this minute 0.01 s
+rows-6: FAILED: round 82: what is new does not serve, and it is no further than: waits what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+    minute 36: 16 are there, 2,633 have come, 97,368 rows; the longest wait of this minute 0.01 s
+    minute 37: 16 are there, 2,706 have come, 100,199 rows; the longest wait of this minute 0.01 s
+    minute 38: 16 are there, 2,776 have come, 103,004 rows; the longest wait of this minute 0.01 s
+    minute 39: 16 are there, 2,849 have come, 106,001 rows; the longest wait of this minute 0.01 s
+    minute 40: 4 are there, 2,916 have come, 108,573 rows; the longest wait of this minute 0.01 s
+    71 versions of the server have answered, and nobody got an older one than somebody before him
+    2,916 clients in 40 minutes, 16 at a time: 108,577 rows, each of them said to be there, and nobody lost a connection; the longest wait was 11.39 s
+error: the machine cannot do this in the phase it is in
+  phase: stopped
+rows-6: FAILED: left behind: 4 /var/lib/cleave/2.json
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+      | cut 2: the split of mch_0fa071f7f0a4e0089ce0 has stopped halfway, and whoever comes goes to the copy: what is new does not get there: vx machine exec --no-terminal: error: the machine cannot do this in the phase it is in
+      |   phase: stopped, 16 connections at the copy mch_d82b62c7c1dab7c18911; `cleave drain 2` ends it
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    83 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 108577 rows of 2916 clients, 0 of them twice, written by 71 versions of the server, by 1049 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    82 rounds, in 67 of them the command was killed; 242 clients went on with a copy, held for 286 to 415 ms, 343 in the middle
+=== runner 7, 09:48 to 10:34: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=2 BADLY=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-7 40
+    40 packets transmitted, 39 received, 2.5% packet loss, time 1970ms
+    rtt min/avg/max/mdev = 2.571/3.922/5.755/0.753 ms
+    round 1: 16 went on with the copy, held for 376 ms; killed: second, after 1.17 s
+    minute 1: 16 are there, 82 have come, 2,282 rows; the longest wait of this minute 3.76 s
+    round 2: 1 went on with the copy, held for 349 ms; killed: all, after 0.95 s
+    round 3: nobody went on with the copy; killed: command, after 0.44 s
+    round 4: 1 went on with the copy, held for 431 ms; killed: all, after 1.35 s
+    minute 2: 16 are there, 156 have come, 4,561 rows; the longest wait of this minute 3.54 s
+    round 5: 1 went on with the copy, held for 347 ms
+    round 6: nobody went on with the copy; killed: command, after 0.72 s
+    round 7: 1 went on with the copy, held for 373 ms; killed: second, after 0.13 s
+    minute 3: 16 are there, 229 have come, 7,087 rows; the longest wait of this minute 3.58 s
+    round 8: 1 went on with the copy, held for 384 ms; killed: all, after 24.12 s
+    round 9: nobody went on with the copy; killed: command, after 0.59 s
+    round 10: 16 went on with the copy, held for 414 ms; killed: all, after 0.55 s from the decision
+    round 11: nobody went on with the copy
+    minute 4: 16 are there, 306 have come, 9,565 rows; the longest wait of this minute 3.60 s
+    round 12: nobody went on with the copy; killed: command, after 0.31 s
+    round 13: 2 went on with the copy, held for 458 ms; killed: second, after 0.06 s from the decision
+    round 14: 6 went on with the copy, held for 405 ms; killed: all, after 7.49 s
+    minute 5: 16 are there, 380 have come, 11,902 rows; the longest wait of this minute 3.91 s
+    round 15: 3 went on with the copy, held for 451 ms; killed: command, after 0.45 s from the decision
+    round 16: 1 went on with the copy, held for 422 ms; killed: all, after 0.28 s from the decision
+    minute 6: 16 are there, 453 have come, 14,094 rows; the longest wait of this minute 1.03 s
+    round 17: 2 went on with the copy, held for 466 ms
+    round 18: nobody went on with the copy; killed: command, after 0.52 s
+    round 19: 3 went on with the copy, held for 407 ms; killed: second, after 1.43 s
+    minute 7: 16 are there, 524 have come, 16,284 rows; the longest wait of this minute 11.22 s
+    round 20: nobody went on with the copy; killed: all, after 0.87 s
+    WAITED until 10:00:54 port 39038: 13.87 s for an answer
+    round 21: nobody went on with the copy; killed: command, after 0.68 s
+    round 22: 16 went on with the copy, held for 561 ms; killed: all, after 0.27 s from the decision
+    round 23: nobody went on with the copy
+    minute 8: 16 are there, 592 have come, 18,873 rows; the longest wait of this minute 13.87 s
+    round 24: 2 went on with the copy, held for 450 ms
+    round 25: 15 went on with the copy, held for 418 ms; killed: second, after 15.79 s
+    round 26: nobody went on with the copy; killed: all, after 1.15 s
+    minute 9: 16 are there, 667 have come, 21,135 rows; the longest wait of this minute 11.24 s
+    round 27: 15 went on with the copy, held for 559 ms; killed: command, after 0.29 s from the decision
+    round 28: nobody went on with the copy; killed: all, after 0.95 s
+    WAITED until 10:03:32 port 57704: 13.86 s for an answer
+    WAITED until 10:03:32 port 57700: 14.28 s for an answer
+    WAITED until 10:03:39 port 57728: 19.62 s for a connection, and asked 9 times
+    minute 10: 16 are there, 739 have come, 23,189 rows; the longest wait of this minute 19.62 s
+    round 29: 14 went on with the copy, held for 442 ms
+    round 30: nobody went on with the copy; killed: command, after 1.10 s
+    round 31: nobody went on with the copy; killed: second, after 1.65 s
+    round 32: nobody went on with the copy; killed: all, after 0.62 s
+    minute 11: 16 are there, 815 have come, 25,667 rows; the longest wait of this minute 3.56 s
+    round 33: 15 went on with the copy, held for 507 ms; killed: command, after 19.60 s
+    minute 12: 16 are there, 889 have come, 28,437 rows; the longest wait of this minute 3.57 s
+    round 34: 2 went on with the copy, held for 479 ms; killed: all, after 24.78 s
+    round 35: 2 went on with the copy, held for 511 ms
+    round 36: nobody went on with the copy; killed: command, after 0.60 s
+    minute 13: 16 are there, 958 have come, 30,972 rows; the longest wait of this minute 1.04 s
+    round 37: 1 went on with the copy, held for 488 ms; killed: second, after 23.57 s
+    round 38: 5 went on with the copy, held for 539 ms; killed: all, after 0.60 s from the decision
+    round 39: nobody went on with the copy; killed: command, after 0.55 s
+    minute 14: 16 are there, 1,027 have come, 33,588 rows; the longest wait of this minute 1.06 s
+    round 40: 4 went on with the copy, held for 517 ms; killed: all, after 1.41 s
+    round 41: nobody went on with the copy
+    minute 15: 16 are there, 1,099 have come, 36,179 rows; the longest wait of this minute 3.27 s
+    round 42: 1 went on with the copy, held for 574 ms; killed: command, after 1.38 s
+    round 43: 2 went on with the copy, held for 547 ms; killed: second, after 0.38 s from the decision
+    round 44: nobody went on with the copy; killed: all, after 0.82 s
+    round 45: nobody went on with the copy; killed: command, after 0.26 s
+    minute 16: 16 are there, 1,168 have come, 38,668 rows; the longest wait of this minute 11.24 s
+    round 46: 12 went on with the copy, held for 527 ms; killed: all, after 0.50 s from the decision
+    round 47: 1 went on with the copy, held for 519 ms
+    round 48: nobody went on with the copy; killed: command, after 0.23 s
+    minute 17: 16 are there, 1,240 have come, 41,045 rows; the longest wait of this minute 3.63 s
+    round 49: 3 went on with the copy, held for 571 ms; killed: second, after 0.37 s
+    minute 18: 16 are there, 1,311 have come, 43,778 rows; the longest wait of this minute 3.63 s
+    round 50: 4 went on with the copy, held for 564 ms; killed: all, after 0.44 s from the decision
+    round 51: nobody went on with the copy; killed: command, after 0.56 s from the decision
+    WAITED until 10:12:35 port 59100: 13.39 s for an answer
+    WAITED until 10:12:36 port 59088: 14.44 s for an answer
+    round 52: nobody went on with the copy; killed: all, after 1.11 s
+    minute 19: 16 are there, 1,387 have come, 46,166 rows; the longest wait of this minute 14.44 s
+    round 53: 15 went on with the copy, held for 521 ms
+    round 54: 2 went on with the copy, held for 525 ms; killed: command, after 0.11 s from the decision
+    round 55: nobody went on with the copy; killed: second, after 1.28 s
+    minute 20: 16 are there, 1,464 have come, 48,682 rows; the longest wait of this minute 3.29 s
+    round 56: 3 went on with the copy, held for 563 ms; killed: all, after 24.75 s
+    round 57: 1 went on with the copy, held for 546 ms; killed: command, after 15.42 s
+    minute 21: 16 are there, 1,528 have come, 51,110 rows; the longest wait of this minute 3.49 s
+    round 58: 1 went on with the copy, held for 559 ms; killed: all, after 27.70 s
+    minute 22: 16 are there, 1,601 have come, 53,716 rows; the longest wait of this minute 1.82 s
+    round 59: 16 went on with the copy, held for 500 ms
+    round 60: 2 went on with the copy, held for 532 ms; killed: command, after 6.40 s
+    round 61: nobody went on with the copy; killed: second, after 21.83 s
+    minute 23: 16 are there, 1,674 have come, 56,447 rows; the longest wait of this minute 1.94 s
+    round 62: 2 went on with the copy, held for 519 ms; killed: all, after 11.45 s
+    minute 24: 16 are there, 1,746 have come, 58,992 rows; the longest wait of this minute 3.36 s
+    round 63: 2 went on with the copy, held for 543 ms; killed: command, after 0.41 s from the decision
+    round 64: nobody went on with the copy; killed: all, after 0.25 s
+    round 65: 14 went on with the copy, held for 534 ms
+    minute 25: 16 are there, 1,814 have come, 61,373 rows; the longest wait of this minute 3.55 s
+    round 66: nobody went on with the copy; killed: command, after 0.28 s from the decision
+    round 67: 1 went on with the copy, held for 523 ms; killed: second, after 0.69 s from the decision
+    minute 26: 16 are there, 1,883 have come, 63,831 rows; the longest wait of this minute 3.59 s
+    round 68: nobody went on with the copy; killed: all, after 11.27 s
+    round 69: nobody went on with the copy; killed: command, after 0.17 s
+    round 70: 1 went on with the copy, held for 568 ms; killed: all, after 24.85 s
+    minute 27: 16 are there, 1,950 have come, 66,814 rows; the longest wait of this minute 1.63 s
+    round 71: nobody went on with the copy
+    round 72: nobody went on with the copy; killed: command, after 0.00 s
+    round 73: 2 went on with the copy, held for 535 ms; killed: second, after 0.09 s
+    minute 28: 16 are there, 2,027 have come, 69,683 rows; the longest wait of this minute 3.63 s
+    round 74: 7 went on with the copy, held for 505 ms; killed: all, after 3.00 s
+    round 75: nobody went on with the copy; killed: command, after 0.92 s
+    WAITED until 10:22:39 port 43034: 12.12 s for an answer
+    round 76: nobody went on with the copy; killed: all, after 0.80 s
+    WAITED until 10:22:51 port 43088: 19.33 s for a connection, and asked 9 times
+    WAITED until 10:22:51 port 43074: 19.57 s for a connection, and asked 9 times
+    WAITED until 10:22:51 port 43102: 19.69 s for a connection, and asked 9 times
+    minute 29: 16 are there, 2,095 have come, 71,900 rows; the longest wait of this minute 19.69 s
+    round 77: 12 went on with the copy, held for 516 ms
+    round 78: 1 went on with the copy, held for 565 ms; killed: command, after 0.74 s from the decision
+    minute 30: 16 are there, 2,166 have come, 74,503 rows; the longest wait of this minute 2.09 s
+    round 79: nobody went on with the copy; killed: second, after 0.61 s from the decision
+    minute 31: 16 are there, 2,237 have come, 77,069 rows; the longest wait of this minute 5.22 s
+    round 80: 4 went on with the copy, held for 626 ms; killed: all, after 22.80 s
+    round 81: nobody went on with the copy; killed: command, after 0.62 s
+    round 82: nobody went on with the copy; killed: all, after 1.06 s
+    round 83: 16 went on with the copy, held for 502 ms
+    minute 32: 16 are there, 2,312 have come, 79,841 rows; the longest wait of this minute 3.63 s
+    round 84: 1 went on with the copy, held for 508 ms; killed: command, after 1.84 s
+    round 85: 3 went on with the copy, held for 508 ms; killed: second, after 0.74 s from the decision
+    minute 33: 16 are there, 2,380 have come, 82,273 rows; the longest wait of this minute 3.31 s
+    round 86: nobody went on with the copy; killed: all, after 0.65 s from the decision
+    round 87: 2 went on with the copy, held for 526 ms; killed: command, after 4.09 s
+    minute 34: 16 are there, 2,449 have come, 84,588 rows; the longest wait of this minute 3.52 s
+    round 88: nobody went on with the copy; killed: all, after 1.34 s
+    WAITED until 10:28:05 port 40282: 13.96 s for an answer
+    WAITED until 10:28:05 port 40286: 13.91 s for an answer
+    round 89: 14 went on with the copy, held for 523 ms
+    minute 35: 16 are there, 2,527 have come, 87,233 rows; the longest wait of this minute 13.96 s
+    round 90: nobody went on with the copy; killed: command, after 0.42 s from the decision
+    round 91: 2 went on with the copy, held for 573 ms; killed: second, after 1.47 s
+    WAITED until 10:29:50 port 55758: 13.94 s for an answer
+    minute 36: 16 are there, 2,596 have come, 89,438 rows; the longest wait of this minute 13.94 s
+    round 92: nobody went on with the copy; killed: all, after 1.35 s
+    round 93: nobody went on with the copy; killed: command, after 1.25 s
+    round 94: nobody went on with the copy; killed: all, after 0.57 s
+    minute 37: 16 are there, 2,673 have come, 92,050 rows; the longest wait of this minute 3.57 s
+    round 95: 16 went on with the copy, held for 560 ms
+    round 96: 1 went on with the copy, held for 588 ms; killed: command, after 10.85 s
+    round 97: 1 went on with the copy, held for 583 ms; killed: second, after 23.12 s
+    minute 38: 16 are there, 2,745 have come, 94,644 rows; the longest wait of this minute 1.82 s
+    round 98: 5 went on with the copy, held for 609 ms; killed: all, after 0.22 s from the decision
+    round 99: nobody went on with the copy; killed: command, after 0.45 s
+    round 100: nobody went on with the copy; killed: all, after 0.48 s
+    minute 39: 16 are there, 2,825 have come, 97,399 rows; the longest wait of this minute 2.07 s
+    round 101: 16 went on with the copy, held for 597 ms
+    minute 40: 8 are there, 2,896 have come, 100,017 rows; the longest wait of this minute 1.58 s
+    73 versions of the server have answered, and nobody got an older one than somebody before him
+    2,896 clients in 40 minutes, 16 at a time: 100,025 rows, each of them said to be there, and nobody lost a connection; the longest wait was 19.69 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    76 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 100025 rows of 2896 clients, 0 of them twice, written by 73 versions of the server, by 1129 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    101 rounds, in 83 of them the command was killed; 331 clients went on with a copy, held for 347 to 626 ms, 521 in the middle
+rows-7: OK
+=== runner 8, 09:25 to 10:13: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## BADLY=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-8 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1970ms
+    rtt min/avg/max/mdev = 2.391/4.159/6.004/0.764 ms
+    round 1: 16 went on with the copy, held for 475 ms; killed: second, after 0.54 s
+    minute 1: 16 are there, 77 have come, 2,311 rows; the longest wait of this minute 3.61 s
+    round 2: 16 went on with the copy, held for 462 ms; killed: all, after 5.11 s
+    minute 2: 16 are there, 148 have come, 4,705 rows; the longest wait of this minute 3.71 s
+    round 3: 16 went on with the copy, held for 421 ms; killed: command, after 0.73 s from the decision
+    minute 3: 16 are there, 213 have come, 7,140 rows; the longest wait of this minute 3.59 s
+    WAITED until 09:36:20 port 57972: 13.69 s for an answer
+    WAITED until 09:36:20 port 47548: 13.72 s for an answer
+    round 4: nobody went on with the copy; killed: all, after 1.41 s
+    minute 4: 16 are there, 280 have come, 9,525 rows; the longest wait of this minute 13.72 s
+    round 5: 16 went on with the copy, held for 536 ms
+    round 6: 16 went on with the copy, held for 539 ms; killed: command, after 0.72 s from the decision
+    minute 5: 16 are there, 356 have come, 12,295 rows; the longest wait of this minute 2.04 s
+    round 7: 16 went on with the copy, held for 508 ms; killed: second, after 0.70 s
+    minute 6: 16 are there, 423 have come, 14,669 rows; the longest wait of this minute 3.63 s
+    round 8: 16 went on with the copy, held for 900 ms; killed: all, after 2.45 s
+    round 9: nobody went on with the copy; killed: command, after 0.24 s
+    minute 7: 16 are there, 492 have come, 17,232 rows; the longest wait of this minute 1.83 s
+    round 10: 16 went on with the copy, held for 492 ms; killed: all, after 10.34 s
+    minute 8: 16 are there, 561 have come, 19,581 rows; the longest wait of this minute 2.24 s
+    round 11: 16 went on with the copy, held for 472 ms
+    round 12: nobody went on with the copy; killed: command, after 0.49 s
+    minute 9: 16 are there, 640 have come, 22,105 rows; the longest wait of this minute 1.02 s
+    round 13: 16 went on with the copy, held for 515 ms; killed: second, after 0.57 s from the decision
+    round 14: 16 went on with the copy, held for 622 ms; killed: all, after 19.68 s
+    round 15: nobody went on with the copy; killed: command, after 0.24 s
+    minute 10: 16 are there, 709 have come, 24,722 rows; the longest wait of this minute 3.75 s
+    round 16: 16 went on with the copy, held for 597 ms; killed: all, after 4.56 s
+    minute 11: 16 are there, 787 have come, 27,270 rows; the longest wait of this minute 4.43 s
+    round 17: 16 went on with the copy, held for 491 ms
+    minute 12: 16 are there, 856 have come, 29,507 rows; the longest wait of this minute 3.29 s
+    round 18: 16 went on with the copy, held for 495 ms; killed: command, after 2.47 s
+    minute 13: 16 are there, 921 have come, 32,058 rows; the longest wait of this minute 1.82 s
+    round 19: 16 went on with the copy, held for 474 ms; killed: second, after 0.53 s from the decision
+    minute 14: 16 are there, 995 have come, 34,646 rows; the longest wait of this minute 4.05 s
+    round 20: 16 went on with the copy, held for 420 ms; killed: all, after 14.76 s
+    minute 15: 16 are there, 1,067 have come, 37,214 rows; the longest wait of this minute 2.08 s
+    minute 16: 16 are there, 1,139 have come, 39,712 rows; the longest wait of this minute 3.61 s
+rows-8: FAILED: round 21: what is new does not serve, and it is no further than: starts
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 15 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+      | cut 1: the split of mch_63ccd7bb4e6a73b20413 starts the original again, 16 connections at the copy mch_de22fece2441b9948d4e; `cleave drain 1` ends it
+    minute 17: 16 are there, 1,212 have come, 42,541 rows; the longest wait of this minute 3.56 s
+    minute 18: 16 are there, 1,289 have come, 45,337 rows; the longest wait of this minute 1.05 s
+    minute 19: 16 are there, 1,361 have come, 48,250 rows; the longest wait of this minute 0.44 s
+    minute 20: 16 are there, 1,433 have come, 50,964 rows; the longest wait of this minute 1.04 s
+    minute 21: 16 are there, 1,510 have come, 53,889 rows; the longest wait of this minute 1.05 s
+    minute 22: 16 are there, 1,586 have come, 56,727 rows; the longest wait of this minute 3.72 s
+    minute 23: 16 are there, 1,658 have come, 59,450 rows; the longest wait of this minute 4.37 s
+    minute 24: 16 are there, 1,730 have come, 62,101 rows; the longest wait of this minute 1.93 s
+    minute 25: 16 are there, 1,799 have come, 64,467 rows; the longest wait of this minute 3.29 s
+    minute 26: 16 are there, 1,867 have come, 67,128 rows; the longest wait of this minute 3.61 s
+    minute 27: 16 are there, 1,936 have come, 69,829 rows; the longest wait of this minute 3.61 s
+    minute 28: 16 are there, 2,019 have come, 72,590 rows; the longest wait of this minute 3.57 s
+    minute 29: 16 are there, 2,093 have come, 75,435 rows; the longest wait of this minute 1.01 s
+    minute 30: 16 are there, 2,160 have come, 78,170 rows; the longest wait of this minute 6.68 s
+    minute 31: 16 are there, 2,238 have come, 81,173 rows; the longest wait of this minute 1.06 s
+    minute 32: 16 are there, 2,306 have come, 83,987 rows; the longest wait of this minute 3.28 s
+    minute 33: 16 are there, 2,387 have come, 86,486 rows; the longest wait of this minute 2.53 s
+    minute 34: 16 are there, 2,457 have come, 89,152 rows; the longest wait of this minute 1.01 s
+    minute 35: 16 are there, 2,533 have come, 91,849 rows; the longest wait of this minute 1.82 s
+    minute 36: 16 are there, 2,602 have come, 94,663 rows; the longest wait of this minute 3.62 s
+    minute 37: 16 are there, 2,674 have come, 97,510 rows; the longest wait of this minute 1.53 s
+    minute 38: 16 are there, 2,750 have come, 100,434 rows; the longest wait of this minute 3.26 s
+    minute 39: 16 are there, 2,824 have come, 103,380 rows; the longest wait of this minute 1.02 s
+    minute 40: 8 are there, 2,898 have come, 106,215 rows; the longest wait of this minute 3.26 s
+    17 versions of the server have answered, and nobody got an older one than somebody before him
+    2,898 clients in 40 minutes, 16 at a time: 106,222 rows, each of them said to be there, and nobody lost a connection; the longest wait was 13.72 s
+    75 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 106222 rows of 2898 clients, 0 of them twice, written by 17 versions of the server, by 272 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    21 rounds, in 18 of them the command was killed; 272 clients went on with a copy, held for 420 to 990 ms, 495 in the middle
+=== runner 9, 09:13 to 09:59: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=2 BADLY=1 APART=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-9 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1974ms
+    rtt min/avg/max/mdev = 2.451/4.029/5.409/0.904 ms
+    round 1: 16 went on with the copy, held for 467 ms; killed: second, after 0.14 s from the decision
+    minute 1: 16 are there, 79 have come, 2,678 rows; the longest wait of this minute 4.11 s
+    round 2: nobody went on with the copy; killed: all, after 0.06 s from the decision
+    round 3: 3 went on with the copy, held for 411 ms
+    minute 2: 16 are there, 146 have come, 5,022 rows; the longest wait of this minute 3.86 s
+    round 4: 3 went on with the copy, held for 383 ms; killed: all, after 0.25 s from the decision
+    round 5: 4 went on with the copy, held for 397 ms
+    round 6: nobody went on with the copy
+    minute 3: 16 are there, 213 have come, 7,490 rows; the longest wait of this minute 6.64 s
+    round 7: 8 went on with the copy, held for 366 ms; killed: second, after 0.69 s
+    round 8: 5 went on with the copy, held for 467 ms; killed: all, after 8.27 s
+    minute 4: 16 are there, 290 have come, 10,017 rows; the longest wait of this minute 3.67 s
+    round 9: 1 went on with the copy, held for 368 ms
+    round 10: nobody went on with the copy; killed: all, after 0.62 s
+    round 11: 15 went on with the copy, held for 396 ms
+    round 12: nobody went on with the copy; killed: command, after 0.47 s
+    minute 5: 16 are there, 358 have come, 12,737 rows; the longest wait of this minute 2.04 s
+    round 13: 4 went on with the copy, held for 378 ms; killed: second, after 10.99 s
+    round 14: nobody went on with the copy; killed: all, after 0.99 s
+    minute 6: 16 are there, 424 have come, 15,260 rows; the longest wait of this minute 4.23 s
+    round 15: 15 went on with the copy, held for 403 ms; killed: command, after 14.12 s
+    round 16: 2 went on with the copy, held for 391 ms; killed: all, after 0.45 s from the decision
+    minute 7: 16 are there, 499 have come, 17,793 rows; the longest wait of this minute 6.77 s
+    round 17: nobody went on with the copy
+    round 18: 2 went on with the copy, held for 423 ms; killed: command, after 0.42 s from the decision
+    round 19: 2 went on with the copy, held for 379 ms; killed: second, after 23.91 s
+    minute 8: 16 are there, 571 have come, 20,675 rows; the longest wait of this minute 2.24 s
+    round 20: 1 went on with the copy, held for 422 ms; killed: all, after 10.10 s
+    round 21: nobody went on with the copy; killed: command, after 1.11 s
+    round 22: 3 went on with the copy, held for 380 ms; killed: all, after 1.44 s
+    minute 9: 16 are there, 639 have come, 22,914 rows; the longest wait of this minute 3.75 s
+    round 23: 4 went on with the copy, held for 422 ms
+    round 24: nobody went on with the copy; killed: command, after 0.31 s
+    round 25: 4 went on with the copy, held for 413 ms; killed: second, after 17.17 s
+    minute 10: 16 are there, 710 have come, 25,166 rows; the longest wait of this minute 4.45 s
+    round 26: 1 went on with the copy, held for 477 ms; killed: all, after 0.18 s from the decision
+    round 27: 4 went on with the copy, held for 421 ms; killed: command, after 19.91 s
+    round 28: nobody went on with the copy; killed: all, after 0.38 s
+    minute 11: 16 are there, 779 have come, 27,613 rows; the longest wait of this minute 3.69 s
+    round 29: 16 went on with the copy, held for 441 ms
+    round 30: nobody went on with the copy; killed: command, after 0.38 s from the decision
+    round 31: 2 went on with the copy, held for 414 ms; killed: second, after 0.36 s from the decision
+    minute 12: 16 are there, 851 have come, 29,933 rows; the longest wait of this minute 3.62 s
+    round 32: nobody went on with the copy; killed: all, after 1.30 s
+    round 33: 16 went on with the copy, held for 469 ms; killed: command, after 0.33 s from the decision
+    round 34: nobody went on with the copy; killed: all, after 0.55 s
+    minute 13: 16 are there, 923 have come, 32,406 rows; the longest wait of this minute 3.60 s
+    round 35: 15 went on with the copy, held for 460 ms
+    round 36: nobody went on with the copy; killed: command, after 1.81 s
+    minute 14: 16 are there, 992 have come, 34,930 rows; the longest wait of this minute 1.60 s
+    round 37: 1 went on with the copy, held for 411 ms; killed: second, after 0.01 s
+    round 38: nobody went on with the copy; killed: all, after 0.18 s
+    round 39: nobody went on with the copy; killed: command, after 1.46 s
+    round 40: 16 went on with the copy, held for 436 ms; killed: all, after 10.67 s
+    minute 15: 16 are there, 1,072 have come, 37,382 rows; the longest wait of this minute 3.49 s
+    round 41: 1 went on with the copy, held for 461 ms
+    round 42: 2 went on with the copy, held for 564 ms; killed: command, after 0.11 s from the decision
+    minute 16: 16 are there, 1,148 have come, 39,822 rows; the longest wait of this minute 1.82 s
+    round 43: 1 went on with the copy, held for 593 ms; killed: second, after 0.34 s from the decision
+    round 44: nobody went on with the copy; killed: all, after 0.14 s
+    round 45: nobody went on with the copy; killed: command, after 1.38 s
+    round 46: nobody went on with the copy; killed: all, after 0.99 s
+    WAITED until 09:35:34 port 33978: 13.49 s for an answer
+    minute 17: 16 are there, 1,215 have come, 42,056 rows; the longest wait of this minute 13.49 s
+    round 47: 16 went on with the copy, held for 469 ms
+    round 48: nobody went on with the copy; killed: command, after 0.09 s
+    round 49: 3 went on with the copy, held for 412 ms; killed: second, after 0.72 s from the decision
+    round 50: nobody went on with the copy; killed: all, after 0.19 s
+    round 51: nobody went on with the copy; killed: command, after 1.49 s
+    round 52: nobody went on with the copy; killed: all, after 0.74 s
+    minute 18: 16 are there, 1,287 have come, 44,378 rows; the longest wait of this minute 3.61 s
+    round 53: 16 went on with the copy, held for 529 ms
+    round 54: nobody went on with the copy; killed: command, after 1.05 s
+    round 55: 3 went on with the copy, held for 562 ms; killed: second, after 0.15 s
+    minute 19: 16 are there, 1,358 have come, 46,928 rows; the longest wait of this minute 1.59 s
+    round 56: 1 went on with the copy, held for 491 ms; killed: all, after 25.10 s
+    round 57: nobody went on with the copy; killed: command, after 1.25 s
+    round 58: 16 went on with the copy, held for 471 ms; killed: all, after 8.05 s
+    minute 20: 16 are there, 1,427 have come, 49,087 rows; the longest wait of this minute 3.29 s
+    round 59: 1 went on with the copy, held for 404 ms
+    round 60: nobody went on with the copy; killed: command, after 0.62 s
+    round 61: 3 went on with the copy, held for 484 ms; killed: second, after 10.58 s
+    minute 21: 16 are there, 1,503 have come, 51,686 rows; the longest wait of this minute 3.74 s
+    round 62: 1 went on with the copy, held for 578 ms; killed: all, after 0.25 s from the decision
+    round 63: 2 went on with the copy, held for 484 ms; killed: command, after 22.46 s
+    round 64: nobody went on with the copy; killed: all, after 1.01 s
+    minute 22: 16 are there, 1,576 have come, 54,399 rows; the longest wait of this minute 3.07 s
+    round 65: 16 went on with the copy, held for 605 ms
+    round 66: 3 went on with the copy, held for 433 ms
+    minute 23: 16 are there, 1,647 have come, 56,786 rows; the longest wait of this minute 1.88 s
+    round 67: 3 went on with the copy, held for 462 ms; killed: second, after 28.48 s
+    round 68: 7 went on with the copy, held for 497 ms; killed: all, after 0.44 s from the decision
+    minute 24: 16 are there, 1,720 have come, 59,387 rows; the longest wait of this minute 3.49 s
+    round 69: 1 went on with the copy, held for 512 ms; killed: command, after 0.23 s from the decision
+    round 70: 1 went on with the copy, held for 487 ms; killed: all, after 12.46 s
+    minute 25: 16 are there, 1,792 have come, 62,122 rows; the longest wait of this minute 1.62 s
+    round 71: 2 went on with the copy, held for 521 ms
+    round 72: 1 went on with the copy, held for 483 ms; killed: command, after 0.58 s from the decision
+    minute 26: 16 are there, 1,867 have come, 64,380 rows; the longest wait of this minute 3.58 s
+    round 73: nobody went on with the copy; killed: second, after 0.77 s from the decision
+    round 74: 4 went on with the copy, held for 577 ms; killed: all, after 26.48 s
+    minute 27: 16 are there, 1,943 have come, 66,694 rows; the longest wait of this minute 3.70 s
+    round 75: nobody went on with the copy
+    round 76: 5 went on with the copy, held for 549 ms; killed: all, after 0.72 s from the decision
+    minute 28: 16 are there, 2,010 have come, 68,953 rows; the longest wait of this minute 3.83 s
+    round 77: 3 went on with the copy, held for 466 ms
+    round 78: nobody went on with the copy; killed: command, after 0.38 s
+    round 79: 3 went on with the copy, held for 482 ms; killed: second, after 0.76 s
+    minute 29: 16 are there, 2,089 have come, 71,149 rows; the longest wait of this minute 3.51 s
+    round 80: 6 went on with the copy, held for 629 ms; killed: all, after 0.67 s from the decision
+    round 81: 3 went on with the copy, held for 403 ms; killed: command, after 0.29 s from the decision
+    minute 30: 16 are there, 2,170 have come, 73,614 rows; the longest wait of this minute 3.51 s
+    round 82: 2 went on with the copy, held for 480 ms; killed: all, after 4.14 s
+    minute 31: 16 are there, 2,239 have come, 76,029 rows; the longest wait of this minute 7.25 s
+    round 83: 2 went on with the copy, held for 474 ms
+    round 84: nobody went on with the copy; killed: command, after 0.19 s from the decision
+    round 85: nobody went on with the copy; killed: second, after 0.27 s from the decision
+    minute 32: 16 are there, 2,308 have come, 78,579 rows; the longest wait of this minute 2.06 s
+    round 86: 4 went on with the copy, held for 491 ms; killed: all, after 0.38 s from the decision
+    round 87: nobody went on with the copy; killed: command, after 0.30 s
+    minute 33: 16 are there, 2,376 have come, 81,094 rows; the longest wait of this minute 2.31 s
+    round 88: 5 went on with the copy, held for 501 ms; killed: all, after 4.41 s
+    round 89: 2 went on with the copy, held for 508 ms
+    minute 34: 16 are there, 2,447 have come, 83,340 rows; the longest wait of this minute 3.51 s
+    round 90: 1 went on with the copy, held for 436 ms; killed: command, after 25.17 s
+    round 91: nobody went on with the copy; killed: second, after 19.83 s
+    minute 35: 16 are there, 2,516 have come, 85,632 rows; the longest wait of this minute 3.71 s
+    round 92: 2 went on with the copy, held for 610 ms; killed: all, after 0.18 s from the decision
+    round 93: 2 went on with the copy, held for 520 ms; killed: command, after 0.62 s from the decision
+    round 94: nobody went on with the copy; killed: all, after 1.09 s
+    minute 36: 16 are there, 2,589 have come, 88,072 rows; the longest wait of this minute 3.92 s
+    round 95: 14 went on with the copy, held for 529 ms
+    round 96: 2 went on with the copy, held for 535 ms; killed: command, after 0.75 s from the decision
+    minute 37: 16 are there, 2,670 have come, 90,639 rows; the longest wait of this minute 2.07 s
+    round 97: nobody went on with the copy; killed: second, after 0.23 s
+    minute 38: 16 are there, 2,743 have come, 93,378 rows; the longest wait of this minute 2.09 s
+    round 98: 5 went on with the copy, held for 536 ms; killed: all, after 20.33 s
+    round 99: nobody went on with the copy; killed: command, after 24.56 s
+    round 100: 2 went on with the copy, held for 537 ms; killed: all, after 9.51 s
+    minute 39: 16 are there, 2,830 have come, 95,892 rows; the longest wait of this minute 2.07 s
+    round 101: 6 went on with the copy, held for 599 ms
+    minute 40: 6 are there, 2,901 have come, 98,396 rows; the longest wait of this minute 3.61 s
+    78 versions of the server have answered, and nobody got an older one than somebody before him
+    2,901 clients in 40 minutes, 16 at a time: 98,401 rows, each of them said to be there, and nobody lost a connection; the longest wait was 13.49 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    81 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 98401 rows of 2901 clients, 0 of them twice, written by 78 versions of the server, by 1205 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    101 rounds, in 79 of them the command was killed; 336 clients went on with a copy, held for 366 to 629 ms, 469 in the middle
+rows-9: OK
+=== runner 10, 09:14 to 10:03: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=3 BADLY=1 INSIDE=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-10 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1972ms
+    rtt min/avg/max/mdev = 2.442/4.132/5.456/0.763 ms
+    round 1: 16 went on with the copy, held for 494 ms
+    minute 1: 16 are there, 86 have come, 2,640 rows; the longest wait of this minute 0.72 s
+    round 2: nobody went on with the copy; killed: all, after 11.17 s
+    round 3: nobody went on with the copy; killed: command, after 0.86 s
+    round 4: 2 went on with the copy, held for 545 ms; killed: all, after 10.34 s
+    minute 2: 16 are there, 149 have come, 4,983 rows; the longest wait of this minute 3.64 s
+    round 5: nobody went on with the copy
+    round 6: nobody went on with the copy; killed: command, after 0.13 s
+    round 7: 3 went on with the copy, held for 477 ms; killed: second, after 0.69 s
+    minute 3: 16 are there, 223 have come, 7,296 rows; the longest wait of this minute 3.51 s
+    round 8: 2 went on with the copy, held for 555 ms; killed: all, after 18.14 s
+    round 9: nobody went on with the copy; killed: command, after 1.18 s
+    round 10: nobody went on with the copy; killed: all, after 0.38 s
+    round 11: 16 went on with the copy, held for 567 ms
+    minute 4: 16 are there, 300 have come, 9,954 rows; the longest wait of this minute 1.03 s
+    round 12: 2 went on with the copy, held for 533 ms; killed: command, after 0.59 s from the decision
+    round 13: 1 went on with the copy, held for 477 ms; killed: second, after 0.55 s from the decision
+    round 14: nobody went on with the copy; killed: all, after 0.23 s
+    minute 5: 16 are there, 376 have come, 12,260 rows; the longest wait of this minute 1.57 s
+    round 15: 15 went on with the copy, held for 529 ms; killed: command, after 6.54 s
+    round 16: nobody went on with the copy; killed: all, after 0.75 s
+    round 17: 13 went on with the copy, held for 580 ms
+    minute 6: 16 are there, 451 have come, 14,930 rows; the longest wait of this minute 3.27 s
+    round 18: 2 went on with the copy, held for 557 ms; killed: command, after 0.29 s from the decision
+    round 19: 2 went on with the copy, held for 536 ms; killed: second, after 0.23 s from the decision
+    round 20: nobody went on with the copy; killed: all, after 0.44 s
+    round 21: nobody went on with the copy; killed: command, after 0.87 s
+    minute 7: 16 are there, 517 have come, 17,206 rows; the longest wait of this minute 1.09 s
+    round 22: 16 went on with the copy, held for 589 ms; killed: all, after 0.50 s from the decision
+    minute 8: 16 are there, 592 have come, 19,679 rows; the longest wait of this minute 1.04 s
+    round 23: 2 went on with the copy, held for 547 ms
+    round 24: nobody went on with the copy; killed: command, after 0.34 s
+    round 25: 5 went on with the copy, held for 524 ms; killed: second, after 17.19 s
+    minute 9: 16 are there, 672 have come, 22,210 rows; the longest wait of this minute 3.62 s
+    round 26: 4 went on with the copy, held for 629 ms; killed: all, after 0.50 s from the decision
+    round 27: 3 went on with the copy, held for 553 ms
+    round 28: nobody went on with the copy; killed: all, after 1.03 s
+    minute 10: 16 are there, 744 have come, 24,803 rows; the longest wait of this minute 1.04 s
+    round 29: 16 went on with the copy, held for 545 ms
+    round 30: nobody went on with the copy; killed: command, after 0.92 s
+    round 31: 3 went on with the copy, held for 531 ms; killed: second, after 0.12 s from the decision
+    minute 11: 16 are there, 822 have come, 27,544 rows; the longest wait of this minute 1.03 s
+    round 32: 1 went on with the copy, held for 630 ms; killed: all, after 0.47 s from the decision
+    round 33: nobody went on with the copy; killed: command, after 0.84 s
+    round 34: 4 went on with the copy, held for 623 ms; killed: all, after 0.53 s from the decision
+    minute 12: 16 are there, 898 have come, 30,231 rows; the longest wait of this minute 1.11 s
+    round 35: 2 went on with the copy, held for 559 ms
+    round 36: 2 went on with the copy, held for 572 ms; killed: command, after 0.63 s from the decision
+    minute 13: 16 are there, 971 have come, 32,811 rows; the longest wait of this minute 1.02 s
+    round 37: 2 went on with the copy, held for 574 ms; killed: second, after 0.30 s
+    round 38: 3 went on with the copy, held for 706 ms; killed: all, after 0.06 s from the decision
+    minute 14: 16 are there, 1,041 have come, 35,316 rows; the longest wait of this minute 4.10 s
+    round 39: nobody went on with the copy; killed: command, after 1.41 s
+    round 40: nobody went on with the copy; killed: all, after 0.94 s
+    round 41: 16 went on with the copy, held for 567 ms
+    minute 15: 16 are there, 1,115 have come, 38,000 rows; the longest wait of this minute 2.35 s
+    round 42: 4 went on with the copy, held for 567 ms; killed: command, after 10.47 s
+    round 43: 3 went on with the copy, held for 651 ms; killed: second, after 0.32 s from the decision
+    minute 16: 16 are there, 1,190 have come, 40,677 rows; the longest wait of this minute 3.52 s
+    round 44: nobody went on with the copy; killed: all, after 0.67 s
+    round 45: 15 went on with the copy, held for 598 ms; killed: command, after 0.59 s from the decision
+    minute 17: 16 are there, 1,261 have come, 43,278 rows; the longest wait of this minute 1.02 s
+    round 46: 2 went on with the copy, held for 608 ms; killed: all, after 13.23 s
+    round 47: 1 went on with the copy, held for 575 ms
+    round 48: 3 went on with the copy, held for 602 ms; killed: command, after 0.36 s from the decision
+    minute 18: 16 are there, 1,340 have come, 45,930 rows; the longest wait of this minute 3.48 s
+    round 49: 1 went on with the copy, held for 750 ms; killed: second, after 12.90 s
+    minute 19: 16 are there, 1,411 have come, 48,735 rows; the longest wait of this minute 0.51 s
+    round 50: 2 went on with the copy, held for 654 ms; killed: all, after 29.68 s
+    round 51: nobody went on with the copy; killed: command, after 0.68 s
+    round 52: 16 went on with the copy, held for 616 ms; killed: all, after 0.12 s from the decision
+    minute 20: 16 are there, 1,484 have come, 51,638 rows; the longest wait of this minute 3.06 s
+    round 53: 1 went on with the copy, held for 540 ms
+    round 54: 2 went on with the copy, held for 578 ms; killed: command, after 0.53 s from the decision
+    minute 21: 16 are there, 1,554 have come, 54,443 rows; the longest wait of this minute 1.17 s
+    round 55: 3 went on with the copy, held for 601 ms; killed: second, after 1.32 s
+    round 56: 4 went on with the copy, held for 751 ms; killed: all, after 0.10 s from the decision
+    minute 22: 16 are there, 1,636 have come, 57,166 rows; the longest wait of this minute 4.08 s
+    round 57: nobody went on with the copy; killed: command, after 17.50 s
+    round 58: nobody went on with the copy; killed: all, after 1.22 s
+    round 59: 15 went on with the copy, held for 852 ms
+    minute 23: 16 are there, 1,714 have come, 59,928 rows; the longest wait of this minute 1.31 s
+    round 60: 2 went on with the copy, held for 630 ms; killed: command, after 0.75 s from the decision
+    round 61: 1 went on with the copy, held for 586 ms; killed: second, after 22.45 s
+    minute 24: 16 are there, 1,789 have come, 62,764 rows; the longest wait of this minute 1.08 s
+    round 62: 4 went on with the copy, held for 706 ms; killed: all, after 8.72 s
+    round 63: 2 went on with the copy, held for 640 ms; killed: command, after 0.63 s from the decision
+    minute 25: 16 are there, 1,863 have come, 65,488 rows; the longest wait of this minute 1.45 s
+    round 64: 3 went on with the copy, held for 658 ms; killed: all, after 11.21 s
+    round 65: 2 went on with the copy, held for 620 ms
+    round 66: nobody went on with the copy; killed: command, after 0.36 s
+    minute 26: 16 are there, 1,930 have come, 68,351 rows; the longest wait of this minute 1.04 s
+    round 67: 3 went on with the copy, held for 585 ms; killed: second, after 1.14 s
+    round 68: nobody went on with the copy; killed: all, after 2.59 s
+    round 69: nobody went on with the copy; killed: command, after 0.59 s
+    minute 27: 16 are there, 2,005 have come, 70,898 rows; the longest wait of this minute 1.03 s
+    round 70: 4 went on with the copy, held for 650 ms; killed: all, after 21.24 s
+    minute 28: 16 are there, 2,075 have come, 73,578 rows; the longest wait of this minute 1.03 s
+    round 71: 1 went on with the copy, held for 633 ms
+    round 72: nobody went on with the copy; killed: command, after 1.04 s
+    round 73: 4 went on with the copy, held for 596 ms; killed: second, after 3.62 s
+    round 74: nobody went on with the copy; killed: all, after 1.41 s
+    round 75: nobody went on with the copy; killed: command, after 1.44 s
+    minute 29: 16 are there, 2,144 have come, 76,148 rows; the longest wait of this minute 2.02 s
+    round 76: 16 went on with the copy, held for 815 ms; killed: all, after 0.68 s from the decision
+    minute 30: 16 are there, 2,218 have come, 78,968 rows; the longest wait of this minute 1.02 s
+    round 77: 2 went on with the copy, held for 657 ms
+    round 78: 1 went on with the copy, held for 679 ms; killed: command, after 13.34 s
+    minute 31: 16 are there, 2,293 have come, 81,667 rows; the longest wait of this minute 1.03 s
+    round 79: 3 went on with the copy, held for 769 ms; killed: second, after 0.25 s from the decision
+    round 80: 4 went on with the copy, held for 701 ms; killed: all, after 24.26 s
+    minute 32: 16 are there, 2,366 have come, 84,161 rows; the longest wait of this minute 1.03 s
+    round 81: 1 went on with the copy, held for 680 ms; killed: command, after 0.69 s from the decision
+    minute 33: 16 are there, 2,433 have come, 86,780 rows; the longest wait of this minute 1.01 s
+    round 82: 2 went on with the copy, held for 625 ms; killed: all, after 23.00 s
+    round 83: 3 went on with the copy, held for 698 ms
+    round 84: nobody went on with the copy; killed: command, after 0.82 s
+    minute 34: 16 are there, 2,508 have come, 89,351 rows; the longest wait of this minute 1.96 s
+    round 85: 4 went on with the copy, held for 651 ms; killed: second, after 0.22 s from the decision
+    round 86: 2 went on with the copy, held for 801 ms; killed: all, after 0.72 s from the decision
+    minute 35: 16 are there, 2,584 have come, 92,011 rows; the longest wait of this minute 1.14 s
+    round 87: 1 went on with the copy, held for 699 ms; killed: command, after 0.04 s from the decision
+    round 88: nobody went on with the copy; killed: all, after 0.84 s
+    minute 36: 16 are there, 2,650 have come, 94,661 rows; the longest wait of this minute 1.00 s
+    round 89: 13 went on with the copy, held for 646 ms
+    round 90: nobody went on with the copy
+    minute 37: 16 are there, 2,725 have come, 97,312 rows; the longest wait of this minute 1.03 s
+    round 91: 8 went on with the copy, held for 677 ms; killed: second, after 0.41 s from the decision
+    round 92: nobody went on with the copy; killed: all, after 0.16 s
+    round 93: 16 went on with the copy, held for 643 ms; killed: command, after 9.68 s
+    minute 38: 16 are there, 2,794 have come, 99,952 rows; the longest wait of this minute 0.82 s
+    round 94: nobody went on with the copy; killed: all, after 0.65 s
+    round 95: 15 went on with the copy, held for 674 ms
+    round 96: nobody went on with the copy; killed: command, after 0.76 s
+    minute 39: 16 are there, 2,865 have come, 102,547 rows; the longest wait of this minute 1.54 s
+    round 97: 3 went on with the copy, held for 683 ms; killed: second, after 0.14 s
+    71 versions of the server have answered, and nobody got an older one than somebody before him
+    2,931 clients in 40 minutes, 16 at a time: 105,075 rows, each of them said to be there, and nobody lost a connection; the longest wait was 4.10 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    79 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 105075 rows of 2931 clients, 0 of them twice, written by 71 versions of the server, by 1114 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    97 rounds, in 78 of them the command was killed; 345 clients went on with a copy, held for 477 to 852 ms, 616 in the middle
+rows-10: OK
+=== runner 11, 09:13 to 10:00: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## OVER=2 BADLY=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-11 40
+    40 packets transmitted, 39 received, 2.5% packet loss, time 1971ms
+    rtt min/avg/max/mdev = 2.443/4.153/5.911/0.793 ms
+    round 1: 16 went on with the copy, held for 294 ms; killed: second, after 0.59 s from the decision
+    minute 1: 16 are there, 83 have come, 2,431 rows; the longest wait of this minute 3.33 s
+    round 2: nobody went on with the copy; killed: all, after 20.53 s
+    round 3: nobody went on with the copy; killed: command, after 0.45 s
+    round 4: 15 went on with the copy, held for 284 ms; killed: all, after 4.25 s
+    minute 2: 16 are there, 164 have come, 4,867 rows; the longest wait of this minute 3.62 s
+    round 5: 2 went on with the copy, held for 279 ms
+    round 6: nobody went on with the copy; killed: command, after 1.03 s
+    round 7: nobody went on with the copy; killed: second, after 0.05 s from the decision
+    minute 3: 16 are there, 236 have come, 7,388 rows; the longest wait of this minute 4.22 s
+    round 8: 5 went on with the copy, held for 301 ms; killed: all, after 29.71 s
+    round 9: 15 went on with the copy, held for 281 ms; killed: command, after 23.86 s
+    minute 4: 16 are there, 309 have come, 9,847 rows; the longest wait of this minute 3.73 s
+    round 10: 2 went on with the copy, held for 285 ms; killed: all, after 0.64 s from the decision
+    round 11: nobody went on with the copy
+    round 12: nobody went on with the copy; killed: command, after 0.22 s from the decision
+    minute 5: 16 are there, 383 have come, 12,315 rows; the longest wait of this minute 4.61 s
+    round 13: 1 went on with the copy, held for 301 ms; killed: second, after 1.34 s
+    round 14: 2 went on with the copy, held for 335 ms; killed: all, after 0.74 s from the decision
+    minute 6: 16 are there, 454 have come, 14,871 rows; the longest wait of this minute 3.09 s
+    round 15: nobody went on with the copy
+    round 16: 11 went on with the copy, held for 338 ms; killed: all, after 22.93 s
+    round 17: 2 went on with the copy, held for 304 ms
+    minute 7: 16 are there, 533 have come, 17,494 rows; the longest wait of this minute 1.87 s
+    round 18: 1 went on with the copy, held for 326 ms; killed: command, after 12.69 s
+    round 19: nobody went on with the copy; killed: second, after 1.02 s
+    minute 8: 16 are there, 606 have come, 20,030 rows; the longest wait of this minute 4.08 s
+    round 20: 4 went on with the copy, held for 317 ms; killed: all, after 0.39 s from the decision
+    round 21: nobody went on with the copy; killed: command, after 0.72 s from the decision
+    round 22: 1 went on with the copy, held for 307 ms; killed: all, after 0.37 s from the decision
+    round 23: nobody went on with the copy
+    minute 9: 16 are there, 675 have come, 22,531 rows; the longest wait of this minute 3.57 s
+    round 24: 1 went on with the copy, held for 351 ms; killed: command, after 0.13 s from the decision
+    round 25: 5 went on with the copy, held for 331 ms; killed: second, after 27.38 s
+    minute 10: 16 are there, 749 have come, 24,869 rows; the longest wait of this minute 1.60 s
+    round 26: 7 went on with the copy, held for 339 ms; killed: all, after 0.74 s from the decision
+    round 27: 1 went on with the copy, held for 317 ms; killed: command, after 1.23 s
+    minute 11: 16 are there, 815 have come, 27,357 rows; the longest wait of this minute 3.45 s
+    round 28: 3 went on with the copy, held for 327 ms; killed: all, after 8.33 s
+    round 29: 1 went on with the copy, held for 339 ms
+    round 30: 2 went on with the copy, held for 324 ms; killed: command, after 5.69 s
+    minute 12: 16 are there, 889 have come, 29,871 rows; the longest wait of this minute 1.78 s
+    round 31: nobody went on with the copy; killed: second, after 0.62 s
+    round 32: 3 went on with the copy, held for 353 ms; killed: all, after 14.42 s
+    minute 13: 16 are there, 962 have come, 32,381 rows; the longest wait of this minute 1.61 s
+    round 33: 1 went on with the copy, held for 317 ms; killed: command, after 0.54 s from the decision
+    round 34: nobody went on with the copy; killed: all, after 1.28 s
+    round 35: 1 went on with the copy, held for 362 ms
+    minute 14: 16 are there, 1,030 have come, 34,834 rows; the longest wait of this minute 3.96 s
+    round 36: 1 went on with the copy, held for 303 ms; killed: command, after 16.54 s
+    round 37: nobody went on with the copy; killed: second, after 0.74 s from the decision
+    round 38: 1 went on with the copy, held for 379 ms; killed: all, after 1.09 s
+    minute 15: 16 are there, 1,098 have come, 37,292 rows; the longest wait of this minute 3.84 s
+    round 39: 2 went on with the copy, held for 390 ms; killed: command, after 20.70 s
+    round 40: 1 went on with the copy, held for 317 ms; killed: all, after 25.27 s
+    minute 16: 16 are there, 1,169 have come, 39,451 rows; the longest wait of this minute 6.77 s
+    round 41: 14 went on with the copy, held for 348 ms
+    round 42: nobody went on with the copy; killed: command, after 0.06 s
+    round 43: nobody went on with the copy; killed: second, after 0.49 s from the decision
+    round 44: nobody went on with the copy; killed: all, after 0.23 s
+    minute 17: 16 are there, 1,240 have come, 41,764 rows; the longest wait of this minute 3.66 s
+    round 45: 15 went on with the copy, held for 336 ms; killed: command, after 4.13 s
+    round 46: 5 went on with the copy, held for 328 ms; killed: all, after 0.60 s from the decision
+    round 47: 1 went on with the copy, held for 348 ms
+    minute 18: 16 are there, 1,314 have come, 44,205 rows; the longest wait of this minute 6.80 s
+    round 48: 2 went on with the copy, held for 342 ms; killed: command, after 0.37 s from the decision
+    round 49: nobody went on with the copy; killed: second, after 0.59 s from the decision
+    round 50: 2 went on with the copy, held for 348 ms; killed: all, after 12.74 s
+    minute 19: 16 are there, 1,390 have come, 47,074 rows; the longest wait of this minute 1.58 s
+    round 51: 1 went on with the copy, held for 354 ms; killed: command, after 0.62 s from the decision
+    round 52: 1 went on with the copy, held for 399 ms; killed: all, after 0.70 s from the decision
+    minute 20: 16 are there, 1,459 have come, 49,814 rows; the longest wait of this minute 3.67 s
+    round 53: 3 went on with the copy, held for 343 ms
+    round 54: 1 went on with the copy, held for 364 ms; killed: command, after 0.57 s from the decision
+    round 55: 2 went on with the copy, held for 366 ms; killed: second, after 0.13 s from the decision
+    minute 21: 16 are there, 1,529 have come, 52,297 rows; the longest wait of this minute 1.10 s
+    round 56: 3 went on with the copy, held for 364 ms; killed: all, after 0.54 s from the decision
+    round 57: nobody went on with the copy; killed: command, after 0.73 s from the decision
+    minute 22: 16 are there, 1,603 have come, 54,869 rows; the longest wait of this minute 3.70 s
+    round 58: nobody went on with the copy; killed: all, after 17.04 s
+    round 59: 1 went on with the copy, held for 353 ms
+    round 60: 1 went on with the copy, held for 416 ms; killed: command, after 0.47 s from the decision
+    round 61: 1 went on with the copy, held for 363 ms; killed: second, after 21.62 s
+    minute 23: 16 are there, 1,677 have come, 57,231 rows; the longest wait of this minute 7.49 s
+    round 62: 1 went on with the copy, held for 352 ms; killed: all, after 1.40 s
+    round 63: nobody went on with the copy; killed: command, after 0.39 s
+    minute 24: 16 are there, 1,744 have come, 59,579 rows; the longest wait of this minute 3.66 s
+    round 64: nobody went on with the copy; killed: all, after 24.50 s
+    round 65: 16 went on with the copy, held for 366 ms
+    round 66: nobody went on with the copy; killed: command, after 0.28 s
+    minute 25: 16 are there, 1,814 have come, 62,389 rows; the longest wait of this minute 1.36 s
+    round 67: 1 went on with the copy, held for 375 ms; killed: second, after 1.42 s
+    round 68: 2 went on with the copy, held for 448 ms; killed: all, after 1.98 s
+    minute 26: 16 are there, 1,884 have come, 64,788 rows; the longest wait of this minute 2.18 s
+    round 69: nobody went on with the copy; killed: command, after 0.74 s from the decision
+    round 70: nobody went on with the copy; killed: all, after 0.00 s from the decision
+    minute 27: 16 are there, 1,953 have come, 67,439 rows; the longest wait of this minute 2.55 s
+    round 71: nobody went on with the copy
+    round 72: 2 went on with the copy, held for 406 ms; killed: command, after 0.20 s from the decision
+    minute 28: 16 are there, 2,029 have come, 69,934 rows; the longest wait of this minute 3.56 s
+    round 73: nobody went on with the copy; killed: second, after 0.95 s
+    round 74: 3 went on with the copy, held for 377 ms; killed: all, after 7.02 s
+    minute 29: 16 are there, 2,100 have come, 72,314 rows; the longest wait of this minute 4.52 s
+    round 75: nobody went on with the copy; killed: command, after 0.95 s
+    round 76: nobody went on with the copy; killed: all, after 1.09 s
+    minute 30: 16 are there, 2,169 have come, 74,732 rows; the longest wait of this minute 4.11 s
+    round 77: 3 went on with the copy, held for 402 ms
+    round 78: 2 went on with the copy, held for 484 ms; killed: command, after 16.97 s
+    minute 31: 16 are there, 2,243 have come, 77,532 rows; the longest wait of this minute 2.16 s
+    round 79: 1 went on with the copy, held for 372 ms; killed: second, after 0.58 s
+    minute 32: 16 are there, 2,313 have come, 80,007 rows; the longest wait of this minute 2.66 s
+    round 80: 4 went on with the copy, held for 397 ms; killed: all, after 24.41 s
+    round 81: nobody went on with the copy; killed: command, after 0.07 s
+    round 82: 1 went on with the copy, held for 405 ms; killed: all, after 0.41 s from the decision
+    minute 33: 16 are there, 2,390 have come, 82,730 rows; the longest wait of this minute 3.68 s
+    round 83: 1 went on with the copy, held for 397 ms
+    round 84: nobody went on with the copy; killed: command, after 8.47 s
+    minute 34: 16 are there, 2,471 have come, 85,560 rows; the longest wait of this minute 1.76 s
+    round 85: 3 went on with the copy, held for 433 ms; killed: second, after 0.49 s from the decision
+    round 86: 1 went on with the copy, held for 447 ms; killed: all, after 2.31 s
+    minute 35: 16 are there, 2,544 have come, 88,183 rows; the longest wait of this minute 3.69 s
+    round 87: 1 went on with the copy, held for 424 ms
+    minute 36: 16 are there, 2,614 have come, 90,785 rows; the longest wait of this minute 2.70 s
+    round 88: 2 went on with the copy, held for 407 ms; killed: all, after 17.48 s
+    round 89: 2 went on with the copy, held for 401 ms
+    round 90: nobody went on with the copy
+    minute 37: 16 are there, 2,689 have come, 93,473 rows; the longest wait of this minute 3.57 s
+    round 91: 2 went on with the copy, held for 414 ms; killed: second, after 0.22 s
+    round 92: nobody went on with the copy; killed: all, after 7.43 s
+    minute 38: 16 are there, 2,760 have come, 95,984 rows; the longest wait of this minute 3.51 s
+    round 93: 2 went on with the copy, held for 432 ms; killed: command, after 19.00 s
+    round 94: nobody went on with the copy; killed: all, after 0.53 s
+    minute 39: 16 are there, 2,832 have come, 98,722 rows; the longest wait of this minute 9.54 s
+    round 95: 15 went on with the copy, held for 414 ms
+    round 96: nobody went on with the copy; killed: command, after 0.56 s from the decision
+    minute 40: 5 are there, 2,907 have come, 101,442 rows; the longest wait of this minute 1.69 s
+    90 versions of the server have answered, and nobody got an older one than somebody before him
+    2,907 clients in 40 minutes, 16 at a time: 101,447 rows, each of them said to be there, and nobody lost a connection; the longest wait was 9.54 s
+    up to 3 older copies were there at a time; 0 times something had the same two ends as what one of them still had, and nothing was changed
+    77 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 101447 rows of 2907 clients, 0 of them twice, written by 90 versions of the server, by 1320 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    96 rounds, in 77 of them the command was killed; 225 clients went on with a copy, held for 279 to 484 ms, 353 in the middle
+rows-11: OK
+=== runner 12, 09:13 to 09:59: cleave 0.2.2, c7410bd81ba2, vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+## BADLY=1 LOOK=1 OF=rows REPLACE=1 ./long.sh rows-12 40
+    40 packets transmitted, 40 received, 0% packet loss, time 1972ms
+    rtt min/avg/max/mdev = 2.470/4.087/5.513/0.792 ms
+    round 1: 16 went on with the copy, held for 469 ms; killed: second, after 0.46 s from the decision
+    minute 1: 16 are there, 78 have come, 2,685 rows; the longest wait of this minute 1.68 s
+    round 2: nobody went on with the copy; killed: all, after 0.16 s
+    minute 2: 16 are there, 158 have come, 5,261 rows; the longest wait of this minute 3.83 s
+    round 3: 16 went on with the copy, held for 427 ms; killed: command, after 0.48 s from the decision
+    round 4: nobody went on with the copy; killed: all, after 0.68 s
+    minute 3: 16 are there, 230 have come, 7,772 rows; the longest wait of this minute 1.04 s
+    round 5: 16 went on with the copy, held for 431 ms
+    minute 4: 16 are there, 304 have come, 10,245 rows; the longest wait of this minute 1.82 s
+    round 6: 16 went on with the copy, held for 484 ms; killed: command, after 0.46 s from the decision
+    minute 5: 16 are there, 377 have come, 12,833 rows; the longest wait of this minute 1.53 s
+    round 7: 16 went on with the copy, held for 444 ms; killed: second, after 13.74 s
+    round 8: 16 went on with the copy, held for 446 ms; killed: all, after 0.07 s from the decision
+    round 9: nobody went on with the copy; killed: command, after 0.89 s
+    minute 6: 16 are there, 447 have come, 15,439 rows; the longest wait of this minute 3.12 s
+    minute 7: 16 are there, 520 have come, 17,820 rows; the longest wait of this minute 3.62 s
+    round 10: 16 went on with the copy, held for 481 ms; killed: all, after 0.25 s from the decision
+    round 11: 16 went on with the copy, held for 424 ms
+    minute 8: 16 are there, 592 have come, 20,225 rows; the longest wait of this minute 3.76 s
+    round 12: 16 went on with the copy, held for 451 ms; killed: command, after 0.79 s from the decision
+    minute 9: 16 are there, 667 have come, 22,584 rows; the longest wait of this minute 1.76 s
+    round 13: 16 went on with the copy, held for 448 ms; killed: second, after 0.38 s from the decision
+    minute 10: 16 are there, 743 have come, 25,388 rows; the longest wait of this minute 1.89 s
+    round 14: nobody went on with the copy; killed: all, after 1.13 s
+    round 15: 16 went on with the copy, held for 464 ms; killed: command, after 22.62 s
+    minute 11: 16 are there, 802 have come, 27,822 rows; the longest wait of this minute 3.65 s
+    round 16: 16 went on with the copy, held for 440 ms; killed: all, after 16.21 s
+    minute 12: 16 are there, 879 have come, 30,268 rows; the longest wait of this minute 3.60 s
+    round 17: 16 went on with the copy, held for 515 ms
+    minute 13: 16 are there, 949 have come, 32,844 rows; the longest wait of this minute 4.05 s
+    round 18: 16 went on with the copy, held for 481 ms; killed: command, after 12.01 s
+    minute 14: 16 are there, 1,018 have come, 35,518 rows; the longest wait of this minute 2.09 s
+    round 19: 16 went on with the copy, held for 514 ms; killed: second, after 0.03 s from the decision
+    minute 15: 16 are there, 1,091 have come, 38,098 rows; the longest wait of this minute 1.07 s
+    round 20: 16 went on with the copy, held for 467 ms; killed: all, after 0.78 s from the decision
+    minute 16: 16 are there, 1,164 have come, 40,698 rows; the longest wait of this minute 3.61 s
+    round 21: 16 went on with the copy, held for 496 ms; killed: command, after 0.15 s from the decision
+    minute 17: 16 are there, 1,235 have come, 43,548 rows; the longest wait of this minute 1.87 s
+    round 22: 16 went on with the copy, held for 429 ms; killed: all, after 1.28 s
+    minute 18: 16 are there, 1,310 have come, 46,332 rows; the longest wait of this minute 1.01 s
+    round 23: 16 went on with the copy, held for 501 ms
+    round 24: 16 went on with the copy, held for 455 ms; killed: command, after 0.13 s from the decision
+    minute 19: 16 are there, 1,381 have come, 49,045 rows; the longest wait of this minute 3.31 s
+    round 25: 16 went on with the copy, held for 519 ms; killed: second, after 0.41 s from the decision
+    round 26: nobody went on with the copy; killed: all, after 0.39 s
+    minute 20: 16 are there, 1,456 have come, 51,655 rows; the longest wait of this minute 1.56 s
+    round 27: 16 went on with the copy, held for 564 ms; killed: command, after 0.06 s from the decision
+    minute 21: 16 are there, 1,521 have come, 54,246 rows; the longest wait of this minute 0.93 s
+    round 28: 16 went on with the copy, held for 429 ms; killed: all, after 22.64 s
+    minute 22: 16 are there, 1,590 have come, 56,853 rows; the longest wait of this minute 1.04 s
+    round 29: 16 went on with the copy, held for 444 ms
+    minute 23: 16 are there, 1,658 have come, 59,253 rows; the longest wait of this minute 2.09 s
+    round 30: 16 went on with the copy, held for 529 ms; killed: command, after 1.22 s
+    minute 24: 16 are there, 1,732 have come, 61,884 rows; the longest wait of this minute 1.86 s
+    round 31: 16 went on with the copy, held for 561 ms; killed: second, after 1.44 s
+    round 32: nobody went on with the copy; killed: all, after 0.58 s
+    minute 25: 16 are there, 1,802 have come, 64,457 rows; the longest wait of this minute 1.03 s
+    round 33: 16 went on with the copy, held for 531 ms; killed: command, after 0.25 s from the decision
+    minute 26: 16 are there, 1,877 have come, 67,178 rows; the longest wait of this minute 6.75 s
+    round 34: 16 went on with the copy, held for 475 ms; killed: all, after 0.35 s from the decision
+    minute 27: 16 are there, 1,947 have come, 70,035 rows; the longest wait of this minute 1.81 s
+    round 35: 16 went on with the copy, held for 487 ms
+    minute 28: 16 are there, 2,017 have come, 72,550 rows; the longest wait of this minute 3.34 s
+    round 36: 16 went on with the copy, held for 448 ms; killed: command, after 29.04 s
+    minute 29: 16 are there, 2,085 have come, 75,309 rows; the longest wait of this minute 3.48 s
+    round 37: 16 went on with the copy, held for 481 ms; killed: second, after 0.50 s from the decision
+    minute 30: 16 are there, 2,156 have come, 77,849 rows; the longest wait of this minute 1.92 s
+    round 38: 16 went on with the copy, held for 505 ms; killed: all, after 6.11 s
+    minute 31: 16 are there, 2,231 have come, 80,695 rows; the longest wait of this minute 3.29 s
+    round 39: 16 went on with the copy, held for 459 ms; killed: command, after 22.09 s
+    round 40: nobody went on with the copy; killed: all, after 0.32 s
+    minute 32: 16 are there, 2,301 have come, 83,164 rows; the longest wait of this minute 3.59 s
+    round 41: 16 went on with the copy, held for 537 ms
+    minute 33: 16 are there, 2,373 have come, 85,850 rows; the longest wait of this minute 0.95 s
+    round 42: 16 went on with the copy, held for 499 ms; killed: command, after 14.40 s
+    round 43: 16 went on with the copy, held for 491 ms; killed: second, after 0.72 s from the decision
+    minute 34: 16 are there, 2,446 have come, 88,143 rows; the longest wait of this minute 6.78 s
+    round 44: 16 went on with the copy, held for 523 ms; killed: all, after 25.71 s
+    minute 35: 16 are there, 2,517 have come, 90,612 rows; the longest wait of this minute 3.30 s
+    round 45: 16 went on with the copy, held for 560 ms; killed: command, after 0.07 s from the decision
+    minute 36: 16 are there, 2,588 have come, 93,248 rows; the longest wait of this minute 1.06 s
+    round 46: 16 went on with the copy, held for 650 ms; killed: all, after 0.66 s from the decision
+    minute 37: 16 are there, 2,664 have come, 95,831 rows; the longest wait of this minute 3.55 s
+    round 47: 16 went on with the copy, held for 532 ms
+    minute 38: 16 are there, 2,738 have come, 98,401 rows; the longest wait of this minute 1.07 s
+    round 48: 16 went on with the copy, held for 564 ms; killed: command, after 11.73 s
+    minute 39: 16 are there, 2,805 have come, 101,162 rows; the longest wait of this minute 0.89 s
+    round 49: 16 went on with the copy, held for 532 ms; killed: second, after 9.65 s
+    minute 40: 11 are there, 2,874 have come, 103,891 rows; the longest wait of this minute 0.25 s
+    43 versions of the server have answered, and nobody got an older one than somebody before him
+    2,874 clients in 40 minutes, 16 at a time: 103,901 rows, each of them said to be there, and nobody lost a connection; the longest wait was 6.78 s
+    78 times one of the nodes did not hear the others; 0 times the command gave up, and everything was as before
+    the database has 103901 rows of 2874 clients, 0 of them twice, written by 43 versions of the server, by 688 processes of the database; they are just those that somebody was told of
+    2 of these processes had a server that went by another port than it knew, and wrote 332 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    49 rounds, in 41 of them the command was killed; 672 clients went on with a copy, held for 424 to 650 ms, 484 in the middle
+rows-12: OK

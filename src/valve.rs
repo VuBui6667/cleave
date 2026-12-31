@@ -816,6 +816,27 @@ pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<
     decide(cut, Owner::Copy, copy_tap, hardware(copy), copy)
 }
 
+/// Before the decision for a copy on another worker: it is known here by its address, and each
+/// connection has a way to it. Gives these ways, which the copy has to know as well.
+pub fn leads_there(cut: u32, copy: Ipv4Addr) -> Result<Vec<(Flow, u16)>> {
+    let _turn = turn()?;
+    let mut cuts = table::<u32, CutValue>(CUTS)?;
+    let mut value = cuts.get(&cut, 0)?;
+    ensure!(
+        value.owner == Owner::Nobody as u32,
+        "the connections of cut {cut} are not held"
+    );
+    // If the time for it has been over since, the kernel sees that again.
+    (value.copy_mac, value.copy_address, value.how) = (hardware(copy), copy.octets(), ways::FAR);
+    cuts.insert(&cut, &value, 0)?;
+    ways::all_of(cut)
+}
+
+/// And the decision.
+pub fn give_there(cut: u32, copy: Ipv4Addr) -> Result<()> {
+    decide(cut, Owner::Copy, 0, hardware(copy), copy)
+}
+
 /// The decision has been made, and then this node has forgotten everything: it
 /// has started again. A copy that is reached without it is known here again,
 /// but nothing leads to it from here any more.
@@ -1156,6 +1177,9 @@ impl Given {
 
     /// The copy may speak by its own address as well.
     pub fn is_its_own(&self) -> Result<()> {
+        if self.tap == 0 {
+            return Ok(()); // no fence is around it
+        }
         table::<u32, [u8; 4]>(OWN)?.insert(&self.tap, &self.address.octets(), 0)?;
         Ok(())
     }

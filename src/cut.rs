@@ -33,6 +33,10 @@ impl Clock {
 
 /// A place where the tests kill this program.
 pub fn step(name: &str) {
+    if std::env::var("CLEAVE_DIE_AT").is_ok_and(|at| at == "show") {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).expect("later");
+        note!("STEP {:.3} {name}", now.as_secs_f64());
+    }
     if std::env::var("CLEAVE_DIE_AT").is_ok_and(|at| at == name) {
         note!("killed at: {name}");
         // SAFETY: kill and getpid have no conditions.
@@ -234,6 +238,10 @@ impl Cut {
                     let _ = vx::run(&["machine", "stop", &machine]);
                     vx::run(&["machine", "remove", &machine, "--disks", "all"])
                 })?;
+            }
+            for point in vx::called("point", &self.name)? {
+                // One that is kept somewhere cannot be removed.
+                let _ = vx::run(&["point", "unpin", &point]);
             }
             for kind in ["disk", "point", "network"] {
                 for id in vx::called(kind, &self.name)? {

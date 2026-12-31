@@ -16,9 +16,8 @@ use crate::vx::{self, Machine};
 /// A copy that nobody hears.
 pub struct Fenced {
     pub copy: Machine,
-    /// Its tap, and the number of that.
-    tap: String,
-    index: u32,
+    /// Its tap, and the number of that, if it is on this worker.
+    here: Option<(String, u32)>,
     /// What lets a copy that is silent speak, behind the fence.
     opens: Option<JoinHandle<Result<()>>>,
 }
@@ -90,7 +89,7 @@ impl Held {
         name: &str,
     ) -> Result<Fenced> {
         for _ in 0..3 {
-            let copy = machine.copy(point, name, self.silent)?;
+            let copy = machine.copy(&machine.worker, point, name, self.silent)?;
             step("created");
             let tap = valve::tap_name("virtax-x", &copy.id, &copy.net);
             let fence = valve::fence(&tap, self.left()).context("the copy did not come in time")?;
@@ -101,9 +100,8 @@ impl Held {
                     thread::spawn(move || vx::let_out(&id, &none))
                 });
                 return Ok(Fenced {
-                    index: fence.index,
+                    here: Some((tap, fence.index)),
                     copy,
-                    tap,
                     opens,
                 });
             }
@@ -113,21 +111,42 @@ impl Held {
         bail!("the fence was late three times")
     }
 
+    /// The same on another worker, where no fence can be. It has one of its own from its first
+    /// moment (`hush` in `bpf/far.bpf.c`), which it keeps until it has everybody.
+    pub fn copy_there(
+        &self,
+        machine: &Machine,
+        worker: &str,
+        point: &str,
+        name: &str,
+    ) -> Result<Fenced> {
+        ensure!(!self.left().is_zero(), "there is no time for it");
+        let copy = machine.copy(worker, point, name, self.silent)?;
+        step("created");
+        let opens = copy.is_silent().then(|| {
+            let (id, none) = (copy.id.clone(), copy.none());
+            thread::spawn(move || vx::let_out(&id, &none))
+        });
+        Ok(Fenced {
+            here: None,
+            copy,
+            opens,
+        })
+    }
+
     /// The decision, unless it comes too late: gives the copy's id.
     pub fn give(&self, fenced: Fenced) -> Result<String> {
-        let Fenced {
-            copy,
-            tap,
-            index,
-            opens,
-        } = fenced;
+        let Fenced { copy, here, opens } = fenced;
         if let Some(opens) = opens {
             let opened = opens.join().expect("no panic");
             opened.context("letting the copy speak behind the fence")?;
         }
         let mut over = self.over.lock().expect("no panic");
         ensure!(!*over, "it is too late");
-        valve::give(self.cut, &tap, Some(index), copy.address)?;
+        match here {
+            Some((tap, index)) => valve::give(self.cut, &tap, Some(index), copy.address)?,
+            None => valve::give_there(self.cut, copy.address)?,
+        }
         *over = true;
         Ok(copy.id)
     }

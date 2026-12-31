@@ -134,6 +134,11 @@ pub fn understand(cut: u32, within: Duration) -> Result<Vec<(Flow, u16)>> {
     ways.of(cut)
 }
 
+/// The ways of all connections of a cut, for whoever has the turn.
+pub(super) fn all_of(cut: u32) -> Result<Vec<(Flow, u16)>> {
+    Ways::all()?.of(cut)
+}
+
 /// From now on the copy is reached by the far way, and new ones as well. Not if
 /// the time for it is over, or nearly: the copy may have somebody by then of whom
 /// it has not been told. Gives whether it is done.
