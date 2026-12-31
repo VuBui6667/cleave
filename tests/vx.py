@@ -5,7 +5,8 @@ Machines, disks, points and networks are names in a file. What happens to a mach
 called with `play`, what is asked, and of whom.
 
 With `starts-elsewhere` a machine that starts does so on the other worker, as Virtax does if there is more room, and with
-`no-room` none can move to the worker that the file names.
+`no-room` none can move to the worker that the file names, or be made there. With `keeps-nothing` it is an older one, which
+cannot bring a point to a worker before a machine is made of it there.
 
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
 and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `kill-KIND-WHAT` whoever asks for it is
@@ -190,7 +191,15 @@ match kind, what:
         with State() as state:
             print(json.dumps({"id": new(state, "point")}))
     case "point", "get":
-        print(json.dumps({"id": rest[0], "disks": [{"name": name, "disk": f"dsk_of_{name}"} for name in ("files", "boot")]}))
+        with State() as state:
+            on = state["point"].get(rest[0], {}).get("on", [])
+        pinned = {"on": on, "to": on, "waiting": None, "workers": len(on)}
+        print(json.dumps({"id": rest[0], "disks": [{"name": name, "disk": f"dsk_of_{name}"} for name in ("files", "boot")], "pinned": pinned}))
+    case "point", ("pin" | "unpin"):
+        if os.path.exists(here("keeps-nothing")):
+            sys.exit(f"error: unrecognized subcommand '{what}'")
+        with State() as state:
+            state["point"][rest[0]]["on"] = [option("--on")] if what == "pin" else []
     case "disk", "copy":
         with State() as state:
             print(json.dumps({"id": new(state, of=rest[0])}))
@@ -205,6 +214,8 @@ match kind, what:
             network = option("--net").removeprefix("eth0=")
             if of != {"boot": "dsk_of_boot", "files": "dsk_of_files"} or option("--point") not in state["point"]:
                 sys.exit(f"error: the machine is made of {of} and {option('--point')}")
+            if os.path.exists(here("no-room")) and open(here("no-room")).read() == option("--on"):
+                sys.exit("error: no worker has room for the machine")
             sends = option("--egress")
             if sends == "eth0=silent" and not os.path.exists(here("knows-silent")):
                 sys.exit("error: invalid value 'eth0=silent' for '--egress <NET=RULE>'")
@@ -219,7 +230,7 @@ match kind, what:
                 has = [ipaddress.ip_address(one["address"]) for one in state["machine"].values()]
                 last = next(one for one in sorted(has) if one + 1 not in has)
             id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
-        play("create", id, str(last + 1)) and sys.exit("error: no copy")
+        play("create", id, str(last + 1), option("--on")) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))
     case "machine", "egress" if rest == ["--help"]:
         print("      --all\n      --none\n" + "      --silent\n" * os.path.exists(here("knows-silent")) + "      --rule <RULE>")
@@ -254,6 +265,9 @@ match kind, what:
         with State() as state:
             state[kind][rest[0]]["on"] = option("--to")
     case _, "remove":
+        with State() as state:
+            if state[kind].get(rest[0], {}).get("on") and kind == "point":
+                sys.exit("error: it is kept on a worker")
         play("remove", rest[0]) and sys.exit("error: it is not removed")
         with State() as state:
             state[kind].pop(rest[0]) or sys.exit("error: there is none")

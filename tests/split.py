@@ -433,7 +433,7 @@ def start(id, address, *point, is_elsewhere=False):
     # that starts again. How much of it there is here, where all worlds have a few processors together, says nothing: so
     # it runs once that is up. But a test may want that a copy speaks before anybody knows of its tap.
     name, since = tap, time.time()
-    if early := point and os.path.exists(f"{PLAY}/speaks-early"):
+    if early := point and not is_elsewhere and os.path.exists(f"{PLAY}/speaks-early"):
         os.unlink(f"{PLAY}/speaks-early")
         name = "early"
     # A number that no card has had yet, for it keeps that when it comes here from there.
@@ -442,7 +442,7 @@ def start(id, address, *point, is_elsewhere=False):
     silent = json.load(open(f"{PLAY}/state"))["machine"][id].get("egress") == {"silent": True}
     plug(name, tap, address, *at, silent=silent)
     is_elsewhere_now()
-    if point:
+    if point and not is_elsewhere:  # there nobody can put a fence around it
         early or wait(lambda: is_up(tap, "copy_out", since), 5)
     elif journals() and not is_elsewhere:
         wait(lambda: is_up(tap, "original_out", since), 3)
@@ -551,7 +551,7 @@ def play(what, id, *words):
                 for one in range(3):  # or whoever ordered it would wait for the end of what it says
                     os.dup2(os.open(os.devnull, os.O_RDWR), one)
                 time.sleep(0.2)
-                start(id, words[0], f"{PLAY}/point")
+                start(id, words[0], f"{PLAY}/point", is_elsewhere=words[1] == "worker-1")
                 os._exit(0)
         case "start" if not os.fork():
             os.setsid()

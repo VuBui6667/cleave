@@ -297,10 +297,10 @@ impl Machine {
         Self::read(&machine)
     }
 
-    /// Starts a copy beside the machine, from a point that is ready, on copies
+    /// Starts a copy of the machine on this worker, from a point that is ready, on copies
     /// of its disks. It may send nothing to the outside, and if it is to be
     /// silent nothing to anybody.
-    pub fn copy(&self, point: &str, name: &str, silent: bool) -> Result<Self> {
+    pub fn copy(&self, worker: &str, point: &str, name: &str, silent: bool) -> Result<Self> {
         let disks = &json(&["point", "get", point])?["disks"];
         let mut boot = None;
         let mut words = vec![];
@@ -319,7 +319,7 @@ impl Machine {
         let that = |sends: &str| {
             let sends = format!("{}={sends}", self.net);
             let mut all = vec!["machine", "create", &boot, "--point", point];
-            all.extend(["--name", name, "--on", &self.worker]);
+            all.extend(["--name", name, "--on", worker]);
             all.extend(["--net", &net, "--egress", &sends]);
             all.extend(words.iter().map(String::as_str));
             make(&all)
@@ -350,6 +350,19 @@ fn rule(rule: &Value) -> Result<String> {
         words.push(ports.join(","));
     }
     Ok(words.join(" "))
+}
+
+/// Has all of a point brought to a worker, so that a machine starts there from it, and from a
+/// later one, as soon as where it was made. Virtax before 0.1.28 cannot.
+pub fn keep_on(point: &str, worker: &str, patience: Duration) -> Result<()> {
+    run(&["point", "pin", point, "--on", worker])?;
+    until(patience, Duration::from_millis(50), || {
+        let point = json(&["point", "get", point])?;
+        let on = point["pinned"]["on"].as_array();
+        let is_there = on.is_some_and(|all| all.iter().any(|one| one == worker));
+        ensure!(is_there, "{}", point["pinned"]["waiting"]);
+        Ok(())
+    })
 }
 
 /// Whether this `vx` knows a machine that says nothing to anybody. That of

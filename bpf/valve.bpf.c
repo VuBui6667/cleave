@@ -11,6 +11,8 @@
 // On a frame of ours, or of a copy, while it goes in at the original's tap. Only a redirect
 // of ours sets it: a machine cannot.
 #define OF_A_COPY 0xc1ea7e01u
+// Whether a copy on another worker is reached: whoever is to know that says so here.
+#define OF_A_PROBE 0xc1ea7e02u
 
 enum owner {
 	ORIGINAL = 0, // as if there were no valve
@@ -769,6 +771,25 @@ static __always_inline struct has *is_from_far(struct headers *headers, struct f
 	return has;
 }
 
+// A copy that is made on another worker knows the ways before it is decided whose the
+// connections are, and says something once more to whoever has not heard it. That is not true
+// yet, and nothing for the original, which would answer that it has no such connection.
+static __always_inline int is_too_early(struct headers *headers)
+{
+	struct far far = {.machine = headers->ip.daddr, .port = headers->tcp.dest};
+	struct flow *whose = bpf_map_lookup_elem(&FARS, &far);
+	struct flow flow;
+	struct has *has;
+	struct cut *cut;
+
+	if (!whose)
+		return 0;
+	flow = *whose;
+	has = bpf_map_lookup_elem(&FLOWS, &flow);
+	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+	return cut && cut->owner != COPY && cut->how == FAR && headers->ip.saddr == cut->copy_address;
+}
+
 // The original knows nothing of it. It goes out from there with the addresses
 // that the client knows.
 static __always_inline int from_far(struct __sk_buff *skb, struct headers *headers, struct flow *flow, struct has *has)
@@ -916,12 +937,16 @@ int original_in(struct __sk_buff *skb)
 	__u32 id = 0, owner;
 	__be16 port, flags;
 
+	if (skb->mark == OF_A_PROBE)
+		return as_the_original(skb, skb->ifindex);
 	if (!headers)
 		return too_long(skb);
 	port = headers->tcp.dest;
 	has = is_from_far(headers, &flow);
 	if (has)
 		return from_far(skb, headers, &flow, has);
+	if (is_too_early(headers))
+		return TCX_DROP;
 	cut = heard_on(headers, &flow, &id);
 	owner = cut ? cut->owner : ORIGINAL;
 	own = flow;

@@ -226,22 +226,29 @@ int far_out(struct __sk_buff *skb)
 	return TCX_NEXT;
 }
 
+#define ECHO_REPLY 0
+
 // This one is on the original's card, from before the machine is copied: so the copy is
 // born with it. It lets out what is said by the original's address, and that is all that
 // the original says. A copy gets another one at once, and Virtax carries nothing that
 // it says by the original's. So it is silent from its first moment, even if nobody is left
-// who would put a fence around it. It is taken away once that is there.
+// who would put a fence around it. It is taken away once that is there. On another worker there
+// is none: there it stays until the copy has everybody. What the copy says to those goes by
+// `far_out`, which comes after this one, and it is the valve that lets it through or not.
 SEC("classifier")
 int hush(struct __sk_buff *skb)
 {
 	struct ends *between = ends();
-	__be32 from;
+	struct {
+		struct iphdr ip;
+		__u8 type;
+	} says;
 
-	if (!between || skb->protocol != bpf_htons(ETH_P_IP) ||
-	    bpf_skb_load_bytes(skb, ETH_HLEN + offsetof(struct iphdr, saddr), &from, sizeof(from)) ||
-	    from == between->original || !from)
+	if (!between || skb->protocol != bpf_htons(ETH_P_IP) || bpf_skb_load_bytes(skb, ETH_HLEN, &says, sizeof(says)) ||
+	    says.ip.saddr == between->original || !says.ip.saddr)
 		return TCX_NEXT;
-	return TCX_DROP;
+	// Whoever asks whether it can be reached hears that.
+	return is_plain(&says.ip, IPPROTO_ICMP) && says.type == ECHO_REPLY ? TCX_NEXT : TCX_DROP;
 }
 
 char LICENSE[] SEC("license") = "GPL";

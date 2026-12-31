@@ -96,17 +96,21 @@ const NEVER: u8 = 0;
 const MAY: u8 = 1;
 const DOES: u8 = 2;
 
-type Program = (&'static str, TcAttachType);
+/// Its name, where it is, and before or after which others: the kernel begins with the lowest, and
+/// gives whoever wants none one below 49152.
+type Program = (&'static str, TcAttachType, u16);
 
+/// After what a copy is born with.
+const LATER: u16 = 50000;
 const FAR: [Program; 2] = [
     // What comes is understood before anything is said that asks for it.
-    ("far_in", TcAttachType::Ingress),
-    ("far_out", TcAttachType::Egress),
+    ("far_in", TcAttachType::Ingress, 0),
+    ("far_out", TcAttachType::Egress, LATER),
 ];
 /// What a copy is born with.
-const HUSH: Program = ("hush", TcAttachType::Egress);
+const HUSH: Program = ("hush", TcAttachType::Egress, 0);
 /// What it has when it begins to speak by its own address.
-const YOUNG: Program = ("young", TcAttachType::Egress);
+const YOUNG: Program = ("young", TcAttachType::Egress, 0);
 
 /// Puts these programs on a card, in the place of the ones that an earlier try
 /// has left there. They stay when this process is gone. Nothing holds them but
@@ -118,14 +122,18 @@ fn attach(mut ebpf: Ebpf, card: u32, programs: &[Program]) -> Result<()> {
     {
         return Err(error).context("making room for the far end on the card");
     }
-    for &(name, at) in programs {
+    for &(name, at, priority) in programs {
         let program: &mut SchedClassifier =
             ebpf.program_mut(name).context("no program")?.try_into()?;
         program
             .load()
             .with_context(|| format!("the kernel refuses {name}"))?;
-        detach(card, (name, at)).with_context(|| format!("removing an earlier {name}"))?;
-        let options = NlOptions::default();
+        detach(card, (name, at, priority))
+            .with_context(|| format!("removing an earlier {name}"))?;
+        let options = NlOptions {
+            priority,
+            ..NlOptions::default()
+        };
         let to = TcAttach::Netlink {
             parent: at.into(),
             options,
@@ -138,7 +146,7 @@ fn attach(mut ebpf: Ebpf, card: u32, programs: &[Program]) -> Result<()> {
     Ok(())
 }
 
-fn detach(card: u32, (name, at): Program) -> Result<()> {
+fn detach(card: u32, (name, at, _): Program) -> Result<()> {
     match tc::qdisc_detach_program(card, at.into(), name) {
         Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         done => Ok(done?),
