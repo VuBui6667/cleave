@@ -340,6 +340,8 @@ impl Doors {
 
 /// What the fence has dropped: this is counted for its tap, and all before it for a cut.
 const FENCED: u32 = 7;
+/// What somebody has said to the copy.
+const COPY_HEARD: u32 = 6;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -945,16 +947,26 @@ impl Served {
     }
 }
 
-/// To how many of them it has. Whose connection is over wants nothing more.
-pub fn are_served(cut: u32) -> Result<Served> {
+/// To how many of these it has. Whose connection is over wants nothing more.
+pub fn are_served(cut: u32, is_one: impl Fn(&Flow) -> bool) -> Result<Served> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
     let all = flows.iter().filter_map(Result::ok);
     let all = all.filter(|(_, has)| has.cut == cut && has.ending.over == 0);
+    let all = all.filter(|(key, _)| is_one(&Flow::from(*key)));
     let served: Vec<bool> = all.map(|(_, has)| has.served != 0).collect();
     Ok(Served {
         some: served.iter().filter(|one| **one).count(),
         of: served.len(),
     })
+}
+
+/// Whether anybody has said anything to the copy since it was given them.
+pub fn has_heard(cut: u32) -> Result<bool> {
+    let key = SeenKey {
+        place: cut,
+        what: COPY_HEARD,
+    };
+    Ok(table::<SeenKey, Seen>(SEEN)?.get(&key, 0).is_ok())
 }
 
 /// Removes those that are over, and have been for as long, and gives how many

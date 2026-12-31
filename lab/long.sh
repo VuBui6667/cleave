@@ -114,7 +114,7 @@ answers)
 rows)
     MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${AIM:-}" ] || WHO=(all "")
     # What the command does, and what is done when everybody is with the copy, which is not the command's any more.
-    FIRST=(journal ready silent held captured created fenced checked given moved far understands understood direct) THEN=(left stopped started guarded new up)
+    FIRST=(journal ready silent held captured created fenced checked given understands understood far led moved direct) THEN=(left stopped started guarded new up)
     [ -z "${ONLY:-}" ] || FIRST=($ONLY) THEN=()
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
     # The database has room for a hundred connections if nobody says otherwise, and a server of ours takes up to twenty. A server

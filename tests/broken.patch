@@ -759,14 +759,14 @@
              let _ = homes.remove(&home); // it may have been forgotten just now
 
 # The copy moves before it is led to by the far way
-# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -413,3 +413,3 @@
-     if let Some((_, copy)) = to
--        && !ways::are_taken(cut.number)?
-+        && ways::are_taken(cut.number)?
-     {
+@@ -1360,3 +1360,3 @@
+         if let Some((_, copy)) = to
+-            && !ways::are_taken(cut.number)?
++            && ways::are_taken(cut.number)?
+         {
 
 # The far way is taken before the copy knows it
 # noticed by nobody: the copy's kernel takes nothing from its own old address yet, and TCP says it again a little later
@@ -872,23 +872,24 @@
          let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
 
 # A copy that has moved is sent there again
-# noticed by split: it does not go there again: 'worker-1', not None
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -684,3 +684,2 @@
-         pins::sweep();
--        is_done(cut, |away| away.to = None)?;
-     }
+@@ -1466,3 +1466,3 @@
+     pins::sweep();
+-    is_done(cut, |away| away.to = None)
++    Ok(())
+ }
 
 # A copy that finds no room undoes the end of the split
-# noticed by split: it is divided all the same: 1, not 0
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -437,2 +437,4 @@
-             (Err(error), _) => {
-+                return Err(error);
-+                #[expect(unreachable_code)]
-                 note!(
+@@ -1456,2 +1456,4 @@
+         (Err(error), _) => {
++            return Err(error);
++            #[expect(unreachable_code)]
+             note!(
 
 # The checksum forgets the other address
 # noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
@@ -938,13 +939,13 @@
      Ok(())
 
 # The ways are told anew when somebody has come by one already
-# noticed by split: so does everybody who has come meanwhile: [{'nobody'}, []], not [set(), []]
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -413,3 +413,2 @@
-     if let Some((_, copy)) = to
--        && !ways::are_taken(cut.number)?
-     {
+@@ -1360,3 +1360,2 @@
+         if let Some((_, copy)) = to
+-            && !ways::are_taken(cut.number)?
+         {
 
 # Whoever speaks to a machine while the connection is held hears nothing, and asks ever more seldom
 # noticed by valve: wrong: the machine has to wait for 2.1 s after the connection is home
@@ -1000,8 +1001,8 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1472,3 +1472,3 @@
-     let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+@@ -1474,3 +1474,3 @@
+     let (mut last, mut before) = (None::<Instant>, served()?);
 -    while !before.is_all() && since.elapsed() < TO_SERVE {
 +    while false && !before.is_all() && since.elapsed() < TO_SERVE {
          thread::sleep(Duration::from_millis(20));
@@ -1010,7 +1011,7 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1478,3 +1478,3 @@
+@@ -1480,3 +1480,3 @@
          }
 -        if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
 +        if false && last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
@@ -1030,8 +1031,8 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1472,3 +1472,4 @@
-     let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+@@ -1474,3 +1474,4 @@
+     let (mut last, mut before) = (None::<Instant>, served()?);
 -    while !before.is_all() && since.elapsed() < TO_SERVE {
 +    while !before.is_all() {
 +        let _ = (since, TO_SERVE);
@@ -1927,7 +1928,7 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1435,3 +1435,3 @@
+@@ -1440,3 +1440,3 @@
      // Somebody may have left whom the original's server had not accepted yet.
 -    if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
 +    if let Err(error) = away.ask(&cut.machine, LONG, &["can-go-far"]).flatten()
@@ -2801,7 +2802,7 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1350,3 +1350,3 @@
+@@ -1352,3 +1352,3 @@
      let is_over = away.is_alone() && is_lost(cut, away);
 -    let copy = away.copy.as_deref().filter(|_| !is_over);
 +    let copy = away.copy.as_deref().filter(|_| true);
@@ -3312,7 +3313,7 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -2019,3 +2019,3 @@
+@@ -2024,3 +2024,3 @@
          // While the original starts again there is something else to do.
 -        if away.stays.is_some() && !is_between && !away.drains && moves.elapsed() >= TO_MOVE {
 +        if false && away.stays.is_some() && !is_between && !away.drains && moves.elapsed() >= TO_MOVE {
@@ -3322,18 +3323,39 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1384,3 +1384,2 @@
-                 );
--                is_done(cut, |away| away.stays = Some(worker.to_owned()))?;
-             }
+@@ -1461,3 +1461,2 @@
+             );
+-            is_done(cut, |away| away.stays = Some(worker.to_owned()))?;
+         }
 
 # The copy gets a port only once it has everybody, and nobody tries again
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1152,3 +1152,3 @@
+@@ -1154,3 +1154,3 @@
      let ours: HashSet<Ipv4Addr> = machines.iter().map(|one| one.address).collect();
 -    if away.direct.as_ref().is_some_and(|one| one.doors.is_empty()) {
 +    if false {
          open_doors(cut, away, copy)?;
+
+# The copy waits though nobody has asked it anything
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1483,3 +1483,3 @@
+         }
+-        if since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
++        if false && since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
+             break;
+
+# The copy moves as soon as it could have been asked, though it has been and has not answered
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1483,3 +1483,4 @@
+         }
+-        if since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
++        if since.elapsed() > TO_ASK_AGAIN {
++            valve::has_heard(cut.number)?;
+             break;
 
