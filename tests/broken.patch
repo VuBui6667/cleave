@@ -357,17 +357,15 @@
              return Err(io::ErrorKind::NotFound.into());
 
 # The copy may speak to the outside
-# noticed by split: it is done: 1, not 0
+# not run yet
 --- a/src/vx.rs
 +++ b/src/vx.rs
-@@ -256,5 +256,6 @@
-             let mut all = vec!["machine", "create", &boot, "--point", point];
-             all.extend(["--name", name, "--on", &self.worker]);
+@@ -334,3 +334,4 @@
+             all.extend(["--name", name, "--on", worker]);
 -            all.extend(["--net", &net, "--egress", &sends]);
 +            all.extend(["--net", &net]);
 +            let _ = &sends;
              all.extend(words.iter().map(String::as_str));
-             make(&all)
 
 # The copy lacks the machine's other disks
 # noticed by split: it is done: 1, not 0
@@ -500,11 +498,11 @@
      if away.next.is_some() {
 
 # The journal does not say which one the copy is
-# noticed by split: half of them goes on with the copy: {'original': 5, 'mch_5': 5}, not {
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -304,3 +304,2 @@
-     cut.work.split.copy = Some(copy.id.clone());
+@@ -1196,3 +1196,2 @@
+     }
 -    cut.write()?;
      step("checked");
 
@@ -519,12 +517,12 @@
          let given = away.direct.as_ref().and_then(|direct| direct.given);
 
 # Who comes after a crash does not finish the split
-# noticed by split: new ones go to both: 1, not 2
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -871,3 +871,2 @@
+@@ -2051,3 +2051,2 @@
      }
--    after(cut, away, None)?;
+-    after(cut, away, None, None)?;
      if stay {
 
 # Nobody new is kept away from a copy that is gone
@@ -772,10 +770,10 @@
 # noticed by nobody: the copy's kernel takes nothing from its own old address yet, and TCP says it again a little later
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -387,2 +387,3 @@
-     );
+@@ -1282,2 +1282,3 @@
+     step("understands");
 +    ways::take(cut.number)?;
-     let go = ["go-far", &away.place, "--address", &address, "--own", &own];
+     let own = Given::of(cut.number)?.address;
 
 # The copy is not told whom the ways stand for
 # noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
@@ -923,11 +921,11 @@
 # noticed by nobody: nobody new is let in between the two tries, so the earlier one knows the same ways
 --- a/src/far.rs
 +++ b/src/far.rs
-@@ -70,3 +70,3 @@
+@@ -132,3 +132,3 @@
              .with_context(|| format!("the kernel refuses {name}"))?;
--        detach(card, (name, at)).with_context(|| format!("removing an earlier {name}"))?;
-+        detach(card, ("another", at)).with_context(|| format!("removing an earlier {name}"))?;
-         let options = NlOptions::default();
+-        detach(card, (name, at, priority))
++        detach(card, ("another", at, priority))
+             .with_context(|| format!("removing an earlier {name}"))?;
 
 # The far end is on the copy's card only for as long as the command runs
 # noticed by split: everybody goes on: {'original': 3, 'nobody': 3}, not {'original': 3, '
@@ -1056,14 +1054,14 @@
  	*id = has->cut;
 
 # The copy may never speak to the outside
-# noticed by split: it may send to the outside what the original may: False, not [{'action
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -480,3 +480,3 @@
-     {
--        match vx::let_out(copy, &away.sends) {
-+        match anyhow::Ok(()) {
-             Err(error) if vx::runs(copy)? => {
+@@ -1721,3 +1721,3 @@
+     }
+-    match vx::let_out(copy, &away.sends) {
++    match anyhow::Ok(()) {
+         Err(error) if vx::runs(copy)? => {
 
 # The copy may send what the original may not
 # noticed by split: it may send to the outside what the original may: True, not [{'action'
@@ -1976,14 +1974,14 @@
          };
 
 # The edge is told of somebody who has gone already, and leads the next one by his port to the copy
-# noticed by split: whoever comes by the port of somebody who went before gets what is new: 43
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -963,3 +963,3 @@
+@@ -1436,3 +1436,3 @@
      let mut flows = valve::standing(cut.number)?;
 -    flows.retain(|flow| open.contains(flow));
 +    flows.retain(|_| !open.is_empty());
-     if direct.workers.is_empty() {
+     if let Some(soon) = &soon {
 
 # Who went just as the edge was told of him is known there for as long as anybody else
 # noticed by split: the edge forgets those who went meanwhile: 10.7.0.1:20000: 16 are led to 10.7.0.1:20005, and nobody new
@@ -2608,11 +2606,11 @@
              return Ok(());
 
 # The copy does not say what its server has begun while the machine was copied
-# noticed by split: and the original starts afresh before it is given something new: no 'it has started afresh' in '   1.139 s  6 of 6 connections may leave\n   1.982 s  ready to hold\n   2.468 s  held: nobody speaks on 
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -686,3 +686,3 @@
-     far::speak_first(own)?; // the fence is there
+@@ -761,3 +761,3 @@
+     end_all(doubles()?, doubles)?;
 -    Ok((came.len(), beside.len() + late.len(), late))
 +    Ok((came.len(), beside.len() + late.len(), vec![]))
  }
@@ -2941,13 +2939,16 @@
  }
 
 # A copy stays silent behind its fence
-# noticed by split: whoever copies the machine now gets one that speaks: [False, True], not [False, False]
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -748,3 +748,2 @@
-     end_all(doubles()?, doubles)?;
--    far::speak_first(own)?; // the fence is there
-     Ok((came.len(), beside.len() + late.len(), late))
+@@ -984,5 +984,3 @@
+             let came = take(place, *address, *own, until)?;
+-            if !hushed {
+-                far::speak_first(*own)?; // the fence is there
+-            }
++            let _ = hushed;
+             Ok(serde_json::to_string(&came)?)
 
 # Whoever copies the machine later gets a copy that is silent
 # noticed by split: whoever copies the machine now gets one that speaks: [True, False], not [False, False]
@@ -3017,14 +3018,14 @@
      {
 
 # What the copy has begun by the port of another one goes on
-# noticed by split: and that one is over at once, before anybody goes on: 'over 10.7.0.2:41922 end', not 'begun Connection reset by peer'
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -747,3 +747,3 @@
+@@ -760,3 +760,3 @@
      };
 -    end_all(doubles()?, doubles)?;
 +    let _: Result<Vec<Open>> = doubles();
-     far::speak_first(own)?; // the fence is there
+     Ok((came.len(), beside.len() + late.len(), late))
 
 # An older copy does not learn that there is another one since
 # not run yet
@@ -3220,14 +3221,14 @@
                  }
 
 # A copy breaks off what it has begun where nobody knows yet where it is
-# noticed by split: it hears the answer later, and does not break off: (True, 'ConnectionResetError: [Errno 104] Connection reset by peer'), not (True, "b'well'")
+# not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -752,3 +752,3 @@
-     end_all(doubles()?, doubles)?;
--    far::speak_first(own)?; // the fence is there
-+    far::speak(own)?; // the fence is there
-     Ok((came.len(), beside.len() + late.len(), late))
+@@ -985,3 +985,3 @@
+             if !hushed {
+-                far::speak_first(*own)?; // the fence is there
++                far::speak(*own)?; // the fence is there
+             }
 
 # The same, once it is reached from another worker
 # noticed by split: nor when it is reached from another worker: [0, (True, 'ConnectionResetError: [Errno 104] Connection reset by peer')], not [0, (True, "b'well'")]
@@ -3358,4 +3359,102 @@
 +        if since.elapsed() > TO_ASK_AGAIN {
 +            valve::has_heard(cut.number)?;
              break;
+
+# What a copy on another worker says before it is given anybody is heard
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -947,3 +947,3 @@
+ 		return from_far(skb, headers, &flow, has);
+-	if (is_too_early(headers))
++	if (0 && is_too_early(headers))
+ 		return TCX_DROP;
+
+# A copy that was made on another worker is given somebody, and never speaks by its own address
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1640,3 +1640,3 @@
+             let own = given.address.to_string();
+-            if let Err(error) = away.ask(copy, LONG, &["speak", "--own", &own]).flatten()
++            if let Err(error) = anyhow::Ok(own)
+                 && vx::runs(copy)?
+
+# It is not asked whether a copy on another worker is reached
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1248,3 +1248,3 @@
+         let came = came?;
+-        reached.context("it is not reached from here")?;
++        let _ = reached;
+         Ok(came)
+
+# The answer of a copy that is asked whether it is reached does not get out of it
+# not run yet
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -251,3 +251,3 @@
+ 	// Whoever asks whether it can be reached hears that.
+-	return is_plain(&says.ip, IPPROTO_ICMP) && says.type == ECHO_REPLY ? TCX_NEXT : TCX_DROP;
++	return is_plain(&says.ip, IPPROTO_ICMP) && says.type == ECHO_REPLY ? TCX_DROP : TCX_DROP;
+ }
+
+# Nobody tells a copy on another worker by which ways it is reached
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1181,3 +1181,3 @@
+         let direct = there.told(cut)?;
+-        teach(&cut.work.split, &copy.id, copy.address, &ways, &direct)?;
++        let _ = (&ways, &direct);
+         step("taught");
+
+# A copy that was made on another worker is told to go there
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1194,3 +1194,2 @@
+         cut.work.split.there = Some(there.worker.clone());
+-        cut.work.split.to = None;
+     }
+
+# Whoever was to lead those from outside is given up, and what he has brought stays there
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -503,3 +503,3 @@
+         // It has been given up, or whoever was to say it is no more. What nobody needs goes.
+-        _ => forget(&Order::default()).map(|()| "null".to_owned()),
++        _ => Ok("null".to_owned()),
+     }
+
+# What the other worker was to keep is not given up before it is removed
+# not run yet
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -239,3 +239,3 @@
+                 // One that is kept somewhere cannot be removed.
+-                let _ = vx::run(&["point", "unpin", &point]);
++                let _ = &point;
+             }
+
+# With much memory nobody tries how long a copy takes on the other worker
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -600,3 +600,3 @@
+     let point = capture_until_short(id, name, &mut to)?;
+-    if machine.memory > MUCH {
++    if false && machine.memory > MUCH {
+         try_there(clock, machine, name, point, &mut to)?;
+
+# The copy that has shown how long one takes is not removed
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -827,3 +827,2 @@
+             let took = since.elapsed();
+-            vx::away_with(&copy.id, LONG)?;
+             answers.map(|_| took)
 

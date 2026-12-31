@@ -1657,10 +1657,15 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>, soon: Option<Soon>) -> R
             let is = Edge::of(away, away.is_for_all(), true);
             lead(cut, copy, is, &HashSet::new(), vec![], pins::now(), soon)
         };
-        let led = match soon.map(|soon| order(Some(soon))) {
-            Some(Ok(led)) => Ok(led),
-            _ => order(None),
-        };
+        let led = soon.map_or_else(
+            || order(None),
+            |soon| {
+                order(Some(soon)).or_else(|error| {
+                    note!("leading those from outside to the copy, for the first time: {error:#}");
+                    order(None)
+                })
+            },
+        );
         step("led");
         led
     };
