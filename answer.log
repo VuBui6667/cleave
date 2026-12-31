@@ -1,97 +1,26 @@
-Keep all of a point on every worker of its architecture, or on the workers named
-
-Usage: vx point pin [OPTIONS] <ID>
-
-Arguments:
-  <ID>  the point
-
-Options:
-      --json         print the answer as JSON in place of the view
-      --on <WORKER>  a worker to keep it on; give it once for each. Every worker of its architecture when not given
-      --help         print the usage
-== hosts here
-key: c0 a8 4d 03  value: c0 a8 4d 03 02 00 00 00
-key: c0 a8 4d 04  value: c0 a8 4d 04 03 00 00 00
-key: c0 a8 4d 01  value: c0 a8 4d 01 01 00 00 00
-Found 3 elements
- point after 5092 ms
-          ID: pnt_514ceece91f0be4ff5b9
-        Name: born
-     Machine: mch_0a95382b0df73597646b
- pinned after 7 ms
-{
-  "disks": [
-    {
-      "disk": "dsk_bdb080375f7deda71256",
-      "name": "boot"
-    }
-  ],
-  "id": "pnt_514ceece91f0be4ff5b9",
-  "inside": {
-    "args": [
-      "-c",
-      "exec python3 -c 'import os,time\na=bytearray()\nfor _ in range(1500): a+=os.urandom(1<<20)\nopen(\"/ready\",\"w\").close()\ni=0\nwhile True:\n    a[(i%1500)<<20]=i%251; i+=1; time.sleep(0.01)'"
-    ],
-    "command": [
-      "sh"
-    ],
-    "env": {
-      "LANG": "C.UTF-8",
-      "PATH": "/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-      "PYTHON_SHA256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
-      "PYTHON_VERSION": "3.15.3"
-    },
-    "envFrom": [],
-    "files": [],
-    "services": [],
-    "workdir": "/"
-  },
-  "labels": {},
-  "made": "2026-12-31T11:58:43.304794721Z",
-  "name": "born",
-  "needs": {
-    "architecture": "x86-64"
-  },
-  "of": "mch_0a95382b0df73597646b",
-  "pinned": {
-    "on": [],
-    "to": [
-      "worker-1"
-    ],
-    "waiting": "worker-1 is fetching it",
-    "workers": 1
-  },
-  "ready": true,
-  "shape": {
-    "cpus": 1,
-    "devices": [
-      {
-        "disk": "dsk_9c73559eff5d12c00991",
-        "kind": "block",
-        "name": "boot"
-      },
-      {
-        "address": "10.64.0.2",
-        "egress": false,
-        "kind": "net",
-        "name": "eth0",
-        "names": [],
-        "network": "net_fbc2b2abdf846a3c21bb"
-      }
-    ],
-    "kind": "oci",
-    "memory": 2147483648,
-    "most": {
-      "cpus": 1,
-      "memory" point after 180 ms
- copy 10.64.0.3 made 41 ms, known here never, answers 3646, reached from the original 3665
- point after 116 ms
- copy 10.64.0.4 made 31 ms, known here never, answers 1223, reached from the original 1244
- point after 113 ms
- copy 10.64.0.5 made 32 ms, known here never, answers 1220, reached from the original 1236
- point after 97 ms
- copy 10.64.0.6 made 29 ms, known here never, answers 1201, reached from the original 1221
-key: c0 a8 4d 03  value: c0 a8 4d 03 02 00 00 00
-key: c0 a8 4d 04  value: c0 a8 4d 04 03 00 00 00
-key: c0 a8 4d 01  value: c0 a8 4d 01 01 00 00 00
-Found 3 elements
+== 512M; clocks: host 1798718496.776, machine 1798718496.749
+ point after 340 ms
+ is there after 1594 ms
+ point after 85 ms
+ on worker-1: copy 10.64.0.3 made 27 ms, answers 318 ms, reached: 379 ms (begun 1798718499.213 errno 111, 0 before it wait); 380 ms (begun 1798718499.216 errno 111, 0 before it wait); 381 ms (begun 1798718499.217 errno 111, 0 before it wait); 
+ point after 98 ms
+ on worker-1: copy 10.64.0.3 made 29 ms, answers 313 ms, reached: 260 ms (begun 1798718509.852 errno 111, 0 before it wait); 260 ms (begun 1798718509.856 errno 111, 0 before it wait); 261 ms (begun 1798718509.857 errno 111, 0 before it wait); 
+ point after 94 ms
+ on worker-0: copy 10.64.0.3 made 37 ms, answers 315 ms, reached: 233 ms (begun 1798718520.488 errno 111, 0 before it wait); 234 ms (begun 1798718520.496 errno 111, 0 before it wait); 235 ms (begun 1798718520.497 errno 111, 0 before it wait); 
+ point after 94 ms
+ on worker-1: copy 10.64.0.3 made 26 ms, answers 349 ms, reached: 279 ms (begun 1798718531.190 errno 111, 0 before it wait); 280 ms (begun 1798718531.194 errno 111, 0 before it wait); 281 ms (begun 1798718531.194 errno 111, 0 before it wait); 
+ point after 84 ms
+ on worker-1: copy 10.64.0.3 made 29 ms, answers 392 ms, reached: 296 ms (begun 1798718541.900 errno 111, 2 before it wait); 297 ms (begun 1798718541.905 errno 111, 2 before it wait); 298 ms (begun 1798718541.905 errno 111, 2 before it wait); 
+== 2G; clocks: host 1798718563.676, machine 1798718563.652
+ point after 5135 ms
+ is there after 9891 ms
+ point after 96 ms
+ on worker-1: copy 10.64.0.4 made 32 ms, answers 801 ms, reached: 745 ms (begun 1798718579.577 errno 111, 0 before it wait); 746 ms (begun 1798718579.584 errno 111, 0 before it wait); 750 ms (begun 1798718579.586 errno 111, 0 before it wait); 
+ point after 131 ms
+ on worker-1: copy 10.64.0.4 made 31 ms, answers 765 ms, reached: 656 ms (begun 1798718591.789 errno 111, 23 before it wait); 657 ms (begun 1798718591.793 errno 111, 23 before it wait); 658 ms (begun 1798718591.795 errno 111, 23 before it wait); 
+ point after 106 ms
+ on worker-0: copy 10.64.0.4 made 28 ms, answers 383 ms, reached: 282 ms (begun 1798718603.623 errno 111, 6 before it wait); 285 ms (begun 1798718603.633 errno 111, 6 before it wait); 286 ms (begun 1798718603.635 errno 111, 6 before it wait); 
+ point after 130 ms
+ on worker-1: copy 10.64.0.4 made 29 ms, answers 777 ms, reached: 672 ms (begun 1798718615.826 errno 111, 11 before it wait); 674 ms (begun 1798718615.829 errno 111, 11 before it wait); 674 ms (begun 1798718615.830 errno 111, 11 before it wait); 
+ point after 110 ms
+ on worker-1: copy 10.64.0.4 made 30 ms, answers 803 ms, reached: 667 ms (begun 1798718628.102 errno 111, 12 before it wait); 668 ms (begun 1798718628.109 errno 111, 12 before it wait); 668 ms (begun 1798718628.110 errno 111, 12 before it wait); 
