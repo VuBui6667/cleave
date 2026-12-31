@@ -36,6 +36,10 @@
 # serves there again. When it is back systemd starts `cleave settle` there, as docs/commands.md has it, and nobody else says anything.
 # The database, the clients and the ingress node are elsewhere. DIES=early: at any moment before that, in which the original dies
 # with it, and the copy too as long as it has not moved. Then clients are lost, as they are with any machine, and are counted.
+# BADLY=1: whatever goes from one of the three nodes to another comes some milliseconds late, each time by another while, so
+# that one packet overtakes the other. One of 200 does not come at all, and one of 500 twice. And about every half minute one
+# of the nodes hears nothing of the others for up to three seconds, nor they of it. If the command gives up then, and leaves
+# everything as it was, that is right too, and is counted.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -203,13 +207,33 @@ look() {
     for where in sudo "$SECOND"; do echo "--- maps at: $where"; $where sh -c 'for one in /sys/fs/bpf/cleave/[A-Z]*; do echo "== $one"; /usr/local/bin/bpftool.here -j map dump pinned "$one" | head -c 60000; echo; done; date -u +%T; cat /proc/uptime' 2>&1; done
     echo "=== that was all"; kill $$
 }
+# What is between the nodes, both ways of each: here they are containers, or this computer itself.
+LINKS=() AS_A_RULE="limit 20000 delay 2ms 1ms loss 0.5% duplicate 0.2%"
+is_now() { for link in "${LINKS[@]:$1:$2}"; do sudo $link $3 || echo "    the network does not get worse" >&2; done; }
+badly() {
+    sudo modprobe sch_netem 2>/dev/null || { sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null 2>&1; sudo modprobe sch_netem || return 1; }
+    local node at
+    for node in worker-1 ingress-0; do
+        at=$(docker exec "$node" cat /sys/class/net/eth0/iflink); at=$(ip -o link | sed -n "s/^$at: \([^@:]*\).*/\1/p")
+        LINKS+=("nsenter -t $(docker inspect -f '{{.State.Pid}}' "$node") -n tc qdisc replace dev eth0 root netem" "tc qdisc replace dev $at root netem")
+    done
+    is_now 0 4 "$AS_A_RULE"
+}
+cuts() {
+    local node
+    while sleep $((20 + RANDOM % 20)); do
+        node=$((RANDOM % 2 * 2)); is_now $node 2 "loss 100%"; echo one >>"$R/cuts"
+        sleep "$((RANDOM % 3)).$((RANDOM % 10))"; is_now $node 2 "$AS_A_RULE"
+    done
+}
+: >"$R/cuts"; [ -z "${BADLY:-}" ] || { badly && sudo tc qdisc show | grep -q netem || { echo "$NAME: NO TRIAL: the network is as good as before"; exit 1; }; cuts & CUTS=$!; ping -c 40 -i 0.05 -q 192.168.77.3 | tail -n 2 | sed 's/^/    /'; }
 : >"$R/heard"; echo 0 >"$R/round"; [ -z "${LOOK:-}" ] || look &
 crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums $([ "${DIES:-}" != early ] || echo may-lose) & CROWD=$!
 sleep 15
 
 # If the copy has died with the worker, nothing new comes, and the original serves as it did before.
 GONE="what is new"; [ "${DIES:-}" != early ] || GONE="waits the copy is gone"
-ROUNDS=0 KILLED=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
+ROUNDS=0 KILLED=0 GAVE_UP=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
 left() { for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-'; home 'ls /var/lib/cleave/*.json 2>/dev/null'; [ "${DIES:-}" = early ] || run "$SERVER" ls /var/lib/cleave; }
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
@@ -235,6 +259,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     else CLEAVE_DIE_AT=$DIE as_root "${HOW[@]}" >"$R/$ROUNDS" 2>&1; CODE=$?; fi
     if [ -n "$DIE" ]; then
         KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; [ -n "${DIES:-}" ] || as_root settle >>"$R/$ROUNDS" 2>&1
+    elif [ $CODE != 0 ] && [ -n "${BADLY:-}" ] && [ -z "$(stage)" ]; then GAVE_UP=$((GAVE_UP + 1)); echo "    round $ROUNDS: it gave up: $(tail -n 1 "$R/$ROUNDS" | cut -c1-200)"
     elif [ $CODE != 0 ]; then fail "round $ROUNDS: ${HOW[0]} ended with $CODE: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; fi
     read -r MOVED MS <<<"$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*held for \([0-9]*\) ms.*/\1 \2/p' "$R/$ROUNDS")"
     if [ -n "$MOVED" ]; then WENT=$((WENT + MOVED)); HELD+=("$MS"); fi
@@ -260,6 +285,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; killed: $DIE}"
 done
 wait $CROWD || fail "somebody has lost something"
+[ -z "${BADLY:-}" ] || { kill $CUTS; is_now 0 4 "limit 20000"; echo "    $(wc -l <"$R/cuts") times one of the nodes did not hear the others; $GAVE_UP times the command gave up, and everything was as before"; }
 if [ $OF = rows ]; then
     there cat /sums >"$R/told"; sql "select who, count(*), count(distinct number), max(number) from rows group by who order by who" >"$R/there"
     # Who has lost his connection may have written one more, and has not been told.

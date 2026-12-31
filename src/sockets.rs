@@ -217,6 +217,15 @@ pub fn doors(process: u32) -> BTreeSet<u16> {
     all.map(|(_, one)| one.own.1).collect()
 }
 
+/// Who listens on one of these ports there, of those that this process sees.
+pub fn listeners(process: u32, ports: &[u16]) -> BTreeSet<u32> {
+    let all = tcp(process).into_iter();
+    let all = all.filter(|(_, one)| one.state == LISTENS && ports.contains(&one.own.1));
+    let doors: HashSet<u64> = all.map(|(number, _)| number).collect();
+    let has_one = |one: &u32| held(*one).iter().any(|(number, _)| doors.contains(number));
+    processes().filter(has_one).collect()
+}
+
 /// Whether somebody listens on this port of any address there.
 pub fn is_open(process: u32, port: u16) -> bool {
     let is_open = |one: &Tcp| one.state == LISTENS && one.own.1 == port;

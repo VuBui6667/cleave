@@ -31,8 +31,12 @@ const LONG: Duration = Duration::from_secs(60);
 const SHORT: Duration = Duration::from_millis(5);
 /// The live move reads all of the copy's memory, and so does the copy itself when
 /// it wakes. Those whom it has been given would wait for both, so they are
-/// served once before, if they want something.
+/// served once before, if they want something. This is how long at most.
 const TO_SERVE: Duration = Duration::from_secs(5);
+/// Whoever wants nothing hears nothing. Once somebody has been served, and then nobody
+/// more for so long, the others are such: until the copy has moved all of them need this
+/// worker, and are lost with it.
+const ALL_WHO_ASKED: Duration = Duration::from_millis(500);
 /// How long after its end something may still be said on a connection,
 /// while the copy is only waited for.
 const LAST_WORDS_NOW: Duration = Duration::from_secs(3);
@@ -1262,8 +1266,17 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     }
     if let Some((worker, copy)) = to {
         let since = Instant::now();
-        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
+        let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+        while !before.is_all() && since.elapsed() < TO_SERVE {
             thread::sleep(Duration::from_millis(50));
+            let now = valve::are_served(cut.number)?;
+            if now.some > before.some || last.is_none() && now.some > 0 {
+                last = Some(Instant::now());
+            }
+            if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
+                break;
+            }
+            before = now;
         }
         match (vx::go(copy, worker), clock) {
             (Ok(()), Some(clock)) => clock.say(format_args!("the copy runs on {worker}")),
@@ -1844,6 +1857,10 @@ fn begins_anew(cut: &Cut, away: &Away) -> Result<()> {
         {
             note!("ending at the original what it had with other machines: {error:#}");
         }
+        note!(
+            "the original goes on without having started again: what it was doing when it was \
+             copied it may do once more, though the copy has done it"
+        );
     }
     is_done(cut, |away| {
         if let Some(next) = &mut away.next {

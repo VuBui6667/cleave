@@ -1001,10 +1001,20 @@
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -439,3 +439,3 @@
-         let since = Instant::now();
--        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
-+        while false && !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
+         let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+-        while !before.is_all() && since.elapsed() < TO_SERVE {
++        while false && !before.is_all() && since.elapsed() < TO_SERVE {
              thread::sleep(Duration::from_millis(50));
+
+# The copy waits for those who want nothing before it moves
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -439,3 +439,3 @@
+             }
+-            if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
++            if false && last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
+                 break;
 
 # What the copy's kernel says again counts as an answer
 # noticed by valve: wrong: what the kernel of the copy says again counts as an answer, or what comes
@@ -1021,9 +1031,9 @@
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -439,3 +439,4 @@
-         let since = Instant::now();
--        while !valve::all_are_served(cut.number)? && since.elapsed() < TO_SERVE {
-+        while !valve::all_are_served(cut.number)? {
+         let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
+-        while !before.is_all() && since.elapsed() < TO_SERVE {
++        while !before.is_all() {
 +            let _ = (since, TO_SERVE);
              thread::sleep(Duration::from_millis(50));
 
@@ -1649,7 +1659,17 @@
          let is_new = self.since.is_none_or(|at| at.elapsed() < TO_COME);
 -        let mut late = away.are_late()?;
 +        let mut late: Vec<Flow> = vec![];
-         late.retain(|flow| away.is_led(flow, led) && (is_new || !ours.contains(flow.peer.ip())));
+         late.retain(|flow| away.is_led(flow, led));
+
+# It is not said that somebody was not seen to come
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -600,3 +600,3 @@
+             }
+-            if !next.unseen.is_empty() && next.unseen != unseen {
++            if false && !next.unseen.is_empty() && next.unseen != unseen {
+                 note!(
 
 # With nobody there it asks for those who have never come
 # noticed by replace: replace_nobody ended with 1: `cleave replace` had not ended after 40 s
@@ -1686,7 +1706,7 @@
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -586,3 +586,2 @@
-         reserve(&given);
+         reserve(&given)?;
 -        leave.extend(given);
      }
 
@@ -2973,8 +2993,28 @@
 +++ b/src/clients.rs
 @@ -643,3 +643,2 @@
          }
--        reserve(&given);
+-        reserve(&given)?;
          leave.extend(given);
+
+# It does not matter if the ports of what goes along cannot be kept free
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -760,3 +760,3 @@
+     let all: Vec<String> = all.into_iter().collect();
+-    fs::write(RESERVED_PORTS, all.join(",")).context("keeping the ports of these free")
++    fs::write(RESERVED_PORTS, all.join(",")).or(Ok(()))
+ }
+
+# A server to which nobody is connected may write files
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -560,3 +560,3 @@
+         .collect();
+-    if servers.is_empty() {
++    if false && servers.is_empty() {
+         // Nobody is there, and whoever comes gets to these.
 
 # Ports are kept free in the machine when nothing came of it
 # noticed by split: nor in the machine: ['45000', False], not ['', False]

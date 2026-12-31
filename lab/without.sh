@@ -37,7 +37,7 @@ tar -c --exclude=./target --exclude=./.git . | tar -x -C "$TREE"
 if [ -n "$TITLE" ]; then
     awk -v title="# $TITLE" '$0 == title { on = 1 } on && /^$/ { exit } on' tests/broken.patch | tee /dev/stderr | patch -d "$TREE" -p1 --fuzz=0 >&2
 fi
-[ "$WHAT" != ports ] || sed -i '/^fn reserve(/a\    if true { return; }' "$TREE/src/clients.rs"
+[ "$WHAT" != ports ] || sed -i '/^fn reserve(/a\    if true { return Ok(()); }' "$TREE/src/clients.rs"
 CARGO_TARGET_DIR=$PWD/target/without cargo build --release --manifest-path "$TREE/Cargo.toml"
 sudo install target/without/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
 lab/long.sh "without-$WHAT" "$MINUTES"

@@ -87,9 +87,9 @@ pub struct Order {
     pub apart: bool,
     /// The servers first answer whoever has asked them something, and nobody may ask
     /// anything new meanwhile: so nothing is done twice. If that takes more than this
-    /// many seconds everything stays as it was. It is 3 for servers that are
-    /// themselves connected to somebody, such as a database, and 0, which is not to
-    /// wait, for all others
+    /// many seconds everything stays as it was. It is 3 for servers that are themselves
+    /// connected to somebody outside the cluster, and 0, which is not to wait, for all
+    /// others: what they have with machines of the cluster goes along
     #[arg(long, value_name = "SECONDS")]
     pub finish: Option<u64>,
     /// Give up, and leave everything as it was, when the connections have been
@@ -120,6 +120,9 @@ pub struct Next {
     /// The original serves, and the edge has been told.
     #[serde(default)]
     known: bool,
+    /// Machines that have been led to the copy, and were not seen to come there.
+    #[serde(default)]
+    unseen: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -145,6 +148,7 @@ impl Next {
             stage: Stage::Leaves,
             afresh: true,
             known: false,
+            unseen: String::new(),
         }
     }
 
@@ -215,6 +219,8 @@ pub struct Goes {
     begun: HashMap<Flow, Instant>,
     /// Why it was needed the last time.
     why: String,
+    /// Who was not waited for any longer.
+    unseen: String,
     /// Who gives the original what is new, and whether it has it.
     new: Option<JoinHandle<Result<String>>>,
     is_new: bool,
@@ -245,6 +251,7 @@ impl Goes {
                 && next.stage == before.stage
             {
                 next.afresh &= before.stage != Stage::Starts;
+                next.unseen.clone_from(&self.unseen);
                 (next.stage, next.known) = (stage, false);
             }
         })
@@ -281,6 +288,7 @@ impl Goes {
 
     /// Why the original may not be stopped yet: somebody would notice.
     fn why_not(&mut self, cut: &Cut, away: &Away, seen: &Seen) -> Result<Option<String>> {
+        self.unseen.clear();
         if seen.is_lost {
             return Ok(Some(
                 "the copy is gone, and who was there with it".to_owned(),
@@ -334,7 +342,11 @@ impl Goes {
         // One of them that says nothing at all can do so for a while.
         let is_new = self.since.is_none_or(|at| at.elapsed() < TO_COME);
         let mut late = away.are_late()?;
-        late.retain(|flow| away.is_led(flow, led) && (is_new || !ours.contains(flow.peer.ip())));
+        late.retain(|flow| away.is_led(flow, led));
+        let (silent, late): (Vec<Flow>, Vec<Flow>) = late
+            .into_iter()
+            .partition(|flow| !is_new && ours.contains(flow.peer.ip()));
+        self.unseen = names(&silent);
         Ok((!late.is_empty()).then(|| {
             let names = names(&late);
             format!("they have not come to the copy without the original yet: {names}")
@@ -588,6 +600,7 @@ pub fn replace(order: &Order) -> Result<()> {
 /// Says how far it is until the original serves again, or it goes no further.
 fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
     let mut before = None;
+    let mut unseen = String::new();
     let mut looked = None::<Instant>;
     let mut started = None::<Instant>;
     loop {
@@ -611,8 +624,8 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
                     clock.say("it has started afresh")
                 }
                 Stage::New => clock.say("nobody needs the original any more"),
-                Stage::Stops => clock.say("it is stopped"),
-                Stage::Starts => clock.say("it is started again"),
+                Stage::Stops => clock.say("it is told to stop"),
+                Stage::Starts => clock.say("it has stopped, and is started again"),
                 Stage::Started(None) => clock.say("it runs, and is waited for"),
                 Stage::Started(Some(_)) => {
                     clock.say("it serves: whoever comes from now on goes to it");
@@ -634,6 +647,14 @@ fn follow(number: u32, clock: &Clock, patience: Duration) -> Result<()> {
                          command again goes on from here, and `cleave drain {number}` gives it up"
                     ));
                 }
+            }
+            if !next.unseen.is_empty() && next.unseen != unseen {
+                note!(
+                    "but these have been led to the copy, and have said nothing since, though they \
+                     were asked to: that they come there is not proved: {}",
+                    next.unseen
+                );
+                unseen.clone_from(&next.unseen);
             }
             before = Some(next.stage.clone());
         }

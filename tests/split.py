@@ -2247,20 +2247,21 @@ def divided(come, *words, many=12):
     return clients
 
 
-def hush(come, clients):
+def hush(come, clients, there=None, port=None):
     """By the port that they know they can say nothing from now on, and hear nothing. Gives what ends that, and says how
     much they have heard by others."""
+    there, port = there or come.out_there, port or DOOR[1]
     ports = "{ " + ", ".join(one.name.split(":")[1] for one in clients) + " }"
-    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {DOOR[1]} tcp dport {ports} drop; tcp dport {ports} counter; }}"
-    goes = f"chain goes {{ type filter hook output priority 0; tcp dport {DOOR[1]} tcp sport {ports} drop; }}"
+    comes = f"chain comes {{ type filter hook input priority 0; tcp sport {port} tcp dport {ports} drop; tcp dport {ports} counter; }}"
+    goes = f"chain goes {{ type filter hook output priority 0; tcp dport {port} tcp sport {ports} drop; }}"
     # First they hear nothing, and ask: so whoever serves them has said something that he has to say again.
-    come.out_there(lambda: run("nft", f"table ip hush {{ {comes}; }}"))
+    there(lambda: run("nft", f"table ip hush {{ {comes}; }}"))
     time.sleep(0.2)
-    come.out_there(lambda: run("nft", f"table ip hush {{ {goes}; }}"))
+    there(lambda: run("nft", f"table ip hush {{ {goes}; }}"))
 
     def speak():
-        heard = come.out_there(lambda: run("nft", "list", "chain", "ip", "hush", "comes"))
-        come.out_there(lambda: run("nft", "delete table ip hush"))
+        heard = there(lambda: run("nft", "list", "chain", "ip", "hush", "comes"))
+        there(lambda: run("nft", "delete table ip hush"))
         return int(heard.split("counter packets ")[1].split()[0])
 
     return speak
@@ -2841,6 +2842,21 @@ def world_nobody_asks():
     same("all can ask", count({n: one.recv(100).split()[1].decode() for n, one in enumerate(idle)}), {"original": 2, copy(): 2})
 
 
+def world_idle_too():
+    print("== some want nothing of the copy, and it moves as soon as all others have been served")
+    clients = world(6)
+    idle = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)]
+    ended, said = split("--take", "1/1", "--to", "worker-1")
+    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+    given, moved = (float(re.search(rf"([\d.]+) s  {what}", said)[1]) for what in ("given to the copy", "the copy runs on"))
+    result("nobody waits for those", moved - given < 3.5, said)
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{copy(): 6}, []])
+    for one in idle:
+        one.settimeout(5)
+        one.sendall(b"7\n")
+    same("and those can ask later", count({n: one.recv(100).split()[1].decode() for n, one in enumerate(idle)}), {copy(): 4})
+
+
 def world_told_slowly():
     print("== somebody begins just while the copy is told of the ways")
     world(0)
@@ -3382,7 +3398,7 @@ def world_replace():
     clients, comers = come(12), Comers(come)
     ended, said = replace(come)
     is_replaced(ended, said, clients, comers, "original")
-    for what in ("nobody needs the original any more", "it is stopped", "it is started again"):
+    for what in ("nobody needs the original any more", "it is told to stop", "it has stopped, and is started again"):
         has("it says how far it is", said, what)
     done = [line.split(" ", 1)[1].strip() for line in open(f"{PLAY}/calls")]
     done = [{"machine stop mch_0": "stops"}.get(one, "writes it to the disk" if one.endswith("-- sh -c sync") else "gets it" if "echo second" in one else None) for one in done]
@@ -3432,6 +3448,20 @@ def world_replace_nobody():
     is_replaced(ended, said, clients, comers, "first")
     if ended or comers.longest > nobody_there() + 3.2:
         tell(said + comers.slowest)
+    ends_well(come)
+
+
+def world_replace_nobody_writes():
+    print("== nobody is connected, and the server writes a file: whoever came just then would have it written in the copy")
+    world(0)
+    come = edge()
+    order("mch_0", "write")
+    ended, said = replace(come)
+    same("that is refused as well", [ended, f"writes {PLAY}/file: from then on each of the two" in said], [1, True])
+    settled()
+    same("the original goes on", count(come(4).by()), {"original": 4})
+    ended, said = replace(come, words=["--apart"])
+    same("unless it is said that this is right", [ended, said[-900:] if ended else ""], [0, ""])
     ends_well(come)
 
 
@@ -4344,6 +4374,30 @@ def gives_up(is_lost):
 
 world_replace_keeps_waits = gives_up(False)
 world_replace_keeps_waits_lost = gives_up(True)
+
+
+def world_replace_keeps_unseen():
+    print("== another machine is not heard any more, and nobody can tell whether it comes to the copy without the original")
+    come, data, clients, inner, comers = keeps()
+    speak = hush(come, inner.all[:1], come.at_other, PORT)
+    ended, said = replace(come, timeout=100)
+    is_replaced(ended, said, clients, comers, "original")
+    has("it is not waited for, and that is said", said, f"that they come there is not proved: {inner.all[0].name}")
+    speak()
+    same("and it is there when it says something again", count(inner.by()), {copy(): 3})
+    data.goes_on(clients, inner)
+    ends_well(come, "other")
+
+
+def world_replace_keeps_not_free():
+    print("== the ports of what goes along cannot be kept free in the machine")
+    come, data, clients, inner, comers = keeps()
+    run(*inside("mch_0", "sh", "-c", f"mount --bind {KEPT_FREE} {KEPT_FREE} && mount -o remount,bind,ro {KEPT_FREE}"))
+    ended, said = replace(come)
+    same("then there is no copy", [ended, "keeping the ports of these free" in said], [1, True])
+    same("nothing is left of it", [wait(lambda: not journals(), 30), made("machine")], [True, ["other", "web"]])
+    same("everybody is where he was", [count(clients.by()), count(inner.by()), clients.wrong() + inner.wrong()], [{"original": 12}, {"original": 3}, []])
+    same("one after the other as well", [comers.end(), comers.wrong], [["original"], []])
 
 
 def world_replace_keeps_two():

@@ -543,11 +543,15 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     write(place, LEAVE, &leave)?;
     let text: Vec<String> = homes.iter().map(Ipv4Addr::to_string).collect();
     fs::write(place.join(HOMES), text.join("\n"))?;
-    let servers: BTreeSet<u32> = leave
+    let mut servers: BTreeSet<u32> = leave
         .iter()
         .flat_map(|flow| holders[flow])
         .copied()
         .collect();
+    if servers.is_empty() {
+        // Nobody is there, and whoever comes gets to these.
+        servers = sockets::listeners(FIRST, &at.port);
+    }
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
     let ours = ours(place);
@@ -641,7 +645,7 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
         if !place.join(RESERVED).exists() {
             fs::write(place.join(RESERVED), fs::read(RESERVED_PORTS)?)?;
         }
-        reserve(&given);
+        reserve(&given)?;
         leave.extend(given);
     }
     write(place, LEAVE, &leave)?;
@@ -732,7 +736,7 @@ fn take(
         given.extend(&late);
         write(place, GIVEN, &given)?;
     }
-    reserve(&given);
+    reserve(&given)?;
     // By the port of one that nobody knew of it may have begun another one already. Nobody
     // has heard that, and nobody could tell the two apart.
     let ends: HashSet<(SocketAddrV4, u16)> = given
@@ -752,19 +756,17 @@ fn take(
 
 /// Nobody in the copy gets the port of one of these for a connection of his own. If both
 /// had the same at one other machine they would be one there, once that speaks to the
-/// copy by its own address.
-fn reserve(given: &HashSet<Flow>) {
-    let before = fs::read_to_string(RESERVED_PORTS).unwrap_or_default();
+/// copy by its own address. If that cannot be had there is no copy.
+fn reserve(given: &HashSet<Flow>) -> Result<()> {
+    let before = fs::read_to_string(RESERVED_PORTS).context("which ports are kept free")?;
     let before = before.trim().to_owned();
     let mut all: BTreeSet<String> = given
         .iter()
         .map(|one| one.machine.port().to_string())
         .collect();
     all.extend((!before.is_empty()).then_some(before));
-    let _ = fs::write(
-        RESERVED_PORTS,
-        all.into_iter().collect::<Vec<_>>().join(","),
-    );
+    let all: Vec<String> = all.into_iter().collect();
+    fs::write(RESERVED_PORTS, all.join(",")).context("keeping the ports of these free")
 }
 
 /// Ends what a program had not accepted yet, once it does: in the copy those who

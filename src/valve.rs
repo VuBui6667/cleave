@@ -897,11 +897,29 @@ pub fn lose<'a>(which: impl IntoIterator<Item = &'a Flow> + Clone) -> Result<()>
     Ok(())
 }
 
-/// Whether the copy has said something new to all whom it has been given.
-pub fn all_are_served(cut: u32) -> Result<bool> {
+/// Those to whom the copy has said something new since it was given them, and all.
+#[derive(Clone, Copy)]
+pub struct Served {
+    pub some: usize,
+    pub of: usize,
+}
+
+impl Served {
+    pub fn is_all(self) -> bool {
+        self.some == self.of
+    }
+}
+
+/// To how many of them it has. Whose connection is over wants nothing more.
+pub fn are_served(cut: u32) -> Result<Served> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
-    let mut all = flows.iter().filter_map(Result::ok);
-    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.ending.over != 0))
+    let all = flows.iter().filter_map(Result::ok);
+    let all = all.filter(|(_, has)| has.cut == cut && has.ending.over == 0);
+    let served: Vec<bool> = all.map(|(_, has)| has.served != 0).collect();
+    Ok(Served {
+        some: served.iter().filter(|one| **one).count(),
+        of: served.len(),
+    })
 }
 
 /// Removes those that are over, and have been for as long, and gives how many

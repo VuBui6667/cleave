@@ -3,12 +3,12 @@
 
 This is a model and not the program. There is one client with one connection, and one piece of work that the server has
 to do for him at a database. Whoever is at it may be killed between any two steps, and somebody comes later or nobody
-does. The time may run out, the original's worker may start again, and the copy may be gone. In each state that can be
-reached it is asked:
+does. The time may run out, the original's worker may start again at any moment, and the copy may be gone. In each state
+that can be reached it is asked:
 
   one history   nobody hears both of the two on one connection
   once          the work is not done by both
-  not cut off   nothing ends the connection for the client as long as he is there
+  not cut off   nothing ends the connection for the client as long as he is there, but for the worker that he still needs
   served        nobody new is led to a machine that does not serve, nor is the only one stopped that does
   comes home    if nobody comes any more the connection still gets an owner, by the kernel alone
   ends          whoever comes, whenever that is, can bring it to an end at which nothing is left
@@ -119,7 +119,8 @@ def settles(s, rules):
         return "leads whoever comes to the copy again", s._replace(journal="started", comers="copy")
     if s.client and s.copy != "gone" and "the copy stays until the last of them has left" in rules:
         return None
-    # It has not started again, as the copy was gone before that, and believes that the work is still its own.
+    # It has not started again, as the copy was gone before that, and believes that the work is still its own. It cannot do it
+    # without that connection. A server that makes one only when it is done could: docs/design.md says so among the limits.
     if s.is_old and "an original that stays after all gives up what it had with others" in rules:
         return "ends at the original what it had with others", s._replace(is_old=False, todo=s.todo - {"original"})
     if s.copy:
@@ -171,7 +172,12 @@ def happens(s, rules):
 
 def fails(s):
     """What may go wrong by itself, once each."""
-    if "worker" in s.bad and s.copy == "there":  # before that the copy is lost with it, and nobody can help that
+    if "worker" in s.bad and s.copy != "there" and s.at != "begin":
+        # Then the copy is lost with it if there is one, and he is cut off, and nobody can help that. But nothing may be done
+        # twice, nor be left, and whoever is new gets in.
+        lost = s._replace(copy="gone" if s.copy else "", owner="original" if s.owner == "original" else "-", original="starts", is_old=False, silent=False)
+        yield "the original's worker starts again, and all is lost that was on it", lost._replace(todo=frozenset(), at="", client=False, bad=s.bad - {"worker"})
+    if "worker" in s.bad and s.copy == "there":
         again = s._replace(owner="-", original="starts", is_old=False, silent=False, todo=s.todo - {"original"}, bad=s.bad - {"worker"})
         yield "the original's worker starts again", again
         # Until it is written down that nobody needs the original any more he may not be led to the copy directly yet.
