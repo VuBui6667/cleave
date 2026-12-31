@@ -2120,9 +2120,11 @@
 # noticed by split: it divides: [1, '   0.440 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.bxdsq22a/finish_turns/said-mch_0: each machine has its own from now on\n   2.831 s  ready to ho
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -900,3 +900,2 @@
+@@ -900,3 +900,4 @@
  
 -		listen_out(headers);
++		if (cut && cut->owner == ORIGINAL)
++			listen_out(headers);
  		// It may leave with a later copy by now, whoever else has the same two ends.
 
 # Lists of another version are taken away while something is open
