@@ -1,9 +1,9 @@
 # `cleave replace`, tried
 
-On Virtax 0.1.27, with release 0.2.1, on GitHub's runners, with two workers and an ingress node
-([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power). What the command does,
-and every option: [commands.md](commands.md#cleave-replace). Why nobody falls between the two:
-[design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
+On Virtax 0.1.28, with release 0.2.2, on GitHub's runners, with two workers and an ingress node
+([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power), there with the program
+of the day before. What the command does, and every option: [commands.md](commands.md#cleave-replace). Why nobody falls
+between the two: [design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
 
 ## What it is for
 
@@ -36,38 +36,40 @@ started again. Here it stands for a new kernel, or whatever else needs the whole
 | --- | --- | --- | --- | --- |
 | Connected are | 8 who read an answer of 900 words and parts of words | 8 who work in a terminal, in which 80 lines come | 30 who talk in one chat room, and each has to hear every word of all | 9 for whom rows are written into a PostgreSQL in another machine, one of them in a transaction of 70 s |
 | **`cleave replace`** | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, six times, three of them with the database on the other worker, and every row is there once |
-| they were held for | 0.56 to 0.63 s | 1.09 to 1.24 s | 0.34 to 0.37 s | 0.33 to 0.35 s |
-| the longest that one of them waited | 1.1 to 1.3 s | 2.6 to 2.9 s | 0.4 to 0.7 s | 0.7 to 0.8 s |
-| the new version serves after | 21 to 22 s | 11 s | 7 s | 24 to 27 s |
-| those who came one after the other | 865, nobody was refused | 674, nobody was refused | 877, nobody was refused | 1,571, nobody was refused |
-| the longest that one of these waited | 1.0 to 1.1 s | 2.1 to 2.3 s | 1.1 s | 1.0 to 1.1 s |
+| they were held for | 0.66 to 0.76 s | 0.94 to 1.57 s | 0.39 to 0.59 s | 0.40 to 0.88 s |
+| the longest that one of them waited | 1.0 to 1.3 s | 1.8 to 2.9 s | 0.6 s | 0.7 to 1.1 s |
+| the new version serves after | 24 to 35 s | 10 to 12 s | 9 to 10 s | 20 to 23 s |
+| those who came one after the other | 861, nobody was refused | 722, nobody was refused | 877, nobody was refused | 1,597, nobody was refused |
+| the longest that one of these waited | 1.0 to 1.1 s | 1.4 to 2.5 s | 1.0 to 1.2 s | 1.0 to 1.1 s |
 | **The machine started again without Cleave** | all were cut off, three times | all were cut off, three times | all were cut off, three times | all were cut off, three times, and the transaction is lost |
-| the new version serves after | 7 s | 2 s | 2 s | 13 s |
-| those who came one after the other | 70 of 864 were refused | 1 of 744 were refused | 1 of 869 were refused | 150 of 796 were refused |
+| the new version serves after | 5 to 6 s | 1 to 2 s | 1 s | 13 to 19 s |
+| those who came one after the other | 44 of 858 were refused | 0 of 785 were refused | 1 of 880 were refused | 150 of 764 were refused |
 
 While nothing else goes on, a line comes to each terminal every 0.8 s. In the chat room each of the 30 says 450 words,
 five in a second, and hears the 13,050 of the others.
 
-The command, and what it says ([log](trials/36-virtax-0.1.25.log)). This one is the picture in the
+The command, and what it says ([log](trials/67-release-0.2.2.log), `model-1`). This one is the picture in the
 [README](../README.md):
 
 ```
 $ cleave replace box --port 8080 --to worker-1 --edge "docker exec -i ingress-0" \
     --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
-   0.260 s  8 of 8 connections may leave
-   5.999 s  ready to hold
-   6.161 s  held: nobody speaks on 8 connections, the other 0 go on
-   6.768 s  given to the copy mch_1032c687c8f059b50396: 8 connections, held for 647 ms
-   9.425 s  the copy runs on worker-1
-   9.938 s  8 connections from outside need the original no more
-  10.238 s  nobody needs the original any more
-  11.240 s  it is stopped
-  13.144 s  it is started again
-  15.347 s  it runs, and is waited for
-  23.762 s  it serves: whoever comes from now on goes to it
+   0.319 s  8 of 8 connections may leave
+   7.587 s  ready to hold
+   7.820 s  held: nobody speaks on 8 connections
+   8.615 s  given to the copy mch_4a45493289e7a0ab6224: 8 connections, held for 835 ms
+  10.813 s  the copy runs on worker-1
+  11.612 s  8 connections from outside need the original no more
+  11.913 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts
+           afresh before it is given what is new
+  14.978 s  it has started afresh
+  16.356 s  it is stopped
+  27.172 s  it is started again
+  28.877 s  it runs, and is waited for
+  35.186 s  it serves: whoever comes from now on goes to it
 ```
 
-**What one pays for it.** Without Cleave the new version is there 5 to 15 s sooner. And there has to be room for a
+**What one pays for it.** Without Cleave the new version is there 1 to 30 s sooner. And there has to be room for a
 second machine, for as long as anybody is connected to it. Here the copy went by itself half a minute after the last one
 had, as the original has to have served for a minute first.
 
@@ -88,11 +90,11 @@ and it is open all the while. The database writes down with each row by which of
 
 | | `cleave replace`, 6 times | The machine started again without it, three times |
 | --- | --- | --- |
-| the transaction | was committed after 70 s, 42 to 45 s after the new version served, by the PostgreSQL process that had begun it | was lost, and rolled back |
-| the eight | wrote on to the end, each by the same connections with the database. The longest that one of them waited was 0.7 to 0.8 s | were all cut off |
-| rows that were to come, 3,149 | all there, and each once | 852 to 853 of them |
-| those who came one after the other | 1,571, nobody was refused | 150 of 796 were refused |
-| the new version serves after | 24 to 27 s | 13 s |
+| the transaction | was committed after 70 s, 46 to 49 s after the new version served, by the PostgreSQL process that had begun it | was lost, and rolled back |
+| the eight | wrote on to the end, each by the same connections with the database. The longest that one of them waited was 0.7 to 1.1 s | were all cut off |
+| rows that were to come, 3,149 | all there, and each once | 819 to 860 of them |
+| those who came one after the other | 1,597, nobody was refused | 150 of 764 were refused |
+| the new version serves after | 20 to 23 s | 13 to 19 s |
 
 In three of the six the database is on the same worker as the server, and in the other three on the one to which the
 copy goes.
@@ -100,19 +102,19 @@ copy goes.
 ```
 $ cleave replace box --port 3000 --to worker-1 --edge "docker exec -i ingress-0" \
     --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-   0.175 s  9 of 9 connections may leave
+   0.215 s  9 of 9 connections may leave
 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   1.110 s  ready to hold
-   1.217 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
-   1.562 s  given to the copy mch_41f45579a353b6b22605: 9 connections, and 11 beside them with machines of the cluster, held for 374 ms
-   7.002 s  the copy runs on worker-1
-   7.435 s  9 connections from outside need the original no more, nor 11 with other machines
-   7.635 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-  19.351 s  it has started afresh
-  20.552 s  it is stopped
-  20.752 s  it is started again
-  22.355 s  it runs, and is waited for
-  24.458 s  it serves: whoever comes from now on goes to it
+   0.640 s  ready to hold
+   0.912 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+   1.285 s  given to the copy mch_39d2f9611e79f1607b5c: 9 connections, and 11 beside them with machines of the cluster, held for 418 ms
+   7.222 s  the copy runs on worker-1
+   7.736 s  9 connections from outside need the original no more, nor 11 with other machines
+   8.219 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+  19.735 s  it has started afresh
+  20.937 s  it is stopped
+  21.139 s  it is started again
+  22.441 s  it runs, and is waited for
+  24.644 s  it serves: whoever comes from now on goes to it
 ```
 
 **Nobody is told of an error, and nothing is done twice.** The copy has the server with its ten connections, and goes on
@@ -142,35 +144,69 @@ comes to help for 12 s. At the end the rows that somebody was told of are compar
 On twelve runners at once, each with a Virtax of its own, for 100 minutes each. On three of them the server was not
 PostgREST but one of ours, which works first and only then connects to the database (`LATE=1`,
 [below](#work-that-nobody-can-see-from-outside)). On every second one the database was on the other worker, and on four
-the clients were a machine of the cluster. On three the server's machine had only a hundred ports for what it begins
-itself, so that what starts again wants one that the copy has nearly every time. On two there were 32 clients at a time,
-and none of the server's connections with the database got older than a second
-([log](trials/55-release-0.2.1-twelve-runners.log)):
+the clients were a machine of the cluster. On four the server's machine had only a hundred ports for what it begins
+itself, so that what starts again wants one that the copy has nearly every time. On two none of the server's connections
+with the database got older than a second, and on one of these there were 32 clients at a time. On nine the machine was
+replaced again while older copies were there, [with those who had come by
+them](#replaced-again-while-older-copies-are-there) ([log](trials/68-release-0.2.2-twelve-runners.log)):
 
 | | |
 | --- | --- |
-| rounds, in each a new version unless Cleave was killed too early | 1,686 |
-| in so many something was killed | 1,378 |
-| new versions that came | 1,344 |
-| clients | 100,913 |
-| rows that somebody was told of, and that are there once | 3,910,436 |
+| rounds, in each a new version unless Cleave was killed too early | 1,677 |
+| in so many something was killed | 1,492 |
+| new versions that came | 1,183 |
+| clients | 93,487 |
+| rows that somebody was told of, and that are there once | 3,616,358 |
 | rows that are missing, or there twice | 0 |
 | clients who lost their connection | 0 |
-| the longest that one of them waited | 1.8 s |
-| the same where everything of Cleave was killed just after the decision, and only the kernel was left to let in whoever comes new | @WAIT_TOLD@ s |
-| the same where everything of Cleave was killed while they were held, and only the kernel was left to give them back after 11 s | 21.6 s |
-| times that a client went on with a copy | 24,915, held for 0.23 to 1.04 s |
-| processes of the database that did the work | 150,215 |
+| the longest that one of them waited | 2.3 s |
+| the same where everything of Cleave was killed just after the decision, and only the kernel was left to let in whoever comes new | 4.2 s |
+| the same where everything of Cleave was killed while they were held, and only the kernel was left to give them back after 11 s | 19.9 s |
+| times that a client went on with a copy | 20,641, held for 0.36 to 1.36 s |
+| processes of the database that did the work | 927,805 |
+
+The 19.9 s were one time, on the seventh runner, and the next longest are 13.6 s. It fits somebody who knocks just when
+everybody is held, and all of Cleave is killed then: Linux knocks again after 11 s, which was a moment too early, and
+then only after 19 s.
+
+**What the last one before this had shown.** Ten of its twelve runners went right, and two showed faults of ours ([both,
+as they were](trials/README.md#what-is-not-well-in-them)). If everything of Cleave was killed just between Virtax's
+making the copy and Cleave's fence around it, the copy went on with its work beside the original, and 12 rows were there
+twice. Now a copy [is born silent](design.md#the-valve). And if the server began one more connection with its database
+in the moment in which the copy gets its own address, and got the port of one that it had, nothing that was said on it
+arrived, and one client waited for 30 s in vain. Now the ports of what goes along are kept free before the machine is
+copied. On two of the runners above both kinds of trial that it took are done at once.
 
 ### Killed at each step
 
-On three of these runners Cleave was not killed at any moment but at each of its steps in turn: once only the process
+On four of these runners Cleave was not killed at any moment but at each of its steps in turn: once only the process
 that was at it, which is the command until the copy has everybody and the one that comes after it from then on, and the
-next time everything that belongs to Cleave as well. The rounds, and who had the connections in the end. In none of the
-@STEPS_ROUNDS@ anybody lost his connection or a row, and [one table](design.md#who-has-them-at-which-moment) says for
+next time everything that belongs to Cleave as well. The rounds, and who had the connections in the end. In none of
+these 625 rounds anybody lost his connection or a row, and [one table](design.md#who-has-them-at-which-moment) says for
 each step why:
 
-@STEPS@
+| Killed when | Only the one who does it | Everything of Cleave |
+| --- | --- | --- |
+| it is written down that this begins (`journal`) | 18: all with the original | 18: all with the original |
+| everything is ready (`ready`) | 18: all with the original | 18: all with the original |
+| the original may not speak any more (`silent`) | 18: all with the original | 18: all with the original |
+| everybody is held (`held`) | 17: all with the original | 17: all with the original |
+| the machine is copied (`captured`) | 17: all with the original | 16: all with the original |
+| there is a copy (`created`) | 15: all with the original | 15: all with the original |
+| it is kept silent (`fenced`) | 15: all with the original | 15: all with the original |
+| it has everybody (`checked`) | 15: all with the original | 15: all with the original |
+| **it is decided for the copy** (`given`) | 15: all with the copy | 15: all with the copy |
+| the copy is on the other worker (`moved`) | 15: all with the copy | 15: all with the copy |
+| the copy knows the ways (`far`) | 15: all with the copy | 15: all with the copy |
+| it is told of the ways (`understands`) | 15: all with the copy | 15: all with the copy |
+| it has heard of them (`understood`) | 15: all with the copy | 15: all with the copy |
+| everybody is led to it directly (`direct`) | 15: all with the copy | 15: all with the copy |
+| nobody needs the original any more (`left`) | 15: all with the copy | 15: all with the copy |
+| it is stopped (`stopped`) | 15: all with the copy | 15: all with the copy |
+| it is started (`started`) | 15: all with the copy | 15: all with the copy |
+| it is kept from what is the copy's (`guarded`) | 15: all with the copy | 15: all with the copy |
+| it has what is new (`new`) | 15: all with the copy | 15: all with the copy |
+| it is started with that (`up`) | 15: all with the copy | 15: all with the copy |
 
 ### The original's server loses its power
 
@@ -180,33 +216,131 @@ each round the first server is ended while `cleave replace` is under way (`DIES=
 reset it at once (`echo b >/proc/sysrq-trigger`), so nothing that was only in its memory gets to the disk any more. That
 is at a random moment of the 15 s after the command has said `nobody needs the original any more`, unless the new
 version serves by then. The server starts again within some ten seconds, and there [systemd says `cleave
-settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything
-([log](trials/56-release-0.2.1-two-servers.log)):
+settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything. 53 of these were with the program of some
+hours before the release ([log](trials/56-almost-0.2.1-two-servers.log)), and the last 14 with that of the release
+([log](trials/60-release-0.2.1-two-servers.log)):
 
 | | |
 | --- | --- |
-| times that the server was reset | @D_DEATHS@ |
-| when the original was to be stopped, was to get what is new, was to start again | @D_AT@ |
-| new versions that came | @D_VERSIONS@ |
-| clients | @D_CLIENTS@ |
-| rows that somebody was told of, and that are there once | @D_ROWS@ |
+| times that the server was reset | 67 |
+| when the original was to be stopped, was to get what is new, was to start again | 40, 6, 21 |
+| new versions that came | 67 |
+| clients | 5,569 |
+| rows that somebody was told of, and that are there once | 215,883 |
 | rows that are missing, or there twice | 0 |
 | clients who lost their connection | 0 |
-| the longest that one of them waited | @D_WAIT@ s |
+| the longest that one of them waited | 1.3 s |
 
-Each start of a Linux kernel has a number of its own, and the log has @D_DEATHS@ different ones.
+Each start of a Linux kernel has a number of its own, and the logs have 67 different ones.
 
-**Before that line they need that server.** In two trials more it was reset at any moment of the first 12 s of the
-command (`DIES=early`), 44 times in 31 minutes ([log](trials/50-almost-0.2.1-two-servers.log), `aws-early-13` and
-`aws-early-14`, with the last two programs before this one). 470 times one of the 1,743 clients lost his connection or
-got none, or his server had lost the database. No row that somebody had been told of was missing, and none was there
-twice.
+**Before that line they need that server.** On twelve runners of GitHub's we have ended the original's worker at any
+moment of the first 12 s of the command, 992 times in all (`DIES=early`, [log](trials/63-early-power-loss.log)). A
+worker is a container there, and all its programs end at once. So this shows who needs that server, and not what its
+disk loses. 26,627 clients came, 16 at a time, and 8,859 times somebody lost his connection or got none, or his server
+had lost the database. 845,008 rows were written that somebody was told of. All of them are there, and none is there
+twice. How far the hand-over was, and how many were cut off until the next time, those included who came while the
+worker was away:
+
+| How far it was | Times that the worker was ended | Losses | In the middle | Times that nobody lost anything |
+| --- | --- | --- | --- | --- |
+| the original's, before the hold | 177 | 1,245 | 6 | 14 |
+| held, and nobody has them | 43 | 230 | 4 | 3 |
+| decided for the copy, which is still there | 505 | 4,879 | 9 | 3 |
+| the copy is on the other worker, and they come by way of the original's | 149 | 1,910 | 15 | 4 |
+| led directly, but for the last look | 118 | 595 | 4 | 37 |
+
+About half of the time goes by while the copy is decided for and still there: it moves when it has answered everybody,
+or after 5 s.
+
+Between the two servers at AWS, whose reset is a real one, it was 30 times in 19 minutes (`aws-early-15` in the first of
+the logs above): 435 times one of the 1,079 clients lost his connection or got none, no row that somebody had been told
+of was missing, and none was there twice. 119 of these losses came after the four resets in the last line of the table,
+and nearly all of them after the thirtieth and last reset of the trial. That was most likely the trial's own doing. A
+server that dies with its worker leaves up to twenty connections behind in PostgreSQL, which believes in them for two
+hours and has room for a hundred. When we first tried this in the lab it was just that: 73,592 times the clients heard
+`too many clients already`, and some servers could not start any more. For the trial with 992, which is the second,
+PostgreSQL has more room, and asks after half a minute whether anybody is there.
 
 **What this has found.** The first of these trials were in our lab, and showed two faults of ours. What `--new` had
 written was in the machine's memory when Cleave wrote into its journal that it was done, and the disk did not have it
 yet: after the loss of power the new version began with files that were cut off. Now it is on the disk before that is
 written down. And if the server died before the copy had left it, `cleave settle` went on asking the original for a list
 that was lost, and never came to an end. Now a machine knows whether it has started again since.
+
+### Replaced again while older copies are there
+
+Some stay for hours, and the next version should not have to wait for them. So a machine can be replaced again while
+copies of it are there: whoever is with an older one stays with it, whoever is with the machine goes to one more copy,
+and whoever comes goes to that and then to what is new. `TIMES=3 lab/replace.sh` does it with PostgREST, 14.0 to 16.0 to
+16.8 to 18.0, each as soon as the last one serves. With each version eight more clients come and stay, and a transaction
+is open from before the first to after the last. Three times ([log](trials/67-release-0.2.2.log), `rows-four`):
+
+| | |
+| --- | --- |
+| the three new versions served after | 20 to 22, 44 to 47, 67 to 71 s |
+| those who were connected were held for | 0.41 to 0.67 s, each of the three times |
+| the longest that one of them waited | 0.7 to 1.0 s |
+| the transaction | was committed 200 s after it had been opened, by the process of the database that had begun it |
+| rows of the 96 clients | 67,503, all there, and each once |
+| those who came one after the other | 2,351, nobody was refused, and nobody got an older version than somebody before him |
+| the longest that one of these waited | 1.1 s |
+
+And again and again, killed at any moment or at each step, on nine of the twelve runners
+[above](#again-and-again-and-killed-at-any-moment): there the next round began while up to two older copies were still
+there, each with those who had come by its version (`OVER=2 lab/long.sh`).
+
+It costs what the copies cost: each is a machine with its memory, for as long as somebody is with it. And all of these
+versions write into the same database at once, so its tables have to be right for each of them.
+
+### On a bad network
+
+A lab on one computer has a perfect network, and a data centre has not. With `BADLY=1` whatever goes from one node to
+another comes some milliseconds late, each time by another while, so that one packet overtakes the other. One of 200
+does not come at all, and one of 500 comes twice. And about every half minute one of the nodes hears nothing of the
+others for up to three seconds, nor they of it. Everything else is as above, on twelve runners for 40 minutes, and on
+nine of them up to three older copies are there ([log](trials/69-release-0.2.2-bad-network.log)):
+
+| | |
+| --- | --- |
+| rounds, in each a new version unless Cleave was killed too early | 982 |
+| in so many something was killed | 794 |
+| new versions that came | 801 |
+| clients | 34,804 |
+| rows that somebody was told of, and that are there once | 1,231,834 |
+| rows that are missing, or there twice | 0 |
+| clients who lost their connection | 0 |
+| the longest wait on each of the runners | 4.1 to 19.8 s |
+
+In half of all these minutes nobody waited longer than 3.3 s. TCP waits twice as long each time that nothing comes. The
+longest waits are of rounds in which everything of Cleave was killed while everybody was held: the kernel gives them
+back after 11 s, and what they say then may be lost once more.
+
+**This has shown five faults of ours**, [which we had not met in some thousand rounds without
+it](trials/README.md#what-is-not-well-in-them) ([log](trials/66-before-0.2.2-bad-network.log)). A new public port may
+take seconds to be known at the ingress node, and whoever was led there by then was refused. Whoever had no network for
+two seconds just when Cleave asked him something lost his connection by that. Whoever began just when the last of the
+others had left the original, and did not hear the answer, was sent to the original when he asked again, which says
+nothing to anybody any more. Whoever got through at the third try, just after the copy had been asked whom it has, was
+forgotten as somebody whom it does not know. And if the copy's server began a new connection with a database on another
+worker at once, that worker did not know yet where the copy is, and the connection broke. With the first three mended 10
+of 34,816 clients were still cut off, or told of an error. The table is with all five mended.
+
+### Bigger machines, and more clients
+
+All of the above have a machine with 1 GiB of memory and a dozen clients. What takes longer if there is more of it?
+`lab/short.sh 14` tries each of these twice, with a server of ours ([log](trials/67-release-0.2.2.log)):
+
+| The machine's memory | Clients | Ready to hold after | Held for | Longest wait | Nobody needs it after | The new version serves after |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 GiB, 0.6 of it in use | 100 | 4.0 to 5.1 s | 0.52 to 0.56 s | 0.9 s | 7.9 to 9.2 s | 37 to 39 s |
+| 2 GiB, 1.6 of it in use | 100 | 9.4 to 9.5 s | 0.59 to 0.76 s | 0.9 s | 14.1 to 15.2 s | 45 to 46 s |
+| 4 GiB, 3.3 of it in use | 100 | 18.0 to 19.8 s | 0.77 to 0.78 s | 1.7 s | 29.0 s | 61 s |
+| the same, and 100 MiB of it are written anew in each second | 100 | 17.3 to 17.6 s | 4.96 to 5.94 s | 5.3 to 7.2 s | 24.8 to 25.4 s | 56 to 57 s |
+| 1 GiB | 5,000 | 1.8 to 1.9 s | 1.72 to 1.78 s | 10.4 to 13.3 s | 15.5 to 16.3 s | 47 s |
+
+Everybody is held for as long as it takes to save what the server has written since the last time that its memory was
+saved. So it is not the size of the memory that counts, but how fast the server writes into it. With 100 MiB in each
+second everybody is held for several seconds, and that is no pause that nobody notices.
 
 ### Work that nobody can see from outside
 
@@ -218,28 +352,59 @@ still there, as many do not.
 Until 30 December Cleave believed that nothing was under way in such a machine. When everybody was with the copy it let
 the original speak at once, to give it what is new, and what the original's server had still in its hands it brought to
 an end as well. We had not seen it in millions of rows, for all of them came by way of PostgREST; two who read the code
-did. In @L_OLD_ROUNDS@ rounds @L_OLD_TWICE@ rows were there twice ([log](trials/50-almost-0.2.1-two-servers.log),
-`aws-late-old`). Nobody was told of an error, and nobody noticed.
+did. In 6 rounds 20 rows were there twice ([log](trials/50-almost-0.2.1-two-servers.log), `aws-late-old`). Nobody was
+told of an error, and nobody noticed.
 
-Now the original says nothing until it has started again, whatever it has open. With that @L_VERSIONS@ new versions
-came, on three runners and on the two servers, @L_ROWS@ rows were written, and none of them is there twice. It costs one
-more start of the original before it gets what is new, in which the copy serves everybody.
+Now the original says nothing until it has started again, whatever it has open. With that 261 new versions came, on
+three runners and on the two servers, 914,023 rows were written, and none of them is there twice. It costs one more
+start of the original before it gets what is new, in which the copy serves everybody.
 
 ### With one of its rules taken out
 
 What is each of Cleave's rules good for? `lab/without.sh` takes one of them out of the program and does the same trial
-with it, for 40 minutes, on a runner each. The server is made to need this rule as often as it can. The first row is the
-program as it is, for comparison ([log](trials/57-without-one-rule.log)):
+with it, for 40 minutes, on a runner each. The server is made to need this rule as often as it can. The first row is
+with all of them, for comparison ([log](trials/57-without-one-rule.log)). This was the program some hours before the
+release. That did not have the last two rules yet, and there the program is the one of the release without them
+([log](trials/64-without-two-rules-more.log)):
 
 | Without | What the rule is there for | What came of it |
 | --- | --- | --- |
-| nothing | | nobody lost anything: 2,872 clients, 111,236 rows. Where all of Cleave was killed while they were held the longest wait was 13.8 s, and 3.1 s where it was just after the decision |
-| the kernel's clock | if all of Cleave is killed while everybody is held, the kernel gives them back after 11 s. Here nobody comes to help for 45 s, and a client has patience for 30 | 347 times somebody lost his connection or got none, of 2,214 clients |
+| nothing | | nobody lost anything: 2,880 clients, 111,830 rows. Where all of Cleave was killed while they were held the longest wait was 13.4 s, and 1.1 s where it was just after the decision |
+| the kernel's clock | if all of Cleave is killed while everybody is held, the kernel gives them back after 11 s. Here nobody comes to help for 45 s, and a client has patience for 30 | 177 times somebody lost his connection or got none, of 2,537 clients |
 | the end of the time in which nobody new is let in | the same just after the decision, while the copy is told how it will be reached from elsewhere | 48 clients got no connection within 30 s |
-| the original's silence | what the original goes on doing is not heard by the database | 7 clients were told of an error, since the database had closed the connection, and it has 7 rows that nobody was told of |
-| the second look | the copy is asked what its server has begun between the first question and the copy | 42 clients waited for more than 30 s for an answer, and gave up |
-| another port | what has started again does not take the port of a connection that goes on in the copy | 537 times somebody lost his connection or got none, and in three rounds the new version did not come up |
-| the last way | a copy that has no address for ten milliseconds does not tell its server that there is no way | 8 clients were told of an error, `Network unreachable` |
+| the original's silence | what the original goes on doing is not heard by the database | 159 rows are there twice, and 12 clients were told of an error, since the database had closed the connection |
+| the original's start before it is given what is new | what it has in its hands is not brought to an end there. Here the server works first, and has nothing open with the database then | 372 rows are there twice, and nobody was told of an error |
+| the second look | the copy is asked what its server has begun between the first question and the copy | 36 clients waited for an answer for up to 30 s, and gave up |
+| another port | what has started again does not take the port of a connection that goes on in the copy | 1,435 times somebody lost his connection or got none, and in two rounds the new version did not come up |
+| the last way | a copy that has no address for ten milliseconds does not tell its server that there is no way | 9 clients were told of an error, `Network unreachable` |
+| the copy's silence before there is a fence | if all of Cleave is killed just when the copy has been made, nobody hears what it does | 217 rows are there twice, of 2,895 clients. Here Cleave is killed at this very step in every round, and nobody comes to help for 45 s |
+| the ports kept free | the copy does not begin a connection by a port that it has already | six clients heard nothing for 30 s, and gave up. One was served by the old version after somebody had the new one. And the first round, which takes less than a minute as a rule, took a quarter of an hour, and the second one had not ended after an hour and a half. Here the server has only 60 ports to choose from |
+
+## Beside a load balancer
+
+If everybody comes by way of a load balancer from the beginning there is another way: a second machine gets the new
+version, the balancer sends whoever comes there, and the old one runs empty. And Virtax moves a running machine to
+another worker, live, which is enough if it is only to be off this one. We have measured both with the same PostgREST,
+whose eight clients write one row after the other, while a ninth has a transaction open (`WITHOUT=beside` and
+`WITHOUT=move` of [lab/replace.sh](../lab/replace.sh), three times each, [log](trials/67-release-0.2.2.log)). The
+balancer is HAProxy, in a machine of its own:
+
+| | HAProxy and a second machine | `cleave replace` | `vx machine move` |
+| --- | --- | --- | --- |
+| those who are connected | nobody was cut off | nobody was cut off | nobody was cut off |
+| the longest that one of them waited | 0.2 s | 0.45 to 0.67 s | 0.2 to 0.3 s |
+| the longest that somebody waited who came meanwhile | 0.1 s | 1.1 to 1.2 s | 0.2 s |
+| whoever comes gets what is new after | 3 s | 20 s | never |
+| nobody who is connected needs that machine's worker, if a transaction is open for 300 s, after | 300 s | 2 s | 1 s |
+| it serves with what is new after | 302 s | 20 s | never |
+| the same, if that transaction is open for 70 s | 72 s | 20 to 23 s | never |
+| there are two machines | until the last one has left | until the last one has left, and for a minute at least | for the time of the move |
+| what has to be there before anybody comes | the balancer. As we had it the server sees its address, and not the client's | nothing | nothing |
+
+So where a balancer is in front anyway, and it does not matter which machine serves, the balancer is better: what is new
+is there at once, and nobody notices anything. Cleave is for the machine that is to be free now, and not when the last
+one leaves: because it is this one that has the disk, the name and the address, or because nobody has put a balancer in
+front of it. And the new version of the balancer itself has the same question again.
 
 ## One of ours, that is asked for every answer
 
@@ -255,18 +420,20 @@ leaves, 600 to 1,900 of them in a trial. A trial passes if
 
 | | Trials | Right | Connected | Held for | Longest wait | The same for whoever came | New version after |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| nothing in its way | 2 | 2 | 200 | 0.61 to 0.63 s | 1.2 to 1.4 s | 1.3 to 1.6 s | 22 s |
-| many clients | 1 | 1 | 1,000 | 0.78 s | 2.5 s | 3.0 s | 25 s |
-| the second process is killed, at five steps | 5 | 5 | 100 | 0.55 to 0.60 s | 1.0 to 1.1 s | 1.1 to 1.4 s | 21 to 25 s |
-| the command is killed, at four steps; at the first of them nobody has left yet, and nothing has changed | 4 | 4 | 100 | 0.51 to 0.57 s | 1.0 s | 0.8 to 1.2 s |  |
-| both are killed while everybody is held, and nobody is left to decide | 1 | 1 | 100 | 11 s | 15.5 s | 11.4 s |  |
-| twice, one after the other | 1 | 1 | 100 each time | 0.47 to 0.52 s | 1.0 s | 1.1 s | 21 s |
-| the server is busy, and lets nobody in for 5 s | 1 | 1 | 60, and 5 at the door | 0.55 s | 1.0 s | 5.0 s | 21 s |
-| the new version does not come up | 1 | 1 | 100 | 0.53 s | 1.0 s | 1.1 s | not after 20 s, and the command says so |
+| nothing in its way | 4 | 4 | 200 | 0.35 to 0.65 s | 0.6 to 1.0 s | 0.9 to 1.2 s | 31 to 39 s |
+| many clients | 2 | 2 | 1,000 | 0.56 to 0.83 s | 1.2 to 2.0 s | 1.3 to 2.0 s | 32 to 34 s |
+| the second process is killed, at five steps | 13 | 12 | 100 | 0.34 to 1.20 s | 0.5 to 1.8 s | 0.7 to 1.4 s | 32 to 41 s |
+| the command is killed, at four steps; at the first of them nobody has left yet, and nothing has changed | 6 | 6 | 100 | 0.33 to 0.47 s | 0.4 to 0.9 s | 0.8 to 1.1 s |  |
+| both are killed while everybody is held, and nobody is left to decide | 1 | 1 | 100 | 11 s | 14.0 s | 11.2 s |  |
+| twice, one after the other | 2 | 1 | 100 each time | 0.32 to 0.55 s | 0.5 to 0.9 s | 1.0 to 1.1 s | 32 to 37 s |
+| the server is busy, and lets nobody in for 5 s | 2 | 2 | 60, and 5 at the door | 0.31 to 0.48 s | 0.4 to 0.9 s | 4.5 to 5.6 s | 31 to 34 s |
+| the new version does not come up | 3 | 2 | 100 | 0.50 to 1.74 s | 0.9 to 3.4 s | 1.1 to 2.1 s | not after 20 s, and the command says so |
+
+The three that were not right are [by the script](#how-many-trials).
 
 **If nobody is left who could decide**, because the command and its second process are both killed while everybody is
 held, the kernel does it: after 11 s all of them were the original's again, and nobody had lost his connection. The
-longest that one of them waited was 15.5 s.
+longest that one of them waited was 14.0 s.
 
 ## For an hour
 
@@ -288,12 +455,11 @@ after that has the twelve times 100 minutes [above](#again-and-again-and-killed-
 
 ## How many trials
 
-With the program as it is released there were 33 short trials of `replace`, and all of them were right: those above, one
-with PostgREST and `--finish 0`, and the one of `try.sh` ([log](trials/54-release-0.2.1.log)). Beside these are the
-twelve long ones with PostgREST ([log](trials/55-release-0.2.1-twelve-runners.log)) and the hour. While this release was
-made there were 173 short ones, 169 of them right, and 92 long ones, 63 of them right. Eighteen of the 29 that were not
-were there to show a fault that we knew of, with the program as it was before the mend ([logs](trials/README.md)). With
-earlier releases there were 205, and 182 of these were right. What was wrong in the others is [written
+With the program as it is released there were 50 short trials of `replace` ([log](trials/67-release-0.2.2.log)): those
+above, one with PostgREST and `--finish 0`, and the one of `try.sh`. Beside these are the long ones, twelve for 100
+minutes, twelve for 40 on a bad network, and four for 40 in which the original's worker loses its power. All of the
+short ones were right. Before that there were 849 long and short ones more ([all of them, in one
+table](trials/README.md#all-of-them-in-one-table)). What was wrong in those that were not right is [written
 down](trials/README.md#what-is-not-well-in-them), and some of it here:
 
 ## What was found before that

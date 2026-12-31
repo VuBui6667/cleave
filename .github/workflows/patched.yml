@@ -1,0 +1,85 @@
+# Virtax with our patch (patches/README.md): builds it, runs its own tests of what the patch touches, and has Cleave and
+# lab/silent.sh try it on a cluster with two workers. In a fork: git push origin HEAD:lab-patched
+name: patched
+on:
+  push:
+    branches: [lab-patched]
+permissions:
+  contents: read
+env:
+  VIRTAX: 0.1.28
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps: &source
+      - uses: actions/checkout@v5
+      - name: Virtax with the patch
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          git clone -q --depth 1 --branch "v$VIRTAX" https://github.com/boxd-sh/virtax ~/virtax-src
+          cd ~/virtax-src && git apply --stat --apply "$GITHUB_WORKSPACE/patches/virtax-$VIRTAX-silent.patch"
+          git add -A && git -c user.name=lab -c user.email=lab@localhost commit -qm patched
+      - name: What its build needs
+        run: cd ~/virtax-src && ./setup >~/setup.log 2>&1 || { tail -n 60 ~/setup.log; exit 1; }
+      - name: Build it
+        if: github.job == 'build'
+        run: |
+          cd ~/virtax-src && . ~/.profile; export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+          cargo build --release -p virtax-cli -p virtax-control -p virtax-worker -p virtax-ingress 2>&1 | tail -n 30
+          mkdir ~/built && cp target/release/{vx,virtax-control,virtax-worker,virtax-ingress} ~/built/ && ls -la ~/built
+      - uses: actions/upload-artifact@v4
+        if: github.job == 'build'
+        with: { name: built, path: ~/built }
+      - name: Its own tests
+        if: github.job == 'tests'
+        run: |
+          cd ~/virtax-src && . ~/.profile; export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH" BAD=0
+          t() { echo "## $*"; "$@" 2>&1 | grep -E "^test result|FAILED|failed|panicked|^error|silent" | sort | uniq -c | head -n 60; [ "${PIPESTATUS[0]}" = 0 ] || { echo "that was not well"; BAD=1; }; }
+          t cargo test -p virtax-cluster
+          t cargo test -p virtax-control
+          t cargo test -p virtax-client
+          t cargo test -p virtax-cli
+          t cargo test -p virtax
+          t cargo test -p virtax-network
+          t cargo test -p virtax-worker net
+          t cargo clippy -p virtax-cluster -p virtax-control -p virtax-cli -p virtax-network --all-targets -- -D warnings
+          t cargo fmt --all --check
+          # With root, in the kernel: every one of them that is in this package, ours among them.
+          for tests in $(cargo test --package virtax-network --no-run --message-format=json 2>/dev/null | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p'); do t sudo -n "$tests" --ignored; done
+          exit $BAD
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps: *source
+  try:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        number: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Virtax
+        run: THROWAWAY=yes LAB_WORKERS=2 VIRTAX_VERSION=$VIRTAX VIRTAX_RAISE_AFTER=1 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
+      - name: Build Cleave
+        run: |
+          cargo build --release
+          sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+          cleave --version; sha256sum /usr/local/bin/cleave
+      - uses: actions/download-artifact@v4
+        with: { name: built, path: built }
+      - name: Put the patched one in its place
+        run: lab/patched.sh built
+      - name: Try it
+        run: |
+          BAD=0; t() { echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│" | tee ~/said; ! grep -q "^[^ ]*: \(FAILED\|NO TRIAL\)" ~/said || BAD=1; }
+          case ${{ matrix.number }} in
+          1) for n in 1 2 3; do t "lab/silent.sh here-$n"; t "TO=1 lab/silent.sh there-$n"; done
+             t "TO=1 lab/split.sh sums-1 sums"; for n in 1 2 3; do t "lab/replace.sh rows-$n rows"; t "APART=1 lab/replace.sh rows-apart-$n rows"; done
+             t "lab/replace.sh ssh-1 shells"; t "lab/replace.sh model-1 answers" ;;
+          2) t "OF=rows REPLACE=1 APART=1 lab/long.sh rows-1 60" ;;
+          3) t "OF=rows REPLACE=1 LATE=1 EVERY=1 lab/long.sh rows-2 60" ;;
+          esac; exit $BAD

@@ -217,6 +217,15 @@ pub fn doors(process: u32) -> BTreeSet<u16> {
     all.map(|(_, one)| one.own.1).collect()
 }
 
+/// Who listens on one of these ports there, of those that this process sees.
+pub fn listeners(process: u32, ports: &[u16]) -> BTreeSet<u32> {
+    let all = tcp(process).into_iter();
+    let all = all.filter(|(_, one)| one.state == LISTENS && ports.contains(&one.own.1));
+    let doors: HashSet<u64> = all.map(|(number, _)| number).collect();
+    let has_one = |one: &u32| held(*one).iter().any(|(number, _)| doors.contains(number));
+    processes().filter(has_one).collect()
+}
+
 /// Whether somebody listens on this port of any address there.
 pub fn is_open(process: u32, port: u16) -> bool {
     let is_open = |one: &Tcp| one.state == LISTENS && one.own.1 == port;
@@ -250,18 +259,12 @@ const A_WHILE: u32 = 1000;
 impl Open {
     pub fn last(&self) -> io::Result<Last> {
         let mine = self.mine()?;
-        let (mut unread, mut long) = (0_i32, size_of::<Info>() as libc::socklen_t);
-        let mut info: Info = [0; 40];
-        // SAFETY: there is room for each, as much as said.
+        let mut unread = 0_i32;
+        // SAFETY: there is room for it.
         unsafe {
             done(libc::ioctl(mine.as_raw_fd(), libc::FIONREAD as _, &raw mut unread).into())?;
-            let (of, what) = (libc::IPPROTO_TCP, libc::TCP_INFO);
-            let at = info.as_mut_ptr().cast();
-            done(libc::getsockopt(mine.as_raw_fd(), of, what, at, &raw mut long).into())?;
         }
-        if (long as usize) < size_of::<Info>() {
-            return Err(io::ErrorKind::Unsupported.into());
-        }
+        let info = info(&mine)?;
         // Since when, in milliseconds, and in how many segments.
         let (said, heard) = (info[11], info[13]);
         // How long it has taken to the other end and back, at least.
@@ -324,21 +327,41 @@ impl Open {
     }
 }
 
-/// Has the kernel ask these clients whether they are still there, except those
-/// who have said something just now. They answer without anybody noticing. What
-/// the holders have wanted before is what it stays with.
+/// Has the kernel say something to these clients that they answer without anybody
+/// noticing. It is what it says by itself when a connection has been repaired, and it
+/// can be had without that. The kernel can also ask whether somebody is still there,
+/// but it counts how often he has not answered, and breaks the connection off after the
+/// ninth time, or whatever its holder wants. Whoever has no network for some seconds
+/// would lose it only as we ask so often. So that is for those who have said that nothing
+/// more comes from them, as the other way is not, and only until two have got no answer.
+/// What the holders have wanted before is what it stays with.
 pub fn ask(all: &[Open]) {
     const ASKS: (i32, i32) = (libc::SOL_SOCKET, libc::SO_KEEPALIVE);
     const AFTER: (i32, i32) = (libc::IPPROTO_TCP, libc::TCP_KEEPIDLE);
+    const TIMES: (i32, i32) = (libc::IPPROTO_TCP, libc::TCP_KEEPCNT);
+    const REPAIRED: (i32, i32) = (libc::IPPROTO_TCP, libc::TCP_REPAIR);
+    const REUSES: (i32, i32) = (libc::SOL_SOCKET, libc::SO_REUSEADDR);
     let begin = |one: &Open| {
         let mine = one.mine()?;
+        let [state, .., unanswered] = info(&mine)?[0].to_ne_bytes();
+        if state != LEFT {
+            // Over this it forgets that somebody else may listen at the same port.
+            let reuses = option(&mine, REUSES)?;
+            set_option(&mine, REPAIRED, 0)?;
+            set_option(&mine, REUSES, reuses)?;
+            return Ok(None);
+        }
+        if i32::from(unanswered) + 1 >= option(&mine, TIMES)?.min(3) {
+            return Ok(None);
+        }
         let before = (option(&mine, ASKS)?, option(&mine, AFTER)?);
         set_option(&mine, ASKS, 1)?;
         // Now the kernel looks at how long it has been silent.
         set_option(&mine, AFTER, 1)?;
-        io::Result::Ok((mine, before))
+        io::Result::Ok(Some((mine, before)))
     };
-    let asked: Vec<_> = all.iter().filter_map(|one| begin(one).ok()).collect();
+    let asked = all.iter().filter_map(|one| begin(one).ok().flatten());
+    let asked: Vec<_> = asked.collect();
     if !asked.is_empty() {
         thread::sleep(TO_ASK);
     }
@@ -365,6 +388,17 @@ fn tick() -> Duration {
     // SAFETY: there is room for the time.
     unsafe { libc::clock_getres(libc::CLOCK_MONOTONIC_COARSE, &raw mut tick) };
     Duration::from_nanos(tick.tv_nsec.unsigned_abs())
+}
+
+fn info(socket: &OwnedFd) -> io::Result<Info> {
+    let (mut info, mut long): (Info, _) = ([0; 40], size_of::<Info>() as libc::socklen_t);
+    let (of, what, at) = (libc::IPPROTO_TCP, libc::TCP_INFO, info.as_mut_ptr().cast());
+    // SAFETY: there is room for it, as much as said.
+    done(unsafe { libc::getsockopt(socket.as_raw_fd(), of, what, at, &raw mut long) }.into())?;
+    if (long as usize) < size_of::<Info>() {
+        return Err(io::ErrorKind::Unsupported.into());
+    }
+    Ok(info)
 }
 
 const LONG: libc::socklen_t = 4;

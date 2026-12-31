@@ -5,7 +5,7 @@
     comers.py files ADDRESS MINUTES MANY FILE   fetch files from a web server, at 1 MB a second, one after the other on
                                                 one connection. FILE has their checksums, as sha256sum writes them
     comers.py answers ADDRESS MINUTES MANY      ask a language model (llama-server), and read its answer
-    comers.py rows ADDRESS MINUTES MANY FILE [may-lose]
+    comers.py rows ADDRESS MINUTES MANY FILE [may-lose] [patient]
                                                 have one row after the other written by PostgREST into a PostgreSQL that is
                                                 in another machine. Now and then a transaction is open for some seconds.
                                                 FILE gets who has how many rows, as `psql -At` says what is there
@@ -14,18 +14,20 @@ So many are always there. Each stays for between five seconds and a minute (with
 model, which is as long. Then somebody else takes the place, by a new connection. Everything that they get is checked: the sums, the
 files, and that no word of an answer is missing. A line for every minute, and one for all of it. It ends with 1 if
 anybody had a wrong answer, lost the connection or did not get one. With `may-lose` those who lost it are only counted.
+With `patient` they wait for 70 s and not for 30: on a network that loses something TCP asks for the sixth time after 31 s.
+Each wait of more than 12 s is said, and for a connection how often it was asked for.
 
 If the server of `sums` or `rows` is called v1, v2 and so on, whoever comes has to get what is at least as new as what anybody had
 got before he came, and the same for as long as he stays.
 """
-import hashlib, http.client, json, random, selectors, socket, sys, threading, time
+import collections, hashlib, http.client, json, random, re, selectors, socket, struct, sys, threading, time
 
 KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
 HOST, _, DOOR = ADDRESS.partition(":")  # from outside one comes by another port than the server's own
-PATIENCE = 30  # who waits longer than that for a connection or an answer has lost it
+PATIENCE = 70 if "patient" in sys.argv[6:] else 30  # who waits longer than that for a connection or an answer has lost it
 came = left = answers = 0
 longest, waited, wrong = 0.0, 0.0, []
-lost = [] if sys.argv[6:] == ["may-lose"] else wrong
+lost = [] if "may-lose" in sys.argv[6:] else wrong
 newest, versions = 0, set()
 begun = said = time.monotonic()
 END = begun + MINUTES * 60
@@ -46,6 +48,9 @@ def news():
 def total():
     if lost and lost is not wrong:
         print(f"    {len(lost)} times one of them lost his connection or got none, or his server had lost the database")
+        print("    at", " ".join(one.split()[0] for one in lost))
+        whys = collections.Counter(re.sub(r"\d+", "N", re.sub(r", -?\d+ s after.*|^\S+ port \S+ ", "", one))[:150] for one in lost)
+        print("    why:", "; ".join(f"{many} {why}" for why, many in whys.most_common(8)))
     print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, {'and nobody lost a connection; ' * (not lost)}the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
     sys.exit(bool(wrong))
 
@@ -59,10 +64,12 @@ class Visit:
     def __init__(self, number):
         self.last, self.by, self.number = time.monotonic(), "?", number
 
-    def tell(self, piece=None, by=None, **_):
+    def tell(self, piece=None, by=None, asked=0, **_):
         global longest
         now = time.monotonic()
         longest = max(longest, now - self.last)
+        if now - self.last > 12:
+            print(f"    WAITED until {time.strftime('%T', time.gmtime())} port {by or self.by}: {now - self.last:.2f} s for {f'a connection, and asked {asked} times' if asked else 'an answer'}", flush=True)
         self.last, self.by = now, by or self.by
 
 
@@ -112,10 +119,11 @@ def put(visit, until):
     """Whoever is told that a row is there finds it there at the end, and once."""
     global answers, newest
     line = http.client.HTTPConnection(HOST, int(DOOR or 3000), timeout=PATIENCE)
+    oldest, version, row = newest, None, 0  # before he asks for a connection: on a bad network it takes some seconds
     line.connect()
     line.auto_open = 0  # who is cut off does not come again
-    visit.tell(by=line.sock.getsockname()[1])
-    oldest, version, row = newest, None, 0
+    again = struct.unpack_from("I", line.sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 104), 100)[0]
+    visit.tell(by=line.sock.getsockname()[1], asked=1 + again)
     while not row or time.monotonic() < until:
         takes = random.choice([0] * 60 + [0.3] * 10 + [2, 4, 8])
         visit.last = time.monotonic() + takes  # the time that it takes is no wait
@@ -153,6 +161,7 @@ def place(go):
         if why:
             with turn:
                 where.append(f"{time.strftime('%T', time.gmtime())} port {visit.by}: {why}")
+                print("    LOST at", where[-1], flush=True)
             time.sleep(1)
 
 

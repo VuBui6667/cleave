@@ -20,7 +20,7 @@ jobs:
   test:
     if: ${{ !inputs.mistakes }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev jq nftables tcpdump
@@ -51,14 +51,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        part: ${{ fromJSON(contains(fromJSON('["all", "--new"]'), inputs.mistakes) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]' || '[1, 2, 3, 4, 5]') }}
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev jq nftables tcpdump
       - run: cargo build --release
       - run: |
           [ "$MISTAKES" = all ] && MISTAKES=
-          sudo env PATH="$PATH" HOME="$HOME" tests/broken.py --part "$PART/16" $MISTAKES
+          sudo env PATH="$PATH" HOME="$HOME" tests/broken.py --part "$PART/$PARTS" $MISTAKES
         env:
           PART: ${{ matrix.part }}
+          PARTS: ${{ strategy.job-total }}
           MISTAKES: ${{ inputs.mistakes }}

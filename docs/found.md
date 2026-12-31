@@ -37,6 +37,13 @@ may save somebody else's.
   once, which a program may take for more than a moment's trouble. We saw it for 9 to 15 ms in three copies of three. A
   second default route by the loopback, with the highest metric there is, turns that into a first segment that is lost,
   and is said again after a second.
+- **Another worker does not know at once where a copy is** (0.1.28). A copy speaks a fraction of a second after it was
+  made, sooner than any machine that has to start first. What a machine on another worker answers it in the first one or
+  two seconds does not come by the way between the workers. It leaves as if it were for the outside, and gets that
+  worker's own address in the place of the machine's, all but the very first segment. So the copy seems to be connected,
+  then hears from somebody whom it does not know, and its kernel breaks that off. It looks like a database that hangs
+  up, until every segment is written down. We saw it only on a network that loses and delays segments. If a copy does
+  not say in its first seconds that it does not know somebody, nothing is lost.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
   tap is needed to carry an old connection.
 - `--egress eth0=none` leaves the machines of the same network reachable, as the documentation says (0.1.23). That is
@@ -57,6 +64,10 @@ may save somebody else's.
 - A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit. Nothing promises
   that it stays so.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
+- **What has just been started may be stopped again** (0.1.28). On a bad network we had a machine stopped and started,
+  and it ran. When we wanted to do something in it a moment later its phase was `stopped`, though nobody had asked for
+  that any more. That was once in 982 rounds. We believe that an order from before was still on its way, and have not
+  proved it. Whoever starts a machine to use it looks once more whether it still runs.
 - `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine" (0.1.23).
 - While a machine moves, its memory is there twice. On a small host that is easily more than there is.
 - A pool in a file on the worker's disk only grows. What is removed is used again, but the file does not shrink.

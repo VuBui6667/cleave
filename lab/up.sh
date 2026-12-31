@@ -16,7 +16,7 @@ set -euo pipefail
     exit 1
 }
 
-VERSION="${VIRTAX_VERSION:-0.1.27}"
+VERSION="${VIRTAX_VERSION:-0.1.28}"
 RELEASES=https://storage.googleapis.com/virtax-releases
 CLUSTER="${VIRTAX_CLUSTER:-$HOME/virtax}"
 WORKERS="${LAB_WORKERS:-1}"
@@ -140,6 +140,7 @@ version = "$VERSION"
 
 [cluster]
 name_servers = ["1.1.1.1", "8.8.8.8"]
+${VIRTAX_RAISE_AFTER:+raise_after = $VIRTAX_RAISE_AFTER}
 TOML
     [ "$WORKERS" = 1 ] && cat <<TOML
 ssh = "virtax-lab"

@@ -467,7 +467,7 @@ def wall(address, many, pieces):
         threading.Thread(target=ask, args=(number,)).start()
 
 
-def asks(address, kind, seconds, file=os.devnull):
+def asks(address, kind, seconds, file=os.devnull, versions=2):
     """One after the other asks what the server is, each by a connection of his own."""
     out = open(file, "w", buffering=1)
     said, refused, wrong, longest, begun = [], [], [], 0.0, time.monotonic()
@@ -506,9 +506,9 @@ def asks(address, kind, seconds, file=os.devnull):
     print(f"the longest that one of them waited was {longest:.2f} s;", f"{len(refused)} were refused: {refused[0]}, ... {refused[-1]}" if refused else "nobody was refused")
     if wrong:
         print(f"{len(wrong)} of them were told by the server that it went wrong: {wrong[0]}, ... {wrong[-1]}")
-    if len(said) != 2:
+    if len(said) != versions:
         print("not first the old one, and then what is new:", ", ".join(f"{many} from {at:.1f} s on {is_!r}" for is_, at, many in said))
-    sys.exit(bool(refused) or len(said) != 2)
+    sys.exit(bool(refused) or len(said) != versions)
 
 
 def read(place):
@@ -586,8 +586,8 @@ if __name__ == "__main__":
     match sys.argv[1:]:
         case ["sum", place, begins, ends, *other]:
             total(place, float(begins), float(ends), *other)
-        case ["asks", address, kind, seconds, *file]:
-            asks(address, kind, int(seconds), *file)
+        case ["asks", address, kind, seconds, *more]:
+            asks(address, kind, int(seconds), *more[:1], *map(int, more[1:]))
         case ["told", place, file, begins]:
             told(place, file, float(begins))
         case ["wall", address, many, pieces]:
