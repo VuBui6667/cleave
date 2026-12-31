@@ -29,7 +29,7 @@ case $N in
     t "BOTH=1 $REPLACES MANY=100 ./split.sh nobody-replaces sums held"
     for step in checked given; do t "$REPLACES EACH=80 MANY=100 ./split.sh gone-$step sums $step"; done ;;
 8)
-    for step in moved direct; do t "$REPLACES EACH=80 MANY=100 ./split.sh gone-$step sums $step"; done
+    for step in speaks direct; do t "$REPLACES EACH=80 MANY=100 ./split.sh gone-$step sums $step"; done
     for step in left new; do t "AFTER=1 $REPLACES EACH=80 MANY=100 ./split.sh dies-$step sums $step"; done ;;
 9) for step in stopped started up; do t "AFTER=1 $REPLACES EACH=80 MANY=100 ./split.sh dies-$step sums $step"; done
     t "SICK=1 $REPLACES EACH=120 MANY=100 ./split.sh sick-1 sums" ;;
@@ -43,7 +43,7 @@ case $N in
     t "TO=1 ./split.sh now-nginx-1 files"; t "TO=1 ./split.sh now-ai-1 answers"; t "TO=1 PEOPLE=6 ./split.sh now-talks-1 talks" ;;
 12)
     t "cd .. && ./try.sh replace"; t "cd .. && TO=1 ./try.sh terminal"
-    t "TO=1 ./split.sh now-given-1 sums given"; t "TO=1 ./split.sh now-far-1 sums far"
+    t "TO=1 ./split.sh now-given-1 sums given"; t "TO=1 ./split.sh now-speaks-1 sums speaks"
     t "TO=1 THEN=home ./split.sh now-home-1 sums"; t "TO=1 THEN=stray ./split.sh now-stray-1 sums" ;;
 13) # what else one can do, while a transaction is open for one minute or for five
     for n in 1 2 3; do t "WITHOUT=beside ./replace.sh rows-beside-$n rows"; t "WITHOUT=move ./replace.sh rows-moved-$n rows"; done

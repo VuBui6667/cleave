@@ -80,10 +80,10 @@ fn long<T>() -> libc::socklen_t {
     libc::socklen_t::try_from(mem::size_of::<T>()).expect("it is short")
 }
 
-/// What hears all that goes by at this tap, in both directions, and says what it says with the
-/// mark.
-fn at(tap: u32) -> io::Result<OwnedFd> {
-    let all = u16::try_from(libc::ETH_P_ALL).expect("it is small").to_be();
+/// What says something at this tap with the mark, and hears what goes by there in both directions,
+/// of these protocols.
+fn at(tap: u32, protocol: libc::c_int) -> io::Result<OwnedFd> {
+    let all = u16::try_from(protocol).expect("it is small").to_be();
     // SAFETY: socket has no conditions, and what it gives is nobody else's.
     let socket = unsafe {
         let kind = libc::SOCK_RAW | libc::SOCK_CLOEXEC;
@@ -124,7 +124,11 @@ pub fn is_reached(
     copy: Ipv4Addr,
     is_asked: impl Fn() -> bool,
 ) -> Result<()> {
-    let socket = at(pins::index(tap)?).context("listening at the original's tap")?;
+    // Where both workers are one kernel, as in the tests, whoever has said something does not
+    // hear what is made of the same frame.
+    let tap = pins::index(tap)?;
+    let says = at(tap, 0).context("speaking at the original's tap")?;
+    let hears = at(tap, libc::ETH_P_ALL).context("listening at the original's tap")?;
     let id = u16::try_from(process::id() & 0xffff).expect("it is masked");
     let mut number = 0;
     let mut heard = [0; 128];
@@ -132,12 +136,12 @@ pub fn is_reached(
         // Each is a connection of its own for whoever leads it astray and remembers that.
         let frame = asks(original, copy, id ^ number, number);
         // SAFETY: the frame is as long as it says. If it is not sent another one is.
-        unsafe { libc::send(socket.as_raw_fd(), frame.as_ptr().cast(), frame.len(), 0) };
+        unsafe { libc::send(says.as_raw_fd(), frame.as_ptr().cast(), frame.len(), 0) };
         let next = Instant::now() + AGAIN;
         loop {
             let left = next.saturating_duration_since(Instant::now());
             let mut one = libc::pollfd {
-                fd: socket.as_raw_fd(),
+                fd: hears.as_raw_fd(),
                 events: libc::POLLIN,
                 revents: 0,
             };
@@ -149,7 +153,7 @@ pub fn is_reached(
             // SAFETY: there is room for so much.
             let many = unsafe {
                 libc::recv(
-                    socket.as_raw_fd(),
+                    hears.as_raw_fd(),
                     heard.as_mut_ptr().cast(),
                     heard.len(),
                     libc::MSG_DONTWAIT,
