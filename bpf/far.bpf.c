@@ -23,6 +23,7 @@ struct ends {
 	__be32 own;
 	__u8 original_mac[ETH_ALEN];
 	__u8 pad[2];
+	__u64 known; // by then every worker knows where the copy is
 };
 
 // What the valve has put one more header around. That is the first segment of a
@@ -169,6 +170,27 @@ int far_in(struct __sk_buff *skb)
 	return TCX_NEXT;
 }
 
+// A worker does not know at once where a new machine is. Until it does, what somebody
+// there answers takes another way, and comes by the worker's own address. The kernel has no
+// connection with that one, says so, and thereby breaks off what the copy has just begun.
+// So nothing of that kind is said at first by the copy's own address, and what has gone
+// astray is said again.
+static __always_inline int knows_nobody_yet(struct headers *headers, struct ends *between)
+{
+	return headers->ip.saddr == between->own && headers->tcp.rst && !headers->tcp.ack &&
+	       bpf_ktime_get_ns() < between->known;
+}
+
+// The copy has this one until it is told of the ways, and that one looks after it as well.
+SEC("classifier")
+int young(struct __sk_buff *skb)
+{
+	struct ends *between = ends();
+	struct headers *headers = segment(skb);
+
+	return between && headers && knows_nobody_yet(headers, between) ? TCX_DROP : TCX_NEXT;
+}
+
 // What the copy says.
 SEC("classifier")
 int far_out(struct __sk_buff *skb)
@@ -179,7 +201,11 @@ int far_out(struct __sk_buff *skb)
 	struct client is;
 	__be16 way;
 
-	if (!between || !headers || headers->ip.saddr != between->original)
+	if (!between || !headers)
+		return TCX_NEXT;
+	if (knows_nobody_yet(headers, between))
+		return TCX_DROP;
+	if (headers->ip.saddr != between->original)
 		return TCX_NEXT;
 	is.address = headers->ip.daddr;
 	is.port = headers->tcp.dest;

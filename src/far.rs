@@ -4,6 +4,7 @@
 
 use std::net::Ipv4Addr;
 use std::path;
+use std::time::Duration;
 use std::{fs, io, mem};
 
 use anyhow::{Context, Result, bail, ensure};
@@ -13,6 +14,7 @@ use aya::programs::tc::{self, NlOptions, TcAttach, TcAttachType, TcError};
 use aya::{Ebpf, EbpfLoader, Pod};
 
 use crate::netlink::Netlink;
+use crate::pins;
 use crate::valve::{self, Flow};
 
 static OBJECT: &[u8] = aya::include_bytes_aligned!(concat!(env!("OUT_DIR"), "/far.bpf.o"));
@@ -24,6 +26,8 @@ const WAYS: &str = "WAYS";
 pub const FILE: &str = "ways";
 /// The number that the kernel has for the list of ways, once it is there.
 const LIST: &str = "ways-are";
+/// By then every worker knows where a new machine is: on Virtax that takes less than a second.
+const TO_BE_KNOWN: Duration = Duration::from_secs(10);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -32,6 +36,7 @@ struct Ends {
     own: [u8; 4],
     original_mac: [u8; 6],
     pad: [u8; 2],
+    known: u64,
 }
 
 // SAFETY: plain bytes without padding.
@@ -44,6 +49,7 @@ impl Ends {
             own: own.octets(),
             original_mac: valve::hardware(original),
             pad: [0; 2],
+            known: pins::now() + u64::try_from(TO_BE_KNOWN.as_nanos()).unwrap_or_default(),
         }
     }
 
@@ -99,6 +105,8 @@ const FAR: [Program; 2] = [
 ];
 /// What a copy is born with.
 const HUSH: Program = ("hush", TcAttachType::Egress);
+/// What it has when it begins to speak by its own address.
+const YOUNG: Program = ("young", TcAttachType::Egress);
 
 /// Puts these programs on a card, in the place of the ones that an earlier try
 /// has left there. They stay when this process is gone. Nothing holds them but
@@ -162,6 +170,19 @@ pub fn speak(own: Ipv4Addr) -> Result<()> {
     card(own)?.map_or(Ok(()), |card| detach(card, HUSH))
 }
 
+/// From now on this machine, a copy, speaks by its own address as well, on the card that has
+/// it, and is patient with others who do not know yet where it is.
+pub fn speak_first(own: Ipv4Addr) -> Result<()> {
+    let mut ebpf = EbpfLoader::new()
+        .load(OBJECT)
+        .context("loading what keeps a copy patient")?;
+    Ends::between(own, own).put(&mut ebpf)?;
+    if let Some(card) = card(own)? {
+        attach(ebpf, card, &[YOUNG])?;
+    }
+    speak(own)
+}
+
 /// Whether this machine's kernel takes the programs: tried in a network that is
 /// gone with this process.
 pub fn can() -> Result<()> {
@@ -170,7 +191,7 @@ pub fn can() -> Result<()> {
     let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
     ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
     let ebpf = EbpfLoader::new().load(OBJECT)?;
-    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH])
+    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, YOUNG])
 }
 
 /// From now on this machine, a copy, answers by the ways that it is told of, and
@@ -209,6 +230,7 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()>
 
     let card = card(own)?.context("the copy has lost its address")?;
     attach(ebpf, card, &FAR)?;
+    detach(card, YOUNG)?;
     fs::write(place.join(LIST), number.to_string())?;
     Ok(())
 }

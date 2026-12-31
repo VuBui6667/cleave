@@ -750,7 +750,7 @@ fn take(
         Ok(all)
     };
     end_all(doubles()?, doubles)?;
-    far::speak(own)?; // the fence is there
+    far::speak_first(own)?; // the fence is there
     Ok((came.len(), beside.len() + late.len(), late))
 }
 

@@ -1019,6 +1019,42 @@ def world_whole_beside():
     settled()
 
 
+ASTRAY = "10.9.0.88"  # the other worker's own address, by which it takes part in the network of the machines
+
+
+def goes_astray(id, what):
+    """What the other machine says to the copy comes by its worker's address, as long as that does not know where the copy
+    is. Only its first word comes as it should. What the copy says to that address the worker leads back."""
+    comes = f"chain comes {{ type filter hook prerouting priority -300; ip saddr {OTHER} tcp sport {DATA} tcp flags & syn == 0 counter ip saddr set {ASTRAY}; }}"
+    goes = f"chain goes {{ type filter hook postrouting priority 300; ip daddr {ASTRAY} ip daddr set {OTHER}; }}"
+    run(*inside(id, "ip", "neigh", "replace", ASTRAY, "lladdr", hardware(OTHER), "dev", "eth0"))
+    run(*inside(id, "nft", f"table ip astray {{ {comes}; {goes}; }}"))
+    talk = f"import socket; one = socket.create_connection(('{OTHER}', {DATA}), 9); one.sendall(b'{what}\\n'); print(one.recv(9))"
+    asks = subprocess.Popen(inside(id, "python3", "-c", talk), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    heard = lambda: int(run(*inside(id, "nft", "list", "chain", "ip", "astray", "comes")).split("counter packets ")[1].split()[0])
+    came = wait(lambda: heard() > 1)
+    time.sleep(0.5)
+    run(*inside(id, "nft", "delete table ip astray"))
+    return came, asks.communicate(timeout=12)[0].splitlines()[-1]
+
+
+def world_astray():
+    print("== the copy begins something at once with a machine whose worker does not know yet where it is")
+    told, clients = [], world(6)
+    hears(another(), told)
+    same("it is done", split()[0], 0)
+    same("it hears the answer later, and does not break off", goes_astray(copy(1), "near"), (True, "b'well'"))
+    same("nor when it is reached from another worker", [split("--to", "worker-1")[0], goes_astray(copy(2), "far")], [0, (True, "b'well'")])
+    same("each has been heard once", [words for words, _ in told], [["near"], ["far"]])
+    time.sleep(11)
+    came, said = goes_astray(copy(2), "late")
+    has("whoever is still unknown later hears so", said, "reset")
+    same("and the clients have noticed nothing", clients.wrong(), [])
+    for cut in (1, 2):
+        same("it can end", cleave("drain", cut, "--within", 0)[0], 0)
+    settled()
+
+
 BEFORE, AFTER = ("journal", "ready", "held", "captured", "created", "fenced", "checked"), ("given", "ended")
 
 
@@ -4140,10 +4176,10 @@ def hears(there, told):
     def go():
         while True:
             sock, peer = door.accept()
-            if line := sock.makefile("rb").readline():
-                told.append((line.decode().split(), peer[0]))
-                sock.sendall(b"well")
-            sock.close()
+            with contextlib.suppress(ConnectionError), sock:  # or it is broken off
+                if line := sock.makefile("rb").readline():
+                    told.append((line.decode().split(), peer[0]))
+                    sock.sendall(b"well")
 
     threading.Thread(target=go, daemon=True).start()
 

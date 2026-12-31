@@ -2607,7 +2607,7 @@
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -686,3 +686,3 @@
-     far::speak(own)?; // the fence is there
+     far::speak_first(own)?; // the fence is there
 -    Ok((came.len(), beside.len() + late.len(), late))
 +    Ok((came.len(), beside.len() + late.len(), vec![]))
  }
@@ -2941,7 +2941,7 @@
 +++ b/src/clients.rs
 @@ -748,3 +748,2 @@
      end_all(doubles()?, doubles)?;
--    far::speak(own)?; // the fence is there
+-    far::speak_first(own)?; // the fence is there
      Ok((came.len(), beside.len() + late.len(), late))
 
 # Whoever copies the machine later gets a copy that is silent
@@ -3019,7 +3019,7 @@
      };
 -    end_all(doubles()?, doubles)?;
 +    let _: Result<Vec<Open>> = doubles();
-     far::speak(own)?; // the fence is there
+     far::speak_first(own)?; // the fence is there
 
 # An older copy does not learn that there is another one since
 # not run yet
@@ -3213,3 +3213,40 @@
 -                    is_closed && left == 0 && !begins.iter().any(is_led)
 +                    is_closed && left == 0 && begins.iter().filter(|one| is_led(one)).count() < 1000
                  }
+
+# A copy breaks off what it has begun where nobody knows yet where it is
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -752,3 +752,3 @@
+     end_all(doubles()?, doubles)?;
+-    far::speak_first(own)?; // the fence is there
++    far::speak(own)?; // the fence is there
+     Ok((came.len(), beside.len() + late.len(), late))
+
+# The same, once it is reached from another worker
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -205,4 +205,2 @@
+ 		return TCX_NEXT;
+-	if (knows_nobody_yet(headers, between))
+-		return TCX_DROP;
+ 	if (headers->ip.saddr != between->original)
+
+# A copy never says that it does not know somebody
+--- a/src/far.rs
++++ b/src/far.rs
+@@ -51,3 +51,3 @@
+             pad: [0; 2],
+-            known: pins::now() + u64::try_from(TO_BE_KNOWN.as_nanos()).unwrap_or_default(),
++            known: u64::MAX,
+         }
+
+# The clients of a copy do not hear either that it does not know them
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -179,3 +179,3 @@
+ {
+-	return headers->ip.saddr == between->own && headers->tcp.rst && !headers->tcp.ack &&
++	return headers->tcp.rst && !headers->tcp.ack &&
+ 	       bpf_ktime_get_ns() < between->known;
+
