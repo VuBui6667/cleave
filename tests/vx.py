@@ -209,6 +209,9 @@ match kind, what:
             if network not in ("net_0", *state["network"]):
                 sys.exit(f"error: there is no network {network}")
             last = max(ipaddress.ip_address(one["address"]) for one in state["machine"].values())
+            if os.path.exists(here("same-again")):
+                has = [ipaddress.ip_address(one["address"]) for one in state["machine"].values()]
+                last = next(one for one in sorted(has) if one + 1 not in has)
             id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
         play("create", id, str(last + 1)) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))

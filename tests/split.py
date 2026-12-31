@@ -4971,8 +4971,9 @@ def world_replace_over_clears():
     all_end(come)
 
 
-def world_replace_over_gone():
-    print("== whoever removes the first copy is killed when that is gone, and the next copy gets its address and its port")
+def is_gone_over(is_settled_late=False):
+    """There are two copies when the first one is removed, and whoever does that is killed as soon as its machine is gone.
+    The third one gets its address and its port."""
     world(0)
     come = edge()
     with open(f"{PLAY}/same-again", "w"):
@@ -4981,41 +4982,43 @@ def world_replace_over_gone():
     is_replaced(*replace(come, die_after="gone"), clients, comers, "original")
     at = lambda cut: re.search(r'"copy": ?"([\d.]+:\d+)"', open(f"{JOURNALS}/{cut}.json").read())[1]
     first, address = at(1), net(copy())["address"]
-    news, comers = come(4), Comers(come)
+    clients, comers = come(4), Comers(come)
+    is_replaced(*replace(come, "third"), clients, comers, "second", cut=2, new="third")
+    news, comers = come(3), Comers(come)
     same("the first copy is told to go", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
-    result("somebody is killed", wait(lambda: "killed at: gone" in open(f"{JOURNALS}/1.log").read(), 60), cleave("settle")[1])
-    same("its copy is gone, and it is not settled", [made("machine"), journals()], [["web"], ["1.json"]])
-    all = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"sleep 14; echo third >{PLAY}/version"]
+    result("somebody is killed", wait(lambda: "killed at: gone" in open(f"{JOURNALS}/1.log").read(), 60), "nobody was")
+    same("its copy is gone, and it is not settled", [made("machine"), journals()], [[json.loads(vx("machine", "get", copy(2)))["name"], "web"], ["1.json", "2.json"]])
+    all = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"sleep 14; echo fourth >{PLAY}/version"]
     command = subprocess.Popen([CLEAVE, "replace", "web", *map(str, all)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    result("the others are with their copy", wait(lambda: stage(2) == "new", 60), stage(2))
-    same("that is where the first one was", [at(2), net(copy(2))["address"]], [first, address])
+    result("the others are with their copy", wait(lambda: stage(3) == "new", 60), stage(3))
+    same("that is where the first one was", [at(3), net(copy(3))["address"]], [first, address])
     late = come(5)
-    same("whoever comes is with it", count(late.by()), {copy(2): 5})
-    asked = time.monotonic()
-    cleave("settle", 1)
-    result("the first one is over", wait(lambda: "1.json" not in journals(), 60), cleave("settle")[1])
-    result("soon", time.monotonic() - asked < 12, time.monotonic() - asked)
-    same("whoever has come is with it still", [count(late.by()), late.wrong()], [{copy(2): 5}, []])
+    same("whoever comes is with it", count(late.by()), {copy(3): 5})
+    if not is_settled_late:
+        asked = time.monotonic()
+        cleave("settle", 1)
+        result("the first one is over", wait(lambda: "1.json" not in journals(), 60), "it is not")
+        result("soon", time.monotonic() - asked < 12, time.monotonic() - asked)
+        same("whoever has come is with it still", [count(late.by()), late.wrong()], [{copy(3): 5}, []])
     said = command.communicate(timeout=200)[0]
-    is_replaced(command.returncode, said, news, comers, "second", cut=2, new="third")
-    same("and stays there", go_on(late.all), [])
+    is_replaced(command.returncode, said, news, comers, "third", cut=3, new="fourth")
+    same("whoever has come stays there", go_on(late.all), [])
+    if is_settled_late:
+        same("the first one is not settled yet", journals(), ["1.json", "2.json", "3.json"])
+        cleave("settle", 1)
+        same("and then it is", journals(), ["2.json", "3.json"])
+        same("and nobody has noticed", go_on(late.all + news.all + clients.all), [])
     all_end(come)
 
 
-def world_replace_over_gone_unsettled():
+def world_replace_over_gone():
+    print("== whoever removes the first copy is killed when that is gone, and another copy gets its address and its port")
+    is_gone_over()
+
+
+def world_replace_over_gone_late():
     print("== the same, and nobody settles that before the machine has started again")
-    world(0)
-    come = edge()
-    clients, comers = come(6), Comers(come)
-    is_replaced(*replace(come, die_after="gone"), clients, comers, "original")
-    news, comers = come(4), Comers(come)
-    same("the first copy is told to go", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
-    result("somebody is killed", wait(lambda: "killed at: gone" in open(f"{JOURNALS}/1.log").read(), 60), cleave("settle")[1])
-    is_replaced(*replace(come, "third"), news, comers, "second", cut=2, new="third")
-    same("that is not settled yet", journals(), ["1.json", "2.json"])
-    cleave("settle", 1)
-    same("and then it is", journals(), ["2.json"])
-    all_end(come)
+    is_gone_over(is_settled_late=True)
 
 
 def world_replace_over_at_once():
