@@ -6,7 +6,8 @@ set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
 t() {
-    echo "## $1"; bash -c "$1" 2>&1 | grep -v "^│" | tee ~/said; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
+    # None of them takes half as long, but a machine for which there is no room is waited for without an end.
+    echo "## $1"; timeout -k 10 1500 bash -c "$1" 2>&1 | grep -v "^│" | tee ~/said; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
     ! grep -q "^[^ ]*: FAILED" ~/said || BAD=1
     echo "    ($(df --output=avail -BG / | tail -1 | tr -dc 0-9) GiB free, $(date -u +%T))"
 }
