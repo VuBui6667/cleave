@@ -115,9 +115,10 @@ rows)
     FIRST=(journal ready silent held captured created fenced checked given moved far understands understood direct) THEN=(left stopped started guarded new up)
     [ -z "${ONLY:-}" ] || FIRST=($ONLY) THEN=()
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
-    # A server that dies with its worker leaves up to twenty connections behind in the database, which has room for a hundred,
-    # and believes in them for two hours. Here it asks after half a minute whether anybody is there, and has room for more.
-    LASTS=${DIES:+-c max_connections=300 -c tcp_keepalives_idle=30 -c tcp_keepalives_interval=10 -c tcp_keepalives_count=3}
+    # The database has room for a hundred connections if nobody says otherwise, and a server of ours takes up to twenty. A server
+    # that dies with its worker leaves them behind there, and it believes in them for two hours: then it asks after half a minute
+    # whether anybody is there.
+    LASTS="-c max_connections=300 ${DIES:+-c tcp_keepalives_idle=30 -c tcp_keepalives_interval=10 -c tcp_keepalives_count=3}"
     BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M "env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres $LASTS")
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
@@ -203,9 +204,10 @@ crowd() {
 look() {
     local node into
     command -v tcpdump >/dev/null || sudo apt-get install -y -qq tcpdump >/dev/null 2>&1
+    sudo cp "$(command -v tcpdump)" /usr/local/bin/tcpdump.here # by its own name it may not write where we want it to
     for node in here worker-1 ingress-0; do
         into=(); [ $node = here ] || into=(nsenter -t "$(docker inspect -f '{{.State.Pid}}' $node)" -n)
-        sudo "${into[@]}" tcpdump -i any -nn -s 110 -B 16384 -U -Z root -C 60 -W 3 -w "$R/seen-$node" "tcp or ip proto 4" 2>/dev/null &
+        sudo "${into[@]}" /usr/local/bin/tcpdump.here -i any -nn -s 110 -B 16384 -U -Z root -C 60 -W 3 -w "$R/seen-$node" "tcp or ip proto 4" 2>"$R/$node.said" &
     done
     until grep -q "^    LOST" "$R"/heard 2>/dev/null; do sleep 0.5; done; sleep 1
     echo "=== LOST in round $(cat "$R/round")"; grep "^    LOST" "$R/heard" | head -n 3; cat "$R/$(cat "$R/round")" "$R/$(cat "$R/round").struck"; date -u +%T
@@ -217,12 +219,12 @@ look() {
     sudo cp "$BPF" /usr/local/bin/bpftool.here; $SECOND sh -c 'cat >/usr/local/bin/bpftool.here; chmod +x /usr/local/bin/bpftool.here' </usr/local/bin/bpftool.here
     for where in sudo "$SECOND"; do echo "--- maps at: $where"; $where sh -c 'for one in /sys/fs/bpf/cleave/[A-Z]*; do echo "== $one"; /usr/local/bin/bpftool.here -j map dump pinned "$one" | head -c 60000; echo; done; date -u +%T; cat /proc/uptime' 2>&1; done
     local port since; port=$(sed -n 's/^    LOST at .* port \([0-9]*\):.*/\1/p' "$R/heard" | head -n 1) since=$(date -u -d '-100 seconds' +%T)
-    sudo pkill -x tcpdump; sleep 1
+    sudo pkill -f tcpdump.here; sleep 1; cat "$R"/*.said
     for node in here worker-1 ingress-0; do
         echo "--- segments at: $node, of port ${port:=1}"
-        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "port $port" 2>/dev/null; done | cut -d' ' -f2- | tail -n 200
+        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump.here -nn -S -tttt -r "$one" "port $port" 2>/dev/null; done | cut -d' ' -f2- | tail -n 200
         echo "--- segments at: $node, that begin, end or break off something, since $since"
-        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0" 2>/dev/null; done | cut -d' ' -f2- | awk -v since="$since" '$1 >= since' | cut -c1-170 | tail -n 1500
+        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump.here -nn -S -tttt -r "$one" "tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0" 2>/dev/null; done | cut -d' ' -f2- | awk -v since="$since" '$1 >= since' | cut -c1-170 | tail -n 1500
     done
     echo "=== that was all"; kill $$
 }
