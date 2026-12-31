@@ -1378,9 +1378,9 @@
 # noticed by direct: whoever says it twice, and has been answered, is no other's then: 30, not 13
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -116,3 +116,3 @@
- 		before = NULL;
--	if (before && before->answered)
+@@ -135,3 +135,3 @@
+ 	// the copy's: it said that by way of the original's worker until this was known here.
+-	if (before && before->answered && !share->alone)
 +	if (before && copies > COPIES)
  		whose = 0;
 
@@ -3163,3 +3163,13 @@
 -            set_option(&mine, REUSES, reuses)?;
 +            let _ = reuses;
              return Ok(None);
+
+# Whoever has not heard that he may come is sent to the original when he asks again, though everybody has left it
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -135,3 +135,3 @@
+ 	// the copy's: it said that by way of the original's worker until this was known here.
+-	if (before && before->answered && !share->alone)
++	if (before && before->answered)
+ 		whose = 0;

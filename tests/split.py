@@ -3735,6 +3735,53 @@ def world_replace_out_of_reach():
     ends_well(come)
 
 
+def world_replace_unheard():
+    print("== it is replaced once more. All are with the copy, and the edge is told so 1.5 s late. Somebody comes, and does not hear that he may")
+    world(0)
+    come = edge()
+    with open(f"{PLAY}/slow", "w") as file:
+        file.write(f"""#!/bin/sh
+            case "$*" in *"edge set"*)
+                cat >{PLAY}/order-$$; exec <{PLAY}/order-$$
+                if grep -q '"alone":true' {PLAY}/order-$$ && rmdir {PLAY}/once 2>/dev/null; then
+                    {come.outside} nft "table ip deaf {{ chain comes {{ type filter hook input priority 0; tcp flags & (syn | ack) == syn | ack drop; }}; }}"
+                    mkdir {PLAY}/now
+                    sleep 1.5
+                    setsid sh -c "sleep 1; {come.outside} nft delete table ip deaf" >/dev/null 2>&1 </dev/null &
+                fi ;;
+            esac
+            exec "$@"
+        """)
+    os.chmod(f"{PLAY}/slow", 0o755)
+    come.words = come.words.replace("nsenter", f"{PLAY}/slow nsenter", 1)
+    first = come(4)
+    same("it is replaced", [replace(come)[0], count(first.by())], [0, {copy(): 4}])
+    second, heard = come(4), []
+    same("and what is new serves", count(second.by()), {"second": 4})
+
+    def comes():
+        wait(lambda: os.path.isdir(f"{PLAY}/now"), 60)
+        begun = time.monotonic()
+        try:
+            with socket.create_connection(DOOR, timeout=25) as sock:
+                sock.sendall(b"7\n")
+                heard.append(sock.makefile("rb").readline().split(b" ", 2)[1].decode())
+        except (OSError, IndexError) as error:
+            heard.append(repr(error))
+        heard.append(time.monotonic() - begun)
+
+    late = threading.Thread(target=lambda: come.out_there(comes))
+    os.mkdir(f"{PLAY}/once")
+    late.start()
+    ended, said = replace(come, "third")
+    late.join()
+    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+    same("he is served by the copy", heard[0], copy(2))
+    result("as soon as he hears it, when he asks for the third time", 2.5 < heard[1] < 4.5, heard)
+    same("nobody has noticed", [count(first.by()), count(second.by()), first.wrong(), second.wrong()], [{copy(): 4}, {copy(2): 4}, [], []])
+    all_end(come)
+
+
 world_replace_known_late = is_known_late("does not know that")
 world_replace_known_otherwise = is_known_late("leads whoever comes by it to where it led before", f"{ORIGINAL}:1")
 

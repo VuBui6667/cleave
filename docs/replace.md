@@ -268,6 +268,46 @@ yet: after the loss of power the new version began with files that were cut off.
 written down. And if the server died before the copy had left it, `cleave settle` went on asking the original for a list
 that was lost, and never came to an end. Now a machine knows whether it has started again since.
 
+### Replaced again while older copies are there
+
+Some stay for hours, and the next version should not have to wait for them. So a machine can be replaced again while
+copies of it are there: whoever is with an older one stays with it, whoever is with the machine goes to one more copy,
+and whoever comes goes to that and then to what is new. `TIMES=3 lab/replace.sh` does it with PostgREST, 14.0 to 16.0 to
+16.8 to 18.0, each as soon as the last one serves. With each version eight more clients come and stay, and a transaction
+is open from before the first to after the last. [@FOUR_LOG@]
+
+@FOUR_TABLE@
+
+And again and again, killed at any moment or at each step, on nine of the twelve runners
+[above](#again-and-again-and-killed-at-any-moment): there the next round began while up to @OVER_MOST@ older copies were
+still there, each with those who had come by its version (`OVER=2 lab/long.sh`).
+
+It costs what the copies cost: each is a machine with its memory, for as long as somebody is with it.
+
+### On a bad network
+
+A lab on one computer has a perfect network, and a data centre has not. With `BADLY=1` whatever goes from one node to
+another comes some milliseconds late, each time by another while, so that one packet overtakes the other. One of 200
+does not come at all, and one of 500 comes twice. And about every half minute one of the nodes hears nothing of the
+others for up to three seconds, nor they of it. Everything else is as above. [@BADLY_LOG@]
+
+@BADLY_TABLE@
+
+This has shown two faults of ours, [which we had not met in some thousand rounds without
+it](trials/README.md#what-is-not-well-in-them). A new public port may take seconds to be known at the ingress node, and
+whoever was led there by then was refused. And whoever had no network for two seconds just when Cleave asked him
+something lost his connection by that.
+
+### Bigger machines, and more clients
+
+All of the above have a machine with 1 GiB of memory and a dozen clients. What takes longer if there is more of it
+(`lab/short.sh 14`)? [@SIZE_LOG@]
+
+@SIZE_TABLE@
+
+Everybody is held for as long as it takes to save what the server has written since the last time that its memory was
+saved. So it is not the size of the memory that counts, but how fast the server writes into it.
+
 ### Work that nobody can see from outside
 
 PostgREST has its connections with the database open all the time. Many small programs behind a web page do it another

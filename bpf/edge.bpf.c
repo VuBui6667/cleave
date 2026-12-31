@@ -130,7 +130,10 @@ static __always_inline struct with *begun(struct headers *headers, struct caller
 	before = bpf_map_lookup_elem(&EDGE_FIRST, caller);
 	if (before && before->begun != first.begun)
 		before = NULL;
-	if (before && before->answered)
+	// Whom the original has answered, and who asks again, has not heard it. But if all of
+	// its clients have left it nobody is served there any more, and the answer may have been
+	// the copy's: it said that by way of the original's worker until this was known here.
+	if (before && before->answered && !share->alone)
 		whose = 0;
 	else if (before || share->alone)
 		whose = whose % copies + 1;
