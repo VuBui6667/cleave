@@ -1,3 +1,2 @@
 . ~/virtax/env
-vx machine stop --help | tail -25; vx machine remove --help | tail -20; vx cluster pool --help | head -20; vx cluster pool; vx point get --help | tail -8
-S0=$(vx machine list --json | jq -r '.machines[]|"\(.id) \(.name) \(.phase) \(.on)"'); echo "$S0"; free -m; nproc
+vx machine get $(vx machine list --json | jq -r ".machines[0].id") --json | head -c 1500
