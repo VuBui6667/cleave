@@ -18,7 +18,7 @@ anybody had a wrong answer, lost the connection or did not get one. With `may-lo
 If the server of `sums` or `rows` is called v1, v2 and so on, whoever comes has to get what is at least as new as what anybody had
 got before he came, and the same for as long as he stays.
 """
-import hashlib, http.client, json, random, selectors, socket, sys, threading, time
+import collections, hashlib, http.client, json, random, re, selectors, socket, sys, threading, time
 
 KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
 HOST, _, DOOR = ADDRESS.partition(":")  # from outside one comes by another port than the server's own
@@ -47,6 +47,8 @@ def total():
     if lost and lost is not wrong:
         print(f"    {len(lost)} times one of them lost his connection or got none, or his server had lost the database")
         print("    at", " ".join(one.split()[0] for one in lost))
+        whys = collections.Counter(re.sub(r"\d+", "N", re.sub(r", -?\d+ s after.*|^\S+ port \S+ ", "", one))[:150] for one in lost)
+        print("    why:", "; ".join(f"{many} {why}" for why, many in whys.most_common(8)))
     print(f"    {came:,} clients in {MINUTES:g} minutes, {MANY} at a time: {answers:,} {WHAT}, " + (f"{RIGHT}, {'and nobody lost a connection; ' * (not lost)}the longest wait was {max(waited, longest):.2f} s" if not wrong else f"{len(wrong)} wrong: {wrong[:5]}"))
     sys.exit(bool(wrong))
 

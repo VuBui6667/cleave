@@ -107,7 +107,10 @@ rows)
     FIRST=(journal ready silent held captured created fenced checked given moved far understands understood direct) THEN=(left stopped started guarded new up)
     [ -z "${ONLY:-}" ] || FIRST=($ONLY) THEN=()
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
-    BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M 'env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres')
+    # A server that dies with its worker leaves up to twenty connections behind in the database, which has room for a hundred,
+    # and believes in them for two hours. Here it asks after half a minute whether anybody is there, and has room for more.
+    LASTS=${DIES:+-c max_connections=300 -c tcp_keepalives_idle=30 -c tcp_keepalives_interval=10 -c tcp_keepalives_count=3}
+    BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M "env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres $LASTS")
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
     sql "create table rows(who int, number int, by int default pg_backend_pid(), port int default inet_client_port(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
