@@ -3042,7 +3042,7 @@
          _ => alone,
 
 # The original starts before the valve knows what the older copies have
-# not run yet
+# noticed by replace: and waits until that is known: 'started', not 'starts'
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -412,3 +412,3 @@
@@ -3062,7 +3062,7 @@
          return Ok(None);
 
 # What an older copy had kept free in the machine is taken back though that has started again
-# not run yet
+# noticed by split: the ports of the next copy are still kept free: '', not '45001'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -950,3 +950,2 @@
@@ -3071,13 +3071,13 @@
      {
 
 # What an older copy has left in the machine is not taken away if that does not run just now
-# not run yet
+# noticed by split: and what it had in the machine is cleared away there: False, not True
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1440,3 +1440,3 @@
+@@ -1443,3 +1443,3 @@
          ensure!(
--            runs || !starts_again(cut),
-+            runs || !starts_again(cut) || cut.number > 0,
+-            runs || !was_between && !starts_again(cut),
++            runs || !was_between && !starts_again(cut) || cut.number > 0,
              "{} is just starting again",
 
 # Whoever replaces it once more as soon as it serves hears that somebody is at it
@@ -3130,7 +3130,7 @@
      let turn = pins::turn()?;
 
 # It is enough that the ingress node knows the copy's public port, wherever that leads
-# not run yet
+# noticed by replace: nobody is led there before: no "Virtax's ingress node does not know yet that" in '   0.731 s  6 of 6 connections may leave\n   1.283 s  ready to hold\n   1.653 s  held: nobody speaks on 6 connections\
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -410,3 +410,3 @@
@@ -3165,7 +3165,7 @@
              return Ok(None);
 
 # Whoever has not heard that he may come is sent to the original when he asks again, though everybody has left it
-# not run yet
+# noticed by replace: he is served by the copy: 'second', not 'mch_11'
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -135,3 +135,3 @@
@@ -3249,4 +3249,13 @@
 -	return headers->ip.saddr == between->own && headers->tcp.rst && !headers->tcp.ack &&
 +	return headers->tcp.rst && !headers->tcp.ack &&
  	       bpf_ktime_get_ns() < between->known;
+
+# Whoever clears away what is in the machine looks only once whether it starts again, and that too late
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1443,3 +1443,3 @@
+         ensure!(
+-            runs || !was_between && !starts_again(cut),
++            runs || !starts_again(cut) || cut.number < was_between.into(),
+             "{} is just starting again",
 

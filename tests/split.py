@@ -1052,7 +1052,8 @@ def world_astray():
     same("and the clients have noticed nothing", clients.wrong(), [])
     for cut in (1, 2):
         same("it can end", cleave("drain", cut, "--within", 0)[0], 0)
-    settled()
+    wait(lambda: not journals(), 20)
+    same("nothing is left of it", [journals(), made("machine"), hushes("mch_0")], [[], ["other", "web"], False])
 
 
 BEFORE, AFTER = ("journal", "ready", "held", "captured", "created", "fenced", "checked"), ("given", "ended")
@@ -3790,8 +3791,8 @@ def shares_its_port(process):
             with socket.socket(fileno=mine) as sock:
                 sock.getpeername()
                 all.append(sock.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR))
-        except OSError:
-            pass  # it is something else
+        except (OSError, ValueError):
+            pass  # it is something else, or closed by now
     os.close(holder)
     return all
 
@@ -4190,11 +4191,11 @@ def world_replace_works():
     come, there, told = edge(), another(), []
     hears(there, told)
     clients = come(12)
-    for file, what in ("works", "5"), ("tells", ""):  # or it is told of something before that takes so long
+    for file, what in ("works", "8"), ("tells", ""):  # or it is told of something before that takes so long
         with open(f"{PLAY}/{file}.new", "w") as one:
             one.write(what)
         os.rename(f"{PLAY}/{file}.new", f"{PLAY}/{file}")  # the server looks for it all the time
-    time.sleep(0.5)  # each of them has asked for something that takes five seconds
+    time.sleep(0.5)  # each of them has asked for something that takes eight seconds
     os.unlink(f"{PLAY}/works")
     comers = Comers(come)
     # And it takes a while to get what is new there, in which the original would have time to do it as well.
@@ -5270,7 +5271,25 @@ def world_replace_over_clears():
     all_end(come)
 
 
-def is_gone_over(is_between=False):
+def looks_late():
+    """A `vx` that says as late as the test wants it whether the machine runs, once all that belongs to a cut has been
+    removed. By then that may not be so any more."""
+    with open(f"{PLAY}/looks-late", "w") as file:
+        file.write(f"""#!/bin/sh
+            [ "$1 $2" != "network list" ] || echo >>{PLAY}/looked
+            if [ "$1 $2" = "machine list" ] && [ "$(cat {PLAY}/looked 2>/dev/null | wc -l)" = 2 ]; then
+                echo >>{PLAY}/looked
+                {HERE}/vx.py "$@" >{PLAY}/seen.new; mv {PLAY}/seen.new {PLAY}/seen
+                while [ ! -e {PLAY}/may-say ]; do sleep 0.05; done
+                exec cat {PLAY}/seen
+            fi
+            exec {HERE}/vx.py "$@"
+        """)
+    os.chmod(f"{PLAY}/looks-late", 0o755)
+    return os.environ | {"CLEAVE_VX": f"{PLAY}/looks-late"}
+
+
+def is_gone_over(is_between=False, looks=None):
     """There are two copies when the first one is removed, and whoever does that is killed as soon as its machine is gone.
     The third one gets its address and its port. Then somebody settles what is left of the first."""
     world(0)
@@ -5299,8 +5318,15 @@ def is_gone_over(is_between=False):
     same("whoever comes is with it", count(late.by()), {copy(3): 5})
     if is_between:
         with open(f"{PLAY}/slow-machine-start", "w") as file:
-            file.write("4")
+            file.write("12" if looks else "4")
         result("the machine is stopped", wait(lambda: stage(3) == "starts", 90), stage(3))
+    if looks:
+        settles = subprocess.Popen([CLEAVE, "settle", "1"], env=looks(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        phase = lambda: next(one["phase"] for one in json.load(open(f"{PLAY}/seen"))["machines"] if one["id"] == "mch_0")
+        same("and that is seen", [wait(lambda: os.path.exists(f"{PLAY}/seen"), 30), phase()], [True, "stopped"])
+        result("before that is said it runs again", wait(lambda: stage(3) == "started", 60), stage(3))
+        open(f"{PLAY}/may-say", "w").close()
+        same("whoever settles it comes to an end", settles.wait(timeout=60), 0)
     asked = time.monotonic()
     cleave("settle", 1)
     result("the first one is over", wait(lambda: "1.json" not in journals(), 60), "it is not")
@@ -5320,6 +5346,11 @@ def world_replace_over_gone():
 def world_replace_over_gone_between():
     print("== the same, and that is settled when the machine has just been stopped for the third one")
     is_gone_over(is_between=True)
+
+
+def world_replace_over_gone_started():
+    print("== the same, and whoever settles it hears so late that the machine does not run that it does by then")
+    is_gone_over(is_between=True, looks=looks_late)
 
 
 def world_replace_over_at_once():

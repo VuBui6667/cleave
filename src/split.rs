@@ -1435,11 +1435,13 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
     }
     pins::sweep();
     step("gone");
-    // That takes some seconds, and meanwhile it may have been stopped for a later copy.
+    // That takes some seconds, and meanwhile it may have been stopped for a later copy. By the
+    // time that it is known not to run it may do so again.
     let runs = vx::until(LONG, A_WHILE, || {
+        let was_between = starts_again(cut);
         let runs = vx::runs(&cut.machine)?;
         ensure!(
-            runs || !starts_again(cut),
+            runs || !was_between && !starts_again(cut),
             "{} is just starting again",
             cut.machine
         );
