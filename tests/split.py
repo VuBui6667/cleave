@@ -4984,7 +4984,9 @@ def world_replace_over_dark():
     finds("mch_0", 2, rest="10.7.0.")
     # Nobody has said yet what the first copy has.
     cleave("settle", 2)
-    time.sleep(8)
+    same("the original could start", wait(lambda: stage(2) == "starts", 100), True)
+    time.sleep(4)
+    same("and waits until that is known", stage(2), "starts")
     result("somebody goes on with both", wait(lambda: cleave("settle")[1].count("ends when nobody") == 2, 150), cleave("settle")[1])
     is_replaced(0, "it serves: whoever comes from now on goes to it", second.clients, comers, "second", cut=2, new="third")
     first.goes_on()
