@@ -343,6 +343,8 @@ def machine(id, address, point=None):
         for way in open(f"{PLAY}/ways").read().splitlines():
             run("ip", "route", "add", *way.split(), "dev", "lo")
         come = pickle.load(open(point, "rb"))
+    elif os.path.exists(f"{PLAY}/disk-{id}"):  # it has been stopped, and its disk is still there
+        run("cp", "-a", f"{PLAY}/disk-{id}/.", JOURNALS)
     while not os.path.exists("/sys/class/net/eth0") or not os.path.exists(f"{PLAY}/runs-{id}"):
         time.sleep(0.005)
     run("ip", "link", "set", "eth0", "address", hardware(address), "up")
@@ -566,6 +568,9 @@ def play(what, id, *words):
         case "pause" | "resume":
             os.kill(int(pid(id)), signal.SIGSTOP if what == "pause" else signal.SIGCONT)
         case "stop" | "remove" if id.startswith("mch_"):
+            if what == "stop" and os.path.exists(f"/proc/{pid(id)}/root{JOURNALS}"):
+                run("rm", "-rf", f"{PLAY}/disk-{id}")
+                shutil.copytree(f"/proc/{pid(id)}/root{JOURNALS}", f"{PLAY}/disk-{id}")
             stop(id)
 
 
@@ -4573,7 +4578,10 @@ def world_replace_waits():
     same("whoever comes by another port is served there", [count(beside.by()), beside.wrong()], [{"original": 2}, []])
     speak()
     # He may be cut off, and that is said only now.
-    is_replaced(*replace(come, words=("--without", PORT + 1)), clients, comers, "original")
+    done, before = replace(come, words=("--without", PORT + 1)), clients.all[0].answers
+    # He has said by then that he is there. What he has asked he asks again when TCP does, which waits twice as long each time.
+    result("whoever has heard nothing for so long goes on", wait(lambda: clients.all[0].answers > before, 130), clients.all[0].answers)
+    is_replaced(*done, clients, comers, "original")
     has("and what is new may speak as well", speaks("mch_0"), "refused")
 
 
@@ -5200,7 +5208,7 @@ def world_replace_over_kept_free():
     world(0)
     ask, here = asked()
     ask("keep", ORIGINAL, here)
-    for name, what in ("reserved", ""), ("boot", "another"):  # the machine has started again since then
+    for name, what in ("reserved", "\n"), ("boot", "another"):  # the machine has started again since then
         with open(f"{here}/{name}", "w") as file:
             file.write(what)
     run(*inside("mch_0", "sh", "-c", f"echo 45001 >{KEPT_FREE}"))  # for a copy that is about to be made

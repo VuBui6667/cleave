@@ -23,9 +23,9 @@ import argparse, os, re, shutil, subprocess, sys, tempfile, time
 TREE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 PROGRAM = "target/x86_64-unknown-linux-musl/release/cleave"
 # Those worlds of the split in which somebody comes from outside.
-DIRECT = re.findall(r"^def world_(direct\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
+DIRECT = re.findall(r"^(?:def )?world_(direct\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
 # Those in which a machine starts again, less those in which somebody is killed.
-REPLACE = re.findall(r"^def world_(replace\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
+REPLACE = re.findall(r"^(?:def )?world_(replace\w*)", open(f"{TREE}/tests/split.py").read(), re.M)
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
