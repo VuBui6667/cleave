@@ -37,6 +37,13 @@ may save somebody else's.
   once, which a program may take for more than a moment's trouble. We saw it for 9 to 15 ms in three copies of three. A
   second default route by the loopback, with the highest metric there is, turns that into a first segment that is lost,
   and is said again after a second.
+- **Another worker does not know at once where a copy is** (0.1.28). A copy speaks a fraction of a second after it was
+  made, sooner than any machine that has to start first. What a machine on another worker answers it in the first one or
+  two seconds does not come by the way between the workers. It leaves as if it were for the outside, and gets that
+  worker's own address in the place of the machine's, all but the very first segment. So the copy seems to be connected,
+  then hears from somebody whom it does not know, and its kernel breaks that off. It looks like a database that hangs
+  up, until every segment is written down. We saw it only on a network that loses and delays segments. If a copy does
+  not say in its first seconds that it does not know somebody, nothing is lost.
 - **A copy sends from its new address or not at all.** The worker drops everything else, so a tunnel or a program on the
   tap is needed to carry an old connection.
 - `--egress eth0=none` leaves the machines of the same network reachable, as the documentation says (0.1.23). That is

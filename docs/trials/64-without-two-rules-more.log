@@ -1,0 +1,185 @@
+=== dcd8f14, the program of release 0.2.1: two runners at once, each with a program in which one of Cleave's rules is missing
+=== 00:40 to 01:26
+## lab/without.sh hush 40
+    Finished `release` profile [optimized] target(s) in 32.84s
+    round 1: nobody went on with the copy; killed: command, at: created
+    minute 1: 16 are there, 86 have come, 2,773 rows; the longest wait of this minute 1.16 s
+    round 2: nobody went on with the copy; killed: all, at: created
+    round 3: nobody went on with the copy; killed: command, at: created
+    minute 2: 16 are there, 157 have come, 5,512 rows; the longest wait of this minute 1.31 s
+    round 4: nobody went on with the copy; killed: all, at: created
+    round 5: nobody went on with the copy; killed: command, at: created
+    minute 3: 16 are there, 229 have come, 8,301 rows; the longest wait of this minute 1.13 s
+    round 6: nobody went on with the copy; killed: all, at: created
+    round 7: nobody went on with the copy; killed: command, at: created
+    minute 4: 16 are there, 294 have come, 10,963 rows; the longest wait of this minute 1.13 s
+    round 8: nobody went on with the copy; killed: all, at: created
+    round 9: nobody went on with the copy; killed: command, at: created
+    minute 5: 16 are there, 366 have come, 13,426 rows; the longest wait of this minute 1.21 s
+    round 10: nobody went on with the copy; killed: all, at: created
+    round 11: nobody went on with the copy; killed: command, at: created
+    minute 6: 16 are there, 444 have come, 16,204 rows; the longest wait of this minute 0.62 s
+    round 12: nobody went on with the copy; killed: all, at: created
+    round 13: nobody went on with the copy; killed: command, at: created
+    minute 7: 16 are there, 515 have come, 18,954 rows; the longest wait of this minute 1.14 s
+    round 14: nobody went on with the copy; killed: all, at: created
+    round 15: nobody went on with the copy; killed: command, at: created
+    minute 8: 16 are there, 587 have come, 21,689 rows; the longest wait of this minute 1.18 s
+    round 16: nobody went on with the copy; killed: all, at: created
+    round 17: nobody went on with the copy; killed: command, at: created
+    minute 9: 16 are there, 656 have come, 24,304 rows; the longest wait of this minute 1.13 s
+    round 18: nobody went on with the copy; killed: all, at: created
+    round 19: nobody went on with the copy; killed: command, at: created
+    minute 10: 16 are there, 725 have come, 26,898 rows; the longest wait of this minute 1.06 s
+    round 20: nobody went on with the copy; killed: all, at: created
+    round 21: nobody went on with the copy; killed: command, at: created
+    minute 11: 16 are there, 802 have come, 29,506 rows; the longest wait of this minute 1.12 s
+    round 22: nobody went on with the copy; killed: all, at: created
+    round 23: nobody went on with the copy; killed: command, at: created
+    minute 12: 16 are there, 870 have come, 32,082 rows; the longest wait of this minute 1.12 s
+    round 24: nobody went on with the copy; killed: all, at: created
+    round 25: nobody went on with the copy; killed: command, at: created
+    minute 13: 16 are there, 942 have come, 34,897 rows; the longest wait of this minute 1.25 s
+    round 26: nobody went on with the copy; killed: all, at: created
+    round 27: nobody went on with the copy; killed: command, at: created
+    minute 14: 16 are there, 1,011 have come, 37,620 rows; the longest wait of this minute 1.18 s
+    round 28: nobody went on with the copy; killed: all, at: created
+    round 29: nobody went on with the copy; killed: command, at: created
+    minute 15: 16 are there, 1,084 have come, 40,493 rows; the longest wait of this minute 1.10 s
+    round 30: nobody went on with the copy; killed: all, at: created
+    round 31: nobody went on with the copy; killed: command, at: created
+    minute 16: 16 are there, 1,166 have come, 43,081 rows; the longest wait of this minute 1.12 s
+    round 32: nobody went on with the copy; killed: all, at: created
+    round 33: nobody went on with the copy; killed: command, at: created
+    minute 17: 16 are there, 1,237 have come, 45,810 rows; the longest wait of this minute 1.16 s
+    round 34: nobody went on with the copy; killed: all, at: created
+    round 35: nobody went on with the copy; killed: command, at: created
+    minute 18: 16 are there, 1,309 have come, 48,337 rows; the longest wait of this minute 1.20 s
+    round 36: nobody went on with the copy; killed: all, at: created
+    round 37: nobody went on with the copy; killed: command, at: created
+    minute 19: 16 are there, 1,379 have come, 51,071 rows; the longest wait of this minute 1.10 s
+    round 38: nobody went on with the copy; killed: all, at: created
+    round 39: nobody went on with the copy; killed: command, at: created
+    minute 20: 16 are there, 1,457 have come, 54,060 rows; the longest wait of this minute 1.10 s
+    round 40: nobody went on with the copy; killed: all, at: created
+    round 41: nobody went on with the copy; killed: command, at: created
+    minute 21: 16 are there, 1,530 have come, 56,727 rows; the longest wait of this minute 1.10 s
+    round 42: nobody went on with the copy; killed: all, at: created
+    round 43: nobody went on with the copy; killed: command, at: created
+    minute 22: 16 are there, 1,606 have come, 59,398 rows; the longest wait of this minute 1.20 s
+    round 44: nobody went on with the copy; killed: all, at: created
+    round 45: nobody went on with the copy; killed: command, at: created
+    minute 23: 16 are there, 1,679 have come, 62,132 rows; the longest wait of this minute 1.10 s
+    round 46: nobody went on with the copy; killed: all, at: created
+    round 47: nobody went on with the copy; killed: command, at: created
+    minute 24: 16 are there, 1,755 have come, 65,062 rows; the longest wait of this minute 1.13 s
+    round 48: nobody went on with the copy; killed: all, at: created
+    round 49: nobody went on with the copy; killed: command, at: created
+    minute 25: 16 are there, 1,822 have come, 67,936 rows; the longest wait of this minute 1.18 s
+    round 50: nobody went on with the copy; killed: all, at: created
+    round 51: nobody went on with the copy; killed: command, at: created
+    minute 26: 16 are there, 1,892 have come, 70,592 rows; the longest wait of this minute 1.23 s
+    round 52: nobody went on with the copy; killed: all, at: created
+    round 53: nobody went on with the copy; killed: command, at: created
+    minute 27: 16 are there, 1,961 have come, 73,483 rows; the longest wait of this minute 1.17 s
+    round 54: nobody went on with the copy; killed: all, at: created
+    round 55: nobody went on with the copy; killed: command, at: created
+    minute 28: 16 are there, 2,032 have come, 75,822 rows; the longest wait of this minute 1.10 s
+    round 56: nobody went on with the copy; killed: all, at: created
+    round 57: nobody went on with the copy; killed: command, at: created
+    minute 29: 16 are there, 2,103 have come, 78,616 rows; the longest wait of this minute 1.03 s
+    round 58: nobody went on with the copy; killed: all, at: created
+    round 59: nobody went on with the copy; killed: command, at: created
+    minute 30: 16 are there, 2,167 have come, 81,578 rows; the longest wait of this minute 1.15 s
+    round 60: nobody went on with the copy; killed: all, at: created
+    round 61: nobody went on with the copy; killed: command, at: created
+    minute 31: 16 are there, 2,239 have come, 84,183 rows; the longest wait of this minute 1.23 s
+    round 62: nobody went on with the copy; killed: all, at: created
+    round 63: nobody went on with the copy; killed: command, at: created
+    minute 32: 16 are there, 2,309 have come, 86,926 rows; the longest wait of this minute 1.21 s
+    round 64: nobody went on with the copy; killed: all, at: created
+    round 65: nobody went on with the copy; killed: command, at: created
+    minute 33: 16 are there, 2,381 have come, 89,466 rows; the longest wait of this minute 1.23 s
+    round 66: nobody went on with the copy; killed: all, at: created
+    round 67: nobody went on with the copy; killed: command, at: created
+    round 68: nobody went on with the copy; killed: all, at: created
+    round 69: nobody went on with the copy; killed: command, at: created
+    minute 34: 16 are there, 2,456 have come, 92,093 rows; the longest wait of this minute 1.14 s
+    round 70: nobody went on with the copy; killed: all, at: created
+    round 71: nobody went on with the copy; killed: command, at: created
+    minute 35: 16 are there, 2,523 have come, 94,856 rows; the longest wait of this minute 1.13 s
+    round 72: nobody went on with the copy; killed: all, at: created
+    round 73: nobody went on with the copy; killed: command, at: created
+    minute 36: 16 are there, 2,603 have come, 97,463 rows; the longest wait of this minute 1.11 s
+    round 74: nobody went on with the copy; killed: all, at: created
+    round 75: nobody went on with the copy; killed: command, at: created
+    minute 37: 16 are there, 2,673 have come, 100,223 rows; the longest wait of this minute 1.16 s
+    round 76: nobody went on with the copy; killed: all, at: created
+    round 77: nobody went on with the copy; killed: command, at: created
+    minute 38: 16 are there, 2,746 have come, 102,837 rows; the longest wait of this minute 1.25 s
+    round 78: nobody went on with the copy; killed: all, at: created
+    round 79: nobody went on with the copy; killed: command, at: created
+    minute 39: 16 are there, 2,825 have come, 105,643 rows; the longest wait of this minute 1.12 s
+    round 80: nobody went on with the copy; killed: all, at: created
+    minute 40: 7 are there, 2,895 have come, 108,256 rows; the longest wait of this minute 0.09 s
+    1 versions of the server have answered, and nobody got an older one than somebody before him
+    2,895 clients in 40 minutes, 16 at a time: 108,262 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.31 s
+diff: standard output: Broken pipe
+without-hush: FAILED: not what they were told: 10c10 < 10|78|78|78 --- > 10|79|78|78 13c13
+      |    0.902 s  16 of 16 connections may leave
+      |    1.252 s  ready to hold
+      |    1.703 s  held: nobody speaks on 16 connections, and 6 beside them with machines of the cluster
+      | killed at: created
+      | /home/runner/work/cleave/cleave/lab/here.sh: line 24: 178820 Killed                  sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"
+      | killed at: all, at: created
+      | nothing is open in /var/lib/cleave
+    the database has 108479 rows of 2895 clients, 217 of them twice, written by 1 versions of the server, by 108479 processes of the database; they are not just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    80 rounds, in 80 of them the command was killed; 0 clients went on with a copy, held for  to  ms,  in the middle
+=== 00:35 to 02:35
+## lab/without.sh ports 40
+    Finished `release` profile [optimized] target(s) in 25.09s
+    minute 1: 32 are there, 152 have come, 5,269 rows; the longest wait of this minute 0.70 s
+    minute 2: 32 are there, 295 have come, 11,036 rows; the longest wait of this minute 0.02 s
+    minute 3: 32 are there, 449 have come, 16,967 rows; the longest wait of this minute 0.03 s
+    minute 4: 32 are there, 584 have come, 23,187 rows; the longest wait of this minute 0.02 s
+    minute 5: 32 are there, 730 have come, 28,765 rows; the longest wait of this minute 0.02 s
+    minute 6: 32 are there, 871 have come, 34,492 rows; the longest wait of this minute 0.03 s
+    minute 7: 32 are there, 1,014 have come, 40,167 rows; the longest wait of this minute 0.02 s
+    minute 8: 32 are there, 1,157 have come, 46,153 rows; the longest wait of this minute 0.02 s
+    minute 9: 32 are there, 1,295 have come, 52,200 rows; the longest wait of this minute 0.02 s
+    minute 10: 32 are there, 1,435 have come, 57,858 rows; the longest wait of this minute 0.03 s
+    minute 11: 32 are there, 1,582 have come, 63,546 rows; the longest wait of this minute 0.03 s
+    minute 12: 32 are there, 1,727 have come, 68,899 rows; the longest wait of this minute 0.03 s
+    minute 13: 32 are there, 1,873 have come, 74,393 rows; the longest wait of this minute 0.03 s
+    minute 14: 32 are there, 2,014 have come, 79,972 rows; the longest wait of this minute 0.03 s
+    minute 15: 32 are there, 2,158 have come, 85,448 rows; the longest wait of this minute 0.02 s
+    minute 16: 32 are there, 2,304 have come, 90,995 rows; the longest wait of this minute 0.02 s
+    round 1: 32 went on with the copy, held for 299 ms; killed: second, after 0.48 s from the decision
+    minute 17: 32 are there, 2,432 have come, 96,689 rows; the longest wait of this minute 1.01 s
+    minute 18: 32 are there, 2,578 have come, 101,956 rows; the longest wait of this minute 0.02 s
+    minute 19: 32 are there, 2,720 have come, 107,745 rows; the longest wait of this minute 0.02 s
+    minute 20: 32 are there, 2,865 have come, 113,921 rows; the longest wait of this minute 0.02 s
+    minute 21: 32 are there, 2,996 have come, 119,173 rows; the longest wait of this minute 0.03 s
+    minute 22: 32 are there, 3,141 have come, 125,697 rows; the longest wait of this minute 0.02 s
+    minute 23: 32 are there, 3,284 have come, 131,732 rows; the longest wait of this minute 0.02 s
+    minute 24: 32 are there, 3,418 have come, 137,380 rows; the longest wait of this minute 0.02 s
+    minute 25: 32 are there, 3,553 have come, 143,132 rows; the longest wait of this minute 0.02 s
+    minute 26: 32 are there, 3,696 have come, 148,833 rows; the longest wait of this minute 0.02 s
+    minute 27: 32 are there, 3,844 have come, 155,011 rows; the longest wait of this minute 0.02 s
+    minute 28: 32 are there, 3,992 have come, 160,808 rows; the longest wait of this minute 0.02 s
+    minute 29: 32 are there, 4,140 have come, 166,625 rows; the longest wait of this minute 0.03 s
+    minute 30: 32 are there, 4,285 have come, 172,286 rows; the longest wait of this minute 0.02 s
+    minute 31: 32 are there, 4,429 have come, 177,842 rows; the longest wait of this minute 0.02 s
+    minute 32: 32 are there, 4,567 have come, 183,405 rows; the longest wait of this minute 0.02 s
+    minute 33: 32 are there, 4,715 have come, 188,976 rows; the longest wait of this minute 0.02 s
+    minute 34: 32 are there, 4,859 have come, 194,660 rows; the longest wait of this minute 0.02 s
+    minute 35: 32 are there, 5,002 have come, 200,313 rows; the longest wait of this minute 0.02 s
+    minute 36: 32 are there, 5,148 have come, 206,299 rows; the longest wait of this minute 0.02 s
+    minute 37: 32 are there, 5,292 have come, 212,036 rows; the longest wait of this minute 0.02 s
+    minute 38: 32 are there, 5,437 have come, 218,081 rows; the longest wait of this minute 0.02 s
+    minute 39: 32 are there, 5,581 have come, 223,775 rows; the longest wait of this minute 0.02 s
+    minute 40: 16 are there, 5,724 have come, 229,001 rows; the longest wait of this minute 0.02 s
+    5,724 clients in 40 minutes, 32 at a time: 229,016 rows, 7 wrong: ["00:41:55 port 43662: broken off: TimeoutError('timed out'), 26 s after it had got something", "00:41:58 port 43572: broken off: TimeoutError('timed out'), 30 s after it had got something", "00:42:00 port 43546: broken off: TimeoutError('timed out'), 30 s after it had got something", '00:54:13 port 43662: v1 after 2', "00:57:54 port 60252: broken off: TimeoutError('timed out'), 28 s after it had got something"]
+=== the second round had not ended after an hour and a half, and GitHub stopped the runner after two hours, as the workflow says

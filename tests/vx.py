@@ -18,6 +18,8 @@ With `cut-short` the next `vx machine exec` that has in it what the file says do
 With `refuses` what the next one that has in it what the file says runs there says itself that it cannot be done.
 With `waits` the next one that has in it what the file says is done only once somebody has removed the file `waited`, which
 there is from then on.
+With `tells-late` what the next one that has in it what the file says has found is told only once somebody has removed the
+file `found`, which there is from then on.
 With `mute` the machine that the file names runs, and does not answer whoever asks the word there that follows its name.
 
 With `knows-silent` it is the `vx` of patches/, which can make a machine that says nothing to anybody, and with
@@ -123,6 +125,8 @@ match kind, what:
         with State() as state:
             address = option("--address")
             port = 20000 + state["made"]
+            if os.path.exists(here("same-again")):
+                port = next(one for one in range(20000, 30000) if one not in [is_led["port"] for is_led in state["port"].values()])
             state["machine"].get(to[0]) or sys.exit("error: there is no such machine")
             one = {"address": address, "port": port, "range": rest[0], "protocol": rest[1], "from": blocks, "labels": labels}
             one |= {"to": {"machine": to[0], "net": to[1], "port": int(to[2])}}
@@ -176,6 +180,10 @@ match kind, what:
             os.unlink(given)
         if is_half:
             os.kill(os.getppid(), 9)
+        if os.path.exists(here("tells-late")) and open(here("tells-late")).read() in " ".join(rest[at:]):
+            os.rename(here("tells-late"), here("found"))
+            while os.path.exists(here("found")):
+                time.sleep(0.01)
         sys.exit(ended)
     case "machine", "capture":
         play("capture", rest[0]) and sys.exit("error: no capture")
@@ -207,6 +215,9 @@ match kind, what:
             if network not in ("net_0", *state["network"]):
                 sys.exit(f"error: there is no network {network}")
             last = max(ipaddress.ip_address(one["address"]) for one in state["machine"].values())
+            if os.path.exists(here("same-again")):
+                has = [ipaddress.ip_address(one["address"]) for one in state["machine"].values()]
+                last = next(one for one in sorted(has) if one + 1 not in has)
             id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
         play("create", id, str(last + 1)) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))

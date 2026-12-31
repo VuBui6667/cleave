@@ -2,7 +2,7 @@
 //! which hold who owns a connection. Everything is pinned, so a connection
 //! keeps its owner when this program ends or is killed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 use std::fs;
 use std::net::{Ipv4Addr, SocketAddrV4};
@@ -479,16 +479,28 @@ impl Guard {
 
     /// What is said to the original on a connection that its copy has still goes there,
     /// and to it only what is its own. Gives how many frames it has said by then: they
-    /// may have told somebody that there is no such connection. May be done twice.
-    pub fn put(&mut self, tap: &str, cut: u32) -> Result<u64> {
-        guard_with(&mut self.0, tap)?;
-        let before = number(tap, "statistics/rx_packets")?;
+    /// may have told somebody that there is no such connection. May be done twice, and by
+    /// whoever stays with another copy of the same machine: these are all the cuts of it that
+    /// have one.
+    pub fn put(&mut self, tap: &str, cut: u32, all: &[u32]) -> Result<u64> {
         let turn = turn()?;
         let mut cuts = table::<u32, CutValue>(CUTS)?;
-        let mut value = cuts.get(&cut, 0)?;
-        value.original_tap = index(tap)?;
-        value.is |= IS_ANOTHER;
-        cuts.insert(&cut, &value, 0)?;
+        let is = index(tap)?;
+        let is_on = |one: CutValue| one.original_tap == is && one.is & IS_ANOTHER != 0;
+        let before = if all.iter().any(|one| cuts.get(one, 0).is_ok_and(is_on)) {
+            0
+        } else {
+            guard_with(&mut self.0, tap)?;
+            number(tap, "statistics/rx_packets")?
+        };
+        // One of the others may not have been taken up again yet.
+        for one in all {
+            if let Ok(mut value) = cuts.get(one, 0) {
+                value.original_tap = is;
+                value.is |= IS_ANOTHER;
+                cuts.insert(one, &value, 0)?;
+            }
+        }
         drop(turn);
         speaks_again(cut)?;
         Ok(before)
@@ -712,7 +724,12 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
     let table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
-            ensure!(other == cut, "{flow} belongs to cut {other} already");
+            ensure!(
+                other == cut,
+                "{flow} belongs to cut {other} already, whose copy has a connection of the same two \
+                 ends still: once that is over this can be done, or once `cleave drain {other}` has \
+                 ended that cut"
+            );
         }
     }
     Ok(())
@@ -880,28 +897,62 @@ pub fn open(cut: u32) -> Result<BTreeSet<(Flow, u32)>> {
         .collect())
 }
 
+/// Those of a cut whose clients have begun since then, or have said so again.
+pub fn begun_since(cut: u32, then: u64) -> Result<HashSet<Flow>> {
+    let flows = table::<FlowKey, Has>(FLOWS)?;
+    let all = flows.iter().filter_map(Result::ok);
+    Ok(all
+        .filter(|(_, has)| has.cut == cut && !has.is_over() && has.last > then)
+        .map(|(flow, _)| Flow::from(flow))
+        .collect())
+}
+
 /// These connections of a cut are its copy's no more. Whoever says something on
-/// one hears from the original that there is none.
-pub fn lose<'a>(which: impl IntoIterator<Item = &'a Flow> + Clone) -> Result<()> {
+/// one hears from the original that there is none. Not so if he has begun it since then,
+/// or has said so again: it may be there by now.
+pub fn lose(which: &[Flow], then: u64) -> Result<()> {
     let mut flows = table::<FlowKey, Has>(FLOWS)?;
-    for flow in which.clone() {
-        let flow = FlowKey::from(*flow);
+    let mut lost = vec![];
+    for one in which {
+        let flow = FlowKey::from(*one);
+        if flows.get(&flow, 0).is_ok_and(|has| has.last > then) {
+            continue;
+        }
         // The client may have begun another one just now.
         if let Err(error) = flows.remove(&flow)
             && flows.get(&flow, 0).is_ok()
         {
             return Err(error.into());
         }
+        lost.push(*one);
     }
-    ways::leave(which);
+    ways::leave(&lost);
     Ok(())
 }
 
-/// Whether the copy has said something new to all whom it has been given.
-pub fn all_are_served(cut: u32) -> Result<bool> {
+/// Those to whom the copy has said something new since it was given them, and all.
+#[derive(Clone, Copy)]
+pub struct Served {
+    pub some: usize,
+    pub of: usize,
+}
+
+impl Served {
+    pub fn is_all(self) -> bool {
+        self.some == self.of
+    }
+}
+
+/// To how many of them it has. Whose connection is over wants nothing more.
+pub fn are_served(cut: u32) -> Result<Served> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
-    let mut all = flows.iter().filter_map(Result::ok);
-    Ok(all.all(|(_, has)| has.cut != cut || has.served != 0 || has.ending.over != 0))
+    let all = flows.iter().filter_map(Result::ok);
+    let all = all.filter(|(_, has)| has.cut == cut && has.ending.over == 0);
+    let served: Vec<bool> = all.map(|(_, has)| has.served != 0).collect();
+    Ok(Served {
+        some: served.iter().filter(|one| **one).count(),
+        of: served.len(),
+    })
 }
 
 /// Removes those that are over, and have been for as long, and gives how many
@@ -1115,7 +1166,7 @@ pub fn forget(cut: u32) -> Result<()> {
     unshare(cut)?;
     speaks_again(cut)?;
     let _turn = turn()?;
-    lose(&flows(cut)?)?;
+    lose(&flows(cut)?, u64::MAX)?;
     ways::sweep()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     let mut seen = table::<SeenKey, Seen>(SEEN)?;

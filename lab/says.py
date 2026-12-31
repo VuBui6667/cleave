@@ -12,7 +12,8 @@ SAYS = {
     "README.md": [
         "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
         "the one with the original was reset without a warning {D_DEATHS} times, once nobody needed it any more",
-        "We have reset it in the seconds before that line too, {E_DEATHS} times: {E_LOST} times somebody was cut off or got no connection",
+        "We have ended it at any moment before that line too, {A_DEATHS} times in the lab and {E_DEATHS} times at AWS",
+        "was there, and there once: {A_ROWS} of them in the lab",
         "In {L_OLD_ROUNDS} rounds with a server like that {L_OLD_TWICE} rows were there twice",
         "it has open: {L_VERSIONS} new versions, {L_ROWS} rows, and none twice",
         "With `cleave replace`, {P_N} times",
@@ -30,6 +31,9 @@ SAYS = {
         "{D_ROWS} rows were written meanwhile by {D_CLIENTS} clients",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
+        "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
+        "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
+        "The new version comes {LATER} s later than if one just starts the machine again",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
     ],
     "tests/README.md": [
@@ -39,6 +43,13 @@ SAYS = {
     "docs/replace.md": [
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
         "| the longest that one of them waited | {M_WAIT} | {S_WAIT} | {R_WAIT} | {P_WAIT} |",
+        "Without Cleave the new version is there {LATER} s sooner",
+        "| the longest that one of them waited | {B_WAIT} | {B_LONG_WAIT} | {B_MOVED_WAIT} |",
+        "| whoever comes gets what is new after | {B_NEW} | {B_LONG_NEW} | never |",
+        "| the longest that somebody waited who came meanwhile | {B_COME} | {B_LONG_COME} | {B_MOVED_COME} |",
+        "| nobody who is connected needs that machine's worker, if a transaction is open for 300 s, after | 300 s | {B_FREE} | 1 s |",
+        "| it serves with what is new after | {B_LONG_ITSELF} | {B_LONG_NEW} | never |",
+        "| the same, if that transaction is open for 70 s | {B_ITSELF} | {P_UP} | never |",
         "| the new version serves after | {M_UP} | {S_UP} | {R_UP} | {P_UP} |",
         "| the longest that one of these waited | {M_COMER} | {S_COMER} | {R_COMER} | {P_COMER} |",
         "| the new version serves after | {M_UP_WITHOUT} | {S_UP_WITHOUT} | {R_UP_WITHOUT} | {P_UP_WITHOUT} |",
@@ -60,10 +71,18 @@ SAYS = {
         "The longest that one of them waited was {P_WAIT} | were all cut off |",
         "| the new version serves after | {P_UP} | {P_UP_WITHOUT} |",
         "| times that the server was reset | {D_DEATHS} |",
-        "and the log has {D_DEATHS} different ones",
-        "at any moment of the first 12 s of the command, {E_DEATHS} times in {E_MINUTES} minutes",
+        "and the logs have {D_DEATHS} different ones",
+        "at any moment of the first 12 s of the command, {A_DEATHS} times in all",
+        "{A_CLIENTS} clients came, 16 at a time, and {A_LOST} times somebody lost his connection",
+        "{A_ROWS} rows were written that somebody was told of",
+        "| the original's, before the hold | {A_BEFORE} |",
+        "| held, and nobody has them | {A_HELD} |",
+        "| decided for the copy, which is still there | {A_DECIDED} |",
+        "by way of the original's | {A_MOVED} |",
+        "| led directly, but for the last look | {A_DIRECT} |",
+        "it was {E_DEATHS} times in {E_MINUTES} minutes",
         "{E_LOST} times one of the {E_CLIENTS} clients lost his connection or got none",
-        "In none of the {STEPS_ROUNDS} anybody lost his connection or a row",
+        "In none of these {STEPS_ROUNDS} rounds anybody lost his connection or a row",
         "In {L_OLD_ROUNDS} rounds {L_OLD_TWICE} rows were there twice",
         "With that {L_VERSIONS} new versions came, on three runners and on the two servers, {L_ROWS} rows were written, and none of them is there twice",
         "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
@@ -82,7 +101,7 @@ KINDS = {
 }
 
 trials, wrong = {}, []
-for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/*-release-0.2.1*.log"))):
+for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/*-release-0.2.1*.log")) + glob.glob(os.path.join(TOP, "docs/trials/56-*.log")) + glob.glob(os.path.join(TOP, "docs/trials/61-*.log"))):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
         order, _, said = part.partition("\n")
         if found := re.search(r"\./(replace|split|long)\.sh (\S+)", order):
@@ -136,6 +155,28 @@ for kind, (many, names) in KINDS.items():
         for name, number in ("OTHERS_CAME", came), ("OTHERS_CAME_WITHOUT", came_without), ("OTHERS_REFUSED", refused):
             N[name] += number
 N |= {name: f"{number:,}" for name, number in N.items() if name.startswith("OTHERS")}
+# How much later the new version serves, by the numbers in the table, from the least to the most of any server.
+apart = [[float(number) for number in N[f"{kind}_UP{more}"].removesuffix(" s").split(" to ")] for kind in KINDS for more in ("", "_WITHOUT")]
+N["LATER"] = f"{min(up[0] - without[-1] for up, without in zip(apart[::2], apart[1::2])):.0f} to {max(up[-1] - without[0] for up, without in zip(apart[::2], apart[1::2])):.0f}"
+# What else one can do: a load balancer in front and a second machine, or a live move.
+B = {what: [f"rows-{what}-{number}" for number in (1, 2, 3)] for what in ("beside", "beside-long", "long", "moved")}
+for name in sum(B.values(), []):
+    is_right(name)
+    if len(re.findall(r"(?m)^    port \d+: whole", trials.get(name, ("", ""))[1])) != 12 or not re.search(r"has (\d+) rows of \1, and 0 of them for the second time", trials[name][1]):
+        wrong.append(f"{name}: somebody was cut off, or a row is not as it should be")
+N |= {
+    "B_WAIT": from_to(all_of(r"nobody waited longer than ([\d.]+) s", B["beside"] + B["beside-long"])),
+    "B_LONG_WAIT": from_to(all_of(r"nobody waited longer than ([\d.]+) s", B["long"]), "{:.2f}"),
+    "B_COME": from_to(all_of(r"the longest that one of them waited was ([\d.]+) s", B["beside"] + B["beside-long"])),
+    "B_LONG_COME": from_to(all_of(r"the longest that one of them waited was ([\d.]+) s", B["long"])),
+    "B_MOVED_COME": from_to(all_of(r"the longest that one of them waited was ([\d.]+) s", B["moved"])),
+    "B_MOVED_WAIT": from_to(all_of(r"nobody waited longer than ([\d.]+) s", B["moved"])),
+    "B_NEW": from_to(all_of(r"whoever comes gets what is new after ([\d.]+) s", B["beside"] + B["beside-long"]), "{:.0f}"),
+    "B_LONG_NEW": from_to(all_of(r"([\d.]+) s  it serves", B["long"]), "{:.0f}"),
+    "B_ITSELF": from_to(all_of(r"it serves with what is new after ([\d.]+) s", B["beside"]), "{:.0f}"),
+    "B_LONG_ITSELF": from_to(all_of(r"it serves with what is new after ([\d.]+) s", B["beside-long"]), "{:.0f}"),
+    "B_FREE": from_to(all_of(r"([\d.]+) s  nobody needs the original any more", B["long"]), "{:.0f}"),
+}
 # One transaction was open before: for how long when all was done, and when it ended.
 open_for = all_of(r"it was when all was done, by process \d+, for (\d+) s", KINDS["P"][1])
 ended = all_of(r"and it ended by process \d+: 200 1 after ([\d.]+) s", KINDS["P"][1])
@@ -160,7 +201,7 @@ N |= {
     "E_LOST": count(r"(\d+) times one of them lost his connection", early),
     "E_CLIENTS": f"{count(r'    ([0-9,]+) clients in', early):,}",
     "E_MINUTES": count(r"clients in (\d+) minutes", early),
-    "STEPS_ROUNDS": sum(len(re.findall(r"(?m)^    round \d+: .*; killed: \w+, at: \w+$", trials[name][1])) for name in rows),
+    "STEPS_ROUNDS": sum(len(re.findall(r"(?m)^    round \d+: .*; killed: \w+, at: \w+$", trials[name][1])) for name in rows if name.startswith("long rows-")),
 }
 # On twelve runners, and on two servers, of which one loses its power.
 long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0]]
@@ -216,6 +257,24 @@ N |= {
     "D_WAIT": f"{max(all_of(r'nobody lost a connection; the longest wait was ([\d.]+) s', dies), default=0):.1f}",
     "D_VERSIONS": f"{sum(count - 1 for count in all_of(r'(\d+) versions of the server have answered', dies, int)):,}",
 }
+# And at any moment of the command, on twelve runners: how far it was, and who was cut off before the next time.
+seconds = lambda clock: sum(int(part) * weight for part, weight in zip(clock.split(":"), (3600, 60, 1)))
+PARTS = {"need the original no more": "DIRECT", "runs on": "MOVED", "given to the copy": "DECIDED", "held:": "HELD", "": "BEFORE"}
+any_moment = open(glob.glob(os.path.join(TOP, "docs/trials/63-*.log"))[0], errors="replace").read()
+parts = {name: [] for name in PARTS.values()}
+for runner in re.split(r"(?m)^=== runner ", any_moment)[1:]:
+    if "they are just those that somebody was told of" not in runner or ", 0 of them twice, " not in runner or not re.search(r"(?m)^rows-\d+: OK$", runner):
+        wrong.append(f"the loss of power at any moment, runner {runner.split(',')[0]}: not right")
+    deaths = [(seconds(clock), at) for clock, at in re.findall(r"(?m)^the worker, [\d.]+ s after it was begun, ([\d:]{8}), at: ?(.*)$", runner)]
+    lost = [seconds(clock) for clock in re.search(r"(?m)^    at ((?:[\d:]{8} ?)+)", runner)[1].split()]
+    for (begin, at), (end, _) in zip(deaths, deaths[1:] + [(math.inf, "")]):
+        parts[next(name for word, name in PARTS.items() if word in at)].append(sum(begin <= one < end for one in lost))
+N |= {
+    "A_DEATHS": sum(map(len, parts.values())),
+    "A_LOST": f"{sum(map(sum, parts.values())):,}",
+    "A_CLIENTS": f"{count(r'    ([0-9,]+) clients in', [any_moment]):,}",
+    "A_ROWS": f"{count(r': ([0-9,]+) rows, each of them said', [any_moment]):,}",
+} | {f"A_{name}": f"{len(some)} | {sum(some):,} | {sorted(some)[len(some) // 2]} | {some.count(0)}" for name, some in parts.items()}
 noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
 wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
 by_nobody = sum(by == "noticed by nobody" for _, by in noticed)

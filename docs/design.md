@@ -121,8 +121,8 @@ on saying what never arrives. So the valve reads which connection it is about, a
              tap of the copy ─────[fence]── copy
 ```
 
-**The valve** is three small eBPF programs on the taps of the two machines (`bpf/valve.bpf.c`), ahead of Virtax's own.
-For each connection they look up which hand-over it belongs to, and whose that one is: the original's, nobody's, or the
+**The valve** is three eBPF programs on the taps of the two machines (`bpf/valve.bpf.c`), ahead of Virtax's own. For
+each connection they look up which hand-over it belongs to, and whose that one is: the original's, nobody's, or the
 copy's. The decision is one write into that second map, also for several connections. Nobody sees half of it, and it
 survives the command that made it.
 
@@ -151,11 +151,20 @@ down, and its own clock. So the decision has to be made there too. A program in 
 the original, with one instruction that works only if nobody is, and whichever comes first is the decision.
 
 **The fence** goes up on the copy's tap before it has sent a frame. If the tap's counter says otherwise the copy is
-thrown away and made again: nothing has been decided. That never was necessary in our trials, and with a Virtax that has
-[our patch](../patches/README.md) it can not be: there the copy says nothing until the fence is up and Virtax is told
-so. What the copy says once it is decided gets the original's hardware address and goes in at the original's tap, so
-that Virtax's rules, its address translation and its published ports apply to it as before. What comes back is turned
-around the same way.
+thrown away and made again: nothing has been decided. That never was necessary in our trials. What the copy says once it
+is decided gets the original's hardware address and goes in at the original's tap, so that Virtax's rules, its address
+translation and its published ports apply to it as before. What comes back is turned around the same way.
+
+**And a copy is born silent.** If everything of Cleave is killed when Virtax has just made the copy, nobody puts up a
+fence, and nobody takes the copy away. It would go on with its work beside the original, and connect to whom it likes by
+its own address. So before the machine is copied it gets a small program on its network card, inside (`hush` in
+`bpf/far.bpf.c`), which of all IPv4 lets out only what is said by the machine's address, or by none. The machine says
+nothing else, so for it that changes nothing. What is not IPv4 it does not look at: that is ARP, and IPv6 if somebody
+has set that up in the machine, for Cleave knows nothing of it. The copy has the program from its first moment, as it
+has everything that the kernel knows, and it has another address. So nobody hears it, and what it would say by the
+original's address Virtax does not carry. Once the fence is up the program is taken away in the copy, and later in the
+original too, so that whoever copies this machine for something else gets one that speaks. Virtax could do that better:
+with [our patch](../patches/README.md) a copy says nothing until Virtax is told that it may.
 
 **What only looks like the client.** A segment that begins a connection, or breaks one off, may have the client's
 address and port and still not be his. TCP looks at its number and goes on, and only the kernel that has the connection
@@ -197,10 +206,10 @@ They change over while everybody speaks, in three steps. First the valve underst
 connection in that moment is not answered, and asks again a second later, as TCP does. Then the copy answers by the far
 way. Then the valve takes it too. That is a fifth of a second as a rule. As whoever does this may be killed in between,
 it has an end by the kernel's clock as well: after three seconds new ones come by the copy's tap again, and whoever goes
-on with it tells the copy anew, with them. Now it does not matter any more where the copy is, and it moves. It does so
-once it has said something new to each of its clients, or after five seconds if one of them wants nothing. For the
-copy's memory comes from the disk when it wakes, and the live move reads all of it as well: whoever waits for an answer
-would wait for both.
+on with it tells the copy anew, with them. If three seconds were not enough the next try has twice as long, and so on.
+Now it does not matter any more where the copy is, and it moves. It does so once it has said something new to each of
+its clients, or after five seconds if one of them wants nothing. For the copy's memory comes from the disk when it
+wakes, and the live move reads all of it as well: whoever waits for an answer would wait for both.
 
 If there is no room for it on the other worker it stays, and is reached all the same; `vx machine move` can be said
 again later.
@@ -220,6 +229,10 @@ led elsewhere. With `--edge "ssh ingress-0"` he is:
 - **The copy gets a public port of its own**, beside the one that the clients know, and nobody is told of it. A program
   on the ingress node's outside card (`bpf/edge.bpf.c`), ahead of Virtax's, puts the one in the place of the other, and
   back in the answers. The rest is Virtax's own work: it carries what comes by that port to the copy, wherever it is.
+- **Nobody is led to that port before the node knows it.** Virtax tells its ingress nodes over the network where a new
+  public port leads. One that does not hear that for some seconds has its own kernel answer whoever comes by the port,
+  and that refuses him. Or it leads him to the machine that had the port before. So the program there looks into
+  Virtax's own list of these ports first. Until that has the copy everybody goes on by way of the original's worker.
 - **The copy answers everybody by the way he has come last.** So nothing has to be changed over in steps. The far end
   knows both ways, and whoever comes by the new one is answered by it from then on. If the ingress node forgets
   everything, they come by the original's worker again, and are answered there.
@@ -256,11 +269,13 @@ not a part of them, and what comes back in the original's place may be something
    nothing has to be noticed when it stops.
 2. **Nobody needs the original.** That is looked at in three places: its own kernel has no client's connection, the
    valve knows nobody whom neither an ingress node nor a worker leads, and the copy says that the last word of each has
-   come directly. Whoever has nothing to say is asked something, as TCP asks whether somebody is still there. Whoever
-   has only begun is waited for for five seconds: he has been answered three times by then, and if he still says nothing
-   he has come by another way, or it was a stray segment. If anybody else is left after a minute the original is not
-   stopped. All of this is looked at again when it has got what is new, just before it is stopped: that may have taken a
-   while.
+   come directly. Whoever has nothing to say is asked something that his kernel answers and he does not notice. It is
+   not what TCP asks to see whether somebody is still there, though that would do: the kernel counts how often he has
+   not answered, and breaks the connection off after nine times. We ask five times in a second, and whoever had no
+   network for two would lose his connection by that. Whoever has only begun is waited for for five seconds: he has been
+   answered three times by then, and if he still says nothing he has come by another way, or it was a stray segment. If
+   anybody else is left after a minute the original is not stopped. All of this is looked at again when it has got what
+   is new, just before it is stopped: that may have taken a while.
 3. **It gets what is new, and starts again.** Virtax starts a machine wherever there is most room, and that may be
    another worker. The valve is here, and the next `cleave replace` is said here. So the original is moved back, live,
    before anybody new is sent to it. If it cannot be, for want of room, it stays there, and the command goes on: it
@@ -285,8 +300,11 @@ things follow from that:
 - **The original says nothing any more**, from the moment in which everybody is held until it has started again,
   whatever it has open with whom. It has the same work under way as the copy, and what it says of it is dropped at its
   tap: on the old connections, on new ones and by anything that is not TCP. Only ARP gets through, and what the machine
-  says by TCP at the other ports on which somebody listens, whose clients were not to leave. So nothing is done twice,
-  whatever the server was doing for whom, and nobody has to have his answer first.
+  says by TCP from a port on which somebody listens in it: by those that `--port` does not name, for their clients were
+  not to leave, and by those that it names on a connection that the valve does not know. We know of none: whoever is
+  connected by them in that moment is handed over, and whoever comes later is the copy's. So nothing is done twice,
+  whatever the server was doing for whom, and nobody has to have his answer first. That does not hold if the original
+  has to go on after all, because the copy is lost before that, or somebody ends it: see the [limits](#limits).
 - **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
   believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
   `--new` once is enough. Until 30 December it was once as well if the server had nothing open with any other machine
@@ -294,11 +312,32 @@ things follow from that:
   Then both machines did it ([what we saw](trials/README.md#what-is-not-well-in-them)).
 - **It may want a port that the copy still has.** The machine that has started again connects to the same database, and
   may take the port of a connection that goes on in the copy: for the database that would be one and the same. So the
-  valve is on its new tap as soon as that is there. It puts another port in the place of that one, there and back, for
-  as long as the connection lasts. If the machine is replaced once more by then, that goes along with the connection:
-  the next copy has it by the port that the machine knows, and the database by the other. Nor does the copy take a port
-  for something new that the original had. If the worker of the original has lost its power meanwhile, it does not
-  remember which ports these are. So the copy is asked before the original starts there, and the valve is told.
+  valve is on its new tap as soon as that is there. (Virtax starts a machine where there is most room. If that is on
+  another worker there is no valve until Cleave has moved it back, which it does at once. If it begins something by such
+  a port in these seconds the two may get in each other's way. That has happened in [two of our
+  trials](trials/README.md#what-is-not-well-in-them), and in one of them somebody lost his connection by it.) It puts
+  another port in the place of that one, there and back, for as long as the connection lasts. If the machine is replaced
+  once more by then, that goes along with the connection: the next copy has it by the port that the machine knows, and
+  the database by the other. Nor does the copy take a port for something new that the original had. If the worker of the
+  original has lost its power meanwhile, it does not remember which ports these are. So the copy is asked before the
+  original starts there, and the valve is told.
+
+**It can be replaced again while older copies are there.** Whoever is with one of them stays there, and the next ones
+get a copy of their own. Each copy has a cut of its own, and so its own journal, its own place in the kernel's tables,
+and its own process that stays with it. What there is between them:
+
+- *Nobody new gets an older version.* While the machine starts again, and whenever it does not run later on, whoever
+  comes is for the copy that was made last. So each older cut is told that it is past before the next one lets anybody
+  be sent to its copy, and that is in its journal.
+- *What has started again takes no port of any of them.* The valve is put on the new tap once, for all. Before the
+  machine starts it has to know what each copy has with other machines. If the worker has lost its power, and one of
+  them has not been taken up again yet, the machine waits for that.
+- *Of a copy that is being removed nothing is said any more.* The next one may have its address and its public port
+  soon. So what leads to a copy is taken away while it is there still, and that is written down. Whoever goes on after a
+  crash begins behind that line.
+- *What an older one clears away is its own.* It has left a program in the machine, and had kept some ports free there.
+  The program is taken away only while the machine runs, and the ports are left alone if it has started again since:
+  they may be those that are kept free for the next copy.
 
 **Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
@@ -314,6 +353,13 @@ says by then, so nobody has heard of it but the copy, whose kernel says it again
 more, when it has its own address: what its server has begun with a machine of the cluster is held and handed over with
 the rest. What it has begun with anybody else is ended there, and the server hears that at once and begins anew.
 
+**And by no port that it has already.** The copy goes on with a connection of the machine's by the machine's address,
+and may begin another one with the same database by its own. For its kernel these are two, even if both have the same
+port. But at the database the first one is led there from the copy's own address, and then nothing tells them apart. So
+the ports of all that goes along are kept free in the machine's kernel before it is copied, and nobody there gets one of
+them by chance. If the server has begun one by such a port all the same it is ended before anybody goes on, and the
+server begins anew.
+
 When the copy goes it ends what it has open there first, so that nobody waits for a machine that is not there any more.
 
 ### Who has them at which moment
@@ -323,9 +369,9 @@ until the fifth line. After that it may die too, for as long as it likes.
 
 | The journal says | The connections are | Who may speak | If all of Cleave is killed now | If the original's worker dies now | Tried by |
 | --- | --- | --- | --- | --- | --- |
-| nothing yet, or that it has begun | the original's | the original | what has been made is left, and the next `cleave settle` clears it away | they are lost, as without Cleave | `journal`, `ready`, `silent` |
-| the same, and everybody is held | nobody's | nobody | the kernel gives them back to the original after `--patience` and a second | they are lost | `held`, `captured`, `created`, `fenced`, `checked` |
-| the same, and the copy has them | the copy's | the copy | they go on. The kernel lets in whoever comes new after three seconds at most | they are lost: the copy is on that worker too | `given` |
+| nothing yet, or that it has begun | the original's | the original | what has been made is left, and the next `cleave settle` clears it away | they are lost, as without Cleave | `journal`, `ready` |
+| the same, and everybody is held | nobody's | nobody | the kernel gives them back to the original after `--patience` and a second | they are lost | `silent`, `held`, `captured`, `created`, `fenced`, `checked` |
+| the same, and the copy has them | the copy's | the copy | they go on. The kernel lets in whoever comes new after three seconds, or twice as long at each further try | they are lost: the copy is on that worker too | `given` |
 | `leaves`: the copy moves, and everybody is led to it directly | the copy's | the copy | they go on, by way of the original's worker as long as they are not led | whoever still goes by that worker is lost | `moved`, `understood`, `direct` |
 | `stops`, `starts`: nobody needs the original any more | the copy's | the copy | they go on, and whoever comes goes to the copy | they go on. When the worker is back `cleave settle` goes on there | `left`, `stopped`, `started` |
 | `new`: it has started afresh, and gets what is new | the copy's | the copy, and the original, which has nothing of it any more | the same | the same | `guarded`, `new` |
@@ -389,20 +435,25 @@ There are other ways, and most of them are better where they fit.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19, 0.1.21 to 0.1.25 and 0.1.27, and no other. *How a tap is named*: if Cleave finds none of the name
-  that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's
-  network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy
-  would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's
-  program on an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is
-  not there `--edge` refuses.
+  have used 0.1.19, 0.1.21 to 0.1.25, 0.1.27 and 0.1.28, and no other. *How a tap is named*: if Cleave finds none of the
+  name that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a
+  machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given
+  to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What
+  Virtax's program on an ingress node is called*, and *its lists of the public ports*, where each leads and whose
+  answers the workers send out: if one of them is not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
-  there is no room for those who are to leave, nothing changes.
+  there is no room for those who are to leave, nothing changes. Whoever comes new while a copy is there takes a place
+  with his first segment. So somebody who begins that many and never goes on can fill the table, and then whoever comes
+  next is the original's.
 - If the command and its second process are both killed while connections are held, these are the original's again a
   second after the time that the command had for it (`--patience`), by the kernel's clock. What was made for the
   hand-over is left then, and `cleave settle` clears it away.
+- If somebody copies a machine with `vx` while Cleave is about to divide or replace it, that copy says nothing on its
+  network until it starts again: it is [born silent](#the-valve), and nobody comes to change that.
 - TCP segments that a router cuts into fragments are not recognized, and come to the original, which does not have the
   connection any more. Linux forbids routers to do that unless it is set otherwise, and is told to say less at a time
-  instead, which the valve passes on.
+  instead, which the valve passes on. The same is true of segments whose IP header has options, which hardly anybody
+  sends.
 
 **`split`**:
 
@@ -493,8 +544,13 @@ There are other ways, and most of them are better where they fit.
 - Each new version leaves something of its point in the pool, as long as the machine has its disk: some 0.5 GiB in our
   trials. A machine that got 23 new versions one after the other had no room to start again after that
   ([found.md](found.md)). The copy went on for everybody.
-- One copy at a time. As long as somebody stays with the last version, the next `replace` of this machine is refused,
-  and says so: wait for them, or `cleave drain` gives them a time.
+- There is one copy for each version that somebody still uses, and each takes the memory of a machine on the worker
+  where it is. `cleave drain` gives those who are with one of them a time.
+- If something that is to go along has the same two ends as something that an older copy still has, nothing could tell
+  the two apart. Then the next `replace` changes nothing, and names the connection and that cut: say it again once this
+  one is over, or end that cut with `cleave drain`. It comes to that if the server, when it started again, had a
+  connection with the same machine by the same port as the one before it. Linux chooses among 28,000, so it is rare,
+  unless the server always takes the same one.
 - If somebody removes the original just when it is to start again, Cleave goes on trying to start it, and `cleave drain`
   does not come to an end either. We met this when we tidied up after a trial. The process that stays with it (`cleave
   settle --until-done`) has to be ended by hand then, and its journal in `/var/lib/cleave` deleted.
@@ -514,7 +570,8 @@ There are other ways, and most of them are better where they fit.
 - If it stops halfway like that and you end it with `cleave drain`, or the copy is lost before the original has started
   again, then the original goes on as it is. What its server had open with other machines is over, because the copy has
   gone on with it, and the server has to connect again. One that then does by itself once more what it had not heard the
-  end of does it twice, and so does one that is still at work for somebody who has left.
+  end of does it twice, and so does one that is still at work for somebody who has left and connects to its database
+  only when it is done. The command says that the original goes on without having started again.
 - What has started again may want a port that the copy still has, and then goes by another one
   ([above](#the-original-starts-again)). Such a connection needs the valve for as long as it stands, also when the copy
   has gone. If the machine is moved to another worker, or a new version of Cleave makes its lists in the kernel anew, it

@@ -3,15 +3,24 @@
 
 This is a model and not the program. There is one client with one connection, and one piece of work that the server has
 to do for him at a database. Whoever is at it may be killed between any two steps, and somebody comes later or nobody
-does. The time may run out, the original's worker may start again, and the copy may be gone. In each state that can be
-reached it is asked:
+does. The time may run out, the original's worker may start again at any moment, and the copy may be gone. In each state
+that can be reached it is asked:
 
   one history   nobody hears both of the two on one connection
   once          the work is not done by both
-  not cut off   nothing ends the connection for the client as long as he is there
+  not cut off   nothing ends the connection for the client as long as he is there, but for the worker that he still needs
   served        nobody new is led to a machine that does not serve, nor is the only one stopped that does
   comes home    if nobody comes any more the connection still gets an owner, by the kernel alone
   ends          whoever comes, whenever that is, can bring it to an end at which nothing is left
+
+The second model is of a machine that is replaced three times, while those who came before may stay with their copies. Each
+copy has somebody of its own who stays with it, and each of these may be killed between any two steps. How one hand-over
+goes is what the first model is about, so here that is short. In each state it is asked:
+
+  newest        whoever is new gets to what was made last, and never to an older copy
+  served        and not to a machine that is just about to stop
+  ports         what has started again, and what is copied, takes no port of a connection that a copy has
+  ends          each of them can be brought to its end, in any order, and nothing is left at the edge or in the machine
 
 Then the same with one rule less, for each rule by itself. If the model finds nothing wrong with that it is not worth
 much, so that counts as a failure. It prints the shortest way to where it goes wrong. Behind each rule stands where the
@@ -23,6 +32,7 @@ from collections import deque, namedtuple
 RULES = {
     "the decision is one instruction": "decide() in bpf/valve.bpf.c",
     "the kernel sends them home when the time is over": "cut_of() in bpf/valve.bpf.c",
+    "the copy is silent before there is a fence": "hush() in bpf/far.bpf.c",
     "the copy is silent until it is decided": "copy_out() in bpf/valve.bpf.c",
     "the original is silent once it is decided": "says_nothing() in bpf/valve.bpf.c",
     "it stays so until it has started again": "Next::is_first() in src/replace.rs",
@@ -36,8 +46,8 @@ RULES = {
 }
 
 # owner: whose the connection is, for the kernel; "-" if that does not know any more. late: the time is over.
-# journal: what is written down. at: what whoever is at it does next, "" if nobody is. copy: "", here, there (on another
-# worker) or gone. old: something was said on the connection since the machine was copied, by the original. heard: the
+# journal: what is written down. at: what whoever is at it does next, "" if nobody is. copy: "", bare (nothing is around it
+# yet), here, there (on another worker) or gone. old: something was said on the connection since the machine was copied, by the original. heard: the
 # client has heard the copy. original: runs, stopped, starts, serves; is_old: it has in its memory what it had.
 # silent: it may say nothing. todo: who has the work before him still. done: how often it was done. client: is there.
 # comers: to whom whoever is new gets. bad: what may still go wrong by itself.
@@ -59,7 +69,9 @@ def acts(s, rules):
     if s.at == "hold":
         return "holds them", s._replace(owner="nobody", silent="the original is silent once it is decided" in rules, at="capture", comers="copy")
     if s.at == "capture":
-        return "has the machine copied", s._replace(copy="here", old=False, todo=s.todo | {"copy"} if "original" in s.todo else s.todo, at="decide")
+        return "has the machine copied", s._replace(copy="bare", old=False, todo=s.todo | {"copy"} if "original" in s.todo else s.todo, at="fence")
+    if s.at == "fence":
+        return "puts a fence around the copy", s._replace(copy="here", at="decide")
     if s.at == "decide":
         if s.owner != "nobody" or (s.late and "the decision is one instruction" in rules):
             return "is too late to decide", s._replace(owner="original", at="settle")
@@ -116,7 +128,8 @@ def settles(s, rules):
         return "leads whoever comes to the copy again", s._replace(journal="started", comers="copy")
     if s.client and s.copy != "gone" and "the copy stays until the last of them has left" in rules:
         return None
-    # It has not started again, as the copy was gone before that, and believes that the work is still its own.
+    # It has not started again, as the copy was gone before that, and believes that the work is still its own. It cannot do it
+    # without that connection. A server that makes one only when it is done could: docs/design.md says so among the limits.
     if s.is_old and "an original that stays after all gives up what it had with others" in rules:
         return "ends at the original what it had with others", s._replace(is_old=False, todo=s.todo - {"original"})
     if s.copy:
@@ -156,7 +169,10 @@ def happens(s, rules):
             raise Wrong("one history: he has gone on with the original since the copy was made, and now he hears the copy")
         if not s.heard:
             yield "he hears the copy", s._replace(heard=True)
-    for who, may in ("original", has_original and (s.owner == "original" or not s.silent)), ("copy", s.copy in ("here", "there") and (s.owner == "copy" or not fenced)):
+    # As long as nothing is around it, it is heard by its own address, and only by whom it connects to itself.
+    is_heard = s.copy == "bare" and "the copy is silent before there is a fence" not in rules
+    copy_may = s.copy in ("here", "there") and (s.owner == "copy" or not fenced) or is_heard
+    for who, may in ("original", has_original and (s.owner == "original" or not s.silent)), ("copy", copy_may):
         if may and who in s.todo and s.at != "begin":
             if s.done:
                 raise Wrong("once: the work is done by the copy and by the original")
@@ -165,7 +181,12 @@ def happens(s, rules):
 
 def fails(s):
     """What may go wrong by itself, once each."""
-    if "worker" in s.bad and s.copy == "there":  # before that the copy is lost with it, and nobody can help that
+    if "worker" in s.bad and s.copy != "there" and s.at != "begin":
+        # Then the copy is lost with it if there is one, and he is cut off, and nobody can help that. But nothing may be done
+        # twice, nor be left, and whoever is new gets in.
+        lost = s._replace(copy="gone" if s.copy else "", owner="original" if s.owner == "original" else "-", original="starts", is_old=False, silent=False)
+        yield "the original's worker starts again, and all is lost that was on it", lost._replace(todo=frozenset(), at="", client=False, bad=s.bad - {"worker"})
+    if "worker" in s.bad and s.copy == "there":
         again = s._replace(owner="-", original="starts", is_old=False, silent=False, todo=s.todo - {"original"}, bad=s.bad - {"worker"})
         yield "the original's worker starts again", again
         # Until it is written down that nobody needs the original any more he may not be led to the copy directly yet.
@@ -193,6 +214,127 @@ def after(s, rules):
     yield from somebody(s)
 
 
+# --- three times, one after the other
+
+MANY = {
+    "an older copy gets nobody new": "after() in src/split.rs",
+    "whether the original is there says only the one who gets them": "share() in src/edge.rs",
+    "the original starts when it is known what each copy has": "are_known() in src/split.rs",
+    "what is in the machine is taken away only while that runs": "starts_again() in src/split.rs",
+    "ports are left as they are if it has started again since": "has_forgotten() in src/clients.rs",
+}
+
+# at: "" (not begun), held, given (decided, and the copy is elsewhere), led (whoever comes gets there), stopped, started, over
+# (it serves), cleared (the copy is gone) or gone. stays: somebody is at it. past: its journal says that there is a later one.
+# client: somebody is connected to it. known: the valve knows what the copy has with others. left: its program is in the machine.
+Cut = namedtuple("Cut", "at stays past client known left")
+NONE = Cut("", False, False, False, False, False)
+GONE = Cut("gone", False, False, False, False, False)
+# machine: serves, stopped (Cleave starts it), off (its owner does) or starts. doors: to whose copies the edge leads whoever
+# is new, and alone: to them only. Without any he gets to the original. free: for whose copy ports are kept free in the machine.
+Many = namedtuple("Many", "cuts machine doors alone free bad")
+BEGIN = Many((NONE, NONE, NONE), "serves", frozenset(), False, None, frozenset(["worker", "machine"]))
+HAS_COPY = "given", "led", "stopped", "started", "over"
+IS_BETWEEN = "led", "stopped", "started"
+
+
+def those(s):
+    """The numbers of those that are begun, and the last one."""
+    all = [n for n, cut in enumerate(s.cuts) if cut.at not in ("", "gone")]
+    return all, all[-1] if all else None
+
+
+def put(s, n, **what):
+    return s._replace(cuts=s.cuts[:n] + (s.cuts[n]._replace(**what),) + s.cuts[n + 1 :])
+
+
+def check(s):
+    if s.doors:
+        last = max(n for n, cut in enumerate(s.cuts) if cut.at in HAS_COPY)
+        if min(s.doors) < last:
+            raise Wrong("newest: whoever is new gets to an older copy, and a later one is there")
+        if s.cuts[last].at in IS_BETWEEN and not s.alone:
+            raise Wrong("served: whoever is new gets to the original, and that is about to stop")
+
+
+def goes_on(s, n, rules):
+    """What the one who stays with this copy does next, and may be doing beside that."""
+    cut = s.cuts[n]
+    if cut.at == "held":
+        if s.free != n:
+            raise Wrong("ports: the copy is made, and may take a port of what goes along with it")
+        yield "gives everybody to the copy", put(s, n, at="given", client=True, known=True)
+    if cut.at == "given":
+        if "an older copy gets nobody new" in rules and any(not one.past for one in s.cuts[:n] if one.at != "gone"):
+            yield "tells the older ones that they are past", s._replace(cuts=tuple(one._replace(past=True) if one.at != "gone" else one for one in s.cuts[:n]) + s.cuts[n:])
+        else:
+            yield "leads whoever comes to the copy", put(s, n, at="led")._replace(doors=s.doors | {n}, alone=True)
+    if cut.at == "led":
+        yield "stops the original", put(s, n, at="stopped")._replace(machine="stopped")
+    if cut.at in HAS_COPY and not cut.known:
+        yield "says what the copy has", put(s, n, known=True)
+    if cut.at == "stopped":
+        unknown = any(not one.known for one in s.cuts if one.at in HAS_COPY)
+        if unknown and "the original starts when it is known what each copy has" not in rules:
+            raise Wrong("ports: what starts again takes a port that one of the copies has")
+        if not unknown:
+            yield "starts the original", put(s, n, at="started")._replace(machine="starts", free=None)
+    if cut.at == "started" and s.machine == "serves":
+        yield "leads whoever comes to the original", put(s, n, at="over")._replace(doors=s.doors - {n})
+    if cut.at == "over":
+        # It says so again and again, as an ingress node may have forgotten it.
+        serves = s.machine == "serves" or "an older copy gets nobody new" in rules and cut.past
+        doors, alone = s.doors - {n} if serves else s.doors | {n}, s.machine != "serves"
+        if serves and doors and "whether the original is there says only the one who gets them" in rules:
+            alone = s.alone
+        elif serves and doors:
+            alone = s.cuts[max(doors)].at not in IS_BETWEEN or s.machine != "serves"
+        if (doors, alone) != (s.doors, s.alone) and (doors or s.doors):
+            yield "says at the edge how it is", s._replace(doors=doors, alone=alone)
+        if not cut.client:
+            yield "removes the copy", put(s, n, at="cleared")._replace(doors=s.doors - {n})
+    if cut.at == "cleared":
+        runs = s.machine != "stopped"  # if its owner has stopped it that is left in it, and the command says so
+        if runs or "what is in the machine is taken away only while that runs" not in rules:
+            keeps = "ports are left as they are if it has started again since" in rules
+            done = s._replace(cuts=s.cuts[:n] + (GONE._replace(left=not runs),) + s.cuts[n + 1 :])
+            yield "takes away what is in the machine, and ends the journal", done if keeps else done._replace(free=None)
+
+
+def many(s, rules):
+    check(s)
+    all, last = those(s)
+    is_begun = last is not None and s.cuts[last].at != "over"
+    nexts = len([cut for cut in s.cuts if cut.at])
+    if s.machine == "serves" and not is_begun and not s.doors and nexts < len(s.cuts) and (last is None or last == nexts - 1 or not all):
+        yield "it is replaced: they are held", put(s, nexts, at="held", stays=True, left=True)._replace(free=nexts)
+    for n in all:
+        if s.cuts[n].stays:
+            for what, then in goes_on(s, n, rules):
+                yield f"whoever stays with {n + 1} {what}", then
+            yield f"whoever stays with {n + 1} is killed", put(s, n, stays=False)
+        elif s.cuts[n].at == "held":
+            yield f"somebody comes, and undoes {n + 1}", s._replace(cuts=s.cuts[:n] + (NONE,) + s.cuts[n + 1 :], free=None)
+        else:
+            yield f"somebody comes to stay with {n + 1}", put(s, n, stays=True)
+        if s.cuts[n].client:
+            yield f"those of {n + 1} hang up", put(s, n, client=False)
+    if s.machine == "starts":
+        yield "the original serves", s._replace(machine="serves")
+    if s.machine == "off":
+        yield "its owner starts the original", s._replace(machine="starts")
+    if "machine" in s.bad and s.machine == "serves" and all and not is_begun:
+        yield "the original stops by itself", s._replace(machine="off", bad=s.bad - {"machine"})
+    # Before that the copy may be there still, and once it has started again its owner starts it: that is not looked at here.
+    if "worker" in s.bad and is_begun and s.cuts[last].at in ("led", "stopped"):
+        cuts = tuple(cut._replace(stays=False, known=False) for cut in s.cuts)
+        yield "the original's worker starts again", put(s._replace(cuts=cuts), last, at="stopped")._replace(machine="stopped", free=None, bad=s.bad - {"worker"})
+
+
+def are_over(s):
+    return all(cut in (NONE, GONE) for cut in s.cuts) and s.machine == "serves" and not s.doors
+
+
 def is_over(s):
     return not s.at and not s.journal and not s.copy and s.owner == "original" and not s.silent and s.original == "serves" and s.comers == "original"
 
@@ -205,9 +347,9 @@ def way(came, s):
     return steps[::-1]
 
 
-def look(rules):
+def look(rules, start, after, goods):
     """Every state there is, or where it goes wrong first."""
-    came, todo, leads = {START: None}, deque([START]), {}
+    came, todo, leads = {start: None}, deque([start]), {}
     while todo:
         s = todo.popleft()
         try:
@@ -219,13 +361,10 @@ def look(rules):
                 came[then] = (s, what)
                 todo.append(then)
     # Backwards from where it is good: whoever cannot get there is lost.
-    for name, good, steps in (
-        ("comes home: nobody owns it, and nobody comes", lambda s: s.owner != "nobody", lambda s: happens(s, rules)),
-        ("ends: something is left, and nobody can end it", is_over, lambda s: after(s, rules)),
-    ):
+    for name, good, steps in goods:
         reach, before = {s for s in came if good(s)}, {}
         for s in came:
-            for _, then in steps(s):
+            for _, then in steps(s, rules):
                 before.setdefault(then, []).append(s)
         todo = deque(reach)
         while todo:
@@ -239,22 +378,35 @@ def look(rules):
     return came, None, []
 
 
+ENDS = "ends: something is left, and nobody can end it"
+HOME = "comes home: nobody owns it, and nobody comes"
+MODELS = [
+    ("once", RULES, START, after, [(HOME, lambda s: s.owner != "nobody", happens), (ENDS, is_over, after)], is_over),
+    ("three times", MANY, BEGIN, many, [(ENDS, are_over, many)], are_over),
+]
+
+
 def main():
-    came, wrong, steps = look(set(RULES))
-    ends = sum(map(is_over, came))
-    print(f"{'BAD ' if wrong else 'ok  '} with all {len(RULES)} rules: {len(came):,} states, {ends} of them an end" + (f"; {wrong}: {', '.join(steps)}" if wrong else ", and nothing goes wrong"))
+    sys.exit(any([is_bad(*model) for model in MODELS]))
+
+
+def is_bad(name, all, start, after, goods, is_end):
+    look_with = lambda rules: look(rules, start, after, goods)
+    came, wrong, steps = look_with(set(all))
+    ends = sum(map(is_end, came))
+    print(f"{'BAD ' if wrong else 'ok  '} replaced {name}, with all {len(all)} rules: {len(came):,} states, {ends} of them an end" + (f"; {wrong}: {', '.join(steps)}" if wrong else ", and nothing goes wrong"))
     is_bad = bool(wrong)
-    for rule, where in RULES.items():
+    for rule, where in all.items():
         name, file = re.fullmatch(r"(?:\w+::)?(\w+)(?:\(\))? in (\S+)", where).groups()
         if not re.search(rf"\b{name}\(", open(os.path.join(os.path.dirname(__file__), "..", file)).read()):
             print(f"BAD  there is no {name} in {file}")
             is_bad = True
-        _, wrong, steps = look(set(RULES) - {rule})
+        _, wrong, steps = look_with(set(all) - {rule})
         is_bad |= not wrong
         print(f"{'ok  ' if wrong else 'BAD '} without \"{rule}\" ({where}): {wrong or 'nothing goes wrong'}")
         if wrong:
             print(f"       {', '.join(steps)}")
-    sys.exit(is_bad)
+    return is_bad
 
 
 main()

@@ -1,1 +1,39 @@
-stop
+cd lab 2>/dev/null || true
+set -uo pipefail
+W=($(vx node list --json | jq -r '.members[] | select(.kind == "worker") | .name'))
+id() { jq -r .id; }
+ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+NET=$(vx network create --name born --json | id)
+BASE=$(vx disk from-image docker.io/library/python:3-alpine --name born-base --json | id); vx disk wait $BASE >/dev/null
+birth() { # point, worker
+    local a=$(date +%s%N) d c got
+    d=$(vx disk copy "$(vx point get $1 --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name born --json | id); vx disk wait $d >/dev/null
+    c=$(vx machine create $d --point $1 --name born --on $2 --net eth0=$NET --egress eth0=none --json | id)
+    got=$(ms $a)
+    until vx machine exec $c -- true >/dev/null 2>&1; do sleep 0.02; [ $(ms $a) -lt 60000 ] || break; done
+    echo "   on $2: made after $got ms, answers after $(ms $a) ms"
+    LAST=$c
+}
+point() { local a=$(date +%s%N); P=$(vx machine capture $1 --name born --json | id); vx point wait $P >/dev/null; echo " point after $(ms $a) ms"; }
+for of in "512M 60" "1G 600" "2G 1600"; do
+    set -- $of
+    echo "== machine of $1, $2 MB filled"
+    d=$(vx disk copy $BASE --name born --json | id); vx disk wait $d >/dev/null
+    m=$(vx machine create $d --name born --on ${W[0]} --cpus 1 --memory $1 --net eth0=$NET --egress eth0=none --wait --json --command sh -- -c "exec python3 -c 'import os,time
+a=bytearray()
+for _ in range($2): a+=os.urandom(1<<20)
+open(\"/ready\",\"w\").close()
+i=0
+while True:
+    a[(i%$2)<<20]=i%251; i+=1; time.sleep(0.01)'" | id)
+    until vx machine exec $m -- test -e /ready 2>/dev/null; do sleep 0.5; done
+    point $m; birth $P ${W[1]}; one=$LAST   # cold: all of it comes over
+    point $m; birth $P ${W[1]}; two=$LAST   # the one before runs there
+    point $m; birth $P ${W[0]}; three=$LAST # beside
+    vx machine rm --force $one $two $three >/dev/null 2>&1 || for x in $one $two $three; do vx machine delete $x >/dev/null 2>&1; done
+    sleep 2
+    point $m; birth $P ${W[1]}   # warm cache, nothing runs there
+    point $m; birth $P ${W[1]}
+    a=$(date +%s%N); vx machine list --json | jq -r '.machines[] | "\(.name) \(.on) \(.phase)"' | sort | uniq -c
+done
+vx version 2>/dev/null; free -m | head -2; nproc

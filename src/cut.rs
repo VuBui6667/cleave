@@ -199,9 +199,9 @@ impl Cut {
 
     /// Takes the address and the program out of the machine again. If whoever brought the
     /// program was killed in the middle of that it does not run. Then it has kept nothing.
-    pub fn leave(&self, place: &str, address: Ipv4Addr) -> Result<()> {
+    pub fn leave(&self, place: &str, address: Ipv4Addr, runs: bool) -> Result<()> {
         let machine = &self.machine;
-        if !vx::runs(machine)? {
+        if !runs {
             note!("{machine} does not run: {place} is left in it");
             return Ok(());
         }
@@ -209,7 +209,8 @@ impl Cut {
             machine,
             &format!(
                 "cd '{place}' || exit 0; [ ! -x cleave ] || \
-                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && rm -rf '{place}'"
+                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && \
+                 rm -rf '{place}' && {{ sync || true; }}"
             ),
         )
         .context("tidying up in the machine")?;
@@ -290,6 +291,13 @@ fn numbers() -> Vec<u32> {
 /// All cuts that have a journal.
 pub fn all() -> impl Iterator<Item = Cut> {
     numbers().into_iter().filter_map(|one| Cut::read(one).ok()?)
+}
+
+/// Those of a machine, the one that was begun first ahead. Their numbers do not say that.
+pub fn of(machine: &str) -> Vec<Cut> {
+    let mut all: Vec<Cut> = all().filter(|cut| cut.machine == machine).collect();
+    all.sort_by_key(|cut| cut.work.split.begun());
+    all
 }
 
 /// Finishes or undoes what killed commands left.

@@ -87,7 +87,7 @@ struct has {
 	__u8 served;   // the copy has said something new
 	__u8 young;    // the client has begun by a share, and not gone on yet
 	__u8 hop[ETH_ALEN]; // through whom the client is reached
-	__u64 last;    // when somebody spoke, once one has said so
+	__u64 last;    // when he has begun, or said so again, and then when somebody spoke, once one has ended it
 	__be16 goes_by; // the other port by which the other end knows the machine's, or 0
 	__u16 pad[3];
 };
@@ -470,7 +470,7 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 {
 	struct home home = {.machine = flow->machine, .peer = flow->peer, .port = flow->machine_port};
 	struct door door = {.machine = flow->machine, .port = flow->machine_port};
-	struct has has = {.begun = headers->tcp.seq, .young = 1};
+	struct has has = {.begun = headers->tcp.seq, .young = 1, .last = bpf_ktime_get_ns()};
 	__u32 *known = bpf_map_lookup_elem(&HOMES, &home);
 	struct share *share;
 	struct cut *cut;
@@ -575,6 +575,8 @@ static __always_inline struct cut *heard_on(struct headers *headers, struct flow
 		has->young = 0;
 	}
 	if (cut && cut->owner == COPY) {
+		if (begins(headers))
+			has->last = bpf_ktime_get_ns();
 		client_ends(&has->ending, headers);
 		ends(has);
 	}

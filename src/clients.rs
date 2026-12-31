@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 use std::fs::{self, File};
 use std::io;
-use std::net::Ipv4Addr;
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::thread;
@@ -56,6 +56,9 @@ const HOMES: &str = "homes";
 /// has it from the original.
 const BOOT: &str = "boot";
 const BOOT_ID: &str = "/proc/sys/kernel/random/boot_id";
+/// The ports that nobody gets who does not ask for one, and what they were before.
+const RESERVED_PORTS: &str = "/proc/sys/net/ipv4/ip_local_reserved_ports";
+const RESERVED: &str = "reserved";
 
 #[derive(Subcommand)]
 pub enum Errand {
@@ -540,11 +543,15 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     write(place, LEAVE, &leave)?;
     let text: Vec<String> = homes.iter().map(Ipv4Addr::to_string).collect();
     fs::write(place.join(HOMES), text.join("\n"))?;
-    let servers: BTreeSet<u32> = leave
+    let mut servers: BTreeSet<u32> = leave
         .iter()
         .flat_map(|flow| holders[flow])
         .copied()
         .collect();
+    if servers.is_empty() {
+        // Nobody is there, and whoever comes gets to these.
+        servers = sockets::listeners(FIRST, &at.port);
+    }
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
     let ours = ours(place);
@@ -633,6 +640,12 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
         let given = others.into_iter().map(|(flow, _)| flow);
         let given: HashSet<Flow> = given.filter(|flow| ours.contains(flow.peer.ip())).collect();
         write(place, GIVEN, &given)?;
+        // Before the machine is copied: in the copy the server may begin something as soon as
+        // that has its own address.
+        if !place.join(RESERVED).exists() {
+            fs::write(place.join(RESERVED), fs::read(RESERVED_PORTS)?)?;
+        }
+        reserve(&given)?;
         leave.extend(given);
     }
     write(place, LEAVE, &leave)?;
@@ -643,6 +656,7 @@ fn leave(place: &Path, at: &At) -> Result<BTreeSet<Ipv4Addr>> {
     if has_forgotten(place) {
         return Ok(BTreeSet::new());
     }
+    may_speak(place, at.address)?;
     let is_first = place.join(LEAVE).exists();
     let leave = read(place, if is_first { LEAVE } else { LEFT })?;
     if is_first {
@@ -722,23 +736,37 @@ fn take(
         given.extend(&late);
         write(place, GIVEN, &given)?;
     }
-    reserve(&given);
+    reserve(&given)?;
+    // By the port of one that nobody knew of it may have begun another one already. Nobody
+    // has heard that, and nobody could tell the two apart.
+    let ends: HashSet<(SocketAddrV4, u16)> = given
+        .iter()
+        .map(|one| (one.peer, one.machine.port()))
+        .collect();
+    let own_address = HashSet::from([own]);
+    let doubles = || {
+        let mut all = unanswered(&own_address)?;
+        all.retain(|one| ends.contains(&(one.flow.peer, one.flow.machine.port())));
+        Ok(all)
+    };
+    end_all(doubles()?, doubles)?;
+    far::speak_first(own)?; // the fence is there
     Ok((came.len(), beside.len() + late.len(), late))
 }
 
 /// Nobody in the copy gets the port of one of these for a connection of his own. If both
 /// had the same at one other machine they would be one there, once that speaks to the
-/// copy by its own address.
-fn reserve(given: &HashSet<Flow>) {
-    const FILE: &str = "/proc/sys/net/ipv4/ip_local_reserved_ports";
-    let before = fs::read_to_string(FILE).unwrap_or_default();
+/// copy by its own address. If that cannot be had there is no copy.
+fn reserve(given: &HashSet<Flow>) -> Result<()> {
+    let before = fs::read_to_string(RESERVED_PORTS).context("which ports are kept free")?;
     let before = before.trim().to_owned();
     let mut all: BTreeSet<String> = given
         .iter()
         .map(|one| one.machine.port().to_string())
         .collect();
     all.extend((!before.is_empty()).then_some(before));
-    let _ = fs::write(FILE, all.into_iter().collect::<Vec<_>>().join(","));
+    let all: Vec<String> = all.into_iter().collect();
+    fs::write(RESERVED_PORTS, all.join(",")).context("keeping the ports of these free")
 }
 
 /// Ends what a program had not accepted yet, once it does: in the copy those who
@@ -791,10 +819,6 @@ fn still(
     let given = given.unwrap_or_default();
     let is_meant = |flow: &Flow| doors.iter().any(|at| at.leads(flow)) || given.contains(flow);
     let all = sockets::known(FIRST).filter(|(flow, _)| is_meant(flow));
-    // Whoever is said to be here by its own address is led here. A stray segment
-    // begins a connection as well, and he whose address it bears may be connected
-    // to the original.
-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
     let mut all: Vec<(Flow, bool)> = all.collect();
     if let Some(place) = but.filter(|place| !has_forgotten(place)) {
         let left = read(place, LEFT)?;
@@ -885,16 +909,37 @@ fn keep(address: Ipv4Addr, place: &Path) -> Result<()> {
     here.add_last_way(index)?;
     // Nobody but the card's own address asks the others who they are.
     fs::write(ARP_ANNOUNCE, "2")?;
-    Ok(())
+    far::hush(address).context("seeing to it that a copy is born silent")
+}
+
+/// Whoever copies this machine now for something else wants a copy that speaks. But not while
+/// another one of these is about to copy it.
+fn may_speak(place: &Path, address: Ipv4Addr) -> Result<()> {
+    let all = place.parent().context("no place")?;
+    let turn = File::open(all)?;
+    turn.lock()?;
+    let mut others = fs::read_dir(all)?.flatten().map(|one| one.path());
+    if others.any(|other| other != place && other.join(LEAVE).exists()) {
+        return Ok(());
+    }
+    far::speak(address)
 }
 
 fn release(address: Ipv4Addr, place: &Path) -> Result<()> {
+    may_speak(place, address)?;
     let all = place.parent().context("no place")?;
     let turn = File::open(all)?;
     turn.lock()?;
     match fs::remove_file(place.join("keeps")) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
         done => done?,
+    }
+    // If the machine has started again since then these are not kept free any more, and others
+    // may be, for a copy that is made of it just now.
+    if let Ok(before) = fs::read(place.join(RESERVED))
+        && !has_forgotten(place)
+    {
+        fs::write(RESERVED_PORTS, before)?;
     }
     let mut others = fs::read_dir(all)?.flatten();
     if !others.any(|other| other.path().join("keeps").exists()) {

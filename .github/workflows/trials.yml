@@ -7,9 +7,21 @@ on:
     branches: [lab-trials]
   workflow_dispatch:
     inputs:
+      kind:
+        description: long, or short for every short trial there is, shared out over the runners (lab/short.sh)
+        default: long
       minutes:
         description: For how long, on each runner
         default: "100"
+      sets:
+        description: Instead of the twelve kinds what to try, one after the other and from the beginning again, as in "FEW=1 YOUNG=1; LATE=1"
+        default: ""
+      numbers:
+        description: Only these of the twelve, or of the fourteen short ones, as in 9,10
+        default: ""
+      virtax:
+        description: Another release of Virtax than the one that lab/up.sh takes, as in 0.1.28
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -19,13 +31,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        number: ${{ fromJSON(format('[{0}]', inputs.numbers || inputs.kind == 'short' && '1,2,3,4,5,6,7,8,9,10,11,12,13,14' || '1,2,3,4,5,6,7,8,9,10,11,12')) }}
     env:
       NUMBER: ${{ matrix.number }}
       MINUTES: ${{ inputs.minutes || '100' }}
+      SETS: ${{ inputs.sets }}
+      KIND: ${{ inputs.kind || 'long' }}
     steps:
       - uses: actions/checkout@v5
       - name: Install Virtax
+        env: { VIRTAX_VERSION: "${{ inputs.virtax }}" }
         run: THROWAWAY=yes LAB_WORKERS=2 lab/up.sh >~/up.log 2>&1 || { tail -n 40 ~/up.log; exit 1; }
       - name: Build Cleave
         run: |
@@ -34,14 +49,22 @@ jobs:
           cleave --version; sha256sum /usr/local/bin/cleave; vx version
       - name: Replace it again and again
         run: |
+          [ "$KIND" != short ] || exec lab/short.sh "$NUMBER"
+          if [ -n "$SETS" ]; then
+            IFS=';' read -ra ALL <<<"$SETS"; read -ra SET <<<"${ALL[$(((NUMBER - 1) % ${#ALL[@]}))]}"; echo "${SET[*]}"
+            exec env OF=rows REPLACE=1 "${SET[@]}" lab/long.sh "rows-$NUMBER" "$MINUTES"
+          fi
           # On every second runner the database is on the other worker, and on some the clients are a machine of the cluster.
           [ $((NUMBER % 2)) = 1 ] || export APART=1
           case $NUMBER in [789] | 10) export INSIDE=1 ;; esac
           # On every third one what has started again wants the ports that the copy still has.
-          case $NUMBER in 3 | 6 | 9) export FEW=1 ;; esac
-          # On some it is a server that is at work without anything open with the database, and on others Cleave is killed at each
-          # of its steps in turn, and not at any moment.
-          case $NUMBER in 1 | 2 | 7) export LATE=1 ;; 4 | 5 | 8) export EVERY=1 ;; esac
+          case $NUMBER in 3 | 6 | 9 | 12) export FEW=1 ;; esac
+          # On some it is a server that is at work without anything open with the database, and on some Cleave is killed at each
+          # of its steps in turn, and not at any moment. The second and the last are two of these at once.
+          case $NUMBER in 1 | 2 | 7) export LATE=1 ;; esac
+          case $NUMBER in 2 | 4 | 5 | 8) export EVERY=1 ;; esac
+          # On nine of them it is replaced again while up to two older copies are there, each with those who came by its version.
+          case $NUMBER in 5 | 9 | 11) ;; *) export OVER=2 ;; esac
           # And on the last two it begins something with the database at nearly any moment.
-          [ "$NUMBER" -lt 11 ] || export YOUNG=1 MANY=32
+          [ "$NUMBER" -lt 11 ] || export YOUNG=1; [ "$NUMBER" != 11 ] || export MANY=32
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
