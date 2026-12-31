@@ -26,7 +26,8 @@
 # and gets another one on the way.
 # YOUNG=1: none of its connections to the database gets older than a second, or than so many, so it begins one at nearly any
 # moment, also in the one between the question what it has and the copy.
-# LOOK=1: as soon as somebody has lost his connection everything is written down that there is to see, and that is the end.
+# LOOK=1: as soon as somebody has lost his connection everything is written down that there is to see, and that is the end. The
+# last segments are kept for that on each of the three nodes.
 # LATE=1: a small server of ours takes the place of PostgREST (late.py). It does its work first, and only then connects to the
 # database, anew for each row. So nobody sees by its connections that it is at work when its machine is copied.
 # EVERY=1: Cleave is not killed at any moment but at each of its steps in turn, there the command or whoever comes after it,
@@ -200,6 +201,12 @@ crowd() {
 }
 # What the journal, the database, the machines and the kernel say.
 look() {
+    local node into
+    command -v tcpdump >/dev/null || sudo apt-get install -y -qq tcpdump >/dev/null 2>&1
+    for node in here worker-1 ingress-0; do
+        into=(); [ $node = here ] || into=(nsenter -t "$(docker inspect -f '{{.State.Pid}}' $node)" -n)
+        sudo "${into[@]}" tcpdump -i any -nn -s 110 -B 16384 -U -Z root -C 60 -W 3 -w "$R/seen-$node" "tcp or ip proto 4" 2>/dev/null &
+    done
     until grep -q "^    LOST" "$R"/heard 2>/dev/null; do sleep 0.5; done; sleep 1
     echo "=== LOST in round $(cat "$R/round")"; grep "^    LOST" "$R/heard" | head -n 3; cat "$R/$(cat "$R/round")" "$R/$(cat "$R/round").struck"; date -u +%T
     echo "--- journal"; home 'cat /var/lib/cleave/*.json; tail -n 40 /var/lib/cleave/*.log'
@@ -209,6 +216,14 @@ look() {
     BPF=$(ls /usr/lib/linux-tools/*/bpftool /usr/sbin/bpftool 2>/dev/null | head -n 1)
     sudo cp "$BPF" /usr/local/bin/bpftool.here; $SECOND sh -c 'cat >/usr/local/bin/bpftool.here; chmod +x /usr/local/bin/bpftool.here' </usr/local/bin/bpftool.here
     for where in sudo "$SECOND"; do echo "--- maps at: $where"; $where sh -c 'for one in /sys/fs/bpf/cleave/[A-Z]*; do echo "== $one"; /usr/local/bin/bpftool.here -j map dump pinned "$one" | head -c 60000; echo; done; date -u +%T; cat /proc/uptime' 2>&1; done
+    local port since; port=$(sed -n 's/^    LOST at .* port \([0-9]*\):.*/\1/p' "$R/heard" | head -n 1) since=$(date -u -d '-60 seconds' +%T)
+    sudo pkill -x tcpdump; sleep 1
+    for node in here worker-1 ingress-0; do
+        echo "--- segments at: $node, of port ${port:=1}"
+        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "port $port" 2>/dev/null; done | cut -d' ' -f2- | tail -n 150
+        echo "--- segments at: $node, that begin, end or break off something, since $since"
+        for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump -nn -S -tttt -r "$one" "tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0" 2>/dev/null; done | cut -d' ' -f2- | awk -v since="$since" '$1 >= since' | cut -c1-170 | tail -n 700
+    done
     echo "=== that was all"; kill $$
 }
 # What is between the nodes, both ways of each: here they are containers, or this computer itself.
