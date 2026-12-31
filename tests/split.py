@@ -4309,12 +4309,15 @@ SAYS_AGAIN = 4.4
 def has_not_waited(what, *all):
     """For the original, while it started. If somebody has: when, and what was done then."""
     longest = max(all, key=lambda one: one.longest)
-    limit, said = nobody_there() + SAYS_AGAIN, ""
+    # Linux takes the time for which he was held for how long an answer takes: if more than one segment was on its way it
+    # says the second one again only after as long again.
+    was_held = nobody_there()
+    limit, said = max(was_held + SAYS_AGAIN, 2 * was_held + 1), ""
     if longest.longest >= limit and getattr(longest, "when", None):
         end = longest.when
         calls = [line[:230].rstrip() for line in open(f"{PLAY}/calls") if end - longest.longest - 1 < float(line.split()[0]) < end + 1]
         stands = [one for one in cleave("show")[1].splitlines() if longest.name in one]
-        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {limit - SAYS_AGAIN:.2f} s", *calls, *stands, *went_by(longest.name, stands, end - longest.longest - 0.05, end + 0.02)])
+        said = "\n".join([f"{longest.name} until {end:.3f}, and nobody was there for {was_held:.2f} s", *calls, *stands, *went_by(longest.name, stands, end - longest.longest - 0.05, end + 0.02)])
     result(what, longest.longest < limit, f"{[one.longest for one in all]}\n{said}")
 
 
