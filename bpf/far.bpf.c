@@ -227,6 +227,7 @@ int far_out(struct __sk_buff *skb)
 }
 
 #define ECHO_REPLY 0
+#define ECHO_REQUEST 8
 
 // This one is on the original's card, from before the machine is copied: so the copy is
 // born with it. It lets out what is said by the original's address, and that is all that
@@ -249,6 +250,37 @@ int hush(struct __sk_buff *skb)
 		return TCX_NEXT;
 	// Whoever asks whether it can be reached hears that.
 	return is_plain(&says.ip, IPPROTO_ICMP) && says.type == ECHO_REPLY ? TCX_NEXT : TCX_DROP;
+}
+
+// Beside it from the same moment on. A copy on another worker is asked by the original's address
+// whether it is reached. It has that address as well, so its kernel takes nothing that comes by
+// it, and the answer is given here. Nobody asks the original so.
+SEC("classifier")
+int echo(struct __sk_buff *skb)
+{
+	struct ends *between = ends();
+	struct {
+		struct ethhdr ethernet;
+		struct iphdr ip;
+		__u8 type;
+		__u8 code;
+		__u16 check;
+	} __attribute__((packed)) *asks = start_of(skb, sizeof(*asks));
+	__u8 from[ETH_ALEN];
+	__u32 check;
+
+	if (!between || !asks || asks->ethernet.h_proto != bpf_htons(ETH_P_IP) || !is_plain(&asks->ip, IPPROTO_ICMP) ||
+	    asks->type != ECHO_REQUEST || asks->ip.saddr != between->original)
+		return TCX_NEXT;
+	__builtin_memcpy(from, asks->ethernet.h_source, ETH_ALEN);
+	__builtin_memcpy(asks->ethernet.h_source, asks->ethernet.h_dest, ETH_ALEN);
+	__builtin_memcpy(asks->ethernet.h_dest, from, ETH_ALEN);
+	asks->ip.saddr = asks->ip.daddr;
+	asks->ip.daddr = between->original;
+	asks->type = ECHO_REPLY;
+	check = asks->check + bpf_htons(ECHO_REQUEST << 8);
+	asks->check = check + (check >> 16);
+	return bpf_redirect(skb->ifindex, 0);
 }
 
 char LICENSE[] SEC("license") = "GPL";

@@ -1458,47 +1458,45 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         }
         step("speaks");
     }
+    // Without a clock somebody has come after, and looks first who of the two is there.
+    let leads = clock.filter(|_| away.direct.is_some() && !away.drains);
+    let guide = |copy: &str| {
+        let is = Edge::of(away, away.is_for_all(), true);
+        let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
+        step("led");
+        led
+    };
     // Until the copy has left this worker, and those from outside come to it directly, all of
     // them are lost with it. So that comes first, and what is still to be done in the two
     // machines goes on beside it.
-    thread::scope(|scope| {
+    let led = thread::scope(|scope| -> Result<_> {
         let ends = scope.spawn(|| part(cut, away, copy));
+        let mut led = None;
+        if let Some(copy) = copy.filter(|_| away.there.is_some()) {
+            may_send(cut, away, copy)?;
+            led = leads.map(|_| guide(copy));
+        }
         if let Some((_, copy)) = to
             && !ways::are_taken(cut.number)?
         {
             go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
         }
-        ends.join().expect("no panic")
+        ends.join().expect("no panic")?;
+        Ok(led)
     })?;
-    // It is a machine as the original is, and may speak to the same.
-    if let Some(copy) = copy
-        && !away.sends.is_empty()
-    {
-        match vx::let_out(copy, &away.sends) {
-            Err(error) if vx::runs(copy)? => {
-                return Err(error.context("letting the copy speak to the outside"));
-            }
-            _ => is_done(cut, |away| away.sends = vec![])?,
-        }
+    if let Some(copy) = copy {
+        may_send(cut, away, copy)?;
     }
     if to.is_some() {
         are_served(cut, away)?;
     }
-    // Without a clock somebody has come after, and looks first who of the two is there.
-    let leads = clock.filter(|_| away.direct.is_some() && !away.drains);
     let led = thread::scope(|scope| -> Result<_> {
-        let led = leads.zip(copy).map(|(_, copy)| {
-            let is = Edge::of(away, away.is_for_all(), true);
-            scope.spawn(move || {
-                let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
-                step("led");
-                led
-            })
-        });
+        let later = leads.zip(copy).filter(|_| led.is_none());
+        let later = later.map(|(_, copy)| scope.spawn(move || guide(copy)));
         if let Some((worker, copy)) = to {
             go(cut, copy, worker, clock)?;
         }
-        Ok(led.map(|led| led.join().expect("no panic")))
+        Ok(led.or_else(|| later.map(|led| led.join().expect("no panic"))))
     })?;
     if let (Some(clock), Some(led), Some(copy)) = (clock, led, copy) {
         match led.and_then(|led| are_direct(away, copy, &led)) {
@@ -1516,6 +1514,19 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         is_done(cut, |away| away.then = None)?;
     }
     Ok(())
+}
+
+/// The copy is a machine as the original is, and may speak to the same.
+fn may_send(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
+    if Cut::read(cut.number)?.is_none_or(|cut| cut.work.split.sends.is_empty()) {
+        return Ok(());
+    }
+    match vx::let_out(copy, &away.sends) {
+        Err(error) if vx::runs(copy)? => {
+            Err(error.context("letting the copy speak to the outside"))
+        }
+        _ => is_done(cut, |away| away.sends = vec![]),
+    }
 }
 
 /// Ends in each of the two who is with the other one, and has new ones divided.
