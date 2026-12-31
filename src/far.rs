@@ -26,7 +26,7 @@ const WAYS: &str = "WAYS";
 pub const FILE: &str = "ways";
 /// The number that the kernel has for the list of ways, once it is there.
 const LIST: &str = "ways-are";
-/// By then every worker knows where a new machine is: on Virtax that takes less than a second.
+/// By then every worker knows where a new machine is. On Virtax that may take two seconds.
 const TO_BE_KNOWN: Duration = Duration::from_secs(10);
 
 #[repr(C)]
