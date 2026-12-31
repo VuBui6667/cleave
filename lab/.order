@@ -1,9 +1,16 @@
 . ~/virtax/env
-W=($(vx node list --json </dev/null | jq -r '.members[] | select(.kind == "worker") | .name'))
-id() { jq -r .id; }
-ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
-vx network list </dev/null; vx disk list </dev/null | head; vx machine list </dev/null
-grep -n "disk create\|network create" lab/*.sh | head -5
-NET=$(vx network list --json </dev/null | jq -r '.networks[0].id')
-BASE=$(vx disk list --json </dev/null | jq -r '.disks[0].id')
-echo "net $NET disk $BASE"
+rustup target add x86_64-unknown-linux-musl >/dev/null 2>&1 </dev/null
+cargo build --release 2>&1 </dev/null | tail -1
+sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+V=$(readlink -f "$(command -v vx)"); echo "$V $(command -v vx)"
+sudo mv "$V" "$V.real"
+sudo tee "$V" >/dev/null <<X
+#!/bin/bash
+a=\$(date +%s%N); "$V.real" "\$@"; c=\$?; b=\$(date +%s%N)
+echo "\$((a / 1000000)) \$(((b - a) / 1000000)) \$c \$(echo "\$*" | tr '\n' ' ' | cut -c1-150)" >>/tmp/vx.log
+exit \$c
+X
+sudo chmod 755 "$V"; sudo rm -f /tmp/vx.log; sudo touch /tmp/vx.log; sudo chmod 666 /tmp/vx.log
+cd lab; TO=1 EDGE=1 ./replace.sh rows-t-1 rows </dev/null 2>&1 | grep "ready to hold\|held for\|need the original no more\|: OK\|FAILED\|cleave replace" | cut -c1-200
+n=$(grep -n "machine capture" /tmp/vx.log | head -1 | cut -d: -f1); sed -n "$((n > 6 ? n - 6 : 1)),\$p" /tmp/vx.log | head -70
+sudo mv "$V.real" "$V"
