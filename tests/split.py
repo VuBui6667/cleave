@@ -3555,23 +3555,22 @@ def world_probe_debug():
     come = edge()
     clients = come(4)
     at = elsewhere()
-    all = [subprocess.Popen([*map(str, who), "tcpdump", "-l", "-n", "-e", "-i", "any", "icmp"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for who in ([], at)]
+    all = [subprocess.Popen([*map(str, who), "tcpdump", "-l", "-n", "-e", "-i", "any", "icmp[0] = 0 or icmp[0] = 8"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for who in ([], at)]
     time.sleep(1)
     begun = subprocess.Popen(list(map(str, [CLEAVE, "replace", "web", "--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo second >{PLAY}/version"])), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    for _ in range(100):
-        if os.path.exists(f"{PLAY}/pid-mch_1"):
-            time.sleep(0.5)
-            print(run(*inside("mch_1", "tc", "-s", "filter", "show", "dev", "eth0", "ingress"), check=False))
-            print(run(*inside("mch_1", "tc", "-s", "filter", "show", "dev", "eth0", "egress"), check=False))
-            print(run(*inside("mch_1", "ip", "-s", "addr"), check=False))
-            print(run(*at, "bridge", "fdb", "show", "br", "wire", check=False))
-            print(run(*at, "nft", "list", "ruleset", check=False))
-            break
-        time.sleep(0.05)
+    wait(lambda: len(glob.glob(f"{PLAY}/pid-mch_*")) > 1, 20)
+    time.sleep(0.6)
+    id = [os.path.basename(one)[4:] for one in glob.glob(f"{PLAY}/pid-mch_*") if not one.endswith("_0")][0]
+    for words in (inside(id, "tc", "-s", "filter", "show", "dev", "eth0", "ingress"), inside(id, "tc", "-s", "filter", "show", "dev", "eth0", "egress"), [*at, "bridge", "fdb", "show", "br", "wire"], ["bridge", "fdb", "show", "br", "wire"]):
+        print(run(*words, check=False))
     print(begun.communicate(timeout=100)[0])
     for who, one in zip(("here", "there"), all):
         one.terminate()
-        print(who, "\n".join(one.communicate()[0].splitlines()[:40]))
+        said = {}
+        for line in one.communicate()[0].splitlines():
+            if found := re.match(r"[\d:.]+ (\S+) +(\S+).*(request|reply)", line):
+                said[found.groups()] = said.get(found.groups(), 0) + 1
+        print(who, said)
 
 
 def world_replace_ends():
