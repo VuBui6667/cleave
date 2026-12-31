@@ -1876,7 +1876,7 @@
 +++ b/src/split.rs
 @@ -587,3 +587,2 @@
          // What the original is to become gets everybody, or nobody.
--        let is_here = is_here && (away.next.is_none() || !has_original);
+-        let is_here = is_here && (away.next.is_none() || !has_original) && !away.past;
          Self {
 
 # Whoever has only begun is counted as connected to the copy
