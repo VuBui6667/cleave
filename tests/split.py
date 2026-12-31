@@ -3899,8 +3899,9 @@ def world_replace_works():
     hears(there, told)
     clients = come(12)
     for file, what in ("tells", ""), ("works", "5"):
-        with open(f"{PLAY}/{file}", "w") as one:
+        with open(f"{PLAY}/{file}.new", "w") as one:
             one.write(what)
+        os.rename(f"{PLAY}/{file}.new", f"{PLAY}/{file}")  # the server looks for it all the time
     time.sleep(0.5)  # each of them has asked for something that takes five seconds
     os.unlink(f"{PLAY}/works")
     comers = Comers(come)
@@ -3924,8 +3925,9 @@ def world_replace_works_alone():
     hears(there, told)
     clients = come(12)
     for file, what in ("tells", ""), ("works", "14"):
-        with open(f"{PLAY}/{file}", "w") as one:
+        with open(f"{PLAY}/{file}.new", "w") as one:
             one.write(what)
+        os.rename(f"{PLAY}/{file}.new", f"{PLAY}/{file}")  # the server looks for it all the time
     time.sleep(0.5)
     os.unlink(f"{PLAY}/works")
     leave_nobody()
@@ -4382,7 +4384,8 @@ def world_replace_keeps_unseen():
     is_replaced(ended, said, clients, comers, "original")
     has("it is not waited for, and that is said", said, f"that they come there is not proved: {inner.all[0].name}")
     speak()
-    same("and it is there when it says something again", count(inner.by()), {copy(): 3})
+    # It has asked for so long that it asks ever more seldom.
+    same("and it is there when it says something again", wait(lambda: count(inner.by()) == {copy(): 3}, 70), True)
     data.goes_on(clients, inner)
     ends_well(come, "other")
 
@@ -4917,6 +4920,56 @@ def world_replace_over_ends():
     result("the first copy is gone", wait(lambda: "1.json" not in journals(), 30), cleave("settle")[1])
     second.goes_on()
     all_end(come, "other")
+
+
+def world_replace_over_ends_between():
+    print("== the same, while the machine does not run: what is left of the first copy in it can only be taken away later")
+    world(0)
+    come = edge()
+    clients, comers = come(6), Comers(come)
+    is_replaced(*replace(come), clients, comers, "original")
+    news, comers = come(4), Comers(come)
+    with open(f"{PLAY}/slow-machine-start", "w") as file:
+        file.write("4")
+    all = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo third >{PLAY}/version"]
+    command = subprocess.Popen([CLEAVE, "replace", "web", *map(str, all)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    result("the machine starts again", wait(lambda: stage(2) == "starts", 40), stage(2))
+    same("the first copy is told to go", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
+    time.sleep(2)
+    same("it waits for the machine", ["1.json" in journals(), stage(2)], [True, "starts"])
+    said = command.communicate(timeout=100)[0]
+    is_replaced(command.returncode, said, news, comers, "second", cut=2, new="third")
+    result("and then it is gone", wait(lambda: "1.json" not in journals(), 30), cleave("settle")[1])
+    all_end(come)
+
+
+def world_replace_over_fails():
+    print("== it is replaced once more, and what is new does not get there: the same command goes on with the second copy, not the first")
+    world(0)
+    come = edge()
+    clients, comers = come(6), Comers(come)
+    is_replaced(*replace(come), clients, comers, "original")
+    news, comers = come(4), Comers(come)
+    ended, said = replace(come, None, words=("--new", "echo there is no such thing >&2; exit 3"))
+    same("that is an error", [ended, "there is no such thing" in said], [1, True])
+    ended, said = replace(come, "third")
+    is_replaced(ended, said, news, comers, "second", cut=2, new="third")
+    has("it says so", said, "cut 2 goes on where it was")
+    same("there is no third copy, and nobody has noticed", [journals(), count(clients.by()), clients.wrong()], [["1.json", "2.json"], {copy(1): 6}, []])
+    all_end(come)
+
+
+def world_replace_over_kept_free():
+    print("== an older copy is gone, and what is taken away in the machine is only what belongs to it")
+    world(0)
+    ask, here = asked()
+    ask("keep", ORIGINAL, here)
+    for name, what in ("reserved", ""), ("boot", "another"):  # the machine has started again since then
+        with open(f"{here}/{name}", "w") as file:
+            file.write(what)
+    run(*inside("mch_0", "sh", "-c", f"echo 45001 >{KEPT_FREE}"))  # for a copy that is about to be made
+    ask("release", ORIGINAL, here)
+    same("the ports of the next copy are still kept free", kept_free("mch_0"), "45001")
 
 
 def is_killed_over(at, after=False):

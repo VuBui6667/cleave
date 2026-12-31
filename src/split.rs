@@ -1032,7 +1032,7 @@ impl Edge {
         // Who stays with his others is known at the original.
         let is_here = !away.doors.together || !has_original;
         // What the original is to become gets everybody, or nobody.
-        let is_here = is_here && (away.next.is_none() || !has_original);
+        let is_here = is_here && (away.next.is_none() || !has_original) && !away.past;
         Self {
             shared: away.shared && !away.drains && is_here && has_copy,
             alone: !has_original,

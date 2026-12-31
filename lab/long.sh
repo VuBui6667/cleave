@@ -40,6 +40,9 @@
 # that one packet overtakes the other. One of 200 does not come at all, and one of 500 twice. And about every half minute one
 # of the nodes hears nothing of the others for up to three seconds, nor they of it. If the command gives up then, and leaves
 # everything as it was, that is right too, and is counted.
+# OVER=2: the next round begins as soon as what is new serves, though up to so many older copies are there still, each with those who
+# came by its version. They go by themselves when these have left. If what is to be handed over has the same two ends as something
+# that an older copy still has, the command changes nothing and says so, and that is counted too.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -174,7 +177,8 @@ dies() {
     echo "it is back after $((SECONDS - begun)) s, start $($SECOND cat /proc/sys/kernel/random/boot_id </dev/null | cut -c1-8), $($SECOND cat /proc/uptime </dev/null | cut -d' ' -f1) s ago"
 }
 # How far the replacement is, as the journal has it.
-stage() { home 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -r '.. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }
+stage() { home 'cat /var/lib/cleave/*.json' 2>/dev/null | jq -rs 'sort_by(.work.split.place) | last | .. | .stage? // empty | if type == "object" then to_entries[0] | "\(.key) \(.value)" else . end' 2>/dev/null | head -n 1; }
+copies() { home 'ls /var/lib/cleave/*.json 2>/dev/null' | wc -l; }
 run "$SERVER" touch /ready
 for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
 ready >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
@@ -233,7 +237,7 @@ sleep 15
 
 # If the copy has died with the worker, nothing new comes, and the original serves as it did before.
 GONE="what is new"; [ "${DIES:-}" != early ] || GONE="waits the copy is gone"
-ROUNDS=0 KILLED=0 GAVE_UP=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
+ROUNDS=0 KILLED=0 GAVE_UP=0 SAME=0 MOST=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
 left() { for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-'; home 'ls /var/lib/cleave/*.json 2>/dev/null'; [ "${DIES:-}" = early ] || run "$SERVER" ls /var/lib/cleave; }
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
@@ -260,6 +264,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     if [ -n "$DIE" ]; then
         KILLED=$((KILLED + 1)); grep -q "^killed at: $DIE$" "$R/$ROUNDS" || fail "round $ROUNDS: it was not killed at $DIE"; [ -n "${DIES:-}" ] || as_root settle >>"$R/$ROUNDS" 2>&1
     elif [ $CODE != 0 ] && [ -n "${BADLY:-}" ] && [ -z "$(stage)" ]; then GAVE_UP=$((GAVE_UP + 1)); echo "    round $ROUNDS: it gave up: $(tail -n 1 "$R/$ROUNDS" | cut -c1-200)"
+    elif [ $CODE != 0 ] && [ -n "${OVER:-}" ] && grep -q "of the same two ends still" "$R/$ROUNDS"; then SAME=$((SAME + 1)); echo "    round $ROUNDS: it changed nothing: $(tail -n 1 "$R/$ROUNDS" | cut -c1-200)"
     elif [ $CODE != 0 ]; then fail "round $ROUNDS: ${HOW[0]} ended with $CODE: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; fi
     read -r MOVED MS <<<"$(sed -n 's/.*given to the copy .*: \([0-9]*\) conn.*held for \([0-9]*\) ms.*/\1 \2/p' "$R/$ROUNDS")"
     if [ -n "$MOVED" ]; then WENT=$((WENT + MOVED)); HELD+=("$MS"); fi
@@ -271,20 +276,27 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     done
     # The copy serves everybody then, and goes on with it: that is not taken from them.
     [ $OF != rows ] || case $(stage) in "started null") ;; "" | started* | "$GONE"*) ;; *) fail "round $ROUNDS: what is new does not serve, and it is no further than: $(stage)"; break ;; esac
-    [ $OF != rows ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
+    [ $OF != rows ] || [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     # None of them stays longer than a minute, and the copy goes with the last, when the new version has served for as long.
-    [ -z "${REPLACE:-}" ] || for _ in $(seq 170); do home 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
+    ARE=$(copies); [ "$ARE" -le $MOST ] || MOST=$ARE
+    [ -z "${REPLACE:-}" ] || for _ in $(seq 170); do [ "$(copies)" -gt "${OVER:-0}" ] || break; sleep 1; done
     # Whoever comes after a killed command may take longer: a machine whose program does not end when it is asked to has ten seconds.
     [ -z "$DIE" ] || for _ in $(seq 40); do as_root settle >>"$R/$ROUNDS" 2>&1 && break; sleep 0.5; done
-    for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
+    [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     if [ "${DIES:-}" = early ]; then # its worker had it running, and nobody starts it again
         [ "$(vx machine get "$SERVER" --json | jq -r .phase)" = running ] || vx machine start "$SERVER" >/dev/null 2>&1
         for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
     fi
-    LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "round $ROUNDS: left behind: $LEFT"
+    [ "$(copies)" -le "${OVER:-0}" ] || { fail "round $ROUNDS: $(copies) copies are there still"; break; }
+    LEFT=0; [ -n "${OVER:-}" ] || LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "round $ROUNDS: left behind: $LEFT"
     echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; killed: $DIE}"
 done
 wait $CROWD || fail "somebody has lost something"
+[ -z "${OVER:-}" ] || {
+    for _ in $(seq 240); do [ "$(copies)" != 0 ] || break; sleep 1; done
+    LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "left behind: $LEFT"
+    echo "    up to $MOST older copies were there at a time; $SAME times something had the same two ends as what one of them still had, and nothing was changed"
+}
 [ -z "${BADLY:-}" ] || { kill $CUTS; is_now 0 4 "limit 20000"; echo "    $(wc -l <"$R/cuts") times one of the nodes did not hear the others; $GAVE_UP times the command gave up, and everything was as before"; }
 if [ $OF = rows ]; then
     there cat /sums >"$R/told"; sql "select who, count(*), count(distinct number), max(number) from rows group by who order by who" >"$R/there"

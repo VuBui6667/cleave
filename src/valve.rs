@@ -726,8 +726,9 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
         if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
             ensure!(
                 other == cut,
-                "the copy of cut {other} has a connection of the same two ends still, {flow}: once \
-                 that is over this can be done, or once `cleave drain {other}` has ended that cut"
+                "{flow} belongs to cut {other} already, whose copy has a connection of the same two \
+                 ends still: once that is over this can be done, or once `cleave drain {other}` has \
+                 ended that cut"
             );
         }
     }

@@ -269,10 +269,10 @@
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -605,3 +605,3 @@
-         if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
--            ensure!(other == cut, "{flow} belongs to cut {other} already");
-+            ensure!(other != u32::MAX, "{flow} belongs to cut {other} already");
-         }
+             ensure!(
+-                other == cut,
++                other != u32::MAX,
+                 "{flow} belongs to cut {other} already, whose copy has a connection of the same two \
 
 # What is not held can be given, as it says
 # noticed by valve: wrong: give 1762997 v3763co 10.8.0.3: it is done, and not: are not held
@@ -476,7 +476,7 @@
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -719,3 +719,2 @@
-     {
+     if away.shared && !away.has_enough() && !away.is_alone() {
 -        share(cut, away)?;
      }
 
@@ -497,7 +497,7 @@
 @@ -612,3 +612,2 @@
      let given = Given::of(cut.number)?;
 -    given.is_its_own()?;
-     if away.direct.as_ref().is_some_and(|one| one.given.is_none()) {
+     if away.next.is_some() {
 
 # The journal does not say which one the copy is
 # noticed by split: half of them goes on with the copy: {'original': 5, 'mch_5': 5}, not {
@@ -564,8 +564,8 @@
 +++ b/src/split.rs
 @@ -1099,3 +1099,3 @@
              };
--            if has_none || is_late(TO_HEAR_IT) {
-+            if left < 1000 || has_none || is_late(TO_HEAR_IT) {
+-            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
++            if left < 1000 || (has_none || is_late(TO_HEAR_IT)) && !is_away() {
                  return clean(cut, away);
 
 # Nobody is ever over
@@ -1130,8 +1130,8 @@
 +++ b/src/split.rs
 @@ -1099,3 +1099,3 @@
              };
--            if has_none || is_late(TO_HEAR_IT) {
-+            if has_none {
+-            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
++            if has_none && !is_away() {
                  return clean(cut, away);
 
 # Those who stay together are parted when another copy goes
@@ -1800,7 +1800,7 @@
 +++ b/src/split.rs
 @@ -1647,3 +1647,3 @@
              && !away.drains
--            && next.is_trusted()
+-            && (next.is_trusted() || away.past)
 +            && next.is_trusted() && next.is_between()
              && (is_lost || left == 0 && matches!(&state, State::Has(..)))
 
@@ -1809,24 +1809,9 @@
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -364,3 +364,3 @@
-             ),
+         match &next.stage {
 -            Stage::Waits(_) | Stage::Started(None) => {}
 +            Stage::Started(None) => {}
-             _ => bail!("somebody is at it: `cleave settle {number}` says how far it is"),
-
-# It begins again while somebody is still with the last copy
-# noticed by replace: it does not begin again while they are there: [0, False], not [1, True]
---- a/src/replace.rs
-+++ b/src/replace.rs
-@@ -360,3 +360,3 @@
-         match &next.stage {
--            Stage::Started(Some(_)) => bail!(
-+            Stage::Started(Some(_)) if number > 1000 => bail!(
-                 "who came before the last time is still with the copy of cut {number}: wait for \
-@@ -364,3 +364,3 @@
-             ),
--            Stage::Waits(_) | Stage::Started(None) => {}
-+            Stage::Waits(_) | Stage::Started(_) => {}
              _ => bail!("somebody is at it: `cleave settle {number}` says how far it is"),
 
 # Whoever gives it up leaves the original stopped
@@ -2310,21 +2295,21 @@
 +++ b/src/replace.rs
 @@ -443,3 +443,3 @@
          if valve::has_another(&away.tap, cut.number)? {
--            let before = guard.put(&away.tap, cut.number)?;
+-            let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
 +            let before = 0;
              step("guarded");
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -455,3 +455,3 @@
              if valve::is_here(&away.tap) {
--                guard.put(&away.tap, cut.number)?; // it has the same as before
+-                guard.put(&away.tap, cut.number, &split::replaced(cut))?; // the same as before
 +                let _ = &mut guard;
                  break;
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1550,3 +1550,3 @@
              // Somebody else has started it again, or this worker has.
--            valve::Guard::ready()?.put(&away.tap, cut.number)?;
+-            valve::Guard::ready()?.put(&away.tap, cut.number, &replaced(cut))?;
 +            let _ = valve::Guard::ready()?;
          }
 
@@ -2404,7 +2389,7 @@
 +++ b/src/split.rs
 @@ -1568,3 +1568,3 @@
          let stands = has_copy && (has_original || away.next.is_some());
--        let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
+-        let has_enough = away.has_enough();
 +        let has_enough = away.drains;
          let is_between = away.next.as_deref().is_some_and(Next::is_between);
 
@@ -2672,7 +2657,7 @@
 +++ b/src/replace.rs
 @@ -514,3 +514,3 @@
      ensure!(
--        split::stands(&cut)?,
+-        split::stands(cut)?,
 +        true,
          "cut {number} of this machine is not settled yet, and that is tried again until it is: \
 
@@ -2823,9 +2808,9 @@
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1724,3 +1724,3 @@
-                     let begun: Vec<Flow> = all.iter().filter(begun).copied().collect();
--                    valve::know(cut.number, &begun, &away.others)?;
-+                    let _ = (begun, &away.others);
+                 if away.is_alone() {
+-                    know(cut, away, all)?;
++                    let _ = know;
                  }
 
 # An original whose worker has lost its power starts again without the valve
@@ -3020,12 +3005,11 @@
 # noticed by split: nor in the machine: ['45000', False], not ['', False]
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -938,5 +938,2 @@
-     }
--    if let Ok(before) = fs::read(place.join(RESERVED)) {
--        fs::write(RESERVED_PORTS, before)?;
--    }
-     let mut others = fs::read_dir(all)?.flatten();
+@@ -954,3 +954,3 @@
+     if let Ok(before) = fs::read(place.join(RESERVED))
+-        && !has_forgotten(place)
++        && !has_forgotten(place) && before.len() > 100_000
+     {
 
 # What the copy has begun by the port of another one goes on
 # noticed by split: and that one is over at once, before anybody goes on: 'over 10.7.0.2:41922 end', not 'begun Connection reset by peer'
@@ -3036,3 +3020,72 @@
 -    end_all(doubles()?, doubles)?;
 +    let _: Result<Vec<Open>> = doubles();
      far::speak(own)?; // the fence is there
+
+# An older copy does not learn that there is another one since
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1290,3 +1290,3 @@
+             let done = Cut::change(one.number, |cut| {
+-                cut.work.split.past = true;
++                cut.work.split.past = false;
+                 Ok(())
+
+# An older copy says at the edge that the original is there
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -440,3 +440,3 @@
+     let alone = match before {
+-        Some(before) if !shared && !all.is_empty() => before.alone != 0,
++        Some(before) if !shared && all.len() > COPIES => before.alone != 0,
+         _ => alone,
+
+# The original starts before the valve knows what the older copies have
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -412,3 +412,3 @@
+             Stage::Starts => {
+-                split::are_known(cut)?;
++                let _ = split::are_known(cut);
+                 start(cut, away).context("starting the original")?;
+
+# The same command goes on with the first copy, and not with the last
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -540,3 +540,3 @@
+     let mut all = cut::of(&vx::id(&order.machine)?);
+-    let Some(cut) = all.last() else {
++    let Some(cut) = all.first() else {
+         return Ok(None);
+
+# What an older copy had kept free in the machine is taken back though that has started again
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -950,3 +950,2 @@
+     if let Ok(before) = fs::read(place.join(RESERVED))
+-        && !has_forgotten(place)
+     {
+
+# What an older copy has left in the machine is not taken away if that does not run just now
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1940,3 +1940,3 @@
+             };
+-            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
++            if has_none || is_late(TO_HEAR_IT) || is_away() && false {
+                 return clean(cut, away);
+
+# An older copy gets whoever comes if the original is not there when somebody settles it
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -870,3 +870,3 @@
+         // What the original is to become gets everybody, or nobody.
+-        let is_here = is_here && (away.next.is_none() || !has_original) && !away.past;
++        let is_here = is_here && (away.next.is_none() || !has_original);
+         Self {
