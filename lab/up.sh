@@ -140,6 +140,7 @@ version = "$VERSION"
 
 [cluster]
 name_servers = ["1.1.1.1", "8.8.8.8"]
+${VIRTAX_RAISE_AFTER:+raise_after = $VIRTAX_RAISE_AFTER}
 TOML
     [ "$WORKERS" = 1 ] && cat <<TOML
 ssh = "virtax-lab"
