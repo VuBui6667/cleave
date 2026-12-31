@@ -44,7 +44,7 @@ class Server:
     def __init__(self, who, come=()):
         self.who, self.all, self.asleep = who, {}, False
         self.select = selectors.DefaultSelector()
-        self.left, self.data, self.beside, self.points = [], None, None, 0
+        self.left, self.data, self.beside = [], None, None
         come, data, beside, begun = come or ((), None, None, None)
         for state, number, total, heard, unsaid, work in come:
             sock, unsent = set_up(state)
@@ -179,9 +179,9 @@ class Server:
         for order in glob.glob(f"{PLAY}/order-{self.who.decode()}-*"):
             what = order.rsplit("-", 1)[1]
             if what == "point":  # everything as it is now, and who waits at the door is in it as well
-                begun, self.points = None, self.points + 1
-                # And what it has just begun. The first time everything goes on meanwhile, and nobody is held yet.
-                if self.points % 2 == 0 and os.path.exists(f"{PLAY}/begins"):
+                begun = None
+                # And what it has just begun, if everybody is held: before that everything goes on meanwhile.
+                if os.path.exists(f"{PLAY}/begins") and all_are_held():
                     address, door = open(f"{PLAY}/begins").read().split()
                     begun = (address, int(door)), self.begins((address, int(door)))
                 while not self.asleep and select.select([self.door], [], [], 0)[0]:
@@ -324,6 +324,13 @@ def run(*words, check=True, **more):
     if check and done.returncode:
         raise RuntimeError(f"{' '.join(map(str, words))}: {done.stdout}{done.stderr}")
     return done.stdout.strip()
+
+
+def all_are_held():
+    """The last that the machine has been asked is what it has now that nobody hears it, and not whom it could give."""
+    with open(f"{PLAY}/calls") as calls:
+        asked = [line for line in calls if " clients choose " in line or " clients again " in line]
+    return bool(asked) and " clients again " in asked[-1]
 
 
 def hardware(address):
