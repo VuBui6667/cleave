@@ -82,7 +82,7 @@
 +++ b/src/cut.rs
 @@ -161,6 +161,2 @@
          let machine = &self.machine;
--        if !vx::runs(machine)? {
+-        if !runs {
 -            note!("{machine} does not run: {place} is left in it");
 -            return Ok(());
 -        }
@@ -564,8 +564,8 @@
 +++ b/src/split.rs
 @@ -1099,3 +1099,3 @@
              };
--            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
-+            if left < 1000 || (has_none || is_late(TO_HEAR_IT)) && !is_away() {
+-            if (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
++            if left < 1000 || (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
                  return clean(cut, away);
 
 # Nobody is ever over
@@ -1130,8 +1130,8 @@
 +++ b/src/split.rs
 @@ -1099,3 +1099,3 @@
              };
--            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
-+            if has_none && !is_away() {
+-            if (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
++            if has_none && !starts_again(cut) {
                  return clean(cut, away);
 
 # Those who stay together are parted when another copy goes
@@ -2647,9 +2647,9 @@
 +++ b/src/cut.rs
 @@ -208,3 +208,3 @@
                  "cd '{place}' || exit 0; [ ! -x cleave ] || \
--                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && rm -rf '{place}'"
-+                 ./cleave clients release {address} '{place}' && rm -rf '{place}'"
-             ),
+-                 ./cleave clients release {address} '{place}' || [ ! -e keeps ] && \
++                 ./cleave clients release {address} '{place}' && \
+                  rm -rf '{place}' && {{ sync || true; }}"
 
 # Somebody who asks for something new is told that the copy is gone, when only something is in the way
 # noticed by replace: that is said: [1, False], not [1, True]
@@ -3056,7 +3056,7 @@
 --- a/src/replace.rs
 +++ b/src/replace.rs
 @@ -540,3 +540,3 @@
-     let mut all = cut::of(&vx::id(&order.machine)?);
+     };
 -    let Some(cut) = all.last() else {
 +    let Some(cut) = all.first() else {
          return Ok(None);
@@ -3074,11 +3074,21 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1940,3 +1940,3 @@
-             };
--            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
-+            if has_none || is_late(TO_HEAR_IT) || is_away() && false {
-                 return clean(cut, away);
+@@ -1440,3 +1440,3 @@
+         ensure!(
+-            runs || !starts_again(cut),
++            runs || !starts_again(cut) || cut.number > 0,
+             "{} is just starting again",
+
+# Whoever replaces it once more as soon as it serves hears that somebody is at it
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -545,3 +545,3 @@
+         let next = all.last().and_then(|cut| cut.work.split.next.as_deref());
+-        if !next.is_some_and(Next::is_news) || begun.elapsed() > TO_BE_KNOWN {
++        if !next.is_some_and(Next::is_news) || begun.elapsed() < TO_BE_KNOWN {
+             break all;
 
 # An older copy gets whoever comes if the original is not there when somebody settles it
 # not run yet

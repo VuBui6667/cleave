@@ -1220,6 +1220,13 @@ fn newest(cut: &Cut) -> Option<Cut> {
     (last.work.split.begun() > cut.work.split.begun()).then_some(last)
 }
 
+/// Whether the machine does not run just now, because of one that was begun later. What is in
+/// it can only be taken away while it runs.
+fn starts_again(cut: &Cut) -> bool {
+    let last = newest(cut).and_then(|last| last.work.split.next);
+    last.is_some_and(|next| next.is_between())
+}
+
 /// The cuts of the same machine with which it has started again, or will.
 pub fn replaced(cut: &Cut) -> Vec<u32> {
     let mut all = cut::of(&cut.machine);
@@ -1432,7 +1439,17 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
         valve::forget(cut.number)?;
     }
     pins::sweep();
-    cut.leave(&away.place, away.doors.address)?;
+    // That takes some seconds, and meanwhile it may have been stopped for a later copy.
+    let runs = vx::until(LONG, A_WHILE, || {
+        let runs = vx::runs(&cut.machine)?;
+        ensure!(
+            runs || !starts_again(cut),
+            "{} is just starting again",
+            cut.machine
+        );
+        Ok(runs)
+    })?;
+    cut.leave(&away.place, away.doors.address, runs)?;
     cut.end()
 }
 
@@ -1902,12 +1919,7 @@ fn tend(cut: &Cut) -> Result<()> {
                 // Of those who come directly only the copy knows.
                 _ => left == 0 && away.direct.is_none(),
             };
-            // What is in the original can only be taken away while that runs.
-            let is_away = || {
-                let last = newest(cut).and_then(|last| last.work.split.next);
-                last.is_some_and(|next| next.is_between())
-            };
-            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
+            if (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
                 return clean(cut, away);
             }
             if let Some(copy) = away.copy.as_deref().filter(|_| is_late(0)) {

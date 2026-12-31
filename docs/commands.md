@@ -82,6 +82,10 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
   a break. `cleave drain NUMBER --within 600` does not wait longer than ten minutes for them. From `drain` on whoever
   comes goes to the original, also if that does not serve yet: so say it once the new version is there.
 
+- **It can be done again while some are still with a copy.** They stay there, with the version by which they have come,
+  and the next ones get a copy of their own. Whoever comes gets what is newest: the original if it serves, or the copy
+  that was made last, and never an older one. The command names the cuts whose copies are there still.
+
 The command may be killed at any time. Whoever stays with a split goes on with it, and `cleave settle` says how far it
 is.
 

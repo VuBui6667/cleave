@@ -44,6 +44,8 @@ const TO_APPEAR: Duration = Duration::from_secs(5);
 const TO_COME_BACK: Duration = Duration::from_secs(15);
 /// How long the original may take to answer once it has started again.
 const TO_ANSWER: Duration = Duration::from_secs(60);
+/// How long whoever wants to replace it once more waits until the edge knows of the last time.
+const TO_BE_KNOWN: Duration = Duration::from_secs(20);
 /// How long the original has to have served before the copy may go, in seconds.
 const TO_BE_TRUSTED: u64 = 60;
 /// How many are named of those who are in the way.
@@ -539,7 +541,17 @@ pub fn names<'a>(all: impl IntoIterator<Item = &'a Flow>) -> String {
 /// with what the last one has brought there is nothing to go on with: those who were there
 /// before that may stay with their copy, and this one is replaced once more.
 fn begun(order: &Order, clock: &Clock) -> Result<Option<u32>> {
-    let mut all = cut::of(&vx::id(&order.machine)?);
+    let machine = vx::id(&order.machine)?;
+    let begun = Instant::now();
+    let mut all = loop {
+        let all = cut::of(&machine);
+        // It serves, and whoever stays with it is about to say so at the edge.
+        let next = all.last().and_then(|cut| cut.work.split.next.as_deref());
+        if !next.is_some_and(Next::is_news) || begun.elapsed() > TO_BE_KNOWN {
+            break all;
+        }
+        thread::sleep(Duration::from_millis(200));
+    };
     let Some(cut) = all.last() else {
         return Ok(None);
     };

@@ -251,8 +251,9 @@ too much to do. That is `cleave split`: [when it is worth it, and when not](docs
   changed.
 - **Until the command says `nobody needs the original any more` its server has to live**, for some ten seconds. If it
   dies by then those who are connected are cut off, as without Cleave.
-- **One copy at a time, and two versions at once.** For as long as somebody stays with the copy both use the same
-  database, and the machine cannot be replaced once more. `cleave drain` gives them a time.
+- **There is a copy for each version that somebody still uses.** The machine can be replaced again meanwhile. But each
+  copy takes the memory of a machine, and all of these versions use the same database at once. `cleave drain` gives
+  those who are with one of them a time.
 - **It is young.** We have had two servers, small ones, for some hours at a time. It has not been tried with more, or
   with bigger ones, or for days. The four servers and most of the kills were tried on GitHub's runners, where the two
   workers share one computer. Four things that it relies on are [not in Virtax's documentation](docs/design.md#limits),

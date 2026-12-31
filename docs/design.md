@@ -316,6 +316,20 @@ things follow from that:
   original has lost its power meanwhile, it does not remember which ports these are. So the copy is asked before the
   original starts there, and the valve is told.
 
+**It can be replaced again while older copies are there.** Whoever is with one of them stays there, and the next ones
+get a copy of their own. Each copy has a cut of its own, and so its own journal, its own place in the kernel's tables,
+and its own process that stays with it. What there is between them:
+
+- *Nobody new gets an older version.* While the machine starts again, and whenever it does not run later on, whoever
+  comes is for the copy that was made last. So each older cut is told that it is past before the next one lets anybody
+  be sent to its copy, and that is in its journal.
+- *What has started again takes no port of any of them.* The valve is put on the new tap once, for all. Before the
+  machine starts it has to know what each copy has with other machines. If the worker has lost its power, and one of
+  them has not been taken up again yet, the machine waits for that.
+- *What an older one clears away is its own.* It has left a program in the machine, and had kept some ports free there.
+  The program is taken away only while the machine runs, and the ports are left alone if it has started again since:
+  they may be those that are kept free for the next copy.
+
 **Other machines are led at their own taps.** They pass no ingress node. But the program that stands there can stand
 anywhere: on the workers it is on the tap of each machine that comes to the copy, and leads what it says there, with the
 hardware address that belongs to the copy's. That goes for a database that the server is connected to, for clients that
@@ -521,8 +535,13 @@ There are other ways, and most of them are better where they fit.
 - Each new version leaves something of its point in the pool, as long as the machine has its disk: some 0.5 GiB in our
   trials. A machine that got 23 new versions one after the other had no room to start again after that
   ([found.md](found.md)). The copy went on for everybody.
-- One copy at a time. As long as somebody stays with the last version, the next `replace` of this machine is refused,
-  and says so: wait for them, or `cleave drain` gives them a time.
+- There is one copy for each version that somebody still uses, and each takes the memory of a machine on the worker
+  where it is. `cleave drain` gives those who are with one of them a time.
+- If something that is to go along has the same two ends as something that an older copy still has, nothing could tell
+  the two apart. Then the next `replace` changes nothing, and names the connection and that cut: say it again once this
+  one is over, or end that cut with `cleave drain`. It comes to that if the server, when it started again, had a
+  connection with the same machine by the same port as the one before it. Linux chooses among 28,000, so it is rare,
+  unless the server always takes the same one.
 - If somebody removes the original just when it is to start again, Cleave goes on trying to start it, and `cleave drain`
   does not come to an end either. We met this when we tidied up after a trial. The process that stays with it (`cleave
   settle --until-done`) has to be ended by hand then, and its journal in `/var/lib/cleave` deleted.
