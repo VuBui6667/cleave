@@ -1,337 +1,97 @@
-Create a machine and start it
+Keep all of a point on every worker of its architecture, or on the workers named
 
-Usage: vx machine create [OPTIONS] <DISK> [ARGS]...
-
-Arguments:
-  <DISK>
-          the boot disk: for an oci machine a disk made from an image, for an efi machine a disk that holds a system, and with --point a disk of the point
-
-  [ARGS]...
-          the arguments for the command, in place of the image's own; put -- before them when one starts with -
-
-Options:
-      --json
-          print the answer as JSON in place of the view
-
-      --kind <KIND>
-          oci, to run a command from the files of an image with virtax's init; or efi, to boot the system on the disk through firmware. oci unless given
-
-          Possible values:
-          - oci: run a command from the files of an image with virtax's init
-          - efi: boot the system on the disk through firmware
-
-      --help
-          print the usage
-
-      --point <POINT>
-          carry on from this point, with DISK as the boot disk: a copy of the point's boot disk, or the very disk it was taken of. The machine is then of the point's kind and size, and runs what the point's machine ran
-
-      --cpus <CPUS>
-          how many processors it has; 1 unless given
-
-      --memory <MEMORY>
-          how much memory it has, such as 2G; 1G unless given
-
-      --most-cpus <MOST_CPUS>
-          how many processors it can be grown to while it runs; as many as it starts with, unless given
-
-      --most-memory <MOST_MEMORY>
-          how much memory it can be grown to while it runs; as much as it starts with, unless given
-
-      --command <COMMAND>
-          a word of the command to run, in place of what the image says to run first; give it once for each word
-
-      --workdir <WORKDIR>
-          the directory the command starts in, in place of the image's
-
-      --user <USER>
-          the user the command runs as, by name or number, in place of the image's; root when neither names one
-
-      --when-it-ends <WHEN_IT_ENDS>
-          what happens when the command ends: the machine stops, which is what happens unless said; or init starts the command again in the same machine, always or only when it failed
-
-          Possible values:
-          - stop:               the machine stops
-          - restart:            init starts the command again in the same machine
-          - restart-on-failure: init starts the command again when it failed
-
-      --stop-signal <SIGNAL>
-          the signal that asks the command to end when the machine is stopped, by its name, such as TERM or RTMIN+3, in place of the one the image names; TERM when the image names none
-
-      --service <SERVICE>
-          a guest service it has; give it once for each
-
-      --block <BLOCK>
-          one more disk beside the boot disk, NAME=DISK or NAME=DISK:PATH; give it once for each
-
-      --net <NET>
-          a net, NAME=NETWORK or NAME=NETWORK:ADDRESS; give it once for each
-
-      --known-as <NET=NAME>
-          a name other machines on the same network find one of its nets by, NET=NAME, such as eth0=db; give it once for each
-
-      --egress <NET=RULE>
-          what one of its nets may send out, NET=all, NET=none or NET=RULE; give it once for each rule, in the order they are tried; a net it names nowhere lets everything out, or, for a machine made from a point, what its net let out at the point
-
-      --on <ON>
-          the worker it goes on; the one the cluster picks, unless given
-
-      --architecture <ARCHITECTURE>
-          for an efi machine, the architecture of the system on its disk: x86-64 or arm64. An oci machine is of its boot disk's architecture, and a machine made from a point of the point's, so neither takes it
-Points: a machine's memory and disks at one instant
-
-Usage: vx point [OPTIONS] <COMMAND>
-
-Commands:
-  get     Show a point
-  list    List points
-  update  Change a point's name, labels or tags
-  pin     Keep all of a point on every worker of its architecture, or on the workers named
-  unpin   Stop keeping a point on every worker
-  wait    Wait until a point is ready, so that any worker can start a machine from it
-  remove  Remove a point and its frozen disks
-
-Options:
-      --json  print the answer as JSON in place of the view
-      --help  print the usage
-Machines, and what reaches inside them
-
-Usage: vx machine [OPTIONS] <COMMAND>
-
-Commands:
-  create     Create a machine and start it
-  get        Show a machine
-  list       List machines
-  update     Change a machine's name, labels or tags
-  remove     Remove a stopped or hibernated machine; its disks stay unless --disks says otherwise
-  start      Start a stopped machine
-  stop       Stop a machine: it loses its memory and keeps its disks
-  pause      Pause a running machine, keeping its memory
-  resume     Resume a paused machine
-  hibernate  Hibernate a running or paused machine: its memory is put away and it stops using a worker
-  wake       Wake a hibernated machine where it left off
-  wait       Wait until a machine is in a phase, such as stopped once its command has ended
-  capture    Capture a point: the machine's memory and disks at one instant
-  move       Move a running machine to another worker without stopping it
-  back       Bring back a machine that was moved to a worker which has not run it
-  resize     Change how many processors and how much memory a running machine has
-  plug       Give a machine one more disk or net
-  unplug     Take a disk or a net away from a machine; the disk stays
-  egress     Say what a machine may send to the outside through one of its nets
-  names      Say the names other machines on the same network find one of a machine's nets by
-  console    Connect to a running machine's serial port
-  exec       Run a command inside a running machine
-  logs       Show what a machine's command has written
-  tunnel     Connect to a port inside a machine, over its own channel, without a net
-  fs         The files inside a running machine, as the machine's user sees them
-  call       Call an operation of a guest service the machine has
-  env        Set a machine's variables and secret files; what starts from then on gets them
-  services   Set the guest services a machine has, each with its config
-
-Options:
-      --json  print the answer as JSON in place of the view
-      --help  print the usage
-Move a running machine to another worker without stopping it
-
-Usage: vx machine move [OPTIONS] <MACHINE>
+Usage: vx point pin [OPTIONS] <ID>
 
 Arguments:
-  <MACHINE>  the machine
+  <ID>  the point
 
 Options:
-      --json
-          print the answer as JSON in place of the view
-      --to <TO>
-          the worker; the one the cluster picks, unless given
-      --held-still-at-most <HELD_STILL_AT_MOST>
-          the longest the machine may be held still for the switch, such as 50ms; what the cluster is set to, unless given
-      --help
-          print the usage
-      --wait
-          wait until it is done
-== maps on worker-0
-crowd
-ingress-0
-worker-1
--- here
-/sys/fs/bpf:
-cleave
-virtax-net
-
-/sys/fs/bpf/cleave:
-BESIDE
-CUTS
-FARS
-FLOWS
-HOMES
-LATER
-LEAVES
-LISTENS
-OTHERS
-OWN
-OWNS
-SEEN
-SHARES
-SPOKEN
-WAYS
-virtax-xdc5b284-original_in
-virtax-xdc5b284-original_out
-
-/sys/fs/bpf/virtax-net:
-VIRTAX_ANSWERED_FROM
-VIRTAX_ANSWERS
-VIRTAX_BY_MADE
-VIRTAX_BY_NODES
-VIRTAX_CONFIG
-VIRTAX_DIRECTLY
-VIRTAX_EGRESS
-VIRTAX_FABRIC
-VIRTAX_FLOWS
-VIRTAX_HOSTS
-VIRTAX_LEFT
-VIRTAX_NDEVS
-VIRTAX_NETS
-VIRTAX_NODES
-VIRTAX_NSCOPE
-VIRTAX_OPENED
-VIRTAX_OWN_COUNT
-VIRTAX_OWN_OPENED
-VIRTAX_OWN_REFUSED
-VIRTAX_POINTED
-VIRTAX_PUBLISHED
-VIRTAX_RANGES
-VIRTAX_SCOPES
-VIRTAX_SEEN
-VIRTAX_SEGRESS
-VIRTAX_SERVICES
-VIRTAX_SINGLE_NODE_CONFIG
-VIRTAX_SINGLE_NODE_PORTS
-VIRTAX_SNETS
-VIRTAX_SSEEN
-VIRTAX_STAPS
-VIRTAX_TAPS
-VIRTAX_TRACE
-VIRTAX_UNDER
-VIRTAX_WIDE
-VIRTAX_WIDE_N
--- docker exec worker-1
-/sys/fs/bpf:
-virtax-net
-
-/sys/fs/bpf/virtax-net:
-VIRTAX_ANSWERED_FROM
-VIRTAX_ANSWERS
-VIRTAX_BY_MADE
-VIRTAX_BY_NODES
-VIRTAX_CONFIG
-VIRTAX_DIRECTLY
-VIRTAX_EGRESS
-VIRTAX_FABRIC
-VIRTAX_FLOWS
-VIRTAX_HOSTS
-VIRTAX_LEFT
-VIRTAX_NDEVS
-VIRTAX_NETS
-VIRTAX_NODES
-VIRTAX_NSCOPE
-VIRTAX_OPENED
-VIRTAX_OWN_COUNT
-VIRTAX_OWN_OPENED
-VIRTAX_OWN_REFUSED
-VIRTAX_POINTED
-VIRTAX_PUBLISHED
-VIRTAX_RANGES
-VIRTAX_SCOPES
-VIRTAX_SEEN
-VIRTAX_SEGRESS
-VIRTAX_SERVICES
-VIRTAX_SINGLE_NODE_CONFIG
-VIRTAX_SINGLE_NODE_PORTS
-VIRTAX_SNETS
-VIRTAX_SSEEN
-VIRTAX_STAPS
-VIRTAX_TAPS
-VIRTAX_TRACE
-VIRTAX_UNDER
-VIRTAX_WIDE
-VIRTAX_WIDE_N
-fabric_endpoints
-fabric_reach
-from_other_hosts
-from_this_host
-names
-taps
-
-/sys/fs/bpf/virtax-net/names:
-
-/sys/fs/bpf/virtax-net/taps:
-virtax-x347302e
-virtax-x38078c6
-virtax-x609618a
-virtax-x6f2708f
-virtax-x77d2e25
-virtax-x8d5033d
-virtax-xa925e45
-virtax-xbb754c7
-virtax-xbcae59f
-virtax-xcc5acec
-      3 array name .bss flags
-      3 array name .rodata flags
-      3 array name .rodata.cst8 flags
-      3 array name VIRTAX_ANSWERED flags
-      3 array name VIRTAX_BY_MADE flags
-      3 array name VIRTAX_CONFIG flags
-      3 array name VIRTAX_FABRIC flags
-      3 array name VIRTAX_SINGLE_N flags
-      3 array name VIRTAX_TRACE flags
-      3 array name VIRTAX_WIDE_N flags
-      1 hash name BESIDE flags
-      1 hash name CUTS flags
-      1 hash name FARS flags
-      1 hash name FLOWS flags
-      1 hash name LATER flags
-      1 hash name LEAVES flags
-      1 hash name LISTENS flags
-      1 hash name OWN flags
-      1 hash name SEEN flags
-      1 hash name SHARES flags
-      3 hash name VIRTAX_EGRESS flags
-      1 hash name VIRTAX_FROM_WOR flags
-      3 hash name VIRTAX_HOSTS flags
-      3 hash name VIRTAX_NDEVS flags
-      3 hash name VIRTAX_NETS flags
-      3 hash name VIRTAX_NODES flags
-      3 hash name VIRTAX_NSCOPE flags
-      3 hash name VIRTAX_OWN_COUN flags
-      3 hash name VIRTAX_OWN_OPEN flags
-      3 hash name VIRTAX_OWN_REFU flags
-      3 hash name VIRTAX_POINTED flags
-      1 hash name VIRTAX_PUBLIC flags
-      3 hash name VIRTAX_PUBLISHE flags
-      3 hash name VIRTAX_SCOPES flags
-      3 hash name VIRTAX_SEEN flags
-      1 hash name VIRTAX_SEGMENTS flags
-      3 hash name VIRTAX_SEGRESS flags
-      3 hash name VIRTAX_SERVICES flags
-      3 hash name VIRTAX_SINGLE_N flags
-      3 hash name VIRTAX_SNETS flags
-      3 hash name VIRTAX_SSEEN flags
-      3 hash name VIRTAX_STAPS flags
-      3 hash name VIRTAX_TAPS flags
-      3 hash name VIRTAX_UNDER flags
-      1 hash name WAYS flags
-      3 hash name fabric_endpoint flags
-      3 lpm_trie name VIRTAX_RANGES flags
-      3 lpm_trie name VIRTAX_WIDE flags
-      3 lpm_trie name fabric_reach flags
-      1 lru_hash name HOMES flags
-      1 lru_hash name OTHERS flags
-      1 lru_hash name OWNS flags
-      1 lru_hash name SPOKEN flags
-      3 lru_hash name VIRTAX_ANSWERS flags
-      3 lru_hash name VIRTAX_BY_NODES flags
-      3 lru_hash name VIRTAX_DIRECTLY flags
-      1 lru_hash name VIRTAX_ENTERED flags
-      3 lru_hash name VIRTAX_FLOWS flags
-      3 lru_hash name VIRTAX_LEFT flags
-      3 lru_hash name VIRTAX_OPENED flags
+      --json         print the answer as JSON in place of the view
+      --on <WORKER>  a worker to keep it on; give it once for each. Every worker of its architecture when not given
+      --help         print the usage
+== hosts here
+key: c0 a8 4d 03  value: c0 a8 4d 03 02 00 00 00
+key: c0 a8 4d 04  value: c0 a8 4d 04 03 00 00 00
+key: c0 a8 4d 01  value: c0 a8 4d 01 01 00 00 00
+Found 3 elements
+ point after 5092 ms
+          ID: pnt_514ceece91f0be4ff5b9
+        Name: born
+     Machine: mch_0a95382b0df73597646b
+ pinned after 7 ms
+{
+  "disks": [
+    {
+      "disk": "dsk_bdb080375f7deda71256",
+      "name": "boot"
+    }
+  ],
+  "id": "pnt_514ceece91f0be4ff5b9",
+  "inside": {
+    "args": [
+      "-c",
+      "exec python3 -c 'import os,time\na=bytearray()\nfor _ in range(1500): a+=os.urandom(1<<20)\nopen(\"/ready\",\"w\").close()\ni=0\nwhile True:\n    a[(i%1500)<<20]=i%251; i+=1; time.sleep(0.01)'"
+    ],
+    "command": [
+      "sh"
+    ],
+    "env": {
+      "LANG": "C.UTF-8",
+      "PATH": "/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "PYTHON_SHA256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
+      "PYTHON_VERSION": "3.15.3"
+    },
+    "envFrom": [],
+    "files": [],
+    "services": [],
+    "workdir": "/"
+  },
+  "labels": {},
+  "made": "2026-12-31T11:58:43.304794721Z",
+  "name": "born",
+  "needs": {
+    "architecture": "x86-64"
+  },
+  "of": "mch_0a95382b0df73597646b",
+  "pinned": {
+    "on": [],
+    "to": [
+      "worker-1"
+    ],
+    "waiting": "worker-1 is fetching it",
+    "workers": 1
+  },
+  "ready": true,
+  "shape": {
+    "cpus": 1,
+    "devices": [
+      {
+        "disk": "dsk_9c73559eff5d12c00991",
+        "kind": "block",
+        "name": "boot"
+      },
+      {
+        "address": "10.64.0.2",
+        "egress": false,
+        "kind": "net",
+        "name": "eth0",
+        "names": [],
+        "network": "net_fbc2b2abdf846a3c21bb"
+      }
+    ],
+    "kind": "oci",
+    "memory": 2147483648,
+    "most": {
+      "cpus": 1,
+      "memory" point after 180 ms
+ copy 10.64.0.3 made 41 ms, known here never, answers 3646, reached from the original 3665
+ point after 116 ms
+ copy 10.64.0.4 made 31 ms, known here never, answers 1223, reached from the original 1244
+ point after 113 ms
+ copy 10.64.0.5 made 32 ms, known here never, answers 1220, reached from the original 1236
+ point after 97 ms
+ copy 10.64.0.6 made 29 ms, known here never, answers 1201, reached from the original 1221
+key: c0 a8 4d 03  value: c0 a8 4d 03 02 00 00 00
+key: c0 a8 4d 04  value: c0 a8 4d 04 03 00 00 00
+key: c0 a8 4d 01  value: c0 a8 4d 01 01 00 00 00
+Found 3 elements
