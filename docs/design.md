@@ -229,6 +229,10 @@ led elsewhere. With `--edge "ssh ingress-0"` he is:
 - **The copy gets a public port of its own**, beside the one that the clients know, and nobody is told of it. A program
   on the ingress node's outside card (`bpf/edge.bpf.c`), ahead of Virtax's, puts the one in the place of the other, and
   back in the answers. The rest is Virtax's own work: it carries what comes by that port to the copy, wherever it is.
+- **Nobody is led to that port before the node knows it.** Virtax tells its ingress nodes over the network where a new
+  public port leads. One that does not hear that for some seconds has its own kernel answer whoever comes by the port,
+  and that refuses him. Or it leads him to the machine that had the port before. So the program there looks into
+  Virtax's own list of these ports first. Until that has the copy everybody goes on by way of the original's worker.
 - **The copy answers everybody by the way he has come last.** So nothing has to be changed over in steps. The far end
   knows both ways, and whoever comes by the new one is answered by it from then on. If the ingress node forgets
   everything, they come by the original's worker again, and are answered there.
@@ -326,6 +330,9 @@ and its own process that stays with it. What there is between them:
 - *What has started again takes no port of any of them.* The valve is put on the new tap once, for all. Before the
   machine starts it has to know what each copy has with other machines. If the worker has lost its power, and one of
   them has not been taken up again yet, the machine waits for that.
+- *Of a copy that is being removed nothing is said any more.* The next one may have its address and its public port
+  soon. So what leads to a copy is taken away while it is there still, and that is written down. Whoever goes on after a
+  crash begins behind that line.
 - *What an older one clears away is its own.* It has left a program in the machine, and had kept some ports free there.
   The program is taken away only while the machine runs, and the ports are left alone if it has started again since:
   they may be those that are kept free for the next copy.
