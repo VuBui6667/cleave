@@ -12,10 +12,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::CString;
 use std::fs::{self, File};
-use std::io::{self, Read};
+use std::io::{self, PipeWriter, Read, Write};
+use std::mem;
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::sync::mpsc::{self, Receiver};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 use aya::Pod;
@@ -49,6 +52,8 @@ const VIRTAX: &str = "at_the_edge";
 const PLACE: &str = "/var/lib/cleave/edge";
 /// For how long it waits there until Virtax knows a public port. Then it is ordered again.
 const TO_KNOW: Duration = Duration::from_secs(3);
+/// For how long those who wait for an order that does not come are waited for.
+const TO_LEAVE: Duration = Duration::from_secs(1);
 const COPIES: usize = 7;
 const BPF_NOEXIST: u64 = 1;
 
@@ -143,6 +148,10 @@ pub enum Errand {
     Now,
     /// Does what is ordered on standard input, and gives those who are with the copy
     Set,
+    /// The same, for whoever knows only later what is to be: the first line says where, and as
+    /// soon as everything is there this says what the clock says. The second is the order, if
+    /// there is one
+    Await,
     /// The copy's doors, in an order on standard input, are nobody's any more
     Forget,
     /// Who is with which copy
@@ -435,15 +444,71 @@ fn is(order: &Order) -> Result<Vec<Ipv4Addr>> {
     Ok(all.into_iter().filter_map(|one| one.own).collect())
 }
 
+/// The taps of those machines that are on this worker, if it is one: only they are led there.
+fn here(order: &Order) -> Option<BTreeMap<Ipv4Addr, String>> {
+    let taps = order.taps.as_ref()?.iter();
+    let here = taps.filter(|tap| pins::device(&tap.name).exists());
+    Some(here.map(|tap| (tap.address, tap.name.clone())).collect())
+}
+
+/// Sees to it that the lists are there, and the programs wherever one of these comes by. With
+/// nothing in the lists they do nothing.
+fn stand(turn: &File, taps: Option<&BTreeMap<Ipv4Addr, String>>, meant: &[&Caller]) -> Result<()> {
+    let wanted: BTreeSet<String> = match taps {
+        Some(taps) => {
+            let theirs = meant.iter().filter_map(|one| taps.get(one.address.ip()));
+            theirs.cloned().collect()
+        }
+        None => outside()?.into_iter().collect(),
+    };
+    let mut lacking = vec![];
+    for (program, at) in PROGRAMS {
+        let there = cards(program, at)?;
+        let lack = wanted.iter().filter(|card| !there.contains(card));
+        lacking.extend(lack.map(|card| (program, card, at)));
+    }
+    if lacking.is_empty() && MAPS.iter().all(|map| pins::pin(map).exists()) {
+        return Ok(());
+    }
+    let mut ebpf = pins::load(turn, OBJECT, &MAPS)?;
+    for (program, card, at) in lacking {
+        attach(&mut ebpf, program, card, at)?;
+    }
+    Ok(())
+}
+
+/// The kernel takes a while to look through the programs. So that is over before anybody
+/// has to wait for what is ordered.
+fn awaits() -> Result<String> {
+    let mut lines = io::stdin().lines();
+    let mut next = || -> Result<Option<Order>> {
+        let line = lines.next().transpose()?;
+        line.map(|line| serde_json::from_str(&line).context("that is no order"))
+            .transpose()
+    };
+    let first = next()?.context("nothing is ordered")?;
+    {
+        let turn = pins::turn()?;
+        let taps = here(&first);
+        let is_here = |one: &&Caller| taps.iter().any(|taps| taps.contains_key(one.address.ip()));
+        let meant: Vec<&Caller> = first.with.iter().filter(is_here).collect();
+        if taps.is_none() || !meant.is_empty() {
+            stand(&turn, taps.as_ref(), &meant)?;
+        }
+    }
+    let since = pins::now();
+    say!("{since}");
+    match next() {
+        Ok(Some(order)) => Ok(serde_json::to_string(&set(&Order { since, ..order })?)?),
+        // It has been given up, or whoever was to say it is no more. What nobody needs goes.
+        _ => forget(&Order::default()).map(|()| "null".to_owned()),
+    }
+}
+
 fn set(order: &Order) -> Result<Vec<Caller>> {
     are_known(order)?;
     let turn = pins::turn()?;
-    // On a worker only those machines are led that are there.
-    let taps = order.taps.as_ref().map(|taps| {
-        let here = taps.iter().filter(|tap| pins::device(&tap.name).exists());
-        here.map(|tap| (tap.address, tap.name.clone()))
-            .collect::<BTreeMap<_, _>>()
-    });
+    let taps = here(order);
     let is_here = |caller: &Caller| {
         let taps = taps.as_ref();
         taps.is_none_or(|taps| taps.contains_key(caller.address.ip()))
@@ -452,7 +517,7 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
     if taps.is_some() && meant.is_empty() && !pins::pin(BACK).exists() {
         return Ok(vec![]); // there is nobody, and nobody has been
     }
-    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
+    stand(&turn, taps.as_ref(), &meant)?;
     let mut back = table::<End, End>(BACK)?;
     for door in &order.doors {
         back.insert(&door.copy.into(), &door.known.into(), 0)?;
@@ -463,20 +528,6 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         own.insert(&[one.who.address.into(), one.copy.into()], &known, 0)?;
         back.insert(&one.copy.into(), &known, 0)?;
     }
-    let wanted: BTreeSet<String> = match &taps {
-        Some(taps) => {
-            let theirs = meant.iter().filter_map(|one| taps.get(one.address.ip()));
-            theirs.cloned().collect()
-        }
-        None => outside()?.into_iter().collect(),
-    };
-    for (program, at) in PROGRAMS {
-        let there = cards(program, at)?;
-        for card in wanted.iter().filter(|card| !there.contains(card)) {
-            attach(&mut ebpf, program, card, at)?;
-        }
-    }
-
     let mut with = table::<CallerKey, With>(WITH)?;
     let copy = |caller: &Caller| {
         let own = order.own.iter().find(|one| one.who == *caller);
@@ -676,6 +727,7 @@ pub fn run(errand: &Errand) -> Result<String> {
         Errand::Is => Ok(serde_json::to_string(&is(&ordered()?)?)?),
         Errand::Now => Ok(pins::now().to_string()),
         Errand::Set => Ok(serde_json::to_string(&set(&ordered()?)?)?),
+        Errand::Await => awaits(),
         Errand::Forget => forget(&ordered()?).map(|()| "null".to_owned()),
         Errand::Show => show().map(|()| String::new()),
     }
@@ -685,10 +737,10 @@ pub fn run(errand: &Errand) -> Result<String> {
 
 /// Has a command run on a node, and gives what it says. One that does not answer keeps
 /// nobody waiting for ever.
-fn on(node: &str, words: &str, input: File) -> Result<Vec<u8>> {
+fn on(node: &str, words: &str, input: impl Into<Stdio>, begins: impl FnOnce()) -> Result<Vec<u8>> {
     let mut command = Command::new("sh");
     command.args(["-c", &format!("exec timeout 30 {node} {words}")]);
-    let done = vx::output(command.stdin(Stdio::from(input)))?;
+    let done = vx::output_from(command.stdin(input), begins)?;
     ensure!(
         done.status.success(),
         "{node}: {}",
@@ -701,14 +753,101 @@ fn tell<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &Order) -> Re
     said(node, what, &serde_json::to_string(order)?)
 }
 
-fn said<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &str) -> Result<T> {
+/// The words that have this program do something there.
+fn does(node: &str, what: &str) -> String {
     let place = match node {
         // Another version may be where this one was: this is still the same.
         "" => format!("/proc/{}/exe", std::process::id()),
         _ => PLACE.to_owned(),
     };
-    let said = on(node, &format!("{place} edge {what}"), vx::file(order)?)?;
+    format!("{place} edge {what}")
+}
+
+fn said<T: for<'a> Deserialize<'a>>(node: &str, what: &str, order: &str) -> Result<T> {
+    let said = on(node, &does(node, what), vx::file(order)?, || ())?;
     serde_json::from_slice(&said).with_context(|| format!("{node} answers something else"))
+}
+
+/// Somebody on each of the nodes who waits for an order, and has everything there by then. To
+/// reach them takes much longer than to do it.
+pub struct Ready(Vec<Awaits>);
+
+struct Awaits {
+    order: PipeWriter,
+    is_there: Receiver<()>,
+    done: JoinHandle<Result<Vec<u8>>>,
+}
+
+/// Has them begin. The order says for whom, on a worker.
+pub fn ready(nodes: &[Node], order: &Order) -> Result<Ready> {
+    let first = serde_json::to_string(order)? + "\n";
+    let mut all = Ready(vec![]);
+    for node in nodes {
+        let (reads, writes) = io::pipe()?;
+        let (says, is_there) = mpsc::channel();
+        let node = node.command.clone();
+        // It ends when this thread does.
+        let done = thread::spawn(move || {
+            let words = does(&node, "await");
+            on(&node, &words, reads, move || {
+                let _ = says.send(()); // or nobody wants to know any more
+            })
+        });
+        all.0.push(Awaits {
+            order: writes,
+            is_there,
+            done,
+        });
+    }
+    for one in &mut all.0 {
+        one.order.write_all(first.as_bytes())?;
+    }
+    Ok(all)
+}
+
+impl Ready {
+    /// Once all of them wait. An order may only be made of what is found out after that.
+    pub fn is_there(&self) -> Result<()> {
+        for one in &self.0 {
+            let is_there = one.is_there.recv();
+            is_there.context("somebody does not wait for an order there")?;
+        }
+        Ok(())
+    }
+
+    /// Now they are to do it.
+    pub fn tell(&mut self, order: &Order) -> Result<()> {
+        let order = serde_json::to_string(order)? + "\n";
+        for one in &mut self.0 {
+            one.order.write_all(order.as_bytes())?;
+        }
+        Ok(())
+    }
+
+    /// Those who are with the copy, once it is done.
+    pub fn told(mut self) -> Result<Vec<Caller>> {
+        let mut all = vec![];
+        for one in mem::take(&mut self.0) {
+            drop(one.order);
+            let said = one.done.join().expect("no panic")?;
+            let said = said.splitn(2, |one| *one == b'\n').nth(1);
+            all.extend(serde_json::from_slice::<Vec<Caller>>(
+                said.unwrap_or_default(),
+            )?);
+        }
+        Ok(all)
+    }
+}
+
+impl Drop for Ready {
+    /// Nothing is to be done, and they take away what they have brought.
+    fn drop(&mut self) {
+        let all: Vec<_> = self.0.drain(..).map(|one| one.done).collect();
+        let until = Instant::now() + TO_LEAVE;
+        while !all.iter().all(JoinHandle::is_finished) && Instant::now() < until {
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
 }
 
 /// Brings this program to a node, and looks whether it can do its work there.
@@ -716,7 +855,7 @@ fn bring_to(command: &str, order: &Order) -> Result<Node> {
     if !command.is_empty() {
         let program = File::open("/proc/self/exe")?;
         let words = format!("install -D -m 755 /dev/stdin {PLACE}");
-        on(command, &words, program)
+        on(command, &words, program, || ())
             .with_context(|| format!("bringing cleave to where `{command}` leads"))?;
     }
     Ok(Node {

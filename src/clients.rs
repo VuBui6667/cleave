@@ -993,7 +993,13 @@ pub fn run(errand: &Errand) -> Result<String> {
             place,
             address,
             own,
-        } => far::open(place, *address, *own).map(|()| String::new()),
+        } => {
+            let direct = far::open(place, *address, *own)?;
+            if !direct.is_empty() {
+                write(place, DIRECT, &direct)?;
+            }
+            Ok(String::new())
+        }
         Errand::MayBeDirect { place } => may_be_direct(place).map(|()| String::new()),
         Errand::AreDirect { place, once } => Ok(serde_json::to_string(&are_direct(place, *once)?)?),
         Errand::Rest { place } => rest(place).map(|()| String::new()),
