@@ -1,1 +1,8 @@
-the lab is ready
+{"failure":"invalid","reason":"vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API"}
+{"failure":"invalid","reason":"vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API"}
+{"failure":"invalid","reason":"vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API"}
+error: the following required arguments were not provided: <ID>
+== machine of 512M, 60 MB filled
+{"failure":"invalid","reason":"the following required arguments were not provided: <ID>"}
+error: the following required arguments were not provided: <ID>
+lab/.order: line 28: W[0]: unbound variable
