@@ -1,9 +1,78 @@
-No networks.
-No disks.
-No machines.
-lab/long.sh:62:NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
-lab/replace.sh:41:NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
-lab/servers.sh:54:    docker network create --subnet 192.168.77.0/24 --gateway 192.168.77.1 -o com.docker.network.bridge.name=lab0 \
-lab/silent.sh:17:NET=$(vx network create --name silent --label $LABEL --json | id); trap 'end >/dev/null 2>&1' EXIT
-lab/split.sh:86:NET=$(ours crowd network | head -n 1); [ -n "$NET" ] || NET=$(vx network create --name crowd --label $LABEL --json | id)
-net null disk null
+    Finished `release` profile [optimized] target(s) in 35.27s
+/home/runner/.local/bin/vx /home/runner/.local/bin/vx
+$ cleave replace box-rows-t-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+      16.393 s  ready to hold
+      17.106 s  given to the copy mch_cd8b5a2cb22533f65e1b: 9 connections, and 11 beside them with machines of the cluster, held for 593 ms
+      17.558 s  9 connections from outside need the original no more, nor 11 with other machines
+rows-t-1: OK
+1798744195882 8 0 machine exec --no-terminal --input mch_d2c53f62a0ba2e0d3e50 -- sh -c cat >"$0" /var/lib/cleave/split-1798744195658/ours 
+1798744195895 11 0 machine exec --no-terminal --timeout 61s mch_d2c53f62a0ba2e0d3e50 -- /var/lib/cleave/split-1798744195658/cleave clients choose /var/lib/cleave/split-1
+1798744195912 12 0 node list --json 
+1798744195929 4 0 machine list --json 
+1798744195938 21 0 machine exec --no-terminal --timeout 61s mch_d2c53f62a0ba2e0d3e50 -- /var/lib/cleave/split-1798744195658/cleave clients can-go-far 
+1798744196021 19 0 machine exec --no-terminal --timeout 61s mch_d2c53f62a0ba2e0d3e50 -- /var/lib/cleave/split-1798744195658/cleave clients keep 10.64.0.3 /var/lib/cleave
+1798744196045 8 0 machine capture mch_d2c53f62a0ba2e0d3e50 --name cleave-1-1798744195797 --json 
+1798744196064 287 0 point wait pnt_51422871e3b9a6e16c6c 
+1798744196360 9 0 point pin pnt_51422871e3b9a6e16c6c --on worker-1 
+1798744196377 7 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196445 10 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196512 17 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196592 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196663 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196728 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196792 7 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196860 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196923 7 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744196989 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197050 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197111 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197171 9 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197239 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197301 6 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197369 7 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197434 6 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197496 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197557 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197617 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197678 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197738 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197799 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197860 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197921 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744197982 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198044 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198105 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198166 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198228 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198288 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198348 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198409 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198470 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198530 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198590 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198652 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198713 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198773 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198834 7 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198898 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744198959 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199020 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199081 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199141 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199202 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199263 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199324 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199384 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199445 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199506 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199567 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199628 6 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199689 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199750 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199810 4 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199872 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199933 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744199995 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744200056 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+1798744200116 5 0 point get pnt_51422871e3b9a6e16c6c --json 
+sed: couldn't write 169 items to stdout: Broken pipe
