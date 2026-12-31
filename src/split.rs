@@ -596,10 +596,18 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     vx::ask(id, &away.place, LONG, &keep)
         .flatten()
         .context("giving the machine its address a second time")?;
+    let mut point = capture_until_short(id, name)?;
     let mut to = order.to.as_deref();
-    let point = capture_until_short(id, name, &mut to)?;
-    if machine.memory > MUCH {
-        try_there(clock, machine, name, point, &mut to)?;
+    to = to.filter(|worker| vx::keep_on(&point, worker, LONG).is_ok());
+    if to.is_some() {
+        // Meanwhile much may have been written.
+        point = capture_until_short(id, name)?;
+    }
+    if machine.memory > MUCH
+        && let Some(worker) = to
+    {
+        to = to.filter(|_| begins_soon(clock, machine, name, &point, worker));
+        capture_until_short(id, name)?;
     }
     let mut there = to.map(There::on);
     clock.say("ready to hold");
@@ -784,17 +792,14 @@ impl Soon {
 /// Captures the machine while everything runs, so that the capture for which everybody waits has
 /// little to save: only what is written after the last one. The first one saves all of the
 /// memory, and what is written meanwhile is much if that takes long. So it is done again until
-/// it gets no shorter. If the copy is to be on another worker all of that is brought there as
-/// well, so that it starts there as soon as here, and if this Virtax does not do so it is made
-/// here. Gives the last one.
-fn capture_until_short(id: &str, name: &str, to: &mut Option<&str>) -> Result<String> {
+/// it gets no shorter. Gives the last one.
+fn capture_until_short(id: &str, name: &str) -> Result<String> {
     let mut before = None::<Duration>;
     let mut point = String::new();
     for _ in 0..CAPTURES {
         let since = Instant::now();
         point = vx::make(&["machine", "capture", id, "--name", name])?;
         vx::run(&["point", "wait", &point])?;
-        *to = to.filter(|worker| vx::keep_on(&point, worker, LONG).is_ok());
         let took = since.elapsed();
         if took < IS_SHORT || before.is_some_and(|before| took > before * 3 / 4) {
             break;
@@ -804,56 +809,38 @@ fn capture_until_short(id: &str, name: &str, to: &mut Option<&str>) -> Result<St
     Ok(point)
 }
 
-/// On another worker a copy begins as soon as beside the original, but not if it has much memory:
-/// that worker has to read it. So one is made there before anybody has to wait. It says nothing to
-/// anybody, as the one that is to come, and is removed again. What a worker has read once it reads
-/// faster, so a second one may do. If that takes too long as well, or there is no room, it is to be
-/// made here.
-fn try_there(
-    clock: &Clock,
-    machine: &Machine,
-    name: &str,
-    mut point: String,
-    to: &mut Option<&str>,
-) -> Result<()> {
-    let silent = vx::knows_silent();
-    for is_last in [false, true] {
-        let Some(worker) = *to else {
-            return Ok(());
-        };
-        let since = Instant::now();
-        let took = machine.copy(worker, &point, name, silent).and_then(|copy| {
-            let answers = vx::until(IS_SOON * 5, SHORT, || vx::inside(&copy.id, "true"));
-            let took = since.elapsed();
-            vx::away_with(&copy.id, LONG)?;
-            answers.map(|_| took)
-        });
-        let is_soon = took.as_ref().is_ok_and(|took| *took < IS_SOON);
-        match took {
-            Ok(took) => clock.say(format_args!(
-                "a copy on {worker} answers after {:.1} s, as one has shown that is gone again{}",
-                took.as_secs_f32(),
-                if is_soon || !is_last {
-                    ""
-                } else {
-                    ": it is made here, and moves"
-                }
-            )),
-            Err(error) => {
-                note!("no copy on {worker} now, so it is made here, and moves: {error:#}");
-                *to = None;
-            }
+/// Whether a copy begins as soon on another worker, to which most of the point has been brought,
+/// as it would beside the original. That worker has to read what is in the copy's memory, and if
+/// that is much it takes long. So one is made there before anybody has to wait. It says nothing
+/// to anybody, as the one that is to come, and is removed again.
+fn begins_soon(clock: &Clock, machine: &Machine, name: &str, point: &str, worker: &str) -> bool {
+    let since = Instant::now();
+    let copy = machine.copy(worker, point, name, vx::knows_silent());
+    let took = copy.and_then(|copy| {
+        let answers = vx::until(IS_SOON * 5, SHORT, || vx::inside(&copy.id, "true"));
+        let took = since.elapsed();
+        vx::away_with(&copy.id, LONG)?;
+        answers.map(|_| took)
+    });
+    match took {
+        Ok(took) => {
+            let is_soon = took < IS_SOON;
+            let then = if is_soon {
+                ""
+            } else {
+                ": it is made here, and moves"
+            };
+            clock.say(format_args!(
+                "a copy on {worker} answers after {:.1} s, as one has shown that is gone again{then}",
+                took.as_secs_f32()
+            ));
+            is_soon
         }
-        if !is_soon && is_last {
-            *to = None;
-        }
-        // Meanwhile much may have been written.
-        point = capture_until_short(&machine.id, name, to)?;
-        if is_soon {
-            break;
+        Err(error) => {
+            note!("no copy on {worker} now, so it is made here, and moves: {error:#}");
+            false
         }
     }
-    Ok(())
 }
 
 /// Refuses if another machine that goes along is itself about to be somewhere else, or is
