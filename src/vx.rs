@@ -242,6 +242,8 @@ pub struct Machine {
     pub net: String,
     pub network: String,
     pub address: Ipv4Addr,
+    /// How much of it, in bytes.
+    pub memory: u64,
     /// What it may send to the outside, as `vx` says it.
     egress: Value,
 }
@@ -266,6 +268,7 @@ impl Machine {
             net: text(net, "name")?,
             network: text(net, "network")?,
             address: text(net, "address")?.parse()?,
+            memory: value["shape"]["memory"].as_u64().unwrap_or_default(),
             egress: net["egress"].clone(),
         })
     }
@@ -372,6 +375,15 @@ pub fn keep_on(point: &str, worker: &str, patience: Duration) -> Result<()> {
         ensure!(is_there, "{}", point["pinned"]["waiting"]);
         Ok(())
     })
+}
+
+/// Ends a machine that nobody needs any more, and removes it with its disks.
+pub fn away_with(machine: &str, patience: Duration) -> Result<()> {
+    run(&["machine", "stop", machine, "--force"])?;
+    until(patience, Duration::from_millis(50), || {
+        run(&["machine", "remove", machine, "--disks", "all"])
+    })?;
+    Ok(())
 }
 
 /// Whether this `vx` knows a machine that says nothing to anybody. That of
@@ -672,6 +684,7 @@ mod tests {
                 net: "eth0".to_owned(),
                 network: String::new(),
                 address: Ipv4Addr::LOCALHOST,
+                memory: 0,
                 egress,
             };
             machine.sends().map(|words| words.join(" "))
