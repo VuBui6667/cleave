@@ -3279,5 +3279,5 @@
                      // What is new comes after that, for it has not got it yet.
 -                    (Stage::New, Stage::Starts) => next.afresh = true,
 +                    (Stage::New, Stage::Starts) => next.afresh = false,
-                     _ => {}
+                     // Whoever stops it from now on wants that.
 

@@ -51,6 +51,8 @@ LABEL=cleave-lab=crowd PYTHON=docker.io/library/python:3-alpine STEPS=(journal r
 [ -z "${REPLACE:-}" ] || { TO=1 STEPS=(captured given direct checked moved held); }
 [ $OF != rows ] || [ -n "${REPLACE:-}" ] || { echo "$NAME: NO TRIAL: rows needs REPLACE=1"; exit 1; }
 R=$LAB/crowd/$NAME; rm -rf "$R"; mkdir -p "$R"
+# What Virtax says of the machine then, what whoever stays with it has said, and what still goes on.
+stuck() { { vx machine get "$SERVER"; home 'tail -n 20 /var/lib/cleave/*.log; ps -eo pid,etimes,args | grep "[c]leave\|[v]x machine"'; } 2>&1 | cut -c1-300 | sed 's/^/      > /'; }
 fail() { echo "$NAME: FAILED: $*"; BAD=1; [ ! -s "$R/${ROUNDS:-}" ] || tail -n 25 "$R/$ROUNDS" | sed 's/^/      | /'; }
 id() { jq -r .id; }
 WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
@@ -293,7 +295,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
         [ -n "${DIES:-}" ] || [ $((one % 10)) != 0 ] || as_root settle >>"$R/$ROUNDS" 2>&1; sleep 0.3
     done
     # The copy serves everybody then, and goes on with it: that is not taken from them.
-    [ $OF != rows ] || case $(stage) in "started null") ;; "" | started* | "$GONE"*) ;; *) fail "round $ROUNDS: what is new does not serve, and it is no further than: $(stage)"; break ;; esac
+    [ $OF != rows ] || case $(stage) in "started null") ;; "" | started* | "$GONE"*) ;; *) fail "round $ROUNDS: what is new does not serve, and it is no further than: $(stage)"; stuck; break ;; esac
     [ $OF != rows ] || [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     # None of them stays longer than a minute, and the copy goes with the last, when the new version has served for as long.
     ARE=$(copies); [ "$ARE" -le $MOST ] || MOST=$ARE
