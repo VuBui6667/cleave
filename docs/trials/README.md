@@ -93,6 +93,8 @@ lab/count.py docs/trials/62-*.log                             # the same, with V
 | `61-what-else.log` | 31 December 2026, 00:21 to 01:09 | a runner of GitHub's, with Virtax 0.1.27 | the same program beside [what else one can do](../replace.md#beside-a-load-balancer): a load balancer and a second machine, or a live move |
 | `62-virtax-0.1.28.log` | 31 December 2026, 00:24 to 01:24 | twelve runners of GitHub's at once, with **Virtax 0.1.28** | the same program, and every short trial that is in file 58 |
 | `63-early-power-loss.log` | 31 December 2026, 01:09 to 02:11 | twelve runners of GitHub's at once, with Virtax 0.1.27 | the same program: the original's worker is ended at any moment of the command, 992 times in all, until nobody needs it any more |
+| `64-without-two-rules-more.log` | 31 December 2026, 00:35 to 02:35 | two runners of GitHub's at once, with Virtax 0.1.27 | the same program without two rules that the trials of file 57 did not know yet: a copy that is born silent, and ports that are kept free |
+| `65-silent-copies-0.1.28.log` | 31 December 2026, 00:50 to 02:34 | three runners of GitHub's at once, with Virtax 0.1.28 and our [change to it](../../patches/README.md) | the same program, and Virtax's own tests of what the change touches |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -148,6 +150,9 @@ And 288 with Virtax 0.1.27, on GitHub's runners and between two servers at AWS:
 
 With Virtax 0.1.28 there were 48, 33 of `replace` and 15 of `split`, and all of them were right (file 62). So were three
 more of `replace` with 0.1.27, beside a load balancer (file 61).
+
+With our change to Virtax 0.1.28 there were eight more of `replace`, one of `split`, and two for an hour each, and all
+of them were right too (file 65).
 
 Not counted are those that end the original's worker while somebody still needs it (`DIES=early`), those in which the
 same servers were started again without Cleave, those with a load balancer or a live move in its place, and those in

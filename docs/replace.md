@@ -290,7 +290,8 @@ start of the original before it gets what is new, in which the copy serves every
 What is each of Cleave's rules good for? `lab/without.sh` takes one of them out of the program and does the same trial
 with it, for 40 minutes, on a runner each. The server is made to need this rule as often as it can. The first row is
 with all of them, for comparison ([log](trials/57-without-one-rule.log)). This was the program some hours before the
-release, and the last two rules are what that did not have yet:
+release. That did not have the last two rules yet, and there the program is the one of the release without them
+([log](trials/64-without-two-rules-more.log)):
 
 | Without | What the rule is there for | What came of it |
 | --- | --- | --- |
@@ -302,8 +303,8 @@ release, and the last two rules are what that did not have yet:
 | the second look | the copy is asked what its server has begun between the first question and the copy | 36 clients waited for an answer for up to 30 s, and gave up |
 | another port | what has started again does not take the port of a connection that goes on in the copy | 1,435 times somebody lost his connection or got none, and in two rounds the new version did not come up |
 | the last way | a copy that has no address for ten milliseconds does not tell its server that there is no way | 9 clients were told of an error, `Network unreachable` |
-| the copy's silence before there is a fence | if all of Cleave is killed just when the copy has been made, nobody hears what it does | 12 rows were there twice, in the [trial before this release](trials/55-almost-0.2.1-twelve-runners.log), which did not have this rule yet |
-| the ports kept free | the copy does not begin a connection by a port that it has already | one client heard nothing for 30 s, and gave up, in the same trial |
+| the copy's silence before there is a fence | if all of Cleave is killed just when the copy has been made, nobody hears what it does | 217 rows are there twice, of 2,895 clients. Here Cleave is killed at this very step in every round, and nobody comes to help for 45 s |
+| the ports kept free | the copy does not begin a connection by a port that it has already | six clients heard nothing for 30 s, and gave up. One was served by the old version after somebody had the new one. And the first round, which takes less than a minute as a rule, took a quarter of an hour, and the second one had not ended after an hour and a half. Here the server has only 60 ports to choose from |
 
 ## Beside a load balancer
 
