@@ -340,6 +340,8 @@ impl Doors {
 
 /// What the fence has dropped: this is counted for its tap, and all before it for a cut.
 const FENCED: u32 = 7;
+/// What somebody has said to the copy.
+const COPY_HEARD: u32 = 6;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -774,7 +776,9 @@ pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
 /// It is decided in the kernel, where the time for it may be over in the same
 /// moment: between a look and a write from here it could be.
 fn decide(cut: u32, owner: Owner, tap: u32, mac: [u8; 6], copy: Ipv4Addr) -> Result<()> {
-    let mut ebpf = pins::load(&turn()?, OBJECT, &MAPS)?;
+    // Whoever changes something else of a cut writes all of it, and must not have read it before.
+    let turn = turn()?;
+    let mut ebpf = pins::load(&turn, OBJECT, &MAPS)?;
     let program: &mut SchedClassifier = ebpf
         .program_mut("decide")
         .context("no program decide")?
@@ -810,6 +814,27 @@ pub fn give(cut: u32, tap: &str, fenced: Option<u32>, copy: Ipv4Addr) -> Result<
         bail!("{tap} is another device than the one the fence is on");
     }
     decide(cut, Owner::Copy, copy_tap, hardware(copy), copy)
+}
+
+/// Before the decision for a copy on another worker: it is known here by its address, and each
+/// connection has a way to it. Gives these ways, which the copy has to know as well.
+pub fn leads_there(cut: u32, copy: Ipv4Addr) -> Result<Vec<(Flow, u16)>> {
+    let _turn = turn()?;
+    let mut cuts = table::<u32, CutValue>(CUTS)?;
+    let mut value = cuts.get(&cut, 0)?;
+    ensure!(
+        value.owner == Owner::Nobody as u32,
+        "the connections of cut {cut} are not held"
+    );
+    // If the time for it has been over since, the kernel sees that again.
+    (value.copy_mac, value.copy_address, value.how) = (hardware(copy), copy.octets(), ways::FAR);
+    cuts.insert(&cut, &value, 0)?;
+    ways::all_of(cut)
+}
+
+/// And the decision.
+pub fn give_there(cut: u32, copy: Ipv4Addr) -> Result<()> {
+    decide(cut, Owner::Copy, 0, hardware(copy), copy)
 }
 
 /// The decision has been made, and then this node has forgotten everything: it
@@ -943,16 +968,26 @@ impl Served {
     }
 }
 
-/// To how many of them it has. Whose connection is over wants nothing more.
-pub fn are_served(cut: u32) -> Result<Served> {
+/// To how many of these it has. Whose connection is over wants nothing more.
+pub fn are_served(cut: u32, is_one: impl Fn(&Flow) -> bool) -> Result<Served> {
     let flows = table::<FlowKey, Has>(FLOWS)?;
     let all = flows.iter().filter_map(Result::ok);
     let all = all.filter(|(_, has)| has.cut == cut && has.ending.over == 0);
+    let all = all.filter(|(key, _)| is_one(&Flow::from(*key)));
     let served: Vec<bool> = all.map(|(_, has)| has.served != 0).collect();
     Ok(Served {
         some: served.iter().filter(|one| **one).count(),
         of: served.len(),
     })
+}
+
+/// Whether anybody has said anything to the copy since it was given them.
+pub fn has_heard(cut: u32) -> Result<bool> {
+    let key = SeenKey {
+        place: cut,
+        what: COPY_HEARD,
+    };
+    Ok(table::<SeenKey, Seen>(SEEN)?.get(&key, 0).is_ok())
 }
 
 /// Removes those that are over, and have been for as long, and gives how many
@@ -1142,6 +1177,9 @@ impl Given {
 
     /// The copy may speak by its own address as well.
     pub fn is_its_own(&self) -> Result<()> {
+        if self.tap == 0 {
+            return Ok(()); // no fence is around it
+        }
         table::<u32, [u8; 4]>(OWN)?.insert(&self.tap, &self.address.octets(), 0)?;
         Ok(())
     }

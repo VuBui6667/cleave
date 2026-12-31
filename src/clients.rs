@@ -107,6 +107,15 @@ pub enum Errand {
         /// In seconds
         #[arg(long)]
         patience: u64,
+        /// No fence is around it: it says nothing by its own address yet
+        #[arg(long)]
+        hushed: bool,
+    },
+    /// In the copy: from now on it may say something by its own address
+    Speak {
+        /// The copy's own address
+        #[arg(long)]
+        own: Ipv4Addr,
     },
     /// Whether the machine's kernel takes the far end of the ways to a copy
     CanGoFar,
@@ -750,7 +759,6 @@ fn take(
         Ok(all)
     };
     end_all(doubles()?, doubles)?;
-    far::speak_first(own)?; // the fence is there
     Ok((came.len(), beside.len() + late.len(), late))
 }
 
@@ -970,16 +978,28 @@ pub fn run(errand: &Errand) -> Result<String> {
             address,
             own,
             patience,
+            hushed,
         } => {
             let until = Instant::now() + Duration::from_secs(*patience);
-            Ok(serde_json::to_string(&take(place, *address, *own, until)?)?)
+            let came = take(place, *address, *own, until)?;
+            if !hushed {
+                far::speak_first(*own)?; // the fence is there
+            }
+            Ok(serde_json::to_string(&came)?)
         }
+        Errand::Speak { own } => far::speak(*own).map(|()| String::new()),
         Errand::CanGoFar => far::can().map(|()| String::new()),
         Errand::GoFar {
             place,
             address,
             own,
-        } => far::open(place, *address, *own).map(|()| String::new()),
+        } => {
+            let direct = far::open(place, *address, *own)?;
+            if !direct.is_empty() {
+                write(place, DIRECT, &direct)?;
+            }
+            Ok(String::new())
+        }
         Errand::MayBeDirect { place } => may_be_direct(place).map(|()| String::new()),
         Errand::AreDirect { place, once } => Ok(serde_json::to_string(&are_direct(place, *once)?)?),
         Errand::Rest { place } => rest(place).map(|()| String::new()),

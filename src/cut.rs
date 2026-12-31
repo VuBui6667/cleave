@@ -235,6 +235,10 @@ impl Cut {
                     vx::run(&["machine", "remove", &machine, "--disks", "all"])
                 })?;
             }
+            for point in vx::called("point", &self.name)? {
+                // One that is kept somewhere cannot be removed.
+                let _ = vx::run(&["point", "unpin", &point]);
+            }
             for kind in ["disk", "point", "network"] {
                 for id in vx::called(kind, &self.name)? {
                     vx::until(long, pause, || vx::run(&[kind, "remove", &id]))?;

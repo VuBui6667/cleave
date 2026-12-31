@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{Read, Seek, Write};
+use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::net::{Ipv4Addr, SocketAddrV4};
 use std::os::fd::FromRawFd;
 use std::os::unix::process::CommandExt;
@@ -50,6 +50,11 @@ pub fn go_on() {
 
 /// Runs something to its end, or until there is no time left.
 pub fn output(command: &mut Command) -> Result<Output> {
+    output_from(command, || ())
+}
+
+/// The same, and says so as soon as the first line of what it says is there.
+pub fn output_from(command: &mut Command, begins: impl FnOnce()) -> Result<Output> {
     let command = command.stdout(Stdio::piped()).stderr(Stdio::piped());
     // SAFETY: prctl is async-signal-safe. What a killed command had begun must
     // not go on beside the one who cleans up after it.
@@ -71,7 +76,11 @@ pub fn output(command: &mut Command) -> Result<Output> {
     let (mut stdout, mut stderr) = (vec![], vec![]);
     thread::scope(|scope| {
         scope.spawn(|| err.expect("piped").read_to_end(&mut stderr));
-        out.expect("piped").read_to_end(&mut stdout)
+        let mut out = BufReader::new(out.expect("piped"));
+        if out.read_until(b'\n', &mut stdout)? > 0 {
+            begins();
+        }
+        out.read_to_end(&mut stdout)
     })?;
     // It stays among them until it is over, so that it can still be ended.
     loop {
@@ -297,10 +306,10 @@ impl Machine {
         Self::read(&machine)
     }
 
-    /// Starts a copy beside the machine, from a point that is ready, on copies
+    /// Starts a copy of the machine on this worker, from a point that is ready, on copies
     /// of its disks. It may send nothing to the outside, and if it is to be
     /// silent nothing to anybody.
-    pub fn copy(&self, point: &str, name: &str, silent: bool) -> Result<Self> {
+    pub fn copy(&self, worker: &str, point: &str, name: &str, silent: bool) -> Result<Self> {
         let disks = &json(&["point", "get", point])?["disks"];
         let mut boot = None;
         let mut words = vec![];
@@ -319,7 +328,7 @@ impl Machine {
         let that = |sends: &str| {
             let sends = format!("{}={sends}", self.net);
             let mut all = vec!["machine", "create", &boot, "--point", point];
-            all.extend(["--name", name, "--on", &self.worker]);
+            all.extend(["--name", name, "--on", worker]);
             all.extend(["--net", &net, "--egress", &sends]);
             all.extend(words.iter().map(String::as_str));
             make(&all)
@@ -350,6 +359,19 @@ fn rule(rule: &Value) -> Result<String> {
         words.push(ports.join(","));
     }
     Ok(words.join(" "))
+}
+
+/// Has all of a point brought to a worker, so that a machine starts there from it, and from a
+/// later one, as soon as where it was made. Virtax before 0.1.28 cannot.
+pub fn keep_on(point: &str, worker: &str, patience: Duration) -> Result<()> {
+    run(&["point", "pin", point, "--on", worker])?;
+    until(patience, Duration::from_millis(50), || {
+        let point = json(&["point", "get", point])?;
+        let on = point["pinned"]["on"].as_array();
+        let is_there = on.is_some_and(|all| all.iter().any(|one| one == worker));
+        ensure!(is_there, "{}", point["pinned"]["waiting"]);
+        Ok(())
+    })
 }
 
 /// Whether this `vx` knows a machine that says nothing to anybody. That of
@@ -522,9 +544,14 @@ pub fn is_worker(name: &str) -> Result<()> {
     Ok(())
 }
 
+/// Whether a machine is on this worker.
+pub fn is_on(machine: &str, worker: &str) -> Result<bool> {
+    Ok(json(&["machine", "get", machine])?["on"] == worker)
+}
+
 /// Moves a machine to another worker, live, unless it is there.
 pub fn go(machine: &str, worker: &str) -> Result<()> {
-    if json(&["machine", "get", machine])?["on"] != worker {
+    if !is_on(machine, worker)? {
         run(&["machine", "move", machine, "--to", worker, "--wait"])?;
     }
     Ok(())

@@ -11,6 +11,8 @@
 // On a frame of ours, or of a copy, while it goes in at the original's tap. Only a redirect
 // of ours sets it: a machine cannot.
 #define OF_A_COPY 0xc1ea7e01u
+// Whether a copy on another worker is reached: whoever is to know that says so here.
+#define OF_A_PROBE 0xc1ea7e02u
 
 enum owner {
 	ORIGINAL = 0, // as if there were no valve
@@ -472,16 +474,17 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	struct door door = {.machine = flow->machine, .port = flow->machine_port};
 	struct has has = {.begun = headers->tcp.seq, .young = 1, .last = bpf_ktime_get_ns()};
 	__u32 *known = bpf_map_lookup_elem(&HOMES, &home);
-	struct share *share;
+	struct share *share = bpf_map_lookup_elem(&SHARES, &door);
 	struct cut *cut;
-	__u32 what, whose;
+	__u32 what, whose, alone = share ? share->alone : 0;
 
-	if (flags_of(headers) & DECIDED)
+	// If everybody goes to a copy nobody decides otherwise, and whoever says so has not
+	// come by the edge.
+	if (flags_of(headers) & DECIDED && !alone)
 		return NULL;
 	if (known) {
 		*id = *known;
 	} else {
-		share = bpf_map_lookup_elem(&SHARES, &door);
 		if (!share)
 			return NULL;
 		what = flow->peer;
@@ -489,8 +492,8 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 			what ^= ((__u32)flow->peer_port << 16 | flow->peer_port) ^ headers->tcp.seq;
 		whose = mixed(what) % (share->copies + 1);
 		*id = whose && whose <= COPIES ? share->cuts[whose - 1] : 0;
-		if (share->alone)
-			*id = share->alone;
+		if (alone)
+			*id = alone;
 		if (share->together)
 			bpf_map_update_elem(&HOMES, &home, id, BPF_NOEXIST);
 	}
@@ -507,14 +510,15 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	// does it once more: until then this one comes by the copy's tap.
 	if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)
 		return cut;
-	// If there is no room to remember it, it is the original's.
+	// If there is no room to remember it, it is the original's. Not if that is to stop, and
+	// has nothing to say any more: then he has to say it again, until there is room.
 	if (cut->how == FAR && make_way(flow))
-		return NULL;
+		return alone ? cut : NULL;
 	has.cut = *id;
 	__builtin_memcpy(has.hop, headers->ethernet.h_source, ETH_ALEN);
 	if (bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST)) {
 		leave_way(flow);
-		return NULL;
+		return alone ? cut : NULL;
 	}
 	return cut;
 }
@@ -767,6 +771,25 @@ static __always_inline struct has *is_from_far(struct headers *headers, struct f
 	return has;
 }
 
+// A copy that is made on another worker knows the ways before it is decided whose the
+// connections are, and says something once more to whoever has not heard it. That is not true
+// yet, and nothing for the original, which would answer that it has no such connection.
+static __always_inline int is_too_early(struct headers *headers)
+{
+	struct far far = {.machine = headers->ip.daddr, .port = headers->tcp.dest};
+	struct flow *whose = bpf_map_lookup_elem(&FARS, &far);
+	struct flow flow;
+	struct has *has;
+	struct cut *cut;
+
+	if (!whose)
+		return 0;
+	flow = *whose;
+	has = bpf_map_lookup_elem(&FLOWS, &flow);
+	cut = has ? bpf_map_lookup_elem(&CUTS, &has->cut) : NULL;
+	return cut && cut->owner != COPY && cut->how == FAR && headers->ip.saddr == cut->copy_address;
+}
+
 // The original knows nothing of it. It goes out from there with the addresses
 // that the client knows.
 static __always_inline int from_far(struct __sk_buff *skb, struct headers *headers, struct flow *flow, struct has *has)
@@ -912,14 +935,18 @@ int original_in(struct __sk_buff *skb)
 	struct cut *cut;
 	struct other *other;
 	__u32 id = 0, owner;
-	__be16 port;
+	__be16 port, flags;
 
+	if (skb->mark == OF_A_PROBE)
+		return as_the_original(skb, skb->ifindex);
 	if (!headers)
 		return too_long(skb);
 	port = headers->tcp.dest;
 	has = is_from_far(headers, &flow);
 	if (has)
 		return from_far(skb, headers, &flow, has);
+	if (is_too_early(headers))
+		return TCX_DROP;
 	cut = heard_on(headers, &flow, &id);
 	owner = cut ? cut->owner : ORIGINAL;
 	own = flow;
@@ -933,16 +960,19 @@ int original_in(struct __sk_buff *skb)
 		}
 		listen(headers, &own, PEER_SPOKE);
 	}
-	if (!cut) {
-		__be16 flags = flags_of(headers);
-
-		// That it was decided at the edge is nothing for the machine to see.
-		if (begins(headers) && flags & DECIDED && other_port(skb, FLAGS, flags, flags & ~DECIDED))
-			return TCX_DROP;
-	} else if (owner == NOBODY) {
+	if (cut && owner == NOBODY) {
 		saw(skb, id, HELD_HEARD);
 		id = cut->original_tap;
 		return not_now(skb, headers) ? as_the_original(skb, id) : TCX_DROP;
+	}
+	flags = flags_of(headers);
+	// That it was decided at the edge is nothing for a machine to see.
+	if (begins(headers) && flags & DECIDED) {
+		if (other_port(skb, FLAGS, flags, flags & ~DECIDED))
+			return TCX_DROP;
+		headers = segment(skb);
+		if (!headers)
+			return TCX_DROP;
 	}
 	// And whoever hears it gets it by that.
 	if (own.machine_port != port) {
@@ -967,9 +997,9 @@ int original_in(struct __sk_buff *skb)
 		saw(skb, id, COPY_HEARD);
 		return by_the_far_way(skb, headers, &flow, cut, way->port);
 	}
-	// He begins, and is not remembered yet. If the copy heard of it now
-	// nobody would hear its answer.
-	if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
+	// He begins, and is not remembered: not yet, or there is no room. If the copy heard of it
+	// now nobody would hear its answer.
+	if (!bpf_map_lookup_elem(&FLOWS, &flow)) {
 		saw(skb, id, HELD_HEARD);
 		return TCX_DROP;
 	}

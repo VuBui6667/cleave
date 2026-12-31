@@ -759,14 +759,14 @@
              let _ = homes.remove(&home); // it may have been forgotten just now
 
 # The copy moves before it is led to by the far way
-# noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -413,3 +413,3 @@
-     if let Some((_, copy)) = to
--        && !ways::are_taken(cut.number)?
-+        && ways::are_taken(cut.number)?
-     {
+@@ -1360,3 +1360,3 @@
+         if let Some((_, copy)) = to
+-            && !ways::are_taken(cut.number)?
++            && ways::are_taken(cut.number)?
+         {
 
 # The far way is taken before the copy knows it
 # noticed by nobody: the copy's kernel takes nothing from its own old address yet, and TCP says it again a little later
@@ -788,24 +788,24 @@
      )?;
 
 # The copy hears whoever begins while it is told of the ways, and nobody hears its answer
-# noticed by split: the copy hears nothing of them yet: ['10.9.0.104:34693', '10.9.0.102:38031', '10.9.0.104:53719', '10.9.0.104:50571', '10.9.0.102:60437', '10.9.0.102:37441'], not []
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -940,3 +940,3 @@
- 	// nobody would hear its answer.
--	if (cut->how == BOTH && !bpf_map_lookup_elem(&FLOWS, &flow)) {
-+	if (0) {
+@@ -976,3 +976,3 @@
+ 	// now nobody would hear its answer.
+-	if (!bpf_map_lookup_elem(&FLOWS, &flow)) {
++	if (0 && !bpf_map_lookup_elem(&FLOWS, &flow)) {
  		saw(skb, id, HELD_HEARD);
 
 # Whoever begins while the copy is told of the ways gets none
-# noticed by split: whoever comes waits for three seconds at most, and says it again: 0.0001660369998717215
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -507,4 +507,2 @@
+@@ -508,4 +508,2 @@
  	// does it once more: until then this one comes by the copy's tap.
 -	if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)
 -		return cut;
- 	// If there is no room to remember it, it is the original's.
+ 	// If there is no room to remember it, it is the original's. Not if that is to stop, and
 
 # Whoever begins later comes by a way that the copy does not know
 # noticed by split: elsewhere ended with 1
@@ -872,23 +872,24 @@
          let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
 
 # A copy that has moved is sent there again
-# noticed by split: it does not go there again: 'worker-1', not None
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -684,3 +684,2 @@
-         pins::sweep();
--        is_done(cut, |away| away.to = None)?;
-     }
+@@ -1466,3 +1466,3 @@
+     pins::sweep();
+-    is_done(cut, |away| away.to = None)
++    Ok(())
+ }
 
 # A copy that finds no room undoes the end of the split
-# noticed by split: it is divided all the same: 1, not 0
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -437,2 +437,4 @@
-             (Err(error), _) => {
-+                return Err(error);
-+                #[expect(unreachable_code)]
-                 note!(
+@@ -1456,2 +1456,4 @@
+         (Err(error), _) => {
++            return Err(error);
++            #[expect(unreachable_code)]
+             note!(
 
 # The checksum forgets the other address
 # noticed by split: half of them goes on with the copy: {'nobody': 5, 'original': 5}, not
@@ -938,13 +939,13 @@
      Ok(())
 
 # The ways are told anew when somebody has come by one already
-# noticed by split: so does everybody who has come meanwhile: [{'nobody'}, []], not [set(), []]
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -413,3 +413,2 @@
-     if let Some((_, copy)) = to
--        && !ways::are_taken(cut.number)?
-     {
+@@ -1360,3 +1360,2 @@
+         if let Some((_, copy)) = to
+-            && !ways::are_taken(cut.number)?
+         {
 
 # Whoever speaks to a machine while the connection is held hears nothing, and asks ever more seldom
 # noticed by valve: wrong: the machine has to wait for 2.1 s after the connection is home
@@ -997,24 +998,24 @@
  	       !bpf_skb_store_bytes(skb, 0, &ethernet, sizeof(ethernet), BPF_F_RECOMPUTE_CSUM) &&
 
 # The copy moves before it has answered those whom it was given
-# noticed by split: it has moved soon after its first answers: before them
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -439,3 +439,3 @@
-         let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
--        while !before.is_all() && since.elapsed() < TO_SERVE {
-+        while false && !before.is_all() && since.elapsed() < TO_SERVE {
-             thread::sleep(Duration::from_millis(50));
+@@ -1474,3 +1474,3 @@
+     let (mut last, mut before) = (None::<Instant>, served()?);
+-    while !before.is_all() && since.elapsed() < TO_SERVE {
++    while false && !before.is_all() && since.elapsed() < TO_SERVE {
+         thread::sleep(Duration::from_millis(20));
 
 # The copy waits for those who want nothing before it moves
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -439,3 +439,3 @@
-             }
--            if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
-+            if false && last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
-                 break;
+@@ -1480,3 +1480,3 @@
+         }
+-        if last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
++        if false && last.is_some_and(|at| at.elapsed() > ALL_WHO_ASKED) {
+             break;
 
 # What the copy's kernel says again counts as an answer
 # noticed by valve: wrong: what the kernel of the copy says again counts as an answer, or what comes
@@ -1027,15 +1028,15 @@
  		has->served = 1;
 
 # The copy never moves if nobody wants anything of it
-# noticed by split: nobody_asks ended with 1
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -439,3 +439,4 @@
-         let (mut last, mut before) = (None::<Instant>, valve::are_served(cut.number)?);
--        while !before.is_all() && since.elapsed() < TO_SERVE {
-+        while !before.is_all() {
-+            let _ = (since, TO_SERVE);
-             thread::sleep(Duration::from_millis(50));
+@@ -1474,3 +1474,4 @@
+     let (mut last, mut before) = (None::<Instant>, served()?);
+-    while !before.is_all() && since.elapsed() < TO_SERVE {
++    while !before.is_all() {
++        let _ = (since, TO_SERVE);
+         thread::sleep(Duration::from_millis(20));
 
 # It is not kept through whom somebody is reached who only waits
 # noticed by split: nobody_asks ended with 1
@@ -1486,12 +1487,12 @@
  		bpf_map_delete_elem(&EDGE_WITH, &caller);
 
 # What was decided at the edge is decided again
-# noticed by split: whoever comes from outside goes where it is decided there: {'mch_5', 'mch_10', 'original'}, not {'mch_10', 'original'}
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -297,4 +297,2 @@
- 
--	if (flags_of(headers) & DECIDED)
+@@ -480,4 +480,2 @@
+ 	// come by the edge.
+-	if (flags_of(headers) & DECIDED && !alone)
 -		return NULL;
  	if (known) {
 
@@ -1846,13 +1847,13 @@
          run(&["machine", how, machine])?;
 
 # By the original's worker new ones still come to it
-# noticed by split: one after the other got the old, the copy, and the new one: ['original', 'mch_5', 'original', 'mch_5', 'original', 'mch_5', 'original', 'mch_5', 'original', 'mch_5', 'original', 'mch_5', 'original', '
+# not run yet
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -311,4 +311,2 @@
+@@ -492,4 +492,2 @@
  		*id = whose && whose <= COPIES ? share->cuts[whose - 1] : 0;
--		if (share->alone)
--			*id = share->alone;
+-		if (alone)
+-			*id = alone;
  		if (share->together)
 
 # Everybody who is connected leaves, but not who comes just then
@@ -1924,11 +1925,11 @@
      let mut given = read(place, GIVEN).unwrap_or_default();
 
 # Nobody tells the original to end whom its server takes only now
-# noticed by split: the original is to end those as well whom its server takes only now: it is not asked to
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -744,3 +744,3 @@
-     let rest = ["rest", &away.place];
+@@ -1440,3 +1440,3 @@
+     // Somebody may have left whom the original's server had not accepted yet.
 -    if let Err(error) = away.ask(&cut.machine, LONG, &rest).flatten()
 +    if let Err(error) = away.ask(&cut.machine, LONG, &["can-go-far"]).flatten()
          && vx::runs(&cut.machine)?
@@ -2798,14 +2799,14 @@
          let left = read(place, LEFT)?;
 
 # A copy that has started again before it had left the worker is led to and moved all the same
-# noticed by split: and a copy that has nobody any more is not moved: 1, not 0
+# not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1214,3 +1214,3 @@
+@@ -1352,3 +1352,3 @@
      let is_over = away.is_alone() && is_lost(cut, away);
--    let copy = away.copy.as_ref().filter(|_| !is_over);
-+    let copy = away.copy.as_ref().filter(|_| true);
-     let to = away.to.as_deref().zip(copy.map(String::as_str));
+-    let copy = away.copy.as_deref().filter(|_| !is_over);
++    let copy = away.copy.as_deref().filter(|_| true);
+     let to = away.to.as_deref().zip(copy).filter(|_| !away.drains);
 
 # A worker that has started again does not know what the copy has with other machines
 # noticed by split: somebody goes on: cut 1: the split of mch_0 waits until the original serves, and whoever comes goes to the copy, 15 connections at the copy mch_5; `cleave drain 1` ends it
@@ -3287,4 +3288,74 @@
 -                    (Stage::New, Stage::Starts) => next.afresh = true,
 +                    (Stage::New, Stage::Starts) => next.afresh = false,
                      // Whoever stops it from now on wants that.
+
+# Whoever comes is the original's if there is no room, though everybody goes to the copy
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -513,3 +513,3 @@
+ 	if (cut->how == FAR && make_way(flow))
+-		return alone ? cut : NULL;
++		return NULL;
+ 	has.cut = *id;
+
+# Whoever says that he was decided at the edge is believed while everybody goes to the copy
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -480,3 +480,3 @@
+ 	// come by the edge.
+-	if (flags_of(headers) & DECIDED && !alone)
++	if (flags_of(headers) & DECIDED)
+ 		return NULL;
+
+# A copy for which there was no room is never moved
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -2024,3 +2024,3 @@
+         // While the original starts again there is something else to do.
+-        if away.stays.is_some() && !is_between && !away.drains && moves.elapsed() >= TO_MOVE {
++        if false && away.stays.is_some() && !is_between && !away.drains && moves.elapsed() >= TO_MOVE {
+             goes_after_all(cut, away)?;
+
+# Nobody is told that the copy is still on the original's worker
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1461,3 +1461,2 @@
+             );
+-            is_done(cut, |away| away.stays = Some(worker.to_owned()))?;
+         }
+
+# The copy gets a port only once it has everybody, and nobody tries again
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1154,3 +1154,3 @@
+     let ours: HashSet<Ipv4Addr> = machines.iter().map(|one| one.address).collect();
+-    if away.direct.as_ref().is_some_and(|one| one.doors.is_empty()) {
++    if false {
+         open_doors(cut, away, copy)?;
+
+# The copy waits though nobody has asked it anything
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1483,3 +1483,3 @@
+         }
+-        if since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
++        if false && since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
+             break;
+
+# The copy moves as soon as it could have been asked, though it has been and has not answered
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1483,3 +1483,4 @@
+         }
+-        if since.elapsed() > TO_ASK_AGAIN && !valve::has_heard(cut.number)? {
++        if since.elapsed() > TO_ASK_AGAIN {
++            valve::has_heard(cut.number)?;
+             break;
 

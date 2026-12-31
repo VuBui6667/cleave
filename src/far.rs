@@ -96,17 +96,23 @@ const NEVER: u8 = 0;
 const MAY: u8 = 1;
 const DOES: u8 = 2;
 
-type Program = (&'static str, TcAttachType);
+/// Its name, where it is, and before or after which others: the kernel begins with the lowest, and
+/// gives whoever wants none one below 49152.
+type Program = (&'static str, TcAttachType, u16);
 
+/// After what a copy is born with.
+const LATER: u16 = 50000;
 const FAR: [Program; 2] = [
     // What comes is understood before anything is said that asks for it.
-    ("far_in", TcAttachType::Ingress),
-    ("far_out", TcAttachType::Egress),
+    ("far_in", TcAttachType::Ingress, 0),
+    ("far_out", TcAttachType::Egress, LATER),
 ];
 /// What a copy is born with.
-const HUSH: Program = ("hush", TcAttachType::Egress);
+const HUSH: Program = ("hush", TcAttachType::Egress, 0);
+/// The same: what says to whoever asks that it is reached.
+const ECHO: Program = ("echo", TcAttachType::Ingress, 0);
 /// What it has when it begins to speak by its own address.
-const YOUNG: Program = ("young", TcAttachType::Egress);
+const YOUNG: Program = ("young", TcAttachType::Egress, 0);
 
 /// Puts these programs on a card, in the place of the ones that an earlier try
 /// has left there. They stay when this process is gone. Nothing holds them but
@@ -118,14 +124,18 @@ fn attach(mut ebpf: Ebpf, card: u32, programs: &[Program]) -> Result<()> {
     {
         return Err(error).context("making room for the far end on the card");
     }
-    for &(name, at) in programs {
+    for &(name, at, priority) in programs {
         let program: &mut SchedClassifier =
             ebpf.program_mut(name).context("no program")?.try_into()?;
         program
             .load()
             .with_context(|| format!("the kernel refuses {name}"))?;
-        detach(card, (name, at)).with_context(|| format!("removing an earlier {name}"))?;
-        let options = NlOptions::default();
+        detach(card, (name, at, priority))
+            .with_context(|| format!("removing an earlier {name}"))?;
+        let options = NlOptions {
+            priority,
+            ..NlOptions::default()
+        };
         let to = TcAttach::Netlink {
             parent: at.into(),
             options,
@@ -138,7 +148,7 @@ fn attach(mut ebpf: Ebpf, card: u32, programs: &[Program]) -> Result<()> {
     Ok(())
 }
 
-fn detach(card: u32, (name, at): Program) -> Result<()> {
+fn detach(card: u32, (name, at, _): Program) -> Result<()> {
     match tc::qdisc_detach_program(card, at.into(), name) {
         Err(TcError::IoError(error)) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         done => Ok(done?),
@@ -162,12 +172,15 @@ pub fn hush(original: Ipv4Addr) -> Result<()> {
         .context("loading what keeps a copy silent")?;
     Ends::between(original, original).put(&mut ebpf)?;
     let card = card(original)?.context("the machine's address is on none of its cards")?;
-    attach(ebpf, card, &[HUSH])
+    attach(ebpf, card, &[HUSH, ECHO])
 }
 
 /// And now by any, on the card with this address.
 pub fn speak(own: Ipv4Addr) -> Result<()> {
-    card(own)?.map_or(Ok(()), |card| detach(card, HUSH))
+    card(own)?.map_or(Ok(()), |card| {
+        detach(card, ECHO)?;
+        detach(card, HUSH)
+    })
 }
 
 /// From now on this machine, a copy, speaks by its own address as well, on the card that has
@@ -191,26 +204,36 @@ pub fn can() -> Result<()> {
     let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
     ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
     let ebpf = EbpfLoader::new().load(OBJECT)?;
-    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, YOUNG])
+    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, ECHO, YOUNG])
 }
 
+/// Behind a way in the list: he may come directly as well from the first moment on.
+pub const DIRECTLY: &str = " directly";
+
 /// From now on this machine, a copy, answers by the ways that it is told of, and
-/// learns more by itself. May be done twice, before anybody new comes by one.
-pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
+/// learns more by itself. May be done twice, before anybody new comes by one. Gives those who
+/// may come directly.
+pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<Vec<Flow>> {
     let mut ebpf = EbpfLoader::new()
         .load(OBJECT)
         .context("loading the far end")?;
     Ends::between(original, own).put(&mut ebpf)?;
 
-    let mut all = vec![];
+    let (mut all, mut direct) = (vec![], vec![]);
     for line in fs::read_to_string(place.join(FILE))?.lines() {
-        let (flow, way) = line.split_once(' ').context("a way is a flow and a port")?;
+        let known = line.strip_suffix(DIRECTLY);
+        let (flow, way) = known
+            .unwrap_or(line)
+            .split_once(' ')
+            .context("a way is a flow and a port")?;
         let (flow, way): (Flow, u16) = (flow.parse()?, way.parse()?);
-        all.push((Client::from(&flow), way.to_be_bytes()));
+        let directly = if known.is_some() { MAY } else { NEVER };
+        all.push((Client::from(&flow), way.to_be_bytes(), directly));
+        direct.extend(known.map(|_| flow));
     }
     let mut clients: HashMap<_, [u8; 2], Client> =
         ebpf.map_mut(CLIENTS).context("no map")?.try_into()?;
-    for (client, way) in &all {
+    for (client, way, _) in &all {
         clients.insert(way, client, 0)?;
     }
     let list = ebpf.map_mut(WAYS).context("no map")?;
@@ -219,10 +242,10 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()>
     };
     let number = data.info()?.id();
     let mut ways: HashMap<_, Client, Path> = list.try_into()?;
-    for (client, way) in &all {
+    for (client, way, directly) in &all {
         let path = Path {
             way: *way,
-            directly: NEVER,
+            directly: *directly,
             pad: 0,
         };
         ways.insert(client, &path, 0)?;
@@ -232,7 +255,7 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<()>
     attach(ebpf, card, &FAR)?;
     detach(card, YOUNG)?;
     fs::write(place.join(LIST), number.to_string())?;
-    Ok(())
+    Ok(direct)
 }
 
 /// The ways of a copy, for as long as it runs.

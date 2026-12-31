@@ -216,11 +216,16 @@ way. Then the valve takes it too. That is a fifth of a second as a rule. As whoe
 it has an end by the kernel's clock as well: after three seconds new ones come by the copy's tap again, and whoever goes
 on with it tells the copy anew, with them. If three seconds were not enough the next try has twice as long, and so on.
 Now it does not matter any more where the copy is, and it moves. It does so once it has said something new to each of
-its clients, or after five seconds if one of them wants nothing. For the copy's memory comes from the disk when it
-wakes, and the live move reads all of it as well: whoever waits for an answer would wait for both.
+its clients who wants something, at the latest after five seconds, and after half a second if nobody has asked it
+anything. For the copy's memory comes from the disk when it wakes, and the live move reads all of it as well: whoever
+waits for an answer would wait for both.
 
-If there is no room for it on the other worker it stays, and is reached all the same; `vx machine move` can be said
-again later.
+**Until then everybody needs the original's worker**, and would be lost with it. So all of this comes first after the
+decision, and whatever else is to be done goes on beside it or later: that the original's kernel forgets who has left,
+and the copy's who has not come.
+
+If there is no room for it on the other worker it stays, and is reached all the same. The command says that this worker
+is needed still, and whoever stays with the split tries it again every 30 seconds.
 
 ### Who comes from outside needs the original no more
 
@@ -234,9 +239,10 @@ led elsewhere. With `--edge "ssh ingress-0"` he is:
                               └── public port of the copy ────── worker-1 ──[far end]── copy
 ```
 
-- **The copy gets a public port of its own**, beside the one that the clients know, and nobody is told of it. A program
-  on the ingress node's outside card (`bpf/edge.bpf.c`), ahead of Virtax's, puts the one in the place of the other, and
-  back in the answers. The rest is Virtax's own work: it carries what comes by that port to the copy, wherever it is.
+- **The copy gets a public port of its own**, beside the one that the clients know, and nobody is told of it. It has
+  that before anything is decided, and those from outside are led to it before it moves. A program on the ingress node's
+  outside card (`bpf/edge.bpf.c`), ahead of Virtax's, puts the one in the place of the other, and back in the answers.
+  The rest is Virtax's own work: it carries what comes by that port to the copy, wherever it is.
 - **Nobody is led to that port before the node knows it.** Virtax tells its ingress nodes over the network where a new
   public port leads. One that does not hear that for some seconds has its own kernel answer whoever comes by the port,
   and that refuses him. Or it leads him to the machine that had the port before. So the program there looks into
