@@ -3432,11 +3432,10 @@
 # not run yet
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -239,3 +239,3 @@
-                 // One that is kept somewhere cannot be removed.
--                let _ = vx::run(&["point", "unpin", &point]);
-+                let _ = &point;
+@@ -237,3 +237,2 @@
              }
+-            vx::keep_nowhere(&self.name)?;
+             for kind in ["disk", "point", "network"] {
 
 # With much memory nobody tries how long a copy takes on the other worker
 # not run yet
@@ -3489,7 +3488,7 @@
  	}
 
 # That the other end still knows the one before by that port is said to the older copy
-# not run yet
+# noticed by replace: whoever begins by its port hears that the other end has not forgotten it: None, not True
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -224,3 +224,3 @@
@@ -3497,4 +3496,24 @@
 -	if (with && with->again && only_hears(headers))
 +	if (with && with->again && with->here && only_hears(headers))
  		with = NULL;
+
+# What was brought to the other worker for nothing is kept there
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -628,3 +628,3 @@
+     }
+-    if wanted.is_some() && to.is_none() {
++    if false && wanted.is_some() && to.is_none() {
+         let _ = vx::keep_nowhere(name); // or it is given up with all else
+
+# With ever so much memory too the copy is to be made on the other worker
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -609,3 +609,3 @@
+     let mut to = order.to.as_deref().filter(|_| order.there);
+-    if to.is_some() && machine.memory > TOO_MUCH {
++    if false && to.is_some() && machine.memory > TOO_MUCH {
+         clock.say(format_args!(
 

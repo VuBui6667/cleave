@@ -377,6 +377,15 @@ pub fn keep_on(point: &str, worker: &str, patience: Duration) -> Result<()> {
     })
 }
 
+/// None of the points with this name is kept anywhere any more: there it takes room, and one that is
+/// kept cannot be removed.
+pub fn keep_nowhere(name: &str) -> Result<()> {
+    for point in called("point", name)? {
+        let _ = run(&["point", "unpin", &point]); // it may be kept nowhere
+    }
+    Ok(())
+}
+
 /// Ends a machine that nobody needs any more, and removes it with its disks.
 pub fn away_with(machine: &str, patience: Duration) -> Result<()> {
     run(&["machine", "stop", machine, "--force"])?;

@@ -65,6 +65,9 @@ const TO_ANSWER: Duration = Duration::from_secs(1);
 const MUCH: u64 = 1 << 30;
 /// If it takes longer than that it is made beside the original, and moves.
 const IS_SOON: Duration = Duration::from_secs(2);
+/// To make that ready takes ever longer the more there is, and that worker has to hold the memory
+/// once more meanwhile. With more than this the copy is made beside the original at once, and moves.
+const TOO_MUCH: u64 = 2 << 30;
 /// How often it is tried to move a copy for which there was no room on the other worker.
 const TO_MOVE: Duration = Duration::from_secs(30);
 /// How long it may take to say so.
@@ -604,6 +607,14 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     let mut point = capture_until_short(id, name)?;
     // To make it ready there takes a while. If only some leave few of them may be left then.
     let mut to = order.to.as_deref().filter(|_| order.there);
+    if to.is_some() && machine.memory > TOO_MUCH {
+        clock.say(format_args!(
+            "it has more than {} GiB of memory: its copy is made here, and moves",
+            TOO_MUCH >> 30
+        ));
+        to = None;
+    }
+    let wanted = to;
     to = to.filter(|worker| vx::keep_on(&point, worker, LONG).is_ok());
     if to.is_some() {
         // Meanwhile much may have been written.
@@ -614,6 +625,9 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     {
         to = to.filter(|_| begins_soon(clock, machine, name, &point, worker));
         capture_until_short(id, name)?;
+    }
+    if wanted.is_some() && to.is_none() {
+        let _ = vx::keep_nowhere(name); // or it is given up with all else
     }
     let mut there = to.map(There::on);
     clock.say("ready to hold");

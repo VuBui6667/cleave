@@ -3239,16 +3239,20 @@ def world_there_no_room():
     settled()
 
 
-def there_with_much_memory(takes, said_so, is_made_there):
+def there_with_much_memory(takes, said_so, is_made_there, is_tried=True):
     clients = world(6)
     with open(f"{PLAY}/much-memory", "w") as file:
         file.write(takes)
     ended, said = split("--to", "worker-1", "--there")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("it is tried before anybody has to wait", said, said_so)
-    same("and those who have tried it are gone", len(made("machine")), 2)
+    same("and whoever has tried it is gone", len(made("machine")), 2)
     calls = open(f"{PLAY}/calls").read()
-    same("once", [calls.count(" machine create "), calls.count("--force")], [2, 1])
+    same("once" if is_tried else "nobody has", [calls.count(" machine create "), calls.count("--force")], [2, 1] if is_tried else [1, 0])
+    if not is_made_there:
+        with open(f"{PLAY}/state") as state:
+            points = json.load(state)["point"].values()
+        same("nothing of its memory is kept on the other worker", [one["on"] for one in points if one.get("on")], [])
     same("where it is made", [f" machine move {copy()}" in calls, json.loads(vx("machine", "get", copy()))["on"]], [not is_made_there, "worker-1"])
     same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 3, copy(): 3}, []])
     same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
@@ -3263,6 +3267,11 @@ def world_there_much():
 def world_there_much_slowly():
     print("== a machine with so much memory that no copy begins soon on the other worker: it is made beside the original")
     there_with_much_memory("2.5", ": it is made here, and moves", False)
+
+
+def world_there_too_much():
+    print("== a machine with more memory still: that is not tried at all")
+    there_with_much_memory("0 4", "it has more than 2 GiB of memory: its copy is made here, and moves", False, is_tried=False)
 
 
 def world_there_too_late():
