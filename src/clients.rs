@@ -819,10 +819,6 @@ fn still(
     let given = given.unwrap_or_default();
     let is_meant = |flow: &Flow| doors.iter().any(|at| at.leads(flow)) || given.contains(flow);
     let all = sockets::known(FIRST).filter(|(flow, _)| is_meant(flow));
-    // Whoever is said to be here by its own address is led here. A stray segment
-    // begins a connection as well, and he whose address it bears may be connected
-    // to the original.
-    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
     let mut all: Vec<(Flow, bool)> = all.collect();
     if let Some(place) = but.filter(|place| !has_forgotten(place)) {
         let left = read(place, LEFT)?;

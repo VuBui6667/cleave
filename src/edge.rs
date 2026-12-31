@@ -105,6 +105,10 @@ pub struct Order {
     /// When this was found out, by the clock there: who has begun another
     /// connection since is not meant.
     pub since: u64,
+    /// The copy was asked whom it has so long before: who has begun since then may be there
+    /// by now.
+    #[serde(default)]
+    pub ago: u64,
     pub doors: Vec<Door>,
     /// These are with the copy.
     pub with: Vec<Caller>,
@@ -513,6 +517,7 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
         }
     }
     let now = pins::now();
+    let asked = order.since.saturating_sub(order.ago);
     let all: Vec<(CallerKey, With)> = with.iter().filter_map(Result::ok).collect();
     let mut left = vec![];
     for (who, is) in all.into_iter().filter(|(_, is)| is_ours(is)) {
@@ -521,7 +526,7 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
             door: who[1].into(),
         };
         let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
-        let is_gone = is.last <= order.since && order.gone.contains(&caller);
+        let is_gone = is.last <= asked && order.gone.contains(&caller);
         if is.is_over() && is_old || is_gone {
             let _ = with.remove(&who);
             let _ = own.remove(&[who[0], is.copy]);

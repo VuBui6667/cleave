@@ -2,7 +2,7 @@
 //! which hold who owns a connection. Everything is pinned, so a connection
 //! keeps its owner when this program ends or is killed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 use std::fs;
 use std::net::{Ipv4Addr, SocketAddrV4};
@@ -897,20 +897,36 @@ pub fn open(cut: u32) -> Result<BTreeSet<(Flow, u32)>> {
         .collect())
 }
 
+/// Those of a cut whose clients have begun since then, or have said so again.
+pub fn begun_since(cut: u32, then: u64) -> Result<HashSet<Flow>> {
+    let flows = table::<FlowKey, Has>(FLOWS)?;
+    let all = flows.iter().filter_map(Result::ok);
+    Ok(all
+        .filter(|(_, has)| has.cut == cut && !has.is_over() && has.last > then)
+        .map(|(flow, _)| Flow::from(flow))
+        .collect())
+}
+
 /// These connections of a cut are its copy's no more. Whoever says something on
-/// one hears from the original that there is none.
-pub fn lose<'a>(which: impl IntoIterator<Item = &'a Flow> + Clone) -> Result<()> {
+/// one hears from the original that there is none. Not so if he has begun it since then,
+/// or has said so again: it may be there by now.
+pub fn lose(which: &[Flow], then: u64) -> Result<()> {
     let mut flows = table::<FlowKey, Has>(FLOWS)?;
-    for flow in which.clone() {
-        let flow = FlowKey::from(*flow);
+    let mut lost = vec![];
+    for one in which {
+        let flow = FlowKey::from(*one);
+        if flows.get(&flow, 0).is_ok_and(|has| has.last > then) {
+            continue;
+        }
         // The client may have begun another one just now.
         if let Err(error) = flows.remove(&flow)
             && flows.get(&flow, 0).is_ok()
         {
             return Err(error.into());
         }
+        lost.push(*one);
     }
-    ways::leave(which);
+    ways::leave(&lost);
     Ok(())
 }
 
@@ -1150,7 +1166,7 @@ pub fn forget(cut: u32) -> Result<()> {
     unshare(cut)?;
     speaks_again(cut)?;
     let _turn = turn()?;
-    lose(&flows(cut)?)?;
+    lose(&flows(cut)?, u64::MAX)?;
     ways::sweep()?;
     let mut cuts = table::<u32, CutValue>(CUTS)?;
     let mut seen = table::<SeenKey, Seen>(SEEN)?;

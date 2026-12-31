@@ -313,7 +313,7 @@
 +++ b/src/valve.rs
 @@ -769,3 +769,2 @@
      let _turn = turn()?;
--    lose(&flows(cut)?)?;
+-    lose(&flows(cut)?, u64::MAX)?;
      ways::sweep()?;
 
 # The copy may not ask for hardware addresses
@@ -534,7 +534,7 @@
 @@ -627,3 +627,2 @@
              State::Lost if !is_lost => {
 -                valve::unshare(cut.number)?;
-                 valve::lose(&valve::flows(cut.number)?)?;
+                 valve::lose(&valve::flows(cut.number)?, u64::MAX)?;
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -644,3 +644,2 @@
@@ -832,12 +832,12 @@
 +++ b/src/valve.rs
 @@ -581,3 +581,2 @@
      }
--    ways::leave(which);
+-    ways::leave(&lost);
      Ok(())
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -770,3 +770,2 @@
-     lose(&flows(cut)?)?;
+     lose(&flows(cut)?, u64::MAX)?;
 -    ways::sweep()?;
      let mut cuts = table::<u32, CutValue>(CUTS)?;
 
@@ -1120,8 +1120,8 @@
 +++ b/src/split.rs
 @@ -684,3 +684,3 @@
      let gone: Vec<Flow> = gone.into_iter().map(|(flow, _)| flow).collect();
--    valve::lose(&gone)?;
-+    let _ = &gone;
+-    valve::lose(&gone, asked)?;
++    let _ = (&gone, asked);
      Ok(unknown)
 
 # An end that the client never hears is waited for
@@ -1156,7 +1156,7 @@
 +++ b/src/split.rs
 @@ -628,3 +628,2 @@
                  valve::unshare(cut.number)?;
--                valve::lose(&valve::flows(cut.number)?)?;
+-                valve::lose(&valve::flows(cut.number)?, u64::MAX)?;
                  (is_shared, is_lost) = (false, true);
 
 # A copy that has started again counts as the one that it was
@@ -1530,8 +1530,8 @@
 +++ b/src/edge.rs
 @@ -332,3 +332,3 @@
          let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
--        let is_gone = is.last <= order.since && order.gone.contains(&caller);
-+        let is_gone = order.gone.contains(&caller);
+-        let is_gone = is.last <= asked && order.gone.contains(&caller);
++        let is_gone = asked > 0 && order.gone.contains(&caller);
          if is.is_over() && is_old || is_gone {
 
 # The edge does not know that the original is gone
@@ -1604,13 +1604,13 @@
 
 # Whoever only seems to begin at the copy is led there
 # noticed by split: whoever waits for an answer gets it: ['10.7.0.2:48563'], not []
---- a/src/clients.rs
-+++ b/src/clients.rs
-@@ -715,3 +715,3 @@
-     // to the original.
--    let all = all.filter(|(flow, begins)| !begins || Some(*flow.machine.ip()) != own);
-+    let all = all.filter(|(_, begins)| !begins || own.is_some());
-     let mut all: Vec<(Flow, bool)> = all.collect();
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1573,3 +1573,3 @@
+         let own = own.and_then(|own| own.parse::<Ipv4Addr>().ok());
+-        let is_led = |(flow, begins): &&(Flow, bool)| !begins || Some(*flow.machine.ip()) != own;
++        let is_led = |(_, begins): &&(Flow, bool)| !begins || own.is_some();
+         return match said {
 
 # So is whoever only seems to begin by the original's worker
 # noticed by split: they are the original's all the same: [['10.7.0.2:32903', '10.7.0.2:54289', '10.7.0.2:53633', '10.7.0.2:43621', '10.7.0.2:41097', '10.7.0.2:46623'], {b'original'}], not [[], {b'original'}]
@@ -3173,3 +3173,43 @@
 -	if (before && before->answered && !share->alone)
 +	if (before && before->answered)
  		whose = 0;
+
+# Whoever says again that he begins is forgotten if the copy did not know him before that
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -578,3 +578,3 @@
+ 		if (begins(headers))
+-			has->last = bpf_ktime_get_ns();
++			has->last += 0;
+ 		client_ends(&has->ending, headers);
+
+# Whoever says again that he begins is forgotten at the edge if the copy did not know him before that
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -229,3 +229,3 @@
+ 	if (begins(headers))
+-		with->last = bpf_ktime_get_ns();
++		with->last += 0;
+ 	else
+
+# The edge is told who is gone as if the copy had been asked only then
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -519,3 +519,3 @@
+     let now = pins::now();
+-    let asked = order.since.saturating_sub(order.ago);
++    let asked = order.since.saturating_sub(order.ago.min(1));
+     let all: Vec<(CallerKey, With)> = with.iter().filter_map(Result::ok).collect();
+
+# A copy goes though somebody believes that he is connected to it, and it has not heard him yet
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1959,3 +1959,3 @@
+                     let is_led = |flow: &Flow| away.is_led(flow, &told.with);
+-                    is_closed && left == 0 && !begins.iter().any(is_led)
++                    is_closed && left == 0 && begins.iter().filter(|one| is_led(one)).count() < 1000
+                 }

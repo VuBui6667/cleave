@@ -1101,13 +1101,15 @@ fn inner(away: &Away, is: Edge, machines: &[vx::One], flows: &[&Flow]) -> Result
 
 /// Those from outside whom the copy has come to it directly from now on: those
 /// of whom the valve knows, and those of whom only the copy does. May be done
-/// again and again. Gives those who are led there.
+/// again and again. Whoever is gone was so when the copy was asked. Gives those who are led
+/// there.
 fn lead(
     cut: &Cut,
     copy: &str,
     is: Edge,
     has: &HashSet<Flow>,
     gone: Vec<Caller>,
+    asked: u64,
 ) -> Result<Vec<Caller>> {
     let mut away = &cut.work.split;
     let machines = vx::machines()?;
@@ -1121,6 +1123,7 @@ fn lead(
     let direct = away.direct.as_ref().context("it has no edge")?;
     let since = edge::now(&direct.edges)?;
     let since_there = edge::now(&direct.workers)?;
+    let ago = pins::now().saturating_sub(asked);
     // Who has gone already is not led anywhere: there his end was not seen, and the
     // next one who comes by the same port would be taken for him.
     let open = valve::open(cut.number)?;
@@ -1138,6 +1141,7 @@ fn lead(
     if let Ok(there) = &mut there {
         there.with.retain(|one| !gone.contains(one));
         there.gone.clone_from(&gone);
+        there.ago = ago;
     }
     let callers = callers.into_iter();
     let callers = callers.flat_map(|flow| away.callers(flow));
@@ -1145,6 +1149,7 @@ fn lead(
         doors: direct.doors.clone(),
         with: callers.filter(|one| !gone.contains(one)).collect(),
         gone,
+        ago,
         shared: is.shared,
         alone: is.alone,
         to: direct.given,
@@ -1390,7 +1395,7 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
         (clock, &away.direct, &away.copy, away.drains)
     {
         let is = Edge::of(away, away.is_for_all(), true);
-        let led = lead(cut, copy, is, &HashSet::new(), vec![]);
+        let led = lead(cut, copy, is, &HashSet::new(), vec![], pins::now());
         match led.and_then(|led| are_direct(away, copy, &led)) {
             Ok(said) => clock.say(said),
             // They get there all the same, and this is tried again.
@@ -1536,7 +1541,9 @@ fn are_connected(cut: &Cut, away: &Away, over: Duration, state: &State) -> Resul
 /// How the copy is, as far as that can be told from here.
 enum State {
     /// It runs, and has these connections. Of some of them, which are named again, it
-    /// has only heard that somebody begins.
+    /// has only heard that somebody begins. Those who seem to do so by its own address are
+    /// only named there: a stray segment begins a connection as well, and he whose address
+    /// it bears may be connected to the original.
     Has(HashSet<Flow>, HashSet<Flow>),
     /// What it had is gone: it has been stopped, or has started again.
     Lost,
@@ -1561,9 +1568,11 @@ fn state(cut: &Cut, away: &Away) -> State {
     if let Ok(said) = away.ask_of(copy, TO_SAY, &still) {
         let said = said.ok();
         let said = said.map(|said| serde_json::from_str::<Option<Vec<(Flow, bool)>>>(&said));
+        let own = own.and_then(|own| own.parse::<Ipv4Addr>().ok());
+        let is_led = |(flow, begins): &&(Flow, bool)| !begins || Some(*flow.machine.ip()) != own;
         return match said {
             Some(Ok(Some(all))) => State::Has(
-                all.iter().map(|(flow, _)| *flow).collect(),
+                all.iter().filter(is_led).map(|one| one.0).collect(),
                 all.iter().filter(|one| one.1).map(|one| one.0).collect(),
             ),
             Some(Ok(None)) => State::Lost,
@@ -1646,7 +1655,7 @@ pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
             && (valve::are_there(cut.number)?.0 || serves(cut, away).unwrap_or(true));
         let is = Edge::of(away, has_original, true);
         // Whoever stays with it tries it again.
-        if let Err(error) = lead(cut, copy, is, &HashSet::new(), vec![]) {
+        if let Err(error) = lead(cut, copy, is, &HashSet::new(), vec![], pins::now()) {
             note!("leading those from outside to the copy: {error:#}");
         }
     }
@@ -1679,7 +1688,7 @@ struct Told {
 impl Told {
     /// Tells the edge what has changed, and now and then who has come since. If
     /// that does not work it is done again.
-    fn again(&mut self, cut: &Cut, away: &Away, has_original: bool, state: &State) {
+    fn again(&mut self, cut: &Cut, away: &Away, has_original: bool, state: &State, asked: u64) {
         let Some(copy) = &away.copy else { return };
         self.has_copy = match state {
             State::Has(..) => Some(true),
@@ -1697,9 +1706,10 @@ impl Told {
         };
         let is_new = self.last.is_none_or(|(before, _)| before != is);
         let mut unknown = match state {
-            State::Has(all, _) => {
+            State::Has(all, begins) => {
                 let all: HashSet<(SocketAddrV4, u16)> = all
                     .iter()
+                    .chain(begins)
                     .map(|flow| (flow.peer, flow.machine.port()))
                     .collect();
                 let has = |one: &Caller| {
@@ -1736,7 +1746,11 @@ impl Told {
         let gone = |one: &Caller| matches!(state, State::Lost) || self.unknown.contains(one);
         let gone: Vec<Caller> = unknown.iter().filter(|one| gone(one)).copied().collect();
         unknown.retain(|one| !gone.contains(one));
-        if self.has_heard(lead(cut, copy, is, has, gone)) {
+        let asked = match state {
+            State::Lost => pins::now(),
+            _ => asked,
+        };
+        if self.has_heard(lead(cut, copy, is, has, gone, asked)) {
             self.unknown = unknown;
             self.last = Some((is, Instant::now()));
             self.asks = match state {
@@ -1829,6 +1843,7 @@ fn tend(cut: &Cut) -> Result<()> {
         }
         let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
         let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
+        let then = pins::now();
         let state = if away.drains || is_urgent || is_time || is_shared && !stands {
             asked = Some(Instant::now());
             state(cut, away)
@@ -1838,7 +1853,7 @@ fn tend(cut: &Cut) -> Result<()> {
         match &state {
             State::Lost if !is_lost => {
                 valve::unshare(cut.number)?;
-                valve::lose(&valve::flows(cut.number)?)?;
+                valve::lose(&valve::flows(cut.number)?, u64::MAX)?;
                 (is_shared, is_lost) = (false, true);
                 note!(
                     "the copy has been stopped or has started again: what it had is over, and \
@@ -1849,7 +1864,7 @@ fn tend(cut: &Cut) -> Result<()> {
                 if away.is_alone() {
                     know(cut, away, all)?;
                 }
-                unknown = forget_unknown(cut, all, &unknown)?;
+                unknown = forget_unknown(cut, all, &unknown, then)?;
                 if is_shared && !stands {
                     // By the original's tap nobody comes any more. Those from
                     // outside may still come directly.
@@ -1884,7 +1899,7 @@ fn tend(cut: &Cut) -> Result<()> {
                 looked = Some(Instant::now());
                 is_served = serves(cut, away).unwrap_or(is_served);
             }
-            told.again(cut, away, is_served, &state);
+            told.again(cut, away, is_served, &state, then);
             if away.next.as_deref().is_some_and(Next::is_news) && told.is_for_the_original() {
                 is_done(cut, |away| {
                     if let Some(next) = &mut away.next {
@@ -1909,6 +1924,7 @@ fn tend(cut: &Cut) -> Result<()> {
                     _ => None,
                 },
                 is_lost,
+                asked: then,
                 led: told.all_led(),
             };
             goes.on(cut, away, next, &seen)?;
@@ -1937,7 +1953,12 @@ fn tend(cut: &Cut) -> Result<()> {
             // when the copy was asked.
             let is_closed = away.direct.as_ref().is_none_or(|direct| direct.closed);
             let has_none = match &state {
-                State::Has(..) => is_closed && left == 0,
+                // Of what is said to it after its answer to somebody who begins something may
+                // have been lost, and he believes that he is connected.
+                State::Has(_, begins) => {
+                    let is_led = |flow: &Flow| away.is_led(flow, &told.with);
+                    is_closed && left == 0 && !begins.iter().any(is_led)
+                }
                 State::Lost => left == 0,
                 // Of those who come directly only the copy knows.
                 _ => left == 0 && away.direct.is_none(),
@@ -1982,19 +2003,21 @@ fn begins_anew(cut: &Cut, away: &Away) -> Result<()> {
 
 /// Forgets the connections of which the copy knows nothing, though the client
 /// has never said that they are over: he is gone, or never came all the way.
-/// One that begins just now may not have reached it yet, so it is asked twice.
-/// Gives those that it did not know this time.
+/// One that begins just now may not have reached it yet, so it is asked twice. Nor
+/// does it count if he has said since then that he begins: what the copy says is from
+/// before that. Gives those that it did not know this time.
 fn forget_unknown(
     cut: &Cut,
     has: &HashSet<Flow>,
     before: &BTreeSet<(Flow, u32)>,
+    asked: u64,
 ) -> Result<BTreeSet<(Flow, u32)>> {
     let mut unknown = valve::open(cut.number)?;
     unknown.retain(|(flow, _)| !has.contains(flow));
     let (gone, unknown): (BTreeSet<_>, _) =
         unknown.into_iter().partition(|one| before.contains(one));
     let gone: Vec<Flow> = gone.into_iter().map(|(flow, _)| flow).collect();
-    valve::lose(&gone)?;
+    valve::lose(&gone, asked)?;
     Ok(unknown)
 }
 

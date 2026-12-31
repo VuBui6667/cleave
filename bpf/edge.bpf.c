@@ -43,7 +43,7 @@ struct with {
 	__u8 came;    // he has said something since he is known here
 	__u8 pad;
 	__u32 answer; // while he is young: what the copy begins with, if it has answered
-	__u64 last; // when he began, and then when somebody spoke after one has said so
+	__u64 last; // when he began, or said so again, and then when somebody spoke, once one has ended it
 };
 
 // Every door that a copy has another one for. New ones go to the original and to
@@ -226,7 +226,9 @@ int edge_in(struct __sk_buff *skb)
 
 		return now != right && other_port(skb, FLAGS, now, right) ? TCX_DROP : TCX_NEXT;
 	}
-	if (!begins(headers))
+	if (begins(headers))
+		with->last = bpf_ktime_get_ns();
+	else
 		with->young = 0;
 	with->came = 1;
 	client_ends(&with->ending, headers);

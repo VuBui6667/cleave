@@ -240,6 +240,8 @@ pub struct Seen<'a> {
     pub has: Option<&'a HashSet<Flow>>,
     /// Whether the copy is gone, and what it had.
     pub is_lost: bool,
+    /// When it was asked for that, by the kernel's clock.
+    pub asked: u64,
     /// Who is led to it at the edge, if everybody new is as well.
     pub led: Option<&'a [Caller]>,
 }
@@ -303,7 +305,9 @@ impl Goes {
             return Ok(Some("the edge has not been told".to_owned()));
         };
         let (still, mut begun) = away.still_at(&cut.machine)?;
-        // Of those of whom the valve knows, whoever the copy does not is gone.
+        // Of those of whom the valve knows, whoever the copy does not is gone, or has begun
+        // since it was asked.
+        begun.extend(valve::begun_since(cut.number, seen.asked)?);
         let mut open = valve::open(cut.number)?;
         open.retain(|(flow, _)| has.contains(flow));
         let standing: HashSet<Flow> = valve::standing(cut.number)?.into_iter().collect();
