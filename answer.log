@@ -1,8 +1,291 @@
-{"failure":"invalid","reason":"vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API"}
-{"failure":"invalid","reason":"vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API"}
-{"failure":"invalid","reason":"vx does not know which API to call: sign in with vx login --api NAME, or set VIRTAX_API"}
-error: the following required arguments were not provided: <ID>
-== machine of 512M, 60 MB filled
-{"failure":"invalid","reason":"the following required arguments were not provided: <ID>"}
-error: the following required arguments were not provided: <ID>
-lab/.order: line 28: W[0]: unbound variable
+   Compiling clap v4.6.10
+    Finished `release` profile [optimized] target(s) in 32.86s
+$ cleave replace box-rows-new-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+    STEP 1798717600.731 journal
+       0.276 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       0.732 s  ready to hold
+    STEP 1798717601.292 ready
+    STEP 1798717601.415 silent
+       0.898 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+    STEP 1798717601.458 held
+    STEP 1798717601.548 captured
+    STEP 1798717601.614 created
+    STEP 1798717601.622 fenced
+    STEP 1798717601.862 checked
+       1.304 s  given to the copy mch_ff545b2de8f187587c4f: 9 connections, and 11 beside them with machines of the cluster, held for 449 ms
+    STEP 1798717601.864 given
+    STEP 1798717601.865 past
+    STEP 1798717601.877 understands
+    STEP 1798717601.941 understood
+    STEP 1798717601.941 far
+    STEP 1798717602.136 led
+       2.486 s  the copy runs on worker-1
+    STEP 1798717603.046 moved
+       2.761 s  9 connections from outside need the original no more, nor 11 with other machines
+    STEP 1798717603.321 direct
+    STEP 1798717603.321 ended
+       3.161 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      14.876 s  it has started afresh
+      16.078 s  it is told to stop
+      16.379 s  it has stopped, and is started again
+      17.580 s  it runs, and is waited for
+      21.885 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    265 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.03 s; nobody was refused
+    port 38096: whole, 350 pieces,  4.91 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.83 s while it divides
+    port 38076: whole, 350 pieces,  4.91 pieces a second before,  4.87 after, longest wait 0.20 s before, 0.90 s while it divides
+    port 38070: whole, 350 pieces,  4.91 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.86 s while it divides
+    port 38080: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.85 s while it divides
+    port 38098: whole, 350 pieces,  4.91 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 38104: whole, 350 pieces,  4.91 pieces a second before,  4.90 after, longest wait 0.21 s before, 0.87 s while it divides
+    port 38082: whole, 350 pieces,  4.90 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.92 s while it divides
+    port 38120: whole, 350 pieces,  4.91 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.82 s while it divides
+    port 57978: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 57982: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 57990: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 57992: whole, 87 pieces,    -  pieces a second before,  4.90 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.91 pieces a second for each before, 4.88 after, 1.00 times as many; nobody waited longer than 0.92 s
+    8 were there when it began, and had everything 61.1 s after that, the last one 61.1 s
+    4 came later: the first piece after 0.2 s, then 4.90 a second for each
+    one transaction was open before, by process 71; it was when all was done, by process 71, for 23 s; and it ended by process 71: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1512 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 18 s after the last one
+rows-new-1: OK
+1798717637.590910545 1798717637.602706684 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717638.610169486 1798717638.614820094 machine list --json
+1798717638.619883223 1798717638.632035018 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717640.640784786 1798717640.645417559 machine list --json
+1798717640.650483694 1798717640.659505814 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717642.666357455 1798717642.676129191 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717642.681393769 1798717642.686633718 machine list --json
+1798717642.691650030 1798717642.700423305 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717644.707266041 1798717644.711948595 machine list --json
+1798717644.717020944 1798717644.726058694 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717646.732936409 1798717646.737378825 machine list --json
+1798717646.742302904 1798717646.752200836 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717647.758918244 1798717647.768440461 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717647.773551359 1798717647.777931137 machine list --json
+1798717647.833095281 1798717647.841401820 machine exec --no-terminal --input mch_ff545b2de8f187587c4f -- sh -c cat >"$0" /var/lib/cleave/split-1798717600596/direct
+1798717647.846317024 1798717647.854784004 machine exec --no-terminal --timeout 61s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients may-be-d
+1798717647.920558724 1798717647.930534841 machine exec --no-terminal --timeout 61s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients are-dire
+1798717648.938067258 1798717648.942565567 machine list --json
+1798717648.947653445 1798717648.956487631 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717650.964550578 1798717650.969662581 machine list --json
+1798717650.978885938 1798717650.987840722 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717652.994403976 1798717653.005624200 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717653.010932542 1798717653.015359018 machine list --json
+1798717653.021777530 1798717653.033515044 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717655.041099062 1798717655.045616530 machine list --json
+1798717655.050585155 1798717655.059474188 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717657.066222078 1798717657.070920806 machine list --json
+1798717657.076996325 1798717657.085930983 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717658.092113217 1798717658.101676897 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717659.108063723 1798717659.112547859 machine list --json
+1798717659.117540859 1798717659.126490737 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717661.133419779 1798717661.138019320 machine list --json
+1798717661.143067173 1798717661.152093320 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717663.158704086 1798717663.169082387 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717663.174270951 1798717663.178717575 machine list --json
+1798717663.233757896 1798717663.243222034 machine exec --no-terminal --input mch_ff545b2de8f187587c4f -- sh -c cat >"$0" /var/lib/cleave/split-1798717600596/direct
+1798717663.248151295 1798717663.256207813 machine exec --no-terminal --timeout 61s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients may-be-d
+1798717663.316103304 1798717663.325998331 machine exec --no-terminal --timeout 61s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients are-dire
+1798717663.331185133 1798717663.335621358 machine list --json
+1798717663.340734150 1798717663.349449002 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717665.356164164 1798717665.360695147 machine list --json
+1798717665.365680703 1798717665.374081859 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717667.380818641 1798717667.385444411 machine list --json
+1798717667.390455742 1798717667.399314938 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717668.405523754 1798717668.415361494 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717669.422010862 1798717669.426510527 machine list --json
+1798717669.432693125 1798717669.441831386 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717671.448683363 1798717671.453232922 machine list --json
+1798717671.458583231 1798717671.467471141 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717673.474054125 1798717673.484337001 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717673.489452532 1798717673.493934461 machine list --json
+1798717673.548089278 1798717673.556596995 machine exec --no-terminal --input mch_ff545b2de8f187587c4f -- sh -c cat >"$0" /var/lib/cleave/split-1798717600596/direct
+1798717673.561572012 1798717673.569607645 machine exec --no-terminal --timeout 61s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients may-be-d
+1798717673.631103601 1798717673.640399717 machine exec --no-terminal --timeout 61s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients are-dire
+1798717673.645433882 1798717673.649638734 machine list --json
+1798717673.654561913 1798717673.663495830 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717675.669750699 1798717675.674193148 machine list --json
+1798717675.679152374 1798717675.688524463 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717677.695054366 1798717677.699931707 machine list --json
+1798717677.706489958 1798717677.715725237 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717678.721843437 1798717678.731982409 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717679.738060293 1798717679.742791621 machine list --json
+1798717679.748147087 1798717679.757217199 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717681.763852347 1798717681.768487615 machine list --json
+1798717681.773500571 1798717681.782709611 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717683.789631104 1798717683.798901772 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717683.804086770 1798717683.808545247 machine list --json
+1798717683.813593847 1798717683.823293269 machine exec --no-terminal --timeout 5s mch_ac51f53bd78acd06d89f -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717683.830779999 1798717683.839936511 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717684.847259992 1798717684.856055117 machine exec --no-terminal --timeout 11s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients still --
+1798717684.861434127 1798717684.914571936 machine exec --no-terminal --timeout 6s mch_ff545b2de8f187587c4f -- /var/lib/cleave/split-1798717600596/cleave clients part /var
+1798717684.977632982 1798717684.982208598 port list --json
+1798717684.988347073 1798717684.994367408 port release prt_43ae8955c927c225e0bd
+1798717685.001557023 1798717685.006273253 machine list --json
+1798717685.011331664 1798717685.018035198 machine stop mch_ff545b2de8f187587c4f
+1798717685.025616106 1798717685.032059615 machine remove mch_ff545b2de8f187587c4f --disks all
+1798717685.340905848 1798717685.347923250 machine stop mch_ff545b2de8f187587c4f
+1798717685.355328599 1798717685.363461214 machine remove mch_ff545b2de8f187587c4f --disks all
+1798717685.372310639 1798717685.376914800 disk list --json
+1798717685.381929710 1798717685.386202268 point list --json
+1798717685.391132297 1798717685.398045566 point remove pnt_a5e144d2482b68be20f7
+1798717685.403354877 1798717685.409772707 point remove pnt_faccfdea01797cb83a84
+1798717685.415724993 1798717685.420178300 network list --json
+1798717686.425234297 1798717686.429640777 port list --json
+1798717686.434578211 1798717686.438877690 machine list --json
+1798717686.443937695 1798717686.448095047 disk list --json
+1798717686.453008385 1798717686.457085877 point list --json
+1798717686.461898968 1798717686.465837751 network list --json
+1798717686.471287015 1798717686.475445589 machine list --json
+1798717686.480325065 1798717686.507641125 machine exec --no-terminal mch_ac51f53bd78acd06d89f -- sh -c cd '/var/lib/cleave/split-1798717600596' || exit 0; [ ! -x cleave ]
+rm: cannot remove '/tmp/times': Operation not permitted
+$ cleave replace box-rows-new-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+    STEP 1798717706.780 journal
+       0.269 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       0.685 s  ready to hold
+    STEP 1798717707.299 ready
+    STEP 1798717707.440 silent
+       0.873 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+    STEP 1798717707.488 held
+    STEP 1798717707.571 captured
+    STEP 1798717707.641 created
+    STEP 1798717707.657 fenced
+    STEP 1798717707.908 checked
+       1.296 s  given to the copy mch_e3d99dd5b07036d6a67e: 9 connections, and 11 beside them with machines of the cluster, held for 470 ms
+    STEP 1798717707.910 given
+    STEP 1798717707.910 past
+    STEP 1798717707.925 understands
+    STEP 1798717708.036 understood
+    STEP 1798717708.036 far
+    STEP 1798717708.228 led
+       2.361 s  the copy runs on worker-1
+    STEP 1798717708.976 moved
+       2.633 s  9 connections from outside need the original no more, nor 11 with other machines
+    STEP 1798717709.247 direct
+    STEP 1798717709.247 ended
+       3.034 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      14.751 s  it has started afresh
+      16.052 s  it is told to stop
+      16.253 s  it has stopped, and is started again
+      17.657 s  it runs, and is waited for
+      19.860 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    264 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.09 s; nobody was refused
+    port 54158: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 54164: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 54160: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 54192: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 54186: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.90 s while it divides
+    port 54202: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.76 s while it divides
+    port 54178: whole, 350 pieces,  4.87 pieces a second before,  4.89 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 54204: whole, 350 pieces,  4.88 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.75 s while it divides
+    port 37590: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37604: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37584: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37572: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.87 pieces a second for each before, 4.89 after, 1.00 times as many; nobody waited longer than 0.91 s
+    8 were there when it began, and had everything 60.8 s after that, the last one 60.9 s
+    4 came later: the first piece after 0.2 s, then 4.89 a second for each
+    one transaction was open before, by process 71; it was when all was done, by process 71, for 21 s; and it ended by process 71: 200 1 after 70.0 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1563 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 18 s after the last one
+rows-new-2: OK
+1798717743.721643671 1798717743.732604095 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717744.742218997 1798717744.748342347 machine list --json
+1798717744.753517004 1798717744.762616502 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717746.769631586 1798717746.774135887 machine list --json
+1798717746.779319644 1798717746.788963441 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717748.796921570 1798717748.810959354 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717748.819214025 1798717748.825827943 machine list --json
+1798717748.833982236 1798717748.846815743 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717750.855912618 1798717750.860566782 machine list --json
+1798717750.865972613 1798717750.875776088 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717752.882665918 1798717752.887149542 machine list --json
+1798717752.892307509 1798717752.901287991 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717753.907204736 1798717753.918271438 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717753.923533971 1798717753.927845815 machine list --json
+1798717753.982713348 1798717753.991356839 machine exec --no-terminal --input mch_e3d99dd5b07036d6a67e -- sh -c cat >"$0" /var/lib/cleave/split-1798717706648/direct
+1798717753.996716205 1798717754.006783345 machine exec --no-terminal --timeout 61s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients may-be-d
+1798717754.067485192 1798717754.076816524 machine exec --no-terminal --timeout 61s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients are-dire
+1798717755.083015665 1798717755.087521401 machine list --json
+1798717755.092532234 1798717755.101359399 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717757.108180677 1798717757.112947089 machine list --json
+1798717757.118335651 1798717757.127307325 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717759.134039776 1798717759.143544190 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717759.148812193 1798717759.153236867 machine list --json
+1798717759.158406505 1798717759.167483418 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717761.174382159 1798717761.179006146 machine list --json
+1798717761.184029081 1798717761.192903005 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717763.199500601 1798717763.205806721 machine list --json
+1798717763.213905411 1798717763.222780515 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717764.231109059 1798717764.242707150 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717765.250311138 1798717765.256378051 machine list --json
+1798717765.261550954 1798717765.270563036 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717767.277820317 1798717767.282521409 machine list --json
+1798717767.287634312 1798717767.296556435 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717769.303162074 1798717769.314488684 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717769.319978495 1798717769.324374274 machine list --json
+1798717769.381385429 1798717769.389725223 machine exec --no-terminal --input mch_e3d99dd5b07036d6a67e -- sh -c cat >"$0" /var/lib/cleave/split-1798717706648/direct
+1798717769.394766309 1798717769.402571519 machine exec --no-terminal --timeout 61s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients may-be-d
+1798717769.459732757 1798717769.470148481 machine exec --no-terminal --timeout 61s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients are-dire
+1798717769.475315525 1798717769.479613742 machine list --json
+1798717769.484562005 1798717769.493548849 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717771.500147888 1798717771.504773778 machine list --json
+1798717771.510325262 1798717771.519474901 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717773.526391623 1798717773.531103556 machine list --json
+1798717773.536094571 1798717773.545373615 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717774.552095346 1798717774.561431253 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717775.568018923 1798717775.572543514 machine list --json
+1798717775.577507879 1798717775.586249717 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717777.593369566 1798717777.598038247 machine list --json
+1798717777.603075497 1798717777.612354519 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717779.620077951 1798717779.630659966 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717779.635852079 1798717779.640317569 machine list --json
+1798717779.694479311 1798717779.703576683 machine exec --no-terminal --input mch_e3d99dd5b07036d6a67e -- sh -c cat >"$0" /var/lib/cleave/split-1798717706648/direct
+1798717779.708561556 1798717779.716477232 machine exec --no-terminal --timeout 61s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients may-be-d
+1798717779.773982290 1798717779.783526189 machine exec --no-terminal --timeout 61s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients are-dire
+1798717779.788423139 1798717779.792663115 machine list --json
+1798717779.797693985 1798717779.806398382 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717781.812888563 1798717781.817422721 machine list --json
+1798717781.822468979 1798717781.831362049 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717783.837558834 1798717783.842078485 machine list --json
+1798717783.847016539 1798717783.855948751 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717784.861560558 1798717784.870679261 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717785.876569100 1798717785.881055148 machine list --json
+1798717785.885972162 1798717785.894890678 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717787.901060474 1798717787.905600463 machine list --json
+1798717787.911921490 1798717787.920772740 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717789.927052265 1798717789.935798247 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717789.940967125 1798717789.945318242 machine list --json
+1798717789.950308573 1798717789.959554985 machine exec --no-terminal --timeout 5s mch_75146e8686bf83e0b110 -- sh -c for all in /proc/net/tcp /proc/net/tcp6; do [ ! -e $al
+1798717789.966335544 1798717789.974972269 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717790.981912751 1798717790.991173327 machine exec --no-terminal --timeout 11s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients still --
+1798717790.996518456 1798717791.048917524 machine exec --no-terminal --timeout 6s mch_e3d99dd5b07036d6a67e -- /var/lib/cleave/split-1798717706648/cleave clients part /var
+1798717791.110985166 1798717791.115454553 port list --json
+1798717791.120467298 1798717791.128280533 port release prt_dcd0bf88732ec4b41bb4
+1798717791.135651226 1798717791.140152062 machine list --json
+1798717791.145194382 1798717791.150846457 machine stop mch_e3d99dd5b07036d6a67e
+1798717791.158580060 1798717791.166050161 machine remove mch_e3d99dd5b07036d6a67e --disks all
+1798717791.474409538 1798717791.481240710 machine stop mch_e3d99dd5b07036d6a67e
+1798717791.487073064 1798717791.495957165 machine remove mch_e3d99dd5b07036d6a67e --disks all
+1798717791.502841616 1798717791.507356629 disk list --json
+1798717791.512333809 1798717791.516627034 point list --json
+1798717791.521445194 1798717791.528338436 point remove pnt_93dccf72d4cc4c44cacc
+1798717791.534953783 1798717791.541768798 point remove pnt_870396507e239cf8fd03
+1798717791.547497755 1798717791.551794879 network list --json
+1798717792.557127576 1798717792.561429869 port list --json
+1798717792.567438111 1798717792.571831644 machine list --json
+1798717792.577777599 1798717792.582069302 disk list --json
+1798717792.586912268 1798717792.590946109 point list --json
+1798717792.595657089 1798717792.599685750 network list --json
+1798717792.605089339 1798717792.609239287 machine list --json
+1798717792.614055453 1798717792.642146042 machine exec --no-terminal mch_75146e8686bf83e0b110 -- sh -c cd '/var/lib/cleave/split-1798717706648' || exit 0; [ ! -x cleave ]
