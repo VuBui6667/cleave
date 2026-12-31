@@ -52,7 +52,7 @@ LABEL=cleave-lab=crowd PYTHON=docker.io/library/python:3-alpine STEPS=(journal r
 [ $OF != rows ] || [ -n "${REPLACE:-}" ] || { echo "$NAME: NO TRIAL: rows needs REPLACE=1"; exit 1; }
 R=$LAB/crowd/$NAME; rm -rf "$R"; mkdir -p "$R"
 # What Virtax says of the machine then, what whoever stays with it has said, and what still goes on.
-stuck() { { vx machine get "$SERVER"; home 'tail -n 20 /var/lib/cleave/*.log; ps -eo pid,etimes,args | grep "[c]leave\|[v]x machine"'; } 2>&1 | cut -c1-300 | sed 's/^/      > /'; }
+stuck() { { vx machine get "$SERVER"; vx cluster pool; df -h /; home 'tail -n 20 /var/lib/cleave/*.log; ps -eo pid,etimes,args | grep "[c]leave\|[v]x machine"'; } 2>&1 | cut -c1-300 | sed 's/^/      > /'; }
 fail() { echo "$NAME: FAILED: $*"; BAD=1; [ ! -s "$R/${ROUNDS:-}" ] || tail -n 25 "$R/$ROUNDS" | sed 's/^/      | /'; }
 id() { jq -r .id; }
 WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
