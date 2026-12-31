@@ -144,6 +144,12 @@ What the copy writes on its own disk is gone when it goes, also a file that some
 to be kept has to be elsewhere. What the server has open to somebody outside the cluster does not go along, and has to
 be made again.
 
+**With a load balancer in front** one can start a second machine and let this one run empty. We have measured that too:
+whoever comes gets the new version after 4 s, and nobody who is connected notices anything. That is better than Cleave,
+where it does not matter which machine serves. But this one gets it only when the last one has left. If somebody has a
+transaction open for five minutes that is after 302 s, and with Cleave after 26 to 27 s ([the
+comparison](docs/replace.md#beside-a-load-balancer)).
+
 **Who does not need it.** Some servers start a new process beside the old one, and let that run empty, as nginx, HAProxy
 and Envoy do. Where every answer is short that is enough. Where it is not, the time ends: 20 minutes [at Facebook][zdr].
 Of OpenSSH, too, one can start a new version alone, and its sessions go on, but not the machine under them. More, and
@@ -162,7 +168,7 @@ One command, on a worker of your own cluster. It installs nothing, makes machine
 It needs Virtax on x86-64, `vx`, `jq`, `bc` and `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of
 memory. `replace` takes a cluster with two workers and an ingress node, and Docker, in which the eight people live. If
 you have not built Cleave it takes the program from our [release](../../releases), and checks its sum. We have used
-Virtax 0.1.19, 0.1.21 to 0.1.25, and 0.1.27.
+Virtax 0.1.19, 0.1.21 to 0.1.25, 0.1.27, and 0.1.28, the newest as we write.
 
 **No Virtax at hand?** Fork this repository, turn Actions on in the fork, and clone it. `lab/start 2` then installs
 Virtax on a runner of GitHub Actions, with two workers and an ingress node, in four to eight minutes

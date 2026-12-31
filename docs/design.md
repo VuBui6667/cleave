@@ -410,12 +410,12 @@ There are other ways, and most of them are better where they fit.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19, 0.1.21 to 0.1.25 and 0.1.27, and no other. *How a tap is named*: if Cleave finds none of the name
-  that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a machine's
-  network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given to a copy
-  would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What Virtax's
-  program on an ingress node is called*, and *its list of the ports whose answers the workers send out*: if either is
-  not there `--edge` refuses.
+  have used 0.1.19, 0.1.21 to 0.1.25, 0.1.27 and 0.1.28, and no other. *How a tap is named*: if Cleave finds none of the
+  name that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a
+  machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given
+  to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What
+  Virtax's program on an ingress node is called*, and *its list of the ports whose answers the workers send out*: if
+  either is not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
   there is no room for those who are to leave, nothing changes. Whoever comes new while a copy is there takes a place
   with his first segment. So somebody who begins that many and never goes on can fill the table, and then whoever comes

@@ -3,7 +3,9 @@
 On Virtax 0.1.27, with release 0.2.1, on GitHub's runners, with two workers and an ingress node
 ([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power). What the command does,
 and every option: [commands.md](commands.md#cleave-replace). Why nobody falls between the two:
-[design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
+[design.md](design.md#the-original-starts-again). The logs are in [trials](trials). Virtax 0.1.28 came when that was
+done. With it all short trials were done once more, 33 of `replace` and 15 of `split`, and all of them were right
+([log](trials/62-virtax-0.1.28.log)).
 
 ## What it is for
 
@@ -287,6 +289,32 @@ release, and the last two rules are what that did not have yet:
 | the last way | a copy that has no address for ten milliseconds does not tell its server that there is no way | 9 clients were told of an error, `Network unreachable` |
 | the copy's silence before there is a fence | if all of Cleave is killed just when the copy has been made, nobody hears what it does | 12 rows were there twice, in the [trial before this release](trials/55-almost-0.2.1-twelve-runners.log), which did not have this rule yet |
 | the ports kept free | the copy does not begin a connection by a port that it has already | one client heard nothing for 30 s, and gave up, in the same trial |
+
+## Beside a load balancer
+
+If everybody comes by way of a load balancer from the beginning there is another way: a second machine gets the new
+version, the balancer sends whoever comes there, and the old one runs empty. And Virtax moves a running machine to
+another worker, live, which is enough if it is only to be off this one. We have measured both with the same PostgREST,
+whose eight clients write one row after the other, while a ninth has a transaction open (`WITHOUT=beside` and
+`WITHOUT=move` of [lab/replace.sh](../lab/replace.sh), three times each, [log](trials/61-what-else.log)). The balancer
+is HAProxy, in a machine of its own:
+
+| | HAProxy and a second machine | `cleave replace` | `vx machine move` |
+| --- | --- | --- | --- |
+| those who are connected | nobody was cut off | nobody was cut off | nobody was cut off |
+| the longest that one of them waited | 0.2 s | 0.91 to 0.95 s | 0.3 to 0.4 s |
+| the longest that somebody waited who came meanwhile | 0.1 s | 1.0 to 1.1 s | 0.2 s |
+| whoever comes gets what is new after | 4 s | 26 to 27 s | never |
+| nobody who is connected needs that machine's worker, if a transaction is open for 300 s, after | 300 s | 8 s | 1 s |
+| it serves with what is new after | 302 s | 26 to 27 s | never |
+| the same, if that transaction is open for 70 s | 72 s | 25 to 28 s | never |
+| there are two machines | until the last one has left | until the last one has left, and for a minute at least | for the time of the move |
+| what has to be there before anybody comes | the balancer. As we had it the server sees its address, and not the client's | nothing | nothing |
+
+So where a balancer is in front anyway, and it does not matter which machine serves, the balancer is better: what is new
+is there at once, and nobody notices anything. Cleave is for the machine that is to be free now, and not when the last
+one leaves: because it is this one that has the disk, the name and the address, or because nobody has put a balancer in
+front of it. And the new version of the balancer itself has the same question again.
 
 ## One of ours, that is asked for every answer
 

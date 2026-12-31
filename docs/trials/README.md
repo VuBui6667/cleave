@@ -25,6 +25,7 @@ lab/count.py docs/trials/4[0-5]-*.log                         # what was to be r
 lab/count.py docs/trials/4[67]-*.log                          # what was to be release 0.2.0
 lab/count.py docs/trials/4[89]-*.log docs/trials/5[0-7]-*.log # what was to be release 0.2.1, with Virtax 0.1.27
 lab/count.py docs/trials/5[89]-*.log docs/trials/60-*.log     # release 0.2.1
+lab/count.py docs/trials/62-*.log                             # the same, with Virtax 0.1.28
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -89,6 +90,8 @@ lab/count.py docs/trials/5[89]-*.log docs/trials/60-*.log     # release 0.2.1
 | `58-release-0.2.1.log` | 30 December 2026, 21:49 to 23:42, and 23:46 to 31 December, 00:03 | twelve runners of GitHub's at once, each with two workers, an ingress node and Virtax 0.1.27 | **the program of release 0.2.1**, `5a4e00a`, with these two faults mended: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, and `try.sh` (`lab/short.sh`). Three of these stopped to look too early (`dies-started`, `twice-1` and `sick-1`), and from the line that says so on they are there once more, with the others of their runners. `58-replace.tsv` is what everybody got in `model-1` and when, for the picture in the README |
 | `59-release-0.2.1-twelve-runners.log` | 30 December 2026, 21:43 to 23:47 | twelve runners of GitHub's at once | the same program: 100 minutes on each. On three of them the server works first and connects to the database only then, on four Cleave is killed at each of its steps in turn, and on two others the server begins something with the database all the time |
 | `60-release-0.2.1-two-servers.log` | 30 December 2026, 21:39 to 22:31 | the two servers at AWS | the same program: what has shown the two faults, once more, and then the original's server loses its power 14 times |
+| `61-what-else.log` | 31 December 2026, 00:21 to 01:09 | a runner of GitHub's, with Virtax 0.1.27 | the same program beside [what else one can do](../replace.md#beside-a-load-balancer): a load balancer and a second machine, or a live move |
+| `62-virtax-0.1.28.log` | 31 December 2026, 00:24 to 01:24 | twelve runners of GitHub's at once, with **Virtax 0.1.28** | the same program, and every short trial that is in file 58 |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -142,8 +145,11 @@ And 288 with Virtax 0.1.27, on GitHub's runners and between two servers at AWS:
 | the same for a long time | 76 | 56 | Nine by faults of ours that are mended, eight by the script or because they lost what has to be lost, and three we ended |
 | `split`, while that was made | 30 | 30 | |
 
-Not counted are those in which the same servers were started again without Cleave, and those in which one of Cleave's
-rules had been taken out of it.
+With Virtax 0.1.28 there were 48, 33 of `replace` and 15 of `split`, and all of them were right (file 62). So were three
+more of `replace` with 0.1.27, beside a load balancer (file 61).
+
+Not counted are those in which the same servers were started again without Cleave, those with a load balancer or a live
+move in its place, and those in which one of Cleave's rules had been taken out of it.
 
 **And three servers for an hour each**, between two servers at AWS. Clients come, stay for a while and leave. The
 machine divides, the copy goes to the other server and ends when its clients have left, and then it divides again. In

@@ -30,6 +30,8 @@ SAYS = {
         "{D_ROWS} rows were written meanwhile by {D_CLIENTS} clients",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
+        "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
+        "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
         "The new version comes {LATER} s later than if one just starts the machine again",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
     ],
@@ -41,6 +43,12 @@ SAYS = {
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
         "| the longest that one of them waited | {M_WAIT} | {S_WAIT} | {R_WAIT} | {P_WAIT} |",
         "Without Cleave the new version is there {LATER} s sooner",
+        "| the longest that one of them waited | {B_WAIT} | {B_LONG_WAIT} | {B_MOVED_WAIT} |",
+        "| whoever comes gets what is new after | {B_NEW} | {B_LONG_NEW} | never |",
+        "| the longest that somebody waited who came meanwhile | {B_COME} | {B_LONG_COME} | {B_MOVED_COME} |",
+        "| nobody who is connected needs that machine's worker, if a transaction is open for 300 s, after | 300 s | {B_FREE} | 1 s |",
+        "| it serves with what is new after | {B_LONG_ITSELF} | {B_LONG_NEW} | never |",
+        "| the same, if that transaction is open for 70 s | {B_ITSELF} | {P_UP} | never |",
         "| the new version serves after | {M_UP} | {S_UP} | {R_UP} | {P_UP} |",
         "| the longest that one of these waited | {M_COMER} | {S_COMER} | {R_COMER} | {P_COMER} |",
         "| the new version serves after | {M_UP_WITHOUT} | {S_UP_WITHOUT} | {R_UP_WITHOUT} | {P_UP_WITHOUT} |",
@@ -84,7 +92,7 @@ KINDS = {
 }
 
 trials, wrong = {}, []
-for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/*-release-0.2.1*.log")) + glob.glob(os.path.join(TOP, "docs/trials/56-*.log"))):
+for path in sorted(glob.glob(os.path.join(TOP, "docs/trials/*-release-0.2.1*.log")) + glob.glob(os.path.join(TOP, "docs/trials/56-*.log")) + glob.glob(os.path.join(TOP, "docs/trials/61-*.log"))):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
         order, _, said = part.partition("\n")
         if found := re.search(r"\./(replace|split|long)\.sh (\S+)", order):
@@ -141,6 +149,25 @@ N |= {name: f"{number:,}" for name, number in N.items() if name.startswith("OTHE
 # How much later the new version serves, by the numbers in the table, from the least to the most of any server.
 apart = [[float(number) for number in N[f"{kind}_UP{more}"].removesuffix(" s").split(" to ")] for kind in KINDS for more in ("", "_WITHOUT")]
 N["LATER"] = f"{min(up[0] - without[-1] for up, without in zip(apart[::2], apart[1::2])):.0f} to {max(up[-1] - without[0] for up, without in zip(apart[::2], apart[1::2])):.0f}"
+# What else one can do: a load balancer in front and a second machine, or a live move.
+B = {what: [f"rows-{what}-{number}" for number in (1, 2, 3)] for what in ("beside", "beside-long", "long", "moved")}
+for name in sum(B.values(), []):
+    is_right(name)
+    if len(re.findall(r"(?m)^    port \d+: whole", trials.get(name, ("", ""))[1])) != 12 or not re.search(r"has (\d+) rows of \1, and 0 of them for the second time", trials[name][1]):
+        wrong.append(f"{name}: somebody was cut off, or a row is not as it should be")
+N |= {
+    "B_WAIT": from_to(all_of(r"nobody waited longer than ([\d.]+) s", B["beside"] + B["beside-long"])),
+    "B_LONG_WAIT": from_to(all_of(r"nobody waited longer than ([\d.]+) s", B["long"]), "{:.2f}"),
+    "B_COME": from_to(all_of(r"the longest that one of them waited was ([\d.]+) s", B["beside"] + B["beside-long"])),
+    "B_LONG_COME": from_to(all_of(r"the longest that one of them waited was ([\d.]+) s", B["long"])),
+    "B_MOVED_COME": from_to(all_of(r"the longest that one of them waited was ([\d.]+) s", B["moved"])),
+    "B_MOVED_WAIT": from_to(all_of(r"nobody waited longer than ([\d.]+) s", B["moved"])),
+    "B_NEW": from_to(all_of(r"whoever comes gets what is new after ([\d.]+) s", B["beside"] + B["beside-long"]), "{:.0f}"),
+    "B_LONG_NEW": from_to(all_of(r"([\d.]+) s  it serves", B["long"]), "{:.0f}"),
+    "B_ITSELF": from_to(all_of(r"it serves with what is new after ([\d.]+) s", B["beside"]), "{:.0f}"),
+    "B_LONG_ITSELF": from_to(all_of(r"it serves with what is new after ([\d.]+) s", B["beside-long"]), "{:.0f}"),
+    "B_FREE": from_to(all_of(r"([\d.]+) s  nobody needs the original any more", B["long"]), "{:.0f}"),
+}
 # One transaction was open before: for how long when all was done, and when it ended.
 open_for = all_of(r"it was when all was done, by process \d+, for (\d+) s", KINDS["P"][1])
 ended = all_of(r"and it ended by process \d+: 200 1 after ([\d.]+) s", KINDS["P"][1])
