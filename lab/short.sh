@@ -14,7 +14,9 @@ REPLACES="REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30"
 case $N in
 1 | 2 | 3) # the servers of others, as they are, with Cleave and without
     t "MANY=30 ./replace.sh room-$N rooms"; t "./replace.sh rows-$N rows"; t "APART=1 ./replace.sh rows-apart-$N rows"
-    t "WITHOUT=1 MANY=30 ./replace.sh room-without-$N rooms"; t "WITHOUT=1 ./replace.sh rows-without-$N rows" ;;
+    t "WITHOUT=1 MANY=30 ./replace.sh room-without-$N rooms"; t "WITHOUT=1 ./replace.sh rows-without-$N rows"
+    # three new versions, one after the other, while a transaction of the first is open
+    t "TIMES=3 ./replace.sh rows-four-$N rows" ;;
 4 | 5 | 6)
     M=$((N - 3))
     t "./replace.sh model-$M answers"; t "WITHOUT=1 ./replace.sh model-without-$M answers"
