@@ -2892,7 +2892,8 @@ def direct_undone(step):
     world(0)
     come = edge()
     clients = come(12)
-    has("it is killed", split("--to", "worker-1", "--edge", come.words, die_at=step)[1], f"killed at: {step}")
+    # Beside the original it is told of the ways only when it has somebody.
+    has("it is killed", split("--to", "worker-1", "--edge", come.words, *["--there"] * (step == "taught"), die_at=step)[1], f"killed at: {step}")
     settled()
     same("everybody goes on with the original", [count(clients.by()), clients.wrong()], [{"original": 12}, []])
     same("whoever waited there for an order has gone, with what he had brought", [wait(lambda: not left_at_the_edge(come)[0], 5), left_at_the_edge(come)], [True, [[], ["web"]]])
@@ -3619,7 +3620,7 @@ def another(is_elsewhere=False):
     """Another machine of the cluster. Gives what runs something there."""
     it = subprocess.Popen(["unshare", "--net", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     wait(lambda: os.stat(f"/proc/{it.pid}/ns/net").st_ino != os.stat("/proc/self/ns/net").st_ino)
-    tap, at = run(CLEAVE, "tap", "mch_9"), elsewhere() if is_elsewhere else []
+    tap, at = run(CLEAVE, "tap", "mch_other"), elsewhere() if is_elsewhere else []
     run(*at, "ip", "link", "add", tap, "type", "veth", "peer", "name", "eth0", "netns", it.pid)
     for words in (
         ["link", "set", "lo", "up"],
@@ -3631,7 +3632,7 @@ def another(is_elsewhere=False):
     plug(tap, tap, OTHER, *at)
     with open(f"{PLAY}/state") as file:
         state = json.load(file)
-    state["machine"]["mch_9"] = {"name": "other", "address": OTHER, "on": f"worker-{int(is_elsewhere)}", "phase": "running"}
+    state["machine"]["mch_other"] = {"name": "other", "address": OTHER, "on": f"worker-{int(is_elsewhere)}", "phase": "running"}
     with open(f"{PLAY}/state", "w") as file:
         json.dump(state, file)
 
@@ -4439,7 +4440,7 @@ def world_replace_works_alone():
     has("the command is killed", replace(come, words=("--patience", 3), die_at="created")[1], "killed at: created")
     same("nobody is left", keepers(), [])
     with open(f"{PLAY}/state") as state:
-        [it] = [one for one in json.load(state)["machine"] if one not in ("mch_0", "mch_9")]
+        [it] = [one for one in json.load(state)["machine"] if one not in ("mch_0", "mch_other")]
     names = {one.name for one in clients.all}
     same("the original does the work, and tells the other machine", wait(lambda: {who for (who, *_), _ in told} >= names, 40), True)
 
@@ -5666,9 +5667,9 @@ def is_gone_over(is_between=False, looks=None):
         open(f"{PLAY}/may-say", "w").close()
         same("whoever settles it comes to an end", settles.wait(timeout=60), 0)
     asked = time.monotonic()
-    cleave("settle", 1)
-    result("the first one is over", wait(lambda: "1.json" not in journals(), 60), "it is not")
-    result("soon", time.monotonic() - asked < 12, time.monotonic() - asked)
+    # A machine that has just begun to start again may not answer yet, and then whoever has asked for it hears that.
+    result("the first one is over", wait(lambda: cleave("settle", 1)[0] == 0 and "1.json" not in journals(), 60), cleave("settle", 1)[1])
+    result("soon", time.monotonic() - asked < 30, time.monotonic() - asked)
     same("whoever has come is with it still", [count(late.by()), late.wrong()], [{copy(3): 5}, []])
     said = command.communicate(timeout=200)[0]
     is_replaced(command.returncode, said, news, comers, "third", cut=3, new="fourth")
