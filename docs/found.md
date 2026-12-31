@@ -29,11 +29,13 @@ may save somebody else's.
   memory from the pool, all of it. With a machine of 512 MB, of which it used 100, we made three points one after the
   other, and two copies of each. Those beside the original answered after 0.2 to 0.3 s, and those on the other worker
   after 0.9, 1.5 and 1.8 s ([log](trials/32-virtax-0.1.24.log)). Since 0.1.28 `vx point pin POINT --on WORKER` keeps a
-  point there. The next one of the same machine need not be kept: with one kept before, copies on the other worker
-  answered after 0.31 to 0.39 s, and one beside the original after 0.32 s. If 1.5 GB are in use it is 0.8 s, and 0.4 s
-  beside it ([log](trials/72-virtax-0.1.28.log)). So `split` and `replace` make the copy where it is to be. A point is
-  there after up to ten seconds, for it seems that Virtax looks for new ones that often. And it is not removed for as
-  long as it is to be kept somewhere: `vx point unpin` first.
+  point there. The next one of the same machine need not be kept: with one kept before, copies of a small machine
+  answered on the other worker after 0.29 to 0.35 s, and beside the original after 0.27 s. With 1.5 GB in use it is 0.56
+  to 0.61 s, and 0.37 s beside it. Without a point that is kept there these two took 0.8 and 5.5 s
+  ([log](trials/72-virtax-0.1.28.log)). So `split` and `replace` make the copy where it is to be. A point is there after
+  nine to eleven seconds as a rule, if it is asked for just after another one, however little is new in it: it seems
+  that Virtax looks for new ones every ten. And it is not removed for as long as it is to be kept somewhere: `vx point
+  unpin` first.
 - **A machine takes nothing that bears its own address as the sender** (Linux). A copy still has the original's address,
   so whatever the original says to it is dropped by its kernel, a `ping` too. If one wants to know whether a copy is
   reached it has to be asked by another address, or answer before its kernel sees the question.

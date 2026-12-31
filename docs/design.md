@@ -217,7 +217,7 @@ or may go wrong comes before the hold, or at least before the decision:
 - **Its memory is there.** A worker that has to fetch all of a point first has a copy that begins late. So while
   everybody still speaks one point is kept there (`vx point pin`, Virtax 0.1.28), and that takes some seconds, since
   Virtax looks for new ones every ten. The last point, for which everybody waits, brings only what has been written
-  since. In the lab such a copy of 512 MB answers after 0.3 to 0.4 s, and one beside the original after as long
+  since. In the lab such a copy of a small machine answers after 0.3 s, and one beside the original after as long
   ([log](trials/72-virtax-0.1.28.log)).
 - **If it has more than 1 GiB it is tried.** One copy is made there while everybody still speaks. It says nothing to
   anybody, and is removed when it has answered. If that has taken longer than two seconds the real one is made beside
