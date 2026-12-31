@@ -15,15 +15,19 @@ They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the
 script that answers like `vx` stands in for Virtax. What only a copy of memory can show is tried in `lab/`.
 
 `model.py` is not the program but a model of it: one client, one piece of work at a database, and one `replace`. It goes
-to every state that can be reached, 1,685 of them. Between any two steps whoever is at it may be killed, and somebody
-comes after him or nobody does. The time may run out, the original's worker may start again, and the copy may be gone.
-Nobody hears both of the two, the work is done once, and the connection always comes to have an owner. Then it leaves
-out each of thirteen rules that the program keeps, one at a time, and has to find the shortest way to where that goes
-wrong. It knows only the moments that we thought of: the one between the copy and the fence around it was not among them
-until a trial had shown [what may happen there](../docs/trials/README.md#what-is-not-well-in-them).
+to every state that can be reached, 1,925 of them. Between any two steps whoever is at it may be killed, and somebody
+comes after him or nobody does. The time may run out, the original's worker may start again at any moment, and the copy
+may be gone. Nobody hears both of the two, the work is done once, and the connection always comes to have an owner. As
+long as he needs the original's worker the client is cut off if that starts again, and then too nothing is done twice.
+One thing is simpler than it is: an original that has to go on after all gives up its work together with its
+connections, which [is not true of every server](../docs/design.md#limits). Then it leaves out each of thirteen rules
+that the program keeps, one at a time, and has to find the shortest way to where that goes wrong. It knows only the
+moments that we thought of: the one between the copy and the fence around it was not among them until a trial had shown
+[what may happen there](../docs/trials/README.md#what-is-not-well-in-them).
 
 `broken.py` makes 290 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 285 were noticed. Of the other five it says why not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. When all
-of them were run on 29 December, another 15 went by at first. Nothing was wrong in the program. The
-tests looked too early, or in the wrong place, or were not run for that file, or there was none for it. They have been
-mended, and each of the 15 is noticed now.
+[broken.patch](broken.patch) has them all, and says which test noticed. 285 were noticed. Of the other five it says why
+not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. When all
+of them were run on 29 December, another 15 went by at first. Nothing was wrong in the program. The tests looked too
+early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended, and each
+of the 15 is noticed now.

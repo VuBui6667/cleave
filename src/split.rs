@@ -227,12 +227,22 @@ pub struct Away {
     /// When that is at the latest, in seconds since 1970.
     #[serde(default)]
     until: Option<u64>,
+    /// The original has been replaced once more since. Nobody new comes to this copy any more,
+    /// whatever becomes of the original: he is for the copy that was made after it.
+    #[serde(default)]
+    pub past: bool,
 }
 
 impl Away {
     /// This worker has forgotten whom it has given to the copy.
     pub fn is_alone(&self) -> bool {
         self.direct.as_ref().is_some_and(|direct| direct.alone)
+    }
+
+    /// When it was begun, for those of one machine to be in order.
+    pub fn begun(&self) -> u128 {
+        let when = self.place.rsplit_once('-').map(|(_, when)| when.parse());
+        when.and_then(Result::ok).unwrap_or_default()
     }
 
     /// What the valve has to know of it.
@@ -260,7 +270,12 @@ impl Away {
     /// Whether whoever comes now may get to the original, as far as it is about
     /// what the original is.
     fn is_for_all(&self) -> bool {
-        self.next.as_deref().is_none_or(Next::serves)
+        self.past || self.next.as_deref().is_none_or(Next::serves)
+    }
+
+    /// Whether nobody new is for the copy, whatever becomes of the original.
+    fn has_enough(&self) -> bool {
+        self.drains || self.past || self.next.as_deref().is_some_and(Next::serves)
     }
 
     /// Whom the original still has, and who has only begun there.
@@ -454,6 +469,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         next: next.map(Box::new),
         drains: false,
         until: None,
+        past: false,
     };
     if away.shared {
         valve::has_room(&away.doors)?;
@@ -1190,10 +1206,73 @@ fn open_doors(cut: &Cut, away: &Away, copy: &str) -> Result<()> {
     })
 }
 
+/// Those of the same machine that were begun before this one, and are still there: each has
+/// a copy with the clients of an older version.
+fn older(cut: &Cut) -> Vec<Cut> {
+    let mut all = cut::of(&cut.machine);
+    all.retain(|one| one.work.split.begun() < cut.work.split.begun());
+    all
+}
+
+/// The one that was begun last, if that is another one.
+fn newest(cut: &Cut) -> Option<Cut> {
+    let last = cut::of(&cut.machine).pop()?;
+    (last.work.split.begun() > cut.work.split.begun()).then_some(last)
+}
+
+/// The cuts of the same machine with which it has started again, or will.
+pub fn replaced(cut: &Cut) -> Vec<u32> {
+    let mut all = cut::of(&cut.machine);
+    all.retain(|one| one.work.split.next.is_some());
+    all.iter().map(|one| one.number).collect()
+}
+
+/// Before the original starts again the valve has to know what each of the copies has, or it
+/// may take a port that one of them still has with another machine. After this worker has
+/// started again whoever stays with one of the older ones has to say so first.
+pub fn are_known(cut: &Cut) -> Result<()> {
+    for one in older(cut) {
+        let (number, away) = (one.number, &one.work.split);
+        ensure!(
+            stands(&one)?,
+            "cut {number} of the same machine is not taken up again yet"
+        );
+        if away.is_alone() {
+            let State::Has(all, _) = state(&one, away) else {
+                ensure!(
+                    is_lost(&one, away),
+                    "the copy of cut {number} does not say what it has"
+                );
+                continue;
+            };
+            know(&one, away, &all)?;
+        }
+    }
+    Ok(())
+}
+
+/// Tells the valve what the copy has with other machines, once this worker has forgotten it.
+fn know(cut: &Cut, away: &Away, has: &HashSet<Flow>) -> Result<()> {
+    let begun = |flow: &&Flow| !away.is_clients(flow) && *flow.machine.ip() == away.doors.address;
+    let begun: Vec<Flow> = has.iter().filter(begun).copied().collect();
+    valve::know(cut.number, &begun, &away.others)
+}
+
 /// After the decision. May be done twice.
 fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     let given = Given::of(cut.number)?;
     given.is_its_own()?;
+    if away.next.is_some() {
+        // Long before the original stops, or they would take whoever comes then.
+        for one in older(cut).iter().filter(|one| !one.work.split.past) {
+            let done = Cut::change(one.number, |cut| {
+                cut.work.split.past = true;
+                Ok(())
+            });
+            done?; // or it has come to its end meanwhile
+        }
+        step("past");
+    }
     if away.direct.as_ref().is_some_and(|one| one.given.is_none()) {
         is_done(cut, |away| {
             if let Some(direct) = &mut away.direct {
@@ -1225,11 +1304,7 @@ fn after(cut: &Cut, away: &Away, clock: Option<&Clock>) -> Result<()> {
     {
         go_far(cut, away, copy).context("leading a way to the copy that goes everywhere")?;
     }
-    if away.shared
-        && !away.drains
-        && !away.is_alone()
-        && !away.next.as_deref().is_some_and(Next::serves)
-    {
+    if away.shared && !away.has_enough() && !away.is_alone() {
         share(cut, away)?;
     }
     if let Some(copy) = copy
@@ -1475,7 +1550,7 @@ pub fn describe(cut: &Cut, away: &Away) -> Result<()> {
     let state = state(cut, away);
     let left = are_connected(cut, away, LAST_WORDS, &state)?;
     let copy = away.copy.as_deref().unwrap_or_default();
-    let how = match (state, away.drains, &away.next) {
+    let how = match (state, away.drains || away.past, &away.next) {
         (State::Lost, ..) => "is over: its copy does not run, or has started again".to_owned(),
         (State::Rests, ..) => "waits for its copy, which does not run now".to_owned(),
         (_, true, _) => "ends when nobody is connected to its copy".to_owned(),
@@ -1694,7 +1769,7 @@ fn tend(cut: &Cut) -> Result<()> {
         // One that is to start again is away for a while, and those who come go on being
         // the copy's: its new tap has the valve before it says anything.
         let stands = has_copy && (has_original || away.next.is_some());
-        let has_enough = away.drains || away.next.as_deref().is_some_and(Next::serves);
+        let has_enough = away.has_enough();
         let is_between = away.next.as_deref().is_some_and(Next::is_between);
         let is_over = (away.drains || is_lost) && !is_between;
         if is_over && has_original && away.next.as_deref().is_some_and(|next| next.afresh) {
@@ -1710,7 +1785,7 @@ fn tend(cut: &Cut) -> Result<()> {
         }
         if away.next.is_some() && !has_original && valve::has_another(&away.tap, cut.number)? {
             // Somebody else has started it again, or this worker has.
-            valve::Guard::ready()?.put(&away.tap, cut.number)?;
+            valve::Guard::ready()?.put(&away.tap, cut.number, &replaced(cut))?;
         }
         let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
         let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
@@ -1732,11 +1807,7 @@ fn tend(cut: &Cut) -> Result<()> {
             }
             State::Has(all, _) => {
                 if away.is_alone() {
-                    let begun = |flow: &&Flow| {
-                        !away.is_clients(flow) && *flow.machine.ip() == away.doors.address
-                    };
-                    let begun: Vec<Flow> = all.iter().filter(begun).copied().collect();
-                    valve::know(cut.number, &begun, &away.others)?;
+                    know(cut, away, all)?;
                 }
                 unknown = forget_unknown(cut, all, &unknown)?;
                 if is_shared && !stands {
@@ -1814,7 +1885,7 @@ fn tend(cut: &Cut) -> Result<()> {
         // The copy goes by itself if somebody serves instead.
         if let Some(next) = &away.next
             && !away.drains
-            && next.is_trusted()
+            && (next.is_trusted() || away.past)
             && (is_lost || left == 0 && matches!(&state, State::Has(..)))
         {
             is_done(cut, |away| away.drains = true)?;
@@ -1831,7 +1902,12 @@ fn tend(cut: &Cut) -> Result<()> {
                 // Of those who come directly only the copy knows.
                 _ => left == 0 && away.direct.is_none(),
             };
-            if has_none || is_late(TO_HEAR_IT) {
+            // What is in the original can only be taken away while that runs.
+            let is_away = || {
+                let last = newest(cut).and_then(|last| last.work.split.next);
+                last.is_some_and(|next| next.is_between())
+            };
+            if (has_none || is_late(TO_HEAR_IT)) && !is_away() {
                 return clean(cut, away);
             }
             if let Some(copy) = away.copy.as_deref().filter(|_| is_late(0)) {

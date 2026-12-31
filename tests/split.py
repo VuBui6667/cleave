@@ -3262,22 +3262,22 @@ def nobody_there():
     return longest
 
 
-def is_replaced(ended, said, clients, comers, *before, slack=3.2):
+def is_replaced(ended, said, clients, comers, *before, slack=3.2, cut=1, new="second"):
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     has("and says so", said, "it serves: whoever comes from now on goes to it")
-    same("whoever was there is with the copy", count(clients.by()), {copy(): len(clients.all)} if clients.all else {})
+    same("whoever was there is with the copy", count(clients.by()), {copy(cut): len(clients.all)} if clients.all else {})
     time.sleep(1)
-    same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(), "second"])
+    same("one after the other got the old, the copy, and the new one", comers.end(), [*before, copy(cut), new])
     same("nobody was refused", comers.wrong, [])
     # Then he may find nobody once more, as the copy moves, and by then he asks every two seconds.
     result("nor waited for long", comers.longest < nobody_there() + slack, f"{comers.longest}, {comers.slowest}, nobody was there for {nobody_there()}: {said}")
     same("nobody has noticed", clients.wrong(), [])
 
 
-def stage():
-    """How far the first one is, as the journal has it."""
+def stage(cut=1):
+    """How far it is, as the journal has it."""
     try:
-        with open(f"{JOURNALS}/1.json") as journal:
+        with open(f"{JOURNALS}/{cut}.json") as journal:
             return re.search(r'"stage":\s*\{?\s*"(\w+)"', journal.read())[1]
     except (OSError, TypeError):
         return None
@@ -3406,8 +3406,6 @@ def world_replace():
     has("who asks hears of it", cleave("settle")[1], "ends when nobody is connected to its copy, 12 connections at the copy")
     news = come(12)
     same("whoever comes gets what is new", count(news.by()), {"second": 12})
-    ended, said = replace(come, "third")
-    same("it does not begin again while they are there", [ended, "who came before the last time is still with the copy" in said], [1, True])
     ends_well(come)
     result("the others hear that it is over", wait(lambda: all(one.over for one in clients.all), 15), [one.over for one in clients.all])
     ended, said = replace(come, "third")
@@ -4663,9 +4661,9 @@ def its_worker_dies(*others):
         result("it runs again", wait(lambda: os.path.exists(f"{PLAY}/runs-{one}"), 10), one)
 
 
-def finds(id, **lists):
+def finds(id, cut=1, **lists):
     """What is on such a machine's disk: the program, and this of what had been written last."""
-    with open(f"{JOURNALS}/1.json") as journal:
+    with open(f"{JOURNALS}/{cut}.json") as journal:
         place = json.load(journal)["work"]["split"]["place"]
     script = f"mkdir -p {place}; cat >{place}/cleave; chmod 700 {place}/cleave"
     script += "".join(f"; printf '%s' '{text}' >{place}/{name}" for name, text in lists.items())
@@ -4769,6 +4767,185 @@ def world_replace_inner_late():
     same("all from there are with the copy", [count(inner.by()), count(late.by()), inner.wrong() + late.wrong()], [{copy(): 2}, {copy(): 2}, []])
     has_not_waited("and nobody has waited for the original", *inner.all, *late.all)
     ends_well(come, "other")
+
+
+def wants(port):
+    """By which port the server begins its connection with the other machine when it starts the next time."""
+    with open(f"{PLAY}/data", "w") as file:
+        file.write(str(port))
+
+
+def all_end(come, *others):
+    for one in journals():
+        same("it can end", cleave("drain", one.removesuffix(".json"), "--within", 0, "--detach")[0], 0)
+    wait(lambda: not journals(), 40)
+    same("nothing is left of them", [journals(), made("machine"), left_at_the_edge(come)], [[], [*others, "web"], [[], ["web"]]])
+    same("nor in the machine", os.listdir(f"/proc/{pid('mch_0')}/root{JOURNALS}"), [])
+
+
+class Version:
+    """Those who came while the machine was so, and what its server has with the other machine."""
+
+    def __init__(self, come, data, clients, inner, by=0, cut=1):
+        self.data, self.clients, self.inner, self.by, self.cut = data, clients, inner, by, cut
+
+    def goes_on(self):
+        who = {copy(self.cut): len(self.clients.all)}, {copy(self.cut): len(self.inner.all)}
+        same(f"those of cut {self.cut} are with its copy", [count(self.clients.by()), count(self.inner.by()), self.clients.wrong() + self.inner.wrong()], [*who, []])
+        self.data.goes_on(self.clients, self.inner, by=self.by, is_late=True)
+
+
+def next_version(come, data, cut):
+    """Some more come, for whom the next copy is."""
+    clients, inner = come(6), come.inner(3)
+    version = Version(come, data, clients, inner, len(data.all) - 1, cut)
+    time.sleep(0.5)
+    data.all[version.by].longest = 0.0  # nobody has asked for a while
+    return version, Comers(come)
+
+
+def world_replace_over():
+    print("== it is replaced again and again while those stay who came before: each of the older ones goes on with its own")
+    come, data, clients, inner, comers = keeps()
+    wants(45001)
+    is_replaced(*replace(come), clients, comers, "original")
+    versions, before = [Version(come, data, clients, inner)], "second"
+    for cut, new in (2, "third"), (3, "fourth"):
+        version, comers = next_version(come, data, cut)
+        wants(45000 + cut)
+        ended, said = replace(come, new)
+        is_replaced(ended, said, version.clients, comers, before, cut=cut, new=new)
+        has("it says that the others stay", said, f"is still with the copy of cut {cut - 1}, and stays there")
+        has_not_waited("nobody has waited for the original while it started", data.all[version.by], *version.inner.all)
+        versions, before = [*versions, version], new
+        for one in versions:
+            one.goes_on()
+    same("all of them are there at once", journals(), ["1.json", "2.json", "3.json"])
+    for one in versions[0].clients.all + versions[0].inner.all:
+        one.leaves = True
+    result("the first copy goes with the last who came by it, and at once", wait(lambda: "1.json" not in journals(), 40), cleave("settle")[1])
+    for one in versions[1:]:
+        one.goes_on()
+    same("whoever comes gets what is new", count(come(4).by()), {"fourth": 4})
+    vx("machine", "stop", "mch_0")
+    same("if that does not run any more he gets the version before it, and no older one", wait(lambda: count(come(8).by()) == {copy(3): 8}, 25), True)
+    vx("machine", "start", "mch_0")
+    same("and then what is new again", wait(lambda: count(come(4).by()) == {"fourth": 4}, 25), True)
+    for one in versions[1:]:
+        one.goes_on()
+    all_end(come, "other")
+
+
+def world_replace_over_undone():
+    print("== it is replaced once more, and nothing comes of it: so the first copy is still what there was before")
+    world(0)
+    come = edge()
+    clients, comers = come(6), Comers(come)
+    is_replaced(*replace(come), clients, comers, "original")
+    news, comers = come(4), Comers(come)
+    open(f"{PLAY}/does-not-take", "w").close()
+    ended, said = replace(come, "third", words=("--patience", 2))
+    os.unlink(f"{PLAY}/does-not-take")
+    same("it says so", [ended, "nothing has changed: everybody stays connected to the original" in said], [1, True])
+    same("everybody is where he was", [count(clients.by()), count(news.by()), clients.wrong() + news.wrong(), journals()], [{copy(1): 6}, {"second": 4}, [], ["1.json"]])
+    same("and whoever came meanwhile", [comers.end(), comers.wrong], [["second"], []])
+    vx("machine", "stop", "mch_0")
+    same("if the new one does not run any more whoever comes is the first copy's", wait(lambda: count(come(8).by()) == {copy(1): 8}, 25), True)
+    vx("machine", "start", "mch_0")
+    same("and then the new one's again", wait(lambda: count(come(4).by()) == {"second": 4}, 25), True)
+    news, comers = come(4), Comers(come)
+    is_replaced(*replace(come, "third"), news, comers, "second", cut=2, new="third")
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{copy(1): 6}, []])
+    all_end(come)
+
+
+def world_replace_over_same_port():
+    print("== it is to be replaced once more, and has a connection by the port that the first copy still has with the same machine")
+    come, data, clients, inner, comers = keeps()
+    is_replaced(*replace(come), clients, comers, "original")
+    first = Version(come, data, clients, inner)
+    second, comers = next_version(come, data, 1)
+    ended, said = replace(come, "third")
+    same("that is not done", [ended, "has a connection of the same two ends still" in said], [1, True])
+    same("nothing is left of it", wait(lambda: journals() == ["1.json"], 30), True)
+    first.goes_on()
+    same("everybody is where he was", [count(second.clients.by()), count(second.inner.by()), second.clients.wrong() + second.inner.wrong()], [{"second": 6}, {"second": 3}, []])
+    same("and whoever came meanwhile", [comers.end(), comers.wrong], [["second"], []])
+    ends_well(come, "other")
+    comers = Comers(come)
+    is_replaced(*replace(come, "third"), second.clients, comers, "second", new="third")
+    second.goes_on()
+    all_end(come, "other")
+
+
+def world_replace_over_dark():
+    print("== it is replaced once more, and its worker loses its power. What is new wants the port that the first copy has")
+    come, data, clients, inner, comers = keeps(is_elsewhere=True)
+    words = ("--worker", " ".join(map(str, elsewhere())))
+    wants(45001)
+    is_replaced(*replace(come, words=words), clients, comers, "original")
+    first = Version(come, data, clients, inner)
+    second, comers = next_version(come, data, 2)
+    wants(45000)
+    has("the command is killed", replace(come, "third", words=words, die_at="direct")[1], "killed at: direct")
+    its_worker_dies()
+    finds("mch_0", 2, rest="10.7.0.")
+    result("somebody goes on with both", wait(lambda: cleave("settle")[1].count("ends when nobody") == 2, 60), cleave("settle")[1])
+    is_replaced(0, "it serves: whoever comes from now on goes to it", second.clients, comers, "second", cut=2, new="third")
+    first.goes_on()
+    second.goes_on()
+    same("what is new has a connection of its own", [count(come(4).by()), wait(lambda: data.all[-1].many > 20)], [{"third": 4}, True])
+    same("by another port than the first copy's, though it wanted the same", data.all[-1].port != 45000, True)
+    all_end(come, "other")
+
+
+def world_replace_over_ends():
+    print("== those of the first copy are told to go while the machine is replaced once more")
+    come, data, clients, inner, comers = keeps()
+    wants(45001)
+    is_replaced(*replace(come), clients, comers, "original")
+    second, comers = next_version(come, data, 2)
+    wants(45002)
+    with open(f"{PLAY}/slow-machine-create", "w") as file:
+        file.write("1.5")
+    all = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo third >{PLAY}/version"]
+    command = subprocess.Popen([CLEAVE, "replace", "web", *map(str, all)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    result("the others are held", wait(lambda: not os.path.exists(f"{PLAY}/slow-machine-create"), 30), "nothing comes of it")
+    same("it is told so", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
+    said = command.communicate(timeout=100)[0]
+    is_replaced(command.returncode, said, second.clients, comers, "second", cut=2, new="third")
+    result("the first copy is gone", wait(lambda: "1.json" not in journals(), 30), cleave("settle")[1])
+    second.goes_on()
+    all_end(come, "other")
+
+
+def is_killed_over(at, after=False):
+    def killed():
+        print(f"== it is replaced once more, and {'whoever stays with it' if after else 'the command'} is killed at: {at}")
+        come, data, clients, inner, comers = keeps()
+        wants(45001)
+        is_replaced(*replace(come), clients, comers, "original")
+        first = Version(come, data, clients, inner)
+        second, comers = next_version(come, data, 2)
+        wants(45002)
+        if after:
+            ended, said = replace(come, "third", die_after=at)
+        else:
+            has("it is killed", replace(come, "third", die_at=at)[1], f"killed at: {at}")
+            ended, said = 0, "it serves: whoever comes from now on goes to it"
+            result("somebody goes on", wait(lambda: cleave("settle")[1].count("ends when nobody") == 2, 60), cleave("settle")[1])
+        is_replaced(ended, said, second.clients, comers, "second", cut=2, new="third")
+        first.goes_on()
+        second.goes_on()
+        all_end(come, "other")
+
+    return killed
+
+
+for at in ("given", "past", "moved"):
+    globals()[f"world_replace_over_killed_{at}"] = is_killed_over(at)
+for at in ("left", "new", "stopped", "guarded", "started"):
+    globals()[f"world_replace_over_killed_{at}"] = is_killed_over(at, True)
 
 
 def is_killed_at(at, has_data=False):

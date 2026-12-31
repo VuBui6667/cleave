@@ -417,6 +417,7 @@ impl Goes {
                 self.is_at(cut, next, Stage::Starts)?;
             }
             Stage::Starts => {
+                split::are_known(cut)?;
                 start(cut, away).context("starting the original")?;
                 step("started");
                 (self.looked, self.up) = (None, 0);
@@ -426,6 +427,8 @@ impl Goes {
                 };
                 self.is_at(cut, next, then)?;
             }
+            // Whoever comes is no more for this copy, but for one that was made since.
+            Stage::Started(_) if away.past => {}
             Stage::Started(since) => {
                 if self.looked.is_some_and(|at| at.elapsed() < NOW_AND_THEN) {
                     return Ok(());
@@ -478,7 +481,7 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
     let mut runs = None::<Instant>;
     loop {
         if valve::has_another(&away.tap, cut.number)? {
-            let before = guard.put(&away.tap, cut.number)?;
+            let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
             step("guarded");
             // Nobody comes to the copy by way of a worker that has started again.
             if before > 0 && !away.is_alone() {
@@ -491,7 +494,7 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
         }
         if starts.is_finished() {
             if valve::is_here(&away.tap) {
-                guard.put(&away.tap, cut.number)?; // it has the same as before
+                guard.put(&away.tap, cut.number, &split::replaced(cut))?; // the same as before
                 break;
             }
             if runs.get_or_insert_with(Instant::now).elapsed() > TO_APPEAR {
@@ -532,19 +535,36 @@ pub fn names<'a>(all: impl IntoIterator<Item = &'a Flow>) -> String {
     some
 }
 
-/// One of this machine's that somebody has begun, and that may go on.
-fn begun(order: &Order) -> Result<Option<u32>> {
-    let machine = vx::id(&order.machine)?;
-    let Some(cut) = cut::all().find(|cut| cut.machine == machine) else {
+/// One of this machine's that somebody has begun, and that may go on. If the machine serves
+/// with what the last one has brought there is nothing to go on with: those who were there
+/// before that may stay with their copy, and this one is replaced once more.
+fn begun(order: &Order, clock: &Clock) -> Result<Option<u32>> {
+    let mut all = cut::of(&vx::id(&order.machine)?);
+    let Some(cut) = all.last() else {
         return Ok(None);
     };
     let number = cut.number;
     let away = &cut.work.split;
     ensure!(
-        split::stands(&cut)?,
+        split::stands(cut)?,
         "cut {number} of this machine is not settled yet, and that is tried again until it is: \
          `cleave settle {number}` says what is in the way"
     );
+    if away
+        .next
+        .as_deref()
+        .is_some_and(|next| next.serves() && !next.is_news())
+    {
+        for one in &all {
+            clock.say(format_args!(
+                "who came before the last time is still with the copy of cut {}, and stays there",
+                one.number
+            ));
+        }
+        return Ok(None);
+    }
+    let cut = all.pop().expect("it is there");
+    let away = &cut.work.split;
     if away.next.is_some() && !away.drains {
         ensure!(
             !split::is_lost(&cut, away),
@@ -559,10 +579,6 @@ fn begun(order: &Order) -> Result<Option<u32>> {
             format!("the machine is divided, and a copy has a part of its clients: `cleave drain {number}`")
         })?;
         match &next.stage {
-            Stage::Started(Some(_)) => bail!(
-                "who came before the last time is still with the copy of cut {number}: wait for \
-                 them, or `cleave drain {number} --within SECONDS`"
-            ),
             Stage::Waits(_) | Stage::Started(None) => {}
             _ => bail!("somebody is at it: `cleave settle {number}` says how far it is"),
         }
@@ -583,7 +599,7 @@ fn begun(order: &Order) -> Result<Option<u32>> {
 
 pub fn replace(order: &Order) -> Result<()> {
     let clock = Clock::start();
-    let number = match begun(order)? {
+    let number = match begun(order, &clock)? {
         Some(number) => {
             clock.say(format_args!("cut {number} goes on where it was"));
             number

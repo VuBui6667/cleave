@@ -938,7 +938,11 @@ fn release(address: Ipv4Addr, place: &Path) -> Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
         done => done?,
     }
-    if let Ok(before) = fs::read(place.join(RESERVED)) {
+    // If the machine has started again since then these are not kept free any more, and others
+    // may be, for a copy that is made of it just now.
+    if let Ok(before) = fs::read(place.join(RESERVED))
+        && !has_forgotten(place)
+    {
         fs::write(RESERVED_PORTS, before)?;
     }
     let mut others = fs::read_dir(all)?.flatten();

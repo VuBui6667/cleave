@@ -292,6 +292,13 @@ pub fn all() -> impl Iterator<Item = Cut> {
     numbers().into_iter().filter_map(|one| Cut::read(one).ok()?)
 }
 
+/// Those of a machine, the one that was begun first ahead. Their numbers do not say that.
+pub fn of(machine: &str) -> Vec<Cut> {
+    let mut all: Vec<Cut> = all().filter(|cut| cut.machine == machine).collect();
+    all.sort_by_key(|cut| cut.work.split.begun());
+    all
+}
+
 /// Finishes or undoes what killed commands left.
 pub fn settle(only: Option<u32>) -> Result<()> {
     if let Some(number) = only {

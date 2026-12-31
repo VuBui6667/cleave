@@ -456,7 +456,8 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
     Ok(left)
 }
 
-/// Whether new ones go to this copy as well. What was said of others stays.
+/// Whether new ones go to this copy as well. What was said of others stays, and whether the
+/// original is there says one of those to whom they go.
 fn share(
     shares: &mut HashMap<MapData, End, Share>,
     back: &HashMap<MapData, End, End>,
@@ -468,6 +469,10 @@ fn share(
     let before = shares.get(&known, 0).ok();
     let mut all = before.map(|one| one.doors().to_vec()).unwrap_or_default();
     all.retain(|one| *one != door.copy.into());
+    let alone = match before {
+        Some(before) if !shared && !all.is_empty() => before.alone != 0,
+        _ => alone,
+    };
     if shared {
         ensure!(
             all.len() < COPIES,

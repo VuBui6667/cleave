@@ -479,16 +479,28 @@ impl Guard {
 
     /// What is said to the original on a connection that its copy has still goes there,
     /// and to it only what is its own. Gives how many frames it has said by then: they
-    /// may have told somebody that there is no such connection. May be done twice.
-    pub fn put(&mut self, tap: &str, cut: u32) -> Result<u64> {
-        guard_with(&mut self.0, tap)?;
-        let before = number(tap, "statistics/rx_packets")?;
+    /// may have told somebody that there is no such connection. May be done twice, and by
+    /// whoever stays with another copy of the same machine: these are all the cuts of it that
+    /// have one.
+    pub fn put(&mut self, tap: &str, cut: u32, all: &[u32]) -> Result<u64> {
         let turn = turn()?;
         let mut cuts = table::<u32, CutValue>(CUTS)?;
-        let mut value = cuts.get(&cut, 0)?;
-        value.original_tap = index(tap)?;
-        value.is |= IS_ANOTHER;
-        cuts.insert(&cut, &value, 0)?;
+        let is = index(tap)?;
+        let is_on = |one: CutValue| one.original_tap == is && one.is & IS_ANOTHER != 0;
+        let before = if all.iter().any(|one| cuts.get(one, 0).is_ok_and(is_on)) {
+            0
+        } else {
+            guard_with(&mut self.0, tap)?;
+            number(tap, "statistics/rx_packets")?
+        };
+        // One of the others may not have been taken up again yet.
+        for one in all {
+            if let Ok(mut value) = cuts.get(one, 0) {
+                value.original_tap = is;
+                value.is |= IS_ANOTHER;
+                cuts.insert(one, &value, 0)?;
+            }
+        }
         drop(turn);
         speaks_again(cut)?;
         Ok(before)
@@ -712,7 +724,11 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
     let table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
         if let Ok(Has { cut: other, .. }) = table.get(&FlowKey::from(*flow), 0) {
-            ensure!(other == cut, "{flow} belongs to cut {other} already");
+            ensure!(
+                other == cut,
+                "the copy of cut {other} has a connection of the same two ends still, {flow}: once \
+                 that is over this can be done, or once `cleave drain {other}` has ended that cut"
+            );
         }
     }
     Ok(())
