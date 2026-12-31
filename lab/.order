@@ -1,40 +1,49 @@
 set -uo pipefail; . ~/virtax/env
-vx point pin --help 2>&1 | head -20
 W=($(vx node list --json | jq -r '.members[] | select(.kind == "worker") | .name'))
 for m in $(vx machine list --json | jq -r '.machines[] | select(.name == "born") | .id'); do vx machine stop $m >/dev/null 2>&1; vx machine wait $m stopped >/dev/null 2>&1; vx machine remove $m --disks all >/dev/null 2>&1; done
 id() { jq -r .id; }
 ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
 NET=$(vx network list --json | jq -r '[.networks[] | select(.name == "born") | .id][0]')
 BASE=$(vx disk list --json | jq -r '[.disks[] | select(.name == "born-base") | .id][0]')
-python3 - <<'P'
-import socket,struct
+cat > /tmp/reach.py <<'P'
+import socket, sys, time, select
+to, until, begun, waits = sys.argv[1], time.monotonic() + 8, time.time(), {}
+poll = select.epoll()
+said = 0
+while time.monotonic() < until and said < 3:
+    s = socket.socket(); s.setblocking(False)
+    try: s.connect((to, 9))
+    except BlockingIOError: pass
+    waits[s.fileno()] = (s, time.time()); poll.register(s, select.EPOLLOUT)
+    for fd, what in poll.poll(0.01):
+        s, at = waits.pop(fd); err = s.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR); poll.unregister(fd); s.close()
+        print("%.3f begun %.3f errno %d, %d before it wait" % (time.time(), at, err, len(waits)), flush=True); said += 1
 P
-hosts() { sudo bpftool map dump pinned /sys/fs/bpf/virtax-net/VIRTAX_HOSTS 2>/dev/null; }
+for size in "512M 60" "2G 1500"; do set -- $size
 d=$(vx disk copy $BASE --name born --json | id); vx disk wait $d >/dev/null 2>&1
-m=$(vx machine create $d --name born --on ${W[0]} --cpus 1 --memory 2G --net eth0=$NET --egress eth0=none --wait --json --command sh -- -c "exec python3 -c 'import os,time
+m=$(vx machine create $d --name born --on ${W[0]} --cpus 1 --memory $1 --net eth0=$NET --egress eth0=none --wait --json --command sh -- -c "exec python3 -c 'import os,time
 a=bytearray()
-for _ in range(1500): a+=os.urandom(1<<20)
+for _ in range($2): a+=os.urandom(1<<20)
 open(\"/ready\",\"w\").close()
 i=0
 while True:
-    a[(i%1500)<<20]=i%251; i+=1; time.sleep(0.01)'" 2>/dev/null | id)
+    a[(i%$2)<<20]=i%251; i+=1; time.sleep(0.01)'" 2>/dev/null | id)
 for _ in $(seq 60); do vx machine exec $m -- test -e /ready 2>/dev/null && break; sleep 0.5; done
-echo "== hosts here"; hosts | head -30
+vx machine exec --input $m -- sh -c 'cat >/reach.py' </tmp/reach.py
+echo "== $1; clocks: host $(date +%s.%N | cut -c1-14), machine $(vx machine exec $m -- python3 -c 'import time;print("%.3f"%time.time())')"
 point() { local a=$(date +%s%N); P=$(vx machine capture $1 --name born --json | id); vx point wait $P >/dev/null 2>&1; echo " point after $(ms $a) ms"; }
-point $m; a=$(date +%s%N); vx point pin $P --on ${W[1]} 2>&1 | head -3; echo " pinned after $(ms $a) ms"; vx point get $P --json | head -c 1500
-for n in 1 2 3 4; do
-    point $m
+point $m; a=$(date +%s%N); vx point pin $P --on ${W[1]} >/dev/null 2>&1
+until [ "$(vx point get $P --json | jq -r '.pinned.on | length')" = 1 ]; do sleep 0.02; [ $(ms $a) -lt 30000 ] || break; done; echo " is there after $(ms $a) ms"
+for n in 1 2 3 4 5; do
+    on=${W[1]}; [ $n != 3 ] || on=${W[0]}
+    point $m; q=$P; 
     a=$(date +%s%N); d=$(vx disk copy "$(vx point get $P --json | jq -r '.disks[] | select(.name == "boot") | .disk')" --name born --json | id); vx disk wait $d >/dev/null 2>&1
-    c=$(vx machine create $d --point $P --name born --on ${W[1]} --net eth0=$NET --egress eth0=none --json 2>/dev/null | id); made=$(ms $a)
+    c=$(vx machine create $d --point $P --name born --on $on --net eth0=$NET --egress eth0=none --json 2>/dev/null | id); made=$(ms $a)
     addr=$(vx machine get $c --json | jq -r '.shape.devices[] | select(.kind == "net") | .address')
-    hex=$(python3 -c "print(' '.join('%02x'%int(x) for x in '$addr'.split('.')))")
-    known=; answers=; reached=
-    while [ $(ms $a) -lt 15000 ]; do
-        [ -n "$known" ] || { hosts | tr -d '",' | tr -s ' \n' ' ' | grep -qi "$hex\|$addr" && known=$(ms $a); }
-        [ -n "$answers" ] || { vx machine exec $c -- true >/dev/null 2>&1 && answers=$(ms $a); }
-        [ -n "$reached" ] || { vx machine exec $m -- ping -c 1 -W 1 $addr >/dev/null 2>&1 && reached=$(ms $a); }
-        [ -z "$known" ] || [ -z "$answers" ] || [ -z "$reached" ] || break
-    done
-    echo " copy $addr made $made ms, known here ${known:-never}, answers ${answers:-never}, reached from the original ${reached:-never}"
+    vx machine exec $m -- python3 /reach.py $addr > /tmp/reached 2>&1 &
+    until vx machine exec $c -- true >/dev/null 2>&1; do sleep 0.01; done; answers=$(ms $a)
+    wait
+    echo " on $on: copy $addr made $made ms, answers $answers ms, reached: $(while read -r t rest; do echo -n "$(python3 -c "print(int(($t-$a/1e9)*1000))") ms ($rest); "; done </tmp/reached)"
+    vx machine stop $c >/dev/null 2>&1; vx machine wait $c stopped >/dev/null 2>&1; vx machine remove $c --disks all >/dev/null 2>&1
 done
-hosts | tail -30
+done
