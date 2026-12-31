@@ -232,7 +232,7 @@ cuts() {
 }
 : >"$R/cuts"; [ -z "${BADLY:-}" ] || { badly && sudo tc qdisc show | grep -q netem || { echo "$NAME: NO TRIAL: the network is as good as before"; exit 1; }; cuts & CUTS=$!; ping -c 40 -i 0.05 -q 192.168.77.3 | tail -n 2 | sed 's/^/    /'; }
 : >"$R/heard"; echo 0 >"$R/round"; [ -z "${LOOK:-}" ] || look &
-crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums $([ "${DIES:-}" != early ] || echo may-lose) & CROWD=$!
+crowd "$OF" "$ADDRESS" "$MINUTES" "$MANY" /sums $([ "${DIES:-}" != early ] || echo may-lose) $([ -z "${BADLY:-}" ] || echo patient) & CROWD=$!
 sleep 15
 
 # If the copy has died with the worker, nothing new comes, and the original serves as it did before.
