@@ -5448,6 +5448,46 @@ def world_replace_over_same_port():
     all_end(come, "other")
 
 
+def over_silent(is_known_so=False):
+    """What an older copy has is by one port, and known to the other machine by the same or by another one."""
+
+    def silent():
+        print(f"== while everybody is held the server begins something by the port that an older copy has with the same machine{', which knows that one by another' * is_known_so}")
+        come, data, clients, inner, comers = keeps()
+        new, by = ("third", "second") if is_known_so else ("second", "original")
+        if is_known_so:
+            is_replaced(*replace(come), clients, comers, "original")
+            ends_well(come, "other")
+            older, comers = next_version(come, data, 1)
+            same("its connection goes by another port than it has", data.all[older.by].port != 45000, True)
+        else:
+            older = Version(come, data, clients, inner)
+        wants(45001)
+        is_replaced(*replace(come, new), older.clients, comers, by, new=new)
+        later, comers = next_version(come, data, 2)
+        wants(45002)
+        slow = f"{PLAY}/slow-machine-create"
+        with open(slow, "w") as file:
+            file.write("1.5")
+        all = ["--port", PORT, "--to", "worker-1", "--edge", come.words, "--new", f"echo last >{PLAY}/version"]
+        command = subprocess.Popen([CLEAVE, "replace", "web", *map(str, all)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        result("they are held", wait(lambda: not os.path.exists(slow), 30), "nothing comes of it")
+        begins = f"import socket; sock = socket.socket(); sock.setsockopt(1, 2, 1); sock.bind(('', 45000)); sock.settimeout(30); sock.connect(('{OTHER}', {DATA})); sock.sendall(b'twice 1 1\\n'); sock.recv(100)"
+        subprocess.Popen(inside("mch_0", "python3", "-c", begins), stderr=subprocess.DEVNULL)
+        said = command.communicate(timeout=200)[0]
+        is_replaced(command.returncode, said, later.clients, comers, new, cut=2, new="last")
+        same("the other machine has not heard of it", [line for line in data.done if line.startswith(b"twice")], [])
+        older.goes_on()
+        later.goes_on()
+        all_end(come, "other")
+
+    return silent
+
+
+world_replace_over_silent = over_silent()
+world_replace_over_silent_known = over_silent(True)
+
+
 def world_replace_over_dark():
     print("== it is replaced once more, and its worker loses its power. What is new wants the port that the first copy has")
     come, data, clients, inner, comers = keeps(is_elsewhere=True)

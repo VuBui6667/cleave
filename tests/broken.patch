@@ -2120,11 +2120,10 @@
 # noticed by split: it divides: [1, '   0.440 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.bxdsq22a/finish_turns/said-mch_0: each machine has its own from now on\n   2.831 s  ready to ho
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -826,3 +826,3 @@
- 	// If it has started again since then this is another connection, and its own.
--	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
-+	if (cut && cut->owner == ORIGINAL)
- 		listen_out(headers);
+@@ -900,3 +900,2 @@
+ 
+-		listen_out(headers);
+ 		// It may leave with a later copy by now, whoever else has the same two ends.
 
 # Lists of another version are taken away while something is open
 # noticed by split: while something of it is open it does not divide: 0, not 1
@@ -2860,12 +2859,10 @@
 # noticed by split: and what it asked just then was heard as soon as it might be: 6.606007784999974
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -875,5 +875,3 @@
- 
--		if (what == NOT_NOW)
--			return not_now_here(skb, headers);
--		return what == NO_MORE ? TCX_DROP : by_another_port(skb, headers, 0);
-+		return what ? TCX_DROP : by_another_port(skb, headers, 0);
+@@ -904,3 +904,3 @@
+ 		if (what)
+-			return what == NOT_NOW ? not_now_here(skb, headers) : TCX_DROP;
++			return TCX_DROP;
  	}
 
 # What the copy begins before it has its address does not know the way to the other machine
@@ -3458,4 +3455,14 @@
          let took = since.elapsed();
 -        vx::away_with(&copy.id, LONG)?;
          answers.map(|_| took)
+
+# An original that leaves may still begin something by the port that an older copy has
+# not run yet
+--- a/bpf/valve.bpf.c
++++ b/bpf/valve.bpf.c
+@@ -902,3 +902,3 @@
+ 		// It may leave with a later copy by now, whoever else has the same two ends.
+-		what = says_nothing(skb, headers);
++		what = cut ? 0 : says_nothing(skb, headers);
+ 		if (what)
 

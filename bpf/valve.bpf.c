@@ -895,15 +895,17 @@ int original_out(struct __sk_buff *skb)
 		return says_nothing(skb, NULL) ? TCX_DROP : TCX_NEXT;
 	cut = said_on(headers, &id, &has);
 	// If it has started again since then this is another connection, and its own.
-	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
-		listen_out(headers);
-	if (!cut) {
-		int what = says_nothing(skb, headers);
+	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER) {
+		int what;
 
-		if (what == NOT_NOW)
-			return not_now_here(skb, headers);
-		return what == NO_MORE ? TCX_DROP : by_another_port(skb, headers, 0);
+		listen_out(headers);
+		// It may leave with a later copy by now, whoever else has the same two ends.
+		what = says_nothing(skb, headers);
+		if (what)
+			return what == NOT_NOW ? not_now_here(skb, headers) : TCX_DROP;
 	}
+	if (!cut)
+		return by_another_port(skb, headers, 0);
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_SAID);
