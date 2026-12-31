@@ -123,6 +123,8 @@ match kind, what:
         with State() as state:
             address = option("--address")
             port = 20000 + state["made"]
+            if os.path.exists(here("same-again")):
+                port = next(one for one in range(20000, 30000) if one not in [is_led["port"] for is_led in state["port"].values()])
             state["machine"].get(to[0]) or sys.exit("error: there is no such machine")
             one = {"address": address, "port": port, "range": rest[0], "protocol": rest[1], "from": blocks, "labels": labels}
             one |= {"to": {"machine": to[0], "net": to[1], "port": int(to[2])}}

@@ -231,6 +231,10 @@ pub struct Away {
     /// whatever becomes of the original: he is for the copy that was made after it.
     #[serde(default)]
     pub past: bool,
+    /// Nothing leads to the copy any more, and it is being removed, or that is done. By now its
+    /// address and its ports may be those of another copy, and nothing is to be said of them.
+    #[serde(default)]
+    cleared: bool,
 }
 
 impl Away {
@@ -470,6 +474,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         drains: false,
         until: None,
         past: false,
+        cleared: false,
     };
     if away.shared {
         valve::has_room(&away.doors)?;
@@ -1240,6 +1245,9 @@ pub fn replaced(cut: &Cut) -> Vec<u32> {
 pub fn are_known(cut: &Cut) -> Result<()> {
     for one in older(cut) {
         let (number, away) = (one.number, &one.work.split);
+        if away.cleared {
+            continue; // it waits until the machine runs
+        }
         ensure!(
             stands(&one)?,
             "cut {number} of the same machine is not taken up again yet"
@@ -1410,6 +1418,32 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
 }
 
 fn clean(cut: &Cut, away: &Away) -> Result<()> {
+    if !away.cleared {
+        clear(cut, away)?;
+        is_done(cut, |away| away.cleared = true)?;
+    }
+    cut.clean()?;
+    if valve::owner(cut.number)?.is_some() {
+        valve::forget(cut.number)?;
+    }
+    pins::sweep();
+    step("gone");
+    // That takes some seconds, and meanwhile it may have been stopped for a later copy.
+    let runs = vx::until(LONG, A_WHILE, || {
+        let runs = vx::runs(&cut.machine)?;
+        ensure!(
+            runs || !starts_again(cut),
+            "{} is just starting again",
+            cut.machine
+        );
+        Ok(runs)
+    })?;
+    cut.leave(&away.place, away.doors.address, runs)?;
+    cut.end()
+}
+
+/// Nobody is led to the copy any more.
+fn clear(cut: &Cut, away: &Away) -> Result<()> {
     valve::unshare(cut.number)?;
     valve::speaks_again(cut.number)?;
     if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
@@ -1434,23 +1468,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
             edge::leave(&direct.workers, &order)?;
         }
     }
-    cut.clean()?;
-    if valve::owner(cut.number)?.is_some() {
-        valve::forget(cut.number)?;
-    }
-    pins::sweep();
-    // That takes some seconds, and meanwhile it may have been stopped for a later copy.
-    let runs = vx::until(LONG, A_WHILE, || {
-        let runs = vx::runs(&cut.machine)?;
-        ensure!(
-            runs || !starts_again(cut),
-            "{} is just starting again",
-            cut.machine
-        );
-        Ok(runs)
-    })?;
-    cut.leave(&away.place, away.doors.address, runs)?;
-    cut.end()
+    Ok(())
 }
 
 /// Whether a split stands: it is not something that is open.
@@ -1599,6 +1617,9 @@ pub fn serves(cut: &Cut, away: &Away) -> Option<bool> {
 /// Finishes or undoes what a killed split left, and stays with one that stands
 /// for as long as it does, if asked to.
 pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
+    if away.cleared {
+        return clean(cut, away);
+    }
     if valve::owner(cut.number)? != Some(Owner::Copy) {
         let given = away.direct.as_ref().and_then(|direct| direct.given);
         let Some(copy) = given else {

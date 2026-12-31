@@ -513,7 +513,7 @@
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1118,3 +1118,3 @@
- pub fn settle(cut: &Cut, away: &Away, stay: bool) -> Result<()> {
+     }
 -    if valve::owner(cut.number)? != Some(Owner::Copy) {
 +    if valve::owner(cut.number)?.is_some() {
          let given = away.direct.as_ref().and_then(|direct| direct.given);
@@ -3099,3 +3099,23 @@
 -        let is_here = is_here && (away.next.is_none() || !has_original) && !away.past;
 +        let is_here = is_here && (away.next.is_none() || !has_original);
          Self {
+
+# Whoever removes a copy that is gone already says at the edge that nobody is for it
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1440,4 +1440,3 @@
+         clear(cut, away)?;
+-        is_done(cut, |away| away.cleared = true)?;
+     }
+     cut.clean()?;
+
+# A machine is not started again before the copy that is being removed has gone from it
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1244,3 +1244,3 @@
+         let (number, away) = (one.number, &one.work.split);
+-        if away.cleared {
++        if away.cleared && number == 0 {
+             continue; // it waits until the machine runs
