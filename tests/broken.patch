@@ -2401,11 +2401,11 @@
 # noticed by direct: and hears that they are gone: [False, {'10.7.0.2:57197', '10.7.0.2:40215', '10.7.0.2:52485', '10.7.0.2:38675', '10.7.0.2:47669', '10.7.0.2:59547', '10.7.0.2:45575'}], not [True, set()]
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -203,3 +203,3 @@
- 	// The original has begun another one by the port of one that is over, and this answers it.
--	if (with && answers(headers) && with->ending.over) {
-+	if (with && is_answer(headers) && with->ending.over) {
- 		bpf_map_delete_elem(&EDGE_WITH, &caller);
+@@ -217,3 +217,3 @@
+ 	// Nobody may have seen the end of that one, but he who answers knows nothing of it.
+-	if (with && answers(headers) &&
++	if (with && is_answer(headers) &&
+ 	    (with->ending.over || (with->again && bpf_ntohl(headers->tcp.ack_seq) == bpf_ntohl(with->begun) + 1))) {
 
 # Whoever has only begun stays with the original, and all else of his leaves
 # noticed by split: all that is his is at the copy: {'mch_5': 3, 'original': 8}, not {'mch_5': 11}
@@ -3477,4 +3477,14 @@
 -        let is_soon = next.is_some_and(Next::is_news) || last.is_some_and(|away| away.cleared);
 +        let is_soon = next.is_some_and(Next::is_news);
          if !is_soon || begun.elapsed() > TO_BE_KNOWN {
+
+# What the original begins by the port of one whose end nobody has seen is answered to the copy
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -288,3 +288,3 @@
+ 		with->begun = headers->tcp.seq;
+-		with->again = 1;
++		with->again = 0;
+ 	}
 

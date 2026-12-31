@@ -41,7 +41,7 @@ struct with {
 	__u8 young;   // he has begun, and not gone on yet
 	__u8 here;    // he has begun here: the original never had him
 	__u8 came;    // he has said something since he is known here
-	__u8 pad;
+	__u8 again;   // the original has begun another one with him, with the number that is in begun
 	__u32 answer; // while he is young: what the copy begins with, if it has answered
 	__u64 last; // when he began, or said so again, and then when somebody spoke, once one has ended it
 };
@@ -214,7 +214,9 @@ int edge_in(struct __sk_buff *skb)
 		with = NULL;
 	}
 	// The original has begun another one by the port of one that is over, and this answers it.
-	if (with && answers(headers) && with->ending.over) {
+	// Nobody may have seen the end of that one, but he who answers knows nothing of it.
+	if (with && answers(headers) &&
+	    (with->ending.over || (with->again && bpf_ntohl(headers->tcp.ack_seq) == bpf_ntohl(with->begun) + 1))) {
 		bpf_map_delete_elem(&EDGE_WITH, &caller);
 		with = NULL;
 	}
@@ -280,6 +282,11 @@ int edge_out(struct __sk_buff *skb)
 				  &caller.door) ?
 			       TCX_DROP :
 			       TCX_NEXT;
+	}
+	// Its own worker lets it do that only once the copy has none there any more.
+	if (with && !with->here && begins(headers)) {
+		with->begun = headers->tcp.seq;
+		with->again = 1;
 	}
 	// The original answers after all, and it is too late. But as long as he only
 	// seems to have begun he may wait for what it says.

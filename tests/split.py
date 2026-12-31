@@ -4514,6 +4514,32 @@ world_replace_keeps_begins_elsewhere = begins_more(True)
 world_replace_keeps_begins_between = begins_more(is_between=True)
 
 
+def world_replace_keeps_ends_unseen():
+    print("== one of these is over, and nobody between the two has seen that. What is new begins another one by its port")
+    come, data, clients, inner, comers = keeps(is_elsewhere=True)
+    there = come.at_other
+    begins(OTHER, DATA)
+    ended, said = replace(come, words=("--worker", " ".join(map(str, elsewhere()))))
+    os.unlink(f"{PLAY}/begins")
+    is_replaced(ended, said, clients, comers, "original")
+    result("the copy has begun one, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
+    [own] = [int(line.split()[2]) for line in log(copy()).splitlines() if line.startswith("begins")]
+    is_known = lambda: f"  {ORIGINAL}:{own}={OTHER}:{DATA}" in cleave("show")[1].splitlines()
+    same("it is the copy's", is_known(), True)
+    both = lambda *words: [there(lambda: run(*words)), run(*inside(copy(), *words))]
+    both("nft", f"table ip unseen {{ chain goes {{ type filter hook output priority 0; tcp sport {own} drop; tcp dport {own} drop; }}; }}")
+    both("ss", "-K", f"sport = :{own} or dport = :{own}")
+    same("neither of the two has it any more", both("ss", "-Htn", f"sport = :{own} or dport = :{own}"), ["", ""])
+    both("nft", "delete table ip unseen")
+    same("nobody else knows that", is_known(), True)
+    result("after a while the original's worker does", wait(lambda: not is_known(), 20), cleave("show")[1])
+    again = f"import socket, time; sock = socket.socket(); sock.setsockopt(1, 2, 1); sock.bind(('', {own})); at = time.monotonic(); sock.settimeout(30); sock.connect(('{OTHER}', {DATA})); sock.sendall(b'again 1 1\\n'); sock.recv(100); print(time.monotonic() - at)"
+    took = float(run(*inside("mch_0", "python3", "-c", again)))
+    result("it has an answer at once", took < 0.9, took)
+    data.goes_on(clients, inner)
+    ends_well(come, "other")
+
+
 def world_replace_begins_first():
     print("== the first that the server ever begins with another machine it begins just then")
     world(0)
