@@ -2921,7 +2921,7 @@
          cut.work.split.keeps |= chosen.servers.iter().any(|one| !one.keeps.is_empty());
 
 # A copy is not born silent
-# not run yet
+# noticed by split: the copy has done it as well, and would tell it too: serves 1
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -913,3 +913,3 @@
@@ -2931,7 +2931,7 @@
  }
 
 # A copy stays silent behind its fence
-# not run yet
+# noticed by split: whoever copies the machine now gets one that speaks: [False, True], not [False, False]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -748,3 +748,2 @@
@@ -2940,7 +2940,7 @@
      Ok((came.len(), beside.len() + late.len(), late))
 
 # Whoever copies the machine later gets a copy that is silent
-# not run yet
+# noticed by split: whoever copies the machine now gets one that speaks: [True, False], not [False, False]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -654,3 +654,2 @@
@@ -2949,7 +2949,7 @@
      let is_first = place.join(LEAVE).exists();
 
 # The same, when nothing came of it
-# not run yet
+# noticed by split: nor in the machine: [[], 1, '', '', True], not [[], 1, '', '', False]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -930,3 +930,2 @@
@@ -2958,7 +2958,7 @@
      let all = place.parent().context("no place")?;
 
 # A copy that somebody else is about to make is not born silent
-# not run yet
+# noticed by split: and still would be, though this one has its copy and lets it speak: [False, False], not [True, False]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -923,3 +923,3 @@
@@ -2968,7 +2968,7 @@
          return Ok(());
 
 # The ports of what the machine has are kept free only once the copy speaks
-# not run yet
+# noticed by split: no other one can get that port by chance: serves 1
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -643,3 +643,2 @@
@@ -2977,7 +2977,7 @@
          leave.extend(given);
 
 # Ports are kept free in the machine when nothing came of it
-# not run yet
+# noticed by split: nor in the machine: ['45000', False], not ['', False]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -938,5 +938,2 @@
@@ -2988,7 +2988,7 @@
      let mut others = fs::read_dir(all)?.flatten();
 
 # What the copy has begun by the port of another one goes on
-# not run yet
+# noticed by split: and that one is over at once, before anybody goes on: 'over 10.7.0.2:41922 end', not 'begun Connection reset by peer'
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -747,3 +747,3 @@

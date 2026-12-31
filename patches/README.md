@@ -1,7 +1,7 @@
 # A copy that says nothing until it may
 
 `virtax-0.1.22-silent.patch` is a small change to Virtax itself. **Cleave does not need it**: everything in this
-repository runs on Virtax as it is released, up to 0.1.25. The patch is for 0.1.22 and no other release: from 0.1.23 on
+repository runs on Virtax as it is released, up to 0.1.27. The patch is for 0.1.22 and no other release: from 0.1.23 on
 Virtax's rules of that number, 12, are about something else. With it, one thing that Cleave has to do by being quick is
 done by Virtax.
 

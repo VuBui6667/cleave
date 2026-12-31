@@ -1,0 +1,253 @@
+=== two servers at AWS, m8i.large, each a rack of its own, with Virtax 0.1.27, as lab/servers.sh makes them with EDGE=here CROWD=here
+=== the program of bb76966, which is that of release 0.2.1
+## LATE=1 EVERY=5 OF=rows REPLACE=1 APART=1 ./long.sh mended-late-1 14
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 21:39:40.820025855, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6d6c768c-aebf-46d1-bc3d-a24b2aa72d5e, since 2026-12-30 21:37:25, clock 21:39:41.047532247, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 21:39:41.242923247, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+cleave 0.2.1
+3d9baf288992
+the crowd is gone
+LATE=1 EVERY=5 APART=1
+    round 1: nobody went on with the copy; killed: command, at: captured
+    round 2: nobody went on with the copy; killed: all, at: captured
+    round 3: nobody went on with the copy; killed: command, at: created
+    round 4: nobody went on with the copy; killed: all, at: created
+    round 5: nobody went on with the copy; killed: command, at: fenced
+    minute 1: 16 are there, 87 have come, 3,164 rows; the longest wait of this minute 1.27 s
+    round 6: nobody went on with the copy; killed: all, at: fenced
+    round 7: nobody went on with the copy; killed: command, at: checked
+    minute 2: 16 are there, 158 have come, 5,782 rows; the longest wait of this minute 1.17 s
+    round 8: nobody went on with the copy; killed: all, at: checked
+    minute 3: 16 are there, 230 have come, 8,787 rows; the longest wait of this minute 0.70 s
+    round 9: 16 went on with the copy, held for 574 ms; killed: command, at: given
+    minute 4: 16 are there, 301 have come, 11,658 rows; the longest wait of this minute 1.27 s
+    round 10: 16 went on with the copy, held for 548 ms; killed: all, at: given
+    minute 5: 16 are there, 369 have come, 14,110 rows; the longest wait of this minute 1.38 s
+    round 11: 16 went on with the copy, held for 518 ms; killed: command, at: moved
+    minute 6: 16 are there, 442 have come, 16,905 rows; the longest wait of this minute 1.50 s
+    minute 7: 16 are there, 516 have come, 19,752 rows; the longest wait of this minute 0.06 s
+    round 12: 16 went on with the copy, held for 651 ms; killed: all, at: moved
+    minute 8: 16 are there, 594 have come, 22,232 rows; the longest wait of this minute 1.34 s
+    round 13: 16 went on with the copy, held for 579 ms; killed: command, at: far
+    minute 9: 16 are there, 663 have come, 24,987 rows; the longest wait of this minute 1.41 s
+    round 14: 16 went on with the copy, held for 548 ms; killed: all, at: far
+    minute 10: 16 are there, 739 have come, 27,754 rows; the longest wait of this minute 1.36 s
+    round 15: 16 went on with the copy, held for 545 ms; killed: command, at: understands
+    minute 11: 16 are there, 809 have come, 30,576 rows; the longest wait of this minute 3.09 s
+    round 16: 16 went on with the copy, held for 533 ms; killed: all, at: understands
+    minute 12: 16 are there, 885 have come, 33,377 rows; the longest wait of this minute 1.37 s
+    round 17: 16 went on with the copy, held for 556 ms; killed: command, at: understood
+    minute 13: 16 are there, 954 have come, 36,151 rows; the longest wait of this minute 2.04 s
+    minute 14: 10 are there, 1,028 have come, 39,021 rows; the longest wait of this minute 0.11 s
+    11 versions of the server have answered, and nobody got an older one than somebody before him
+    1,028 clients in 14 minutes, 16 at a time: 39,030 rows, each of them said to be there, and nobody lost a connection; the longest wait was 3.09 s
+    round 18: 16 went on with the copy, held for 546 ms; killed: all, at: understood
+    the database has 39030 rows of 1028 clients, 0 of them twice, written by 11 versions of the server, by 39030 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 9 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    18 rounds, in 18 of them the command was killed; 160 clients went on with a copy, held for 518 to 651 ms, 548 in the middle
+mended-late-1: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 21:54:33.712485086, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6d6c768c-aebf-46d1-bc3d-a24b2aa72d5e, since 2026-12-30 21:37:25, clock 21:54:34.204090498, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 21:54:34.399919239, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+## FEW=1 YOUNG=1 OF=rows REPLACE=1 APART=1 ./long.sh mended-few-1 20
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 21:54:34.629053992, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6d6c768c-aebf-46d1-bc3d-a24b2aa72d5e, since 2026-12-30 21:37:25, clock 21:54:34.852837941, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 21:54:35.049846337, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+cleave 0.2.1
+3d9baf288992
+the crowd is gone
+FEW=1 YOUNG=1 APART=1
+    minute 1: 16 are there, 81 have come, 2,938 rows; the longest wait of this minute 0.82 s
+    round 1: 16 went on with the copy, held for 515 ms; killed: second, after 0.16 s from the decision
+    round 2: nobody went on with the copy; killed: all, after 0.40 s
+    minute 2: 16 are there, 156 have come, 5,769 rows; the longest wait of this minute 0.65 s
+    round 3: 16 went on with the copy, held for 438 ms; killed: command, after 15.24 s
+    round 4: nobody went on with the copy; killed: all, after 0.12 s
+    minute 3: 16 are there, 229 have come, 8,527 rows; the longest wait of this minute 0.64 s
+    round 5: 16 went on with the copy, held for 398 ms
+    round 6: nobody went on with the copy; killed: command, after 0.84 s
+    round 7: 16 went on with the copy, held for 410 ms; killed: second, after 26.35 s
+    minute 4: 16 are there, 305 have come, 11,075 rows; the longest wait of this minute 1.02 s
+    round 8: nobody went on with the copy; killed: all, after 0.91 s
+    round 9: nobody went on with the copy; killed: command, after 0.12 s
+    minute 5: 16 are there, 378 have come, 14,030 rows; the longest wait of this minute 0.65 s
+    round 10: 16 went on with the copy, held for 421 ms; killed: all, after 1.85 s
+    minute 6: 16 are there, 454 have come, 17,012 rows; the longest wait of this minute 1.24 s
+    round 11: 16 went on with the copy, held for 447 ms
+    round 12: nobody went on with the copy; killed: command, after 1.22 s
+    round 13: 16 went on with the copy, held for 475 ms; killed: second, after 0.77 s from the decision
+    minute 7: 16 are there, 525 have come, 19,827 rows; the longest wait of this minute 1.03 s
+    round 14: 16 went on with the copy, held for 444 ms; killed: all, after 0.30 s from the decision
+    minute 8: 16 are there, 595 have come, 22,713 rows; the longest wait of this minute 0.12 s
+    round 15: nobody went on with the copy; killed: command, after 1.19 s
+    minute 9: 16 are there, 669 have come, 25,562 rows; the longest wait of this minute 1.03 s
+    round 16: 16 went on with the copy, held for 425 ms; killed: all, after 8.08 s
+    round 17: 16 went on with the copy, held for 411 ms
+    round 18: nobody went on with the copy; killed: command, after 0.41 s
+    minute 10: 16 are there, 740 have come, 28,571 rows; the longest wait of this minute 0.66 s
+    round 19: 16 went on with the copy, held for 452 ms; killed: second, after 24.90 s
+    minute 11: 16 are there, 813 have come, 31,427 rows; the longest wait of this minute 0.67 s
+    round 20: 16 went on with the copy, held for 479 ms; killed: all, after 0.14 s from the decision
+    minute 12: 16 are there, 881 have come, 34,474 rows; the longest wait of this minute 0.66 s
+    round 21: 16 went on with the copy, held for 444 ms; killed: command, after 6.08 s
+    minute 13: 16 are there, 954 have come, 36,922 rows; the longest wait of this minute 0.68 s
+    round 22: 16 went on with the copy, held for 494 ms; killed: all, after 3.24 s
+    minute 14: 16 are there, 1,023 have come, 39,613 rows; the longest wait of this minute 1.02 s
+    round 23: 16 went on with the copy, held for 415 ms
+    minute 15: 16 are there, 1,098 have come, 42,418 rows; the longest wait of this minute 1.04 s
+    round 24: 16 went on with the copy, held for 444 ms
+    round 25: 16 went on with the copy, held for 443 ms; killed: second, after 17.32 s
+    minute 16: 16 are there, 1,172 have come, 45,422 rows; the longest wait of this minute 1.26 s
+    round 26: 16 went on with the copy, held for 525 ms; killed: all, after 0.38 s from the decision
+    round 27: nobody went on with the copy; killed: command, after 0.69 s
+    minute 17: 16 are there, 1,244 have come, 48,557 rows; the longest wait of this minute 0.66 s
+    round 28: 16 went on with the copy, held for 471 ms; killed: all, after 25.03 s
+    minute 18: 16 are there, 1,322 have come, 51,522 rows; the longest wait of this minute 0.66 s
+    round 29: 16 went on with the copy, held for 443 ms
+    minute 19: 16 are there, 1,400 have come, 54,392 rows; the longest wait of this minute 1.04 s
+    round 30: 16 went on with the copy, held for 469 ms; killed: command, after 0.39 s from the decision
+    minute 20: 11 are there, 1,466 have come, 57,109 rows; the longest wait of this minute 0.02 s
+    22 versions of the server have answered, and nobody got an older one than somebody before him
+    1,466 clients in 20 minutes, 16 at a time: 57,120 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.26 s
+    the database has 57120 rows of 1466 clients, 0 of them twice, written by 22 versions of the server, by 7178 processes of the database; they are just those that somebody was told of
+    108 of these processes had a server that went by another port than it knew, and wrote 900 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    30 rounds, in 24 of them the command was killed; 336 clients went on with a copy, held for 398 to 525 ms, 444 in the middle
+mended-few-1: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 22:15:13.891388219, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6d6c768c-aebf-46d1-bc3d-a24b2aa72d5e, since 2026-12-30 21:37:25, clock 22:15:14.385307867, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 22:15:14.581230851, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+## DIES=1 OF=rows REPLACE=1 ./long.sh mended-dies-1 15
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 22:15:15.825503164, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start 6d6c768c-aebf-46d1-bc3d-a24b2aa72d5e, since 2026-12-30 21:37:25, clock 22:15:16.049004332, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 22:15:16.244907026, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24
+cleave 0.2.1
+3d9baf288992
+the crowd is gone
+DIES=1
+    minute 1: 16 are there, 85 have come, 2,814 rows; the longest wait of this minute 1.02 s
+    round 1: 16 went on with the copy, held for 353 ms; killed: it is back after 3 s, start f5ad84b6, 8.36 s ago
+the worker, 11.70 s after nobody needed the original, at: starts
+    minute 2: 16 are there, 160 have come, 5,502 rows; the longest wait of this minute 0.62 s
+    round 2: 16 went on with the copy, held for 360 ms; killed: it is back after 2 s, start 8293ce62, 7.25 s ago
+the worker, 11.54 s after nobody needed the original, at: new
+    minute 3: 16 are there, 235 have come, 8,549 rows; the longest wait of this minute 1.04 s
+    round 3: 16 went on with the copy, held for 349 ms; killed: it is back after 1 s, start 359bb986, 7.76 s ago
+the worker, 11.72 s after nobody needed the original, at: new
+    minute 4: 16 are there, 300 have come, 11,604 rows; the longest wait of this minute 1.03 s
+    round 4: 16 went on with the copy, held for 351 ms; killed: it is back after 2 s, start b925cb59, 7.84 s ago
+the worker, 6.49 s after nobody needed the original, at: stops
+    minute 5: 16 are there, 373 have come, 14,134 rows; the longest wait of this minute 0.63 s
+    round 5: 16 went on with the copy, held for 347 ms; killed: it is back after 4 s, start d4aa2954, 9.50 s ago
+the worker, 11.02 s after nobody needed the original, at: starts
+    minute 6: 16 are there, 449 have come, 17,048 rows; the longest wait of this minute 0.04 s
+    round 6: 16 went on with the copy, held for 356 ms; killed: it is back after 1 s, start 94865c1d, 7.74 s ago
+the worker, 2.96 s after nobody needed the original, at: stops
+    minute 7: 16 are there, 517 have come, 19,685 rows; the longest wait of this minute 0.65 s
+    round 7: 16 went on with the copy, held for 370 ms; killed: it is back after 2 s, start 95b8cf2c, 6.88 s ago
+the worker, 0.26 s after nobody needed the original, at: stops
+    minute 8: 16 are there, 589 have come, 22,628 rows; the longest wait of this minute 0.64 s
+    round 8: 16 went on with the copy, held for 355 ms; killed: it is back after 3 s, start d7a57e5e, 8.50 s ago
+the worker, 7.44 s after nobody needed the original, at: stops
+    minute 9: 16 are there, 658 have come, 25,590 rows; the longest wait of this minute 0.63 s
+    minute 10: 16 are there, 729 have come, 28,415 rows; the longest wait of this minute 0.64 s
+    round 9: 16 went on with the copy, held for 355 ms; killed: it is back after 1 s, start 264fba5b, 7.02 s ago
+the worker, 4.94 s after nobody needed the original, at: stops
+    minute 11: 16 are there, 797 have come, 31,030 rows; the longest wait of this minute 0.62 s
+    round 10: 16 went on with the copy, held for 356 ms; killed: it is back after 2 s, start 238cb2de, 8.14 s ago
+the worker, 0.68 s after nobody needed the original, at: stops
+    round 11: 16 went on with the copy, held for 357 ms; killed: it is back after 1 s, start b9bd1d5a, 7.58 s ago
+the worker, 3.39 s after nobody needed the original, at: stops
+    minute 12: 16 are there, 870 have come, 33,737 rows; the longest wait of this minute 1.04 s
+    minute 13: 16 are there, 937 have come, 36,530 rows; the longest wait of this minute 0.64 s
+    round 12: 16 went on with the copy, held for 362 ms; killed: it is back after 3 s, start 28ddd8a7, 9.05 s ago
+the worker, 13.78 s after nobody needed the original, at: starts
+    minute 14: 16 are there, 1,013 have come, 39,284 rows; the longest wait of this minute 0.63 s
+    round 13: 16 went on with the copy, held for 343 ms; killed: it is back after 2 s, start 52d8504c, 7.39 s ago
+the worker, 7.55 s after nobody needed the original, at: stops
+    minute 15: 10 are there, 1,085 have come, 42,156 rows; the longest wait of this minute 0.64 s
+    round 14: 16 went on with the copy, held for 372 ms; killed: it is back after 3 s, start d0f7d492, 8.66 s ago
+the worker, 2.43 s after nobody needed the original, at: stops
+    15 versions of the server have answered, and nobody got an older one than somebody before him
+    1,085 clients in 15 minutes, 16 at a time: 42,166 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.04 s
+    the database has 42166 rows of 1085 clients, 0 of them twice, written by 15 versions of the server, by 234 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    14 rounds, in 14 of them the command was killed; 224 clients went on with a copy, held for 343 to 372 ms, 356 in the middle
+mended-dies-1: OK
+
+VOLUME  SIZE    USED     HANDED  FREE      WORKERS
+shared  80 GiB  512 MiB  80 GiB  79.5 GiB  worker-0 512 MiB of 64 GiB, worker-1 0 B of 16 GiB
+Kept for new disks, points and memory: 20 GiB.
+ip-10-77-1-10: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 22:30:59.374881457, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:f5ff:fef3:4d8f/64
+docker0          DOWN           172.17.0.1/16 fe80::d09e:53ff:fe54:41dd/64
+lab0             UP             192.168.77.1/24 fe80::ba:f7ff:feb1:e88/64
+vethe1f0dd2@if2  UP             fe80::489a:c6ff:fe8a:9c61/64
+vethc1b8204@if2  UP             fe80::48f1:99ff:fe5b:dbcc/64
+ip-10-77-1-11: i-01663b1074f400076, kernel 7.0.0-1021-aws, start d0f7d492-4019-4e9e-81f0-5e5e5bc07032, since 2026-12-30 22:30:22, clock 22:30:59.604070076, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:efff:fe02:b451/64
+ingress-0: i-013c7248952a2dd56, kernel 7.0.0-1021-aws, start 4b482b98-833a-4b0c-8546-6ccac4e743a8, since 2026-12-30 10:48:26, clock 22:30:59.800818622, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if21        UP             192.168.77.4/24

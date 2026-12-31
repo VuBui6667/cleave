@@ -23,6 +23,7 @@ from collections import deque, namedtuple
 RULES = {
     "the decision is one instruction": "decide() in bpf/valve.bpf.c",
     "the kernel sends them home when the time is over": "cut_of() in bpf/valve.bpf.c",
+    "the copy is silent before there is a fence": "hush() in bpf/far.bpf.c",
     "the copy is silent until it is decided": "copy_out() in bpf/valve.bpf.c",
     "the original is silent once it is decided": "says_nothing() in bpf/valve.bpf.c",
     "it stays so until it has started again": "Next::is_first() in src/replace.rs",
@@ -36,8 +37,8 @@ RULES = {
 }
 
 # owner: whose the connection is, for the kernel; "-" if that does not know any more. late: the time is over.
-# journal: what is written down. at: what whoever is at it does next, "" if nobody is. copy: "", here, there (on another
-# worker) or gone. old: something was said on the connection since the machine was copied, by the original. heard: the
+# journal: what is written down. at: what whoever is at it does next, "" if nobody is. copy: "", bare (nothing is around it
+# yet), here, there (on another worker) or gone. old: something was said on the connection since the machine was copied, by the original. heard: the
 # client has heard the copy. original: runs, stopped, starts, serves; is_old: it has in its memory what it had.
 # silent: it may say nothing. todo: who has the work before him still. done: how often it was done. client: is there.
 # comers: to whom whoever is new gets. bad: what may still go wrong by itself.
@@ -59,7 +60,9 @@ def acts(s, rules):
     if s.at == "hold":
         return "holds them", s._replace(owner="nobody", silent="the original is silent once it is decided" in rules, at="capture", comers="copy")
     if s.at == "capture":
-        return "has the machine copied", s._replace(copy="here", old=False, todo=s.todo | {"copy"} if "original" in s.todo else s.todo, at="decide")
+        return "has the machine copied", s._replace(copy="bare", old=False, todo=s.todo | {"copy"} if "original" in s.todo else s.todo, at="fence")
+    if s.at == "fence":
+        return "puts a fence around the copy", s._replace(copy="here", at="decide")
     if s.at == "decide":
         if s.owner != "nobody" or (s.late and "the decision is one instruction" in rules):
             return "is too late to decide", s._replace(owner="original", at="settle")
@@ -156,7 +159,10 @@ def happens(s, rules):
             raise Wrong("one history: he has gone on with the original since the copy was made, and now he hears the copy")
         if not s.heard:
             yield "he hears the copy", s._replace(heard=True)
-    for who, may in ("original", has_original and (s.owner == "original" or not s.silent)), ("copy", s.copy in ("here", "there") and (s.owner == "copy" or not fenced)):
+    # As long as nothing is around it, it is heard by its own address, and only by whom it connects to itself.
+    is_heard = s.copy == "bare" and "the copy is silent before there is a fence" not in rules
+    copy_may = s.copy in ("here", "there") and (s.owner == "copy" or not fenced) or is_heard
+    for who, may in ("original", has_original and (s.owner == "original" or not s.silent)), ("copy", copy_may):
         if may and who in s.todo and s.at != "begin":
             if s.done:
                 raise Wrong("once: the work is done by the copy and by the original")
