@@ -1,56 +1,57 @@
-Stop a machine: it loses its memory and keeps its disks
-
-Usage: vx machine stop [OPTIONS] <MACHINE>
-
-Arguments:
-  <MACHINE>  the machine
-
-Options:
-      --force          end it at once, without asking it to shut down
-      --json           print the answer as JSON in place of the view
-      --grace <GRACE>  how long it has to shut down before it is ended; 10s unless given
-      --help           print the usage
-      --wait           wait until it is done
-
-Usage: vx machine remove [OPTIONS] <MACHINE>
-
-Arguments:
-  <MACHINE>
-          the machine
-
-Options:
-      --disks <DISKS>
-          remove its disks too: boot for its boot disk, all for every disk it has; none, unless given
-
-          Possible values:
-          - boot: its boot disk
-          - all:  every disk it has
-
-      --json
-          print the answer as JSON in place of the view
-
-      --help
-          print the usage
-Show the storage pool: each volume, how much of it is used and handed to which worker
-
-Usage: vx cluster pool [OPTIONS]
-
-Options:
-      --json  print the answer as JSON in place of the view
-      --help  print the usage
-VOLUME  SIZE     USED     HANDED   FREE       WORKERS
-shared  256 GiB  192 MiB  128 GiB  255.8 GiB  worker-0 192 MiB of 64 GiB, worker-1 0 B of 64 GiB
-Kept for new disks, points and memory: 64 GiB.
-Usage: vx point get [OPTIONS] <ID>
-
-Arguments:
-  <ID>  the point
-
-Options:
-      --json  print the answer as JSON in place of the view
-      --help  print the usage
-mch_881a5048e94f1df2f8c6 clients running worker-0
-               total        used        free      shared  buff/cache   available
-Mem:           15983        3213        9335          49        3850       12770
-Swap:           3071           0        3071
-4
+{
+  "id": "mch_881a5048e94f1df2f8c6",
+  "inside": {
+    "args": [
+      "1000000"
+    ],
+    "command": [
+      "sleep"
+    ],
+    "env": {
+      "LANG": "C.UTF-8",
+      "PATH": "/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "PYTHON_SHA256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
+      "PYTHON_VERSION": "3.15.3"
+    },
+    "envFrom": [],
+    "files": [],
+    "services": [],
+    "workdir": "/"
+  },
+  "labels": {
+    "cleave-lab": "crowd"
+  },
+  "made": "2026-12-31T13:42:21.960461451Z",
+  "name": "clients",
+  "needs": {
+    "architecture": "x86-64"
+  },
+  "on": "worker-0",
+  "phase": "running",
+  "shape": {
+    "cpus": 1,
+    "devices": [
+      {
+        "disk": "dsk_7a2530027ee04509f6da",
+        "kind": "block",
+        "name": "boot"
+      },
+      {
+        "address": "10.64.0.2",
+        "egress": true,
+        "kind": "net",
+        "name": "eth0",
+        "names": [],
+        "network": "net_245fdfd1fbfc87ea581f"
+      }
+    ],
+    "kind": "oci",
+    "memory": 268435456,
+    "most": {
+      "cpus": 1,
+      "memory": 268435456
+    }
+  },
+  "tags": [],
+  "wanted": "running"
+}
