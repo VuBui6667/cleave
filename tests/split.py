@@ -5705,6 +5705,22 @@ def world_replace_over_at_once():
     all_end(come)
 
 
+def world_replace_over_leaves():
+    print("== it is replaced once more just when the first copy goes, since all of them have left")
+    world(0)
+    come = edge()
+    clients, comers = come(6), Comers(come)
+    is_replaced(*replace(come), clients, comers, "original")
+    news, comers = come(4), Comers(come)
+    with open(f"{PLAY}/slow-machine-remove", "w") as file:
+        file.write("4")
+    for one in clients.all:
+        one.leaves = True
+    result("it goes", wait(lambda: '"cleared":true' in open(f"{JOURNALS}/1.json").read().replace(" ", ""), 75), cleave("settle")[1])
+    is_replaced(*replace(come, "third"), news, comers, "second", new="third")
+    all_end(come)
+
+
 def world_replace_over_fails():
     print("== it is replaced once more, and what is new does not get there: the same command goes on with the second copy, not the first")
     world(0)

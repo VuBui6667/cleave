@@ -3087,10 +3087,10 @@
 # not run yet
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -545,3 +545,3 @@
-         let next = all.last().and_then(|cut| cut.work.split.next.as_deref());
--        if !next.is_some_and(Next::is_news) || begun.elapsed() > TO_BE_KNOWN {
-+        if !next.is_some_and(Next::is_news) || begun.elapsed() < TO_BE_KNOWN {
+@@ -619,3 +619,3 @@
+         let is_soon = next.is_some_and(Next::is_news) || last.is_some_and(|away| away.cleared);
+-        if !is_soon || begun.elapsed() > TO_BE_KNOWN {
++        if !is_soon || begun.elapsed() < TO_BE_KNOWN {
              break all;
 
 # An older copy gets whoever comes if the original is not there when somebody settles it
@@ -3465,4 +3465,14 @@
 -		what = says_nothing(skb, headers);
 +		what = cut ? 0 : says_nothing(skb, headers);
  		if (what)
+
+# Whoever replaces it once more just when the first copy goes hears that this is not settled
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -618,3 +618,3 @@
+         let next = last.and_then(|away| away.next.as_deref());
+-        let is_soon = next.is_some_and(Next::is_news) || last.is_some_and(|away| away.cleared);
++        let is_soon = next.is_some_and(Next::is_news);
+         if !is_soon || begun.elapsed() > TO_BE_KNOWN {
 

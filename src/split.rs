@@ -257,7 +257,7 @@ pub struct Away {
     /// Nothing leads to the copy any more, and it is being removed, or that is done. By now its
     /// address and its ports may be those of another copy, and nothing is to be said of them.
     #[serde(default)]
-    cleared: bool,
+    pub cleared: bool,
 }
 
 impl Away {
