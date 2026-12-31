@@ -1,2 +1,10 @@
-. ~/virtax/env
-vx machine get $(vx machine list --json | jq -r ".machines[0].id") --json | head -c 1500
+set -uo pipefail; . ~/virtax/env
+rustup target add x86_64-unknown-linux-musl >/dev/null 2>&1
+cargo build --release 2>&1 | tail -1
+sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+cd lab
+export REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=100
+F='^│\|port [0-9]*:\|pieces a second'
+MANY=100 MEMORY=1G FILL=600 ./split.sh memory-1-1 sums 2>&1 | grep -v "$F" | cut -c1-240 | sed -n 1,26p
+MANY=100 MEMORY=2G FILL=1500 ./split.sh memory-2-1 sums 2>&1 | grep -v "$F" | cut -c1-240 | sed -n 1,28p
+EACH=200 MANY=100 MEMORY=4G FILL=3300 ./split.sh memory-4-1 sums 2>&1 | grep -v "$F" | cut -c1-240 | sed -n 1,30p

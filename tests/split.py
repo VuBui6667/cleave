@@ -334,8 +334,11 @@ def machine(id, address, point=None):
     """The first process of a machine or of a copy, in namespaces of its own."""
     run("ip", "link", "set", "lo", "up")
     run("mount", "-t", "sysfs", "none", "/sys")
-    run("mount", "-t", "tmpfs", "none", JOURNALS)
-    come = ()
+    disk, come = f"{PLAY}/disk-{id}", ()  # it is still there when the machine starts again
+    if point or os.path.exists(f"{PLAY}/new-disk"):
+        shutil.rmtree(disk, ignore_errors=True)
+    os.makedirs(disk, exist_ok=True)
+    run("mount", "--bind", disk, JOURNALS)
     if point:  # a copy has the disk, the addresses of the loopback, and only later its own
         run("cp", "-a", f"{PLAY}/disk/.", JOURNALS)
         for own in open(f"{PLAY}/loopback").read().split():
@@ -343,8 +346,6 @@ def machine(id, address, point=None):
         for way in open(f"{PLAY}/ways").read().splitlines():
             run("ip", "route", "add", *way.split(), "dev", "lo")
         come = pickle.load(open(point, "rb"))
-    elif os.path.exists(f"{PLAY}/disk-{id}") and not os.path.exists(f"{PLAY}/new-disk"):  # it has been stopped, and its disk is still there
-        run("cp", "-a", f"{PLAY}/disk-{id}/.", JOURNALS)
     with open(f"{PLAY}/boot-{id}", "w") as file:  # each start of a kernel has a number of its own, and a copy has the original's
         file.write(open(f"{PLAY}/boot").read() if point else f"{uuid.uuid4()}\n")
     run("mount", "--bind", f"{PLAY}/boot-{id}", "/proc/sys/kernel/random/boot_id")
@@ -572,9 +573,6 @@ def play(what, id, *words):
         case "pause" | "resume":
             os.kill(int(pid(id)), signal.SIGSTOP if what == "pause" else signal.SIGCONT)
         case "stop" | "remove" if id.startswith("mch_"):
-            if what == "stop" and os.path.exists(f"/proc/{pid(id)}/root{JOURNALS}"):
-                run("rm", "-rf", f"{PLAY}/disk-{id}")
-                shutil.copytree(f"/proc/{pid(id)}/root{JOURNALS}", f"{PLAY}/disk-{id}")
             stop(id)
 
 
@@ -2960,6 +2958,7 @@ def world_narrow_elsewhere():
 def world_served_first():
     print("== the copy needs a while until it answers, and only then does it move")
     clients = world(6)
+    by_the_old_way()
     open(f"{PLAY}/wakes-slowly", "w").close()
     same("it is done", split("--to", "worker-1")[0], 0)
     moved = float(open(f"{PLAY}/moved").read())
@@ -2973,6 +2972,7 @@ def world_served_first():
 def world_nobody_asks():
     print("== nobody wants anything of the copy, and it moves all the same")
     world(0)
+    by_the_old_way()
     idle = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)]
     ended, said = split("--to", "worker-1")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
@@ -3226,6 +3226,32 @@ def world_there_no_room():
     settled()
 
 
+def there_with_much_memory(takes, said_so, is_made_there, tries):
+    clients = world(6)
+    with open(f"{PLAY}/much-memory", "w") as file:
+        file.write(takes)
+    ended, said = split("--to", "worker-1")
+    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+    has("it is tried before anybody has to wait", said, said_so)
+    same("and those who have tried it are gone", len(made("machine")), 2)
+    calls = open(f"{PLAY}/calls").read()
+    result("so often", calls.count(" machine create ") - 1 == calls.count("--force") and calls.count("--force") in tries, calls)
+    same("where it is made", [f" machine move {copy()}" in calls, json.loads(vx("machine", "get", copy()))["on"]], [not is_made_there, "worker-1"])
+    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 3, copy(): 3}, []])
+    same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
+    settled()
+
+
+def world_there_much():
+    print("== a machine with much memory: one copy of it on the other worker shows that it begins soon")
+    there_with_much_memory("0", "a copy on worker-1 answers after", True, (1, 2))
+
+
+def world_there_much_slowly():
+    print("== a machine with so much memory that no copy begins soon on the other worker: it is made beside the original")
+    there_with_much_memory("2.5", ": it is made here, and moves", False, (2,))
+
+
 def world_there_too_late():
     print("== a copy on another worker does not answer in time")
     world(0)
@@ -3282,6 +3308,7 @@ def world_moves_later():
     world(0)
     come = edge()
     clients, comers = come(8), Comers(come)
+    by_the_old_way()
     open(f"{PLAY}/fail-machine-move", "w").close()
     ended, said = replace(come)
     is_replaced(ended, said, clients, comers, "original")
