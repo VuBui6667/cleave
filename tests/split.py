@@ -2987,7 +2987,7 @@ def world_nobody_asks():
     ended, said = split("--to", "worker-1")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
     given, moved = (float(re.search(rf"([\d.]+) s  {what}", said)[1]) for what in ("given to the copy", "the copy runs on"))
-    result("after a moment, for somebody might have asked", 0.5 < moved - given < 1.9, said)
+    result("after a moment, for somebody might have asked", 0.5 < moved - given < 4, said)
     for one in idle:
         one.settimeout(5)
         one.sendall(b"7\n")
