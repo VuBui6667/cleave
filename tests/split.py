@@ -4985,6 +4985,10 @@ def is_gone_over(is_settled_late=False):
     clients, comers = come(4), Comers(come)
     is_replaced(*replace(come, "third"), clients, comers, "second", cut=2, new="third")
     news, comers = come(3), Comers(come)
+    # There may be two who stay with it, one of them waiting for the end of the other.
+    for one in run("pgrep", "-f", "settle --until-done 1$").split():
+        if b"CLEAVE_DIE_AT=gone" not in open(f"/proc/{one}/environ", "rb").read():
+            os.kill(int(one), signal.SIGKILL)
     same("the first copy is told to go", cleave("drain", 1, "--within", 0, "--detach")[0], 0)
     result("somebody is killed", wait(lambda: "killed at: gone" in open(f"{JOURNALS}/1.log").read(), 60), "nobody was")
     same("its copy is gone, and it is not settled", [made("machine"), journals()], [[json.loads(vx("machine", "get", copy(2)))["name"], "web"], ["1.json", "2.json"]])
