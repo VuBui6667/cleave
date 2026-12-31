@@ -3443,18 +3443,19 @@
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -600,3 +600,3 @@
-     let point = capture_until_short(id, name, &mut to)?;
--    if machine.memory > MUCH {
-+    if false && machine.memory > MUCH {
-         try_there(clock, machine, name, point, &mut to)?;
+@@ -605,3 +605,4 @@
+     }
+-    if machine.memory > MUCH
++    if false
++        && machine.memory > MUCH
+         && let Some(worker) = to
 
 # The copy that has shown how long one takes is not removed
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -827,3 +827,2 @@
-             let took = since.elapsed();
--            vx::away_with(&copy.id, LONG)?;
-             answers.map(|_| took)
+@@ -821,3 +821,2 @@
+         let took = since.elapsed();
+-        vx::away_with(&copy.id, LONG)?;
+         answers.map(|_| took)
 

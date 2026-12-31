@@ -1,17 +1,11 @@
-. ~/virtax/env
-grep "machine capture\|point wait\|point pin\|valve\|disk copy\|machine create" /tmp/vx.log | awk '{if(!s)s=$1; $1=$1-s; print}' | cut -c1-110 | tail -22
-id() { jq -r .id; }; ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
-NET=$(vx network create --name born --json </dev/null | id)
-grep -n "^machine()" -A14 lab/long.sh | grep -n "disk\|create" | head -8
-BASE=$(vx disk create --name born-base --from docker.io/library/python:3.13-slim --json </dev/null 2>/tmp/e | id); [ -n "$BASE" ] || { head -3 /tmp/e; vx disk create --help | head -24; }
-vx disk wait $BASE </dev/null
-M=60; m=$(vx machine create $BASE --name born --on worker-0 --cpus 1 --memory 512M --net eth0=$NET --egress eth0=none --wait --json --command sh -- -c "exec python3 -c 'import os,time
-a=bytearray(os.urandom($M<<20)); open(\"/ready\",\"w\").close()
-while True: time.sleep(1)'" </dev/null 2>/tmp/e | id); head -3 /tmp/e
-for _ in $(seq 100); do vx machine exec $m -- test -e /ready 2>/dev/null </dev/null && break; sleep 0.5; done
-one() { a=$(date +%s%N); P=$(vx machine capture $m --name born --json </dev/null | id); vx point wait $P >/dev/null 2>&1 </dev/null; echo "$1: point after $(ms $a) ms"; }
-pin() { b=$(date +%s%N); vx point pin $P --on worker-1 >/dev/null 2>&1 </dev/null; seen=
-  while :; do j=$(vx point get $P --json </dev/null | jq -c .pinned); [ "$j" = "$seen" ] || { seen=$j; echo "   $(ms $b) ms: $j" | cut -c1-210; }; [ "$(jq -r '.on|length' <<<"$j")" = 0 ] || break; [ $(ms $b) -lt 30000 ] || break; done; }
-one first; pin; one "right after it"; pin; one "again"; pin; Q=$P; one "with the one before given up"; vx point unpin $Q </dev/null >/dev/null; pin
-sleep 5; one "after 5 s"; pin
-one "and with nothing kept"; vx point get $P --json </dev/null | jq -c 'del(.disks)' | cut -c1-500
+set -uo pipefail; . ~/virtax/env
+cargo build --release 2>&1 </dev/null | tail -1
+sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
+cd lab
+(TO=1 EDGE=1 ./replace.sh rows-t-2 rows; TO=1 EDGE=1 ./replace.sh rows-t-3 rows) </dev/null 2>&1 | grep "ready to hold\|held for\|need the original no more\|: OK\|FAILED\|no copy on" | cut -c1-200
+export REPLACE=1 OUTSIDE=1 TO=1 EDGE=1 LATER=30 EACH=150
+F='a copy on\|ready to hold\|held for\|nobody needs\|longest\|: OK\|FAILED\|no copy on\|it serves'
+MANY=100 MEMORY=1G FILL=600 ./split.sh memory-1-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
+MANY=100 MEMORY=2G FILL=1500 ./split.sh memory-2-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
+MANY=100 MEMORY=4G FILL=3300 ./split.sh memory-4-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
+MANY=100 MEMORY=2G FILL=1500 CHURN=100 ./split.sh churn-2-2 sums </dev/null 2>&1 | grep "$F" | cut -c1-200
