@@ -42,7 +42,7 @@ has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
 not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. On 30
 December 15 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too
 early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended. Not all of
-them have been run with the program as release 0.2.3 has it. Each was when it was written, and most of them again since,
+them have been run with the program as release 0.2.4 has it. Each was when it was written, and most of them again since,
 with programs from before. On 1 January 2027 we began to run them all with that of release 0.2.2, half an hour for each,
 and stopped after 115, as there was no time for it. 112 of these were noticed. Two are of the seven. And "So is whoever
 only seems to begin by the original's worker" was not noticed this time, though a test had noticed it before.

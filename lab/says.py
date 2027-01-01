@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.3 in docs/trials/*-release-0.2.3*.log, of some before that, and of the
+It counts what came of the trials with release 0.2.4 in docs/trials/*-release-0.2.4*.log, of some before that, and of the
 mistakes in tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It
 ends with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
@@ -34,6 +34,7 @@ SAYS = {
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
         "The new version comes {LATER} s later than if one just starts the machine again",
+        "While there is a copy the original gives {C_LESS} fewer answers in a second",
         "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
         "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
         "server has to live**, and {LED} longer: {FREE}",
@@ -106,6 +107,8 @@ SAYS = {
         "| clients | {G_CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {G_ROWS} |",
         "| the longest wait on each of the runners | {G_LONGEST} |",
+        "In half of all these minutes nobody waited longer than {G_HALF}",
+        "So it was where somebody waited for {G_MOST}",
         "on twelve runners for {H_MINUTES} minutes each",
         "| rounds | {H_ROUNDS} |",
         "| of these at one of the {H_STEPS} steps, in turn | {H_AT} |",
@@ -125,6 +128,13 @@ SAYS = {
         "| 4 GiB, 3.3 of it in use | 100 | {Z4_READY} | {Z4_HELD} | {Z4_WAIT} | {Z4_FREE} | {Z4_UP} |",
         "| the same, and 100 MiB of it are written anew in each second | 100 | {ZC_READY} | {ZC_HELD} | {ZC_WAIT} | {ZC_FREE}, but for its worker | {ZC_UP} |",
         "| 1 GiB | 5,000 | {ZM_READY} | {ZM_HELD} | {ZM_WAIT} | {ZM_FREE} | {ZM_UP} |",
+        "| nothing of Cleave is there | {C_NO} |",
+        "| the original behind the valve, while there is a copy | {C_VALVE} |",
+        "| the original when the copy has gone, with the valve still at its tap | {C_GONE} |",
+        "| the same machine, moved to the other worker by `vx`, with nothing of Cleave | {C_MOVED} |",
+        "| the copy on the other worker | {C_COPY} |",
+        "{C_LESS} fewer answers in a second than without Cleave, and the copy {C_LESS_COPY} fewer than the same machine",
+        "takes {C_OURS} for each packet, by the kernel's own count, and each of Virtax's own {C_THEIRS}",
         "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
         "| clients | {D_CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {D_ROWS} |",
@@ -388,7 +398,7 @@ N |= {
     "A_CLIENTS": f"{count(r'    ([0-9,]+) clients in', [any_moment]):,}",
     "A_ROWS": f"{count(r': ([0-9,]+) rows, each of them said', [any_moment]):,}",
     "A_VERSIONS": f"{count(r'([0-9,]+) versions of the server have answered', [any_moment]) - any_moment.count(chr(10) + '=== runner '):,}",
-} | {f"A_{name}": f"{len(some)} | {some.count(0)} | {sum(some):,}" for name, some in parts.items()} | {
+} | {f"A_{name}": f"{len(some):,} | {some.count(0)} | {sum(some):,}" for name, some in parts.items()} | {
     "A_AFTER": sum(len(parts[name]) for name in ("DECIDED", "MOVED", "LED", "DIRECT")),
     "A_AFTER_NOBODY": sum(parts[name].count(0) for name in ("DECIDED", "MOVED", "LED", "DIRECT")),
     "A_AFTER_NOBODY_NEXT": sum(until_next[name].count(0) for name in ("DECIDED", "MOVED", "LED", "DIRECT")),
@@ -403,9 +413,9 @@ def runners(number, what):
 
 
 # One program did all of these: the first twelve digits of its sum, as each runner has said it.
-programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in range(67, 72)}
+programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in (67, 68, 69, 70, 71, 74, 75)}
 if len(set.union(*programs.values())) != 1:
-    wrong.append(f"not all of the logs 67 to 71 are of one program: {programs}")
+    wrong.append(f"not all of the logs 67 to 71, 74 and 75 are of one program: {programs}")
 bad, lab_dies, big = runners(69, "the bad network"), runners(71, "the loss of power in the lab"), runners(75, "above 2 GiB")
 for kind, all in (("G", bad), ("DL", lab_dies), ("H", big)):
     N |= {
@@ -414,6 +424,7 @@ for kind, all in (("G", bad), ("DL", lab_dies), ("H", big)):
         f"{kind}_CLIENTS": f"{count(r'    ([0-9,]+) clients in', all):,}",
         f"{kind}_ROWS": f"{count(r': ([0-9,]+) rows, each of them said', all):,}",
         f"{kind}_LONGEST": from_to([float(wait) for one in all for wait in re.findall(r"nobody lost a connection; the longest wait was ([\d.]+) s", one)]),
+        f"{kind}_MOST": f"{max(minutes):g} s" if (minutes := [float(wait) for one in all for wait in re.findall(r"longest wait of this minute ([\d.]+) s", one)]) else "nothing",
         f"{kind}_HALF": f"{sorted(minutes)[len(minutes) // 2]:.1f} s" if (minutes := [float(wait) for one in all for wait in re.findall(r"longest wait of this minute ([\d.]+) s", one)]) else "nothing",
         f"{kind}_KILLED": f"{count(r'rounds, in ([0-9,]+) of them the command was killed', all):,}",
         f"{kind}_ROUNDS": f"{count(r'([0-9,]+) rounds, in ', all):,}",
@@ -448,12 +459,25 @@ for number in range(68, 78):
                 continue
             total = sum(int(re.match(r"\d+:(\d+)", one)[1]) for one in each)
             has = re.search(r"the database has (\d+) rows of (\d+) clients", part)
-            # If the server died early there may be rows more, of somebody who was cut off before he was told.
-            total += count(r"(\d+) rows more were there", [part])
-            if not has or (str(total), str(len(each))) != has.groups() or any("!" in one for one in each) or len({one.split(":")[0] for one in each}) != len(each):
+            # If the server died early there may be rows more, of somebody who was cut off before he was told, perhaps of his first.
+            total += (more := count(r"(\d+) rows more were there", [part]))
+            if not has or str(total) != has[1] or not 0 <= int(has[2]) - len(each) <= more or any("!" in one for one in each) or len({one.split(":")[0] for one in each}) != len(each):
                 wrong.append(f"{os.path.basename(path)}, {part.split(chr(10))[0]}: the clients one by one have {total} rows, and the database has {has and has[1]}")
             counted, clients_counted = counted + total, clients_counted + len(each)
 N |= {"EACH_ROWS": f"{counted:,}", "EACH_CLIENTS": f"{clients_counted:,}"}
+# What a packet costs: the same clients with nothing of Cleave there, with the valve and the edge, and at a copy. And how long
+# each of the programs took for one packet, by the kernel's own count: ours, and those of Virtax that were there as well.
+WHERE = {"NO": "without Cleave", "VALVE": "the original, behind the valve", "COPY": "the copy, on the other worker", "GONE": "the original, once the copy has gone", "MOVED": "without Cleave, moved to the other worker by vx"}
+said = open(log(78), errors="replace").read()
+if re.findall(r"(?m)^aws-cost-\d: (.*)$", said) != ["OK", "OK"]:
+    wrong.append("what a packet costs: not right")
+for kind, where in WHERE.items():
+    answers, half, bits = (sorted(map(float, re.findall(rf"(?m)^    {where}, {what}", said))) for what in (r"(\d+) answers", r"\d+ answers of 128 bytes a second, half of them within (\d+) us", r"([\d.]+) Gbit/s"))
+    N |= {f"C_{kind}": f"{answers[0]:,.0f} to {answers[-1]:,.0f} | {half[0] / 1000:.2f} to {half[-1] / 1000:.2f} ms | {bits[0]:g} to {bits[-1]:g} Gbit/s", f"C_{kind}_MIDDLE": sum(answers[2:4]) / 2}
+slower = lambda one, other: f"{100 - 100 * N[f'C_{one}_MIDDLE'] / N[f'C_{other}_MIDDLE']:.0f}%"
+N |= {"C_LESS": slower("VALVE", "NO"), "C_LESS_COPY": slower("COPY", "MOVED")}
+for kind, names in {"C_OURS": "original_in original_out edge_in edge_out", "C_THEIRS": "at_the_edge from_other_host at_the_machine back_out"}.items():
+    N[kind] = from_to([int(ns) / 1000 for name in names.split() for ns in re.findall(rf"(?m)^        {name}: \d+ packets, (\d+) ns each", said)], "{:.2f}", " µs")
 noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
 wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
 by_nobody = sum(by == "noticed by nobody" for _, by in noticed)

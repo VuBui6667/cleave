@@ -61,7 +61,7 @@ watch_rounds() {
     local last= since=$SECONDS now
     while sleep 10; do
         now=$(cat "$R/round"); [ "$now" = "$last" ] || { last=$now; since=$SECONDS; }
-        [ $((SECONDS - since)) -lt 600 ] || { echo "$NAME: FAILED: round $now does not end"; stuck; tail -n 30 "$R/$now" | sed 's/^/      | /'; pstree -alT $$ | cut -c1-200 | sed 's/^/      > /'; kill $$; }
+        [ $((SECONDS - since)) -lt 600 ] || { echo "$NAME: FAILED: round $now does not end"; stuck; tail -n 30 "$R/$now" | sed 's/^/      | /'; pstree -alT $$ | cut -c1-200 | sed 's/^/      > /'; kill $$; return; }
     done
 }
 fail() { echo "$NAME: FAILED: $*"; BAD=1; [ ! -s "$R/${ROUNDS:-}" ] || tail -n 25 "$R/$ROUNDS" | sed 's/^/      | /'; }
