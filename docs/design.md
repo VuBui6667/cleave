@@ -431,6 +431,10 @@ gone, for two hours as PostgreSQL comes, and would take the next copy for him if
 begins nothing any more (`last` in `bpf/far.bpf.c`), ends what there is, and waits for a moment until the others have
 heard it (`Errand::Part` in `src/clients.rs`).
 
+A copy that is lost can tell nobody, like any machine that loses its power. Who was there hears from the original that
+it is over as soon as he says something. One does not: another machine with which the new version has a connection of
+the same two ends by then. That machine finds out by its own patience.
+
 ### Who has them at which moment
 
 Everything that is done after a crash follows from what the kernel and the journal say. The original's worker is needed

@@ -5058,13 +5058,15 @@ def world_replace_keeps_lost():
     same("that is an error", [ended, "the copy is gone, and who was there with it" in said], [1, True])
     same("the original has whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
     same("with a connection of its own", [wait(lambda: data.all[-1].many > 20), len(data.all)], [True, 2])
-    others = clients.all + inner.all + data.all[:1]
-    for one in others:  # it was switched off, and told nobody: whoever only waits hears nothing, until he says something
+    # It was switched off, and told nobody: whoever only waits hears nothing, until he says something. To the other machine
+    # nobody answers even then, as what is new has begun one by the same port, which is known there by another.
+    others = clients.all + inner.all
+    for one in others:
         try:
             one.over or one.sock.sendall(b"is there anybody\n")
         except OSError:
             pass
-    result("the others hear that it is over, and so does the other machine", wait(lambda: all(one.over for one in others), 15), [one.over for one in others])
+    result("the others hear that it is over", wait(lambda: all(one.over for one in others), 15), [one.over for one in others])
     ends_well(come, "other")
 
 

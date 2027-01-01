@@ -40,7 +40,8 @@
 # BADLY=1: whatever goes from one of the three nodes to another comes some milliseconds late, each time by another while, so
 # that one packet overtakes the other. One of 200 does not come at all, and one of 500 twice. And about every half minute one
 # of the nodes hears nothing of the others for up to three seconds, nor they of it. If the command gives up then, and leaves
-# everything as it was, that is right too, and is counted. SILENT=20: it hears nothing for three seconds up to so many.
+# everything as it was, that is right too, and is counted. SILENT=20: it hears nothing for three seconds up to so many. Then
+# a client may give up, and nobody at the copy ever hears that he has. So the copy is removed after five minutes at the latest.
 # OVER=2: the next round begins as soon as what is new serves, though up to so many older copies are there still, each with those who
 # came by its version. They go by themselves when these have left. If what is to be handed over has the same two ends as something
 # that an older copy still has, the command changes nothing and says so, and that is counted too.
@@ -307,13 +308,13 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     done
     # The copy serves everybody then, and goes on with it: that is not taken from them.
     [ $OF != rows ] || case $(stage) in "started null") ;; "" | started* | "$GONE"*) ;; *) fail "round $ROUNDS: what is new does not serve, and it is no further than: $(stage)"; stuck; break ;; esac
-    [ $OF != rows ] || [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
+    [ $OF != rows ] || [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" ${SILENT:+--within 300} >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     # None of them stays longer than a minute, and the copy goes with the last, when the new version has served for as long.
     ARE=$(copies); [ "$ARE" -le $MOST ] || MOST=$ARE
     [ -z "${REPLACE:-}" ] || for _ in $(seq 170); do [ "$(copies)" -gt "${OVER:-0}" ] || break; sleep 1; done
     # Whoever comes after a killed command may take longer: a machine whose program does not end when it is asked to has ten seconds.
     [ -z "$DIE" ] || for _ in $(seq 40); do as_root settle >>"$R/$ROUNDS" 2>&1 && break; sleep 0.5; done
-    [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
+    [ -n "${OVER:-}" ] || for cut in $(home 'cd /var/lib/cleave && ls *.json 2>/dev/null' | tr -dc '0-9\n'); do as_root drain "$cut" ${SILENT:+--within 300} >>"$R/$ROUNDS" 2>&1 || fail "round $ROUNDS: drain: $(tail -n 2 "$R/$ROUNDS" | paste -sd' ')"; done
     if [ "${DIES:-}" = early ]; then # its worker had it running, and nobody starts it again
         [ "$(vx machine get "$SERVER" --json | jq -r .phase)" = running ] || vx machine start "$SERVER" >/dev/null 2>&1
         for _ in $(seq 120); do ready >/dev/null 2>&1 && break; sleep 0.5; done
