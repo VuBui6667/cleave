@@ -2343,10 +2343,10 @@
 # noticed by split: the other end hears that it is over: [False, [b'begun 1 1\n']], not [True, [b'begun 1 1\n', 'end']]
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1173,3 +1173,3 @@
-         // they are told by the original, which has none of them.
--        let _ = away.ask(copy, A_WHILE * 5, &["part", &away.place]);
-+        let _ = away.ask(copy, A_WHILE * 5, &["can-go-far"]);
+@@ -1897,3 +1897,3 @@
+         let part = [&["part", &away.place][..], &words(&own)].concat();
+-        let _ = away.ask(copy, A_WHILE * 5, &part);
++        let _ = away.ask(copy, A_WHILE * 5, &part[..0]);
      }
 
 # Nobody leads the other machines
@@ -2433,10 +2433,10 @@
 # noticed by split: and whoever stays is served: [['10.9.0.1:58865', '10.9.0.1:34657', '10.9.0.1:47237', '10.9.0.1:58283'], {'nobody': 4}], not [[], {'original': 4}]
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1192,3 +1192,2 @@
+@@ -1888,3 +1888,2 @@
      valve::unshare(cut.number)?;
 -    valve::speaks_again(cut.number)?;
-     if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
+     if let Some(copy) = &away.copy {
 
 # A machine divides that is itself led to the copy of another one
 # noticed by replace: that is not done: [1, ['1.json', '2.json']], not [1, ['1.json']]
@@ -2632,11 +2632,11 @@
 # noticed by split: and so is what it had begun when nobody heard it any more: False, not True
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -812,3 +812,3 @@
-         let begun = sockets::unanswered(|_, remote| ours.contains(&remote));
--        all.extend(begun);
-+        drop(begun);
-     }
+@@ -969,3 +969,3 @@
+     begun.retain(|one| at_once || is_its(&one.flow));
+-    all.extend(begun);
++    drop(begun);
+     for one in all {
 
 # It is not written down that the copy has something with another machine, if that has only begun
 # noticed by split: the other end hears that it is over: [False, [b'begun 1 1\n']], not [True, [b'begun 1 1\n', 'end']]
@@ -3255,11 +3255,11 @@
 # noticed by direct: a client whom the copy does not know any more hears so at once: [False, None], not [True, 'Connection reset by peer']
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -179,3 +179,3 @@
- {
--	return headers->ip.saddr == between->own && headers->tcp.rst && !headers->tcp.ack &&
-+	return headers->tcp.rst && !headers->tcp.ack &&
- 	       bpf_ktime_get_ns() < between->known;
+@@ -202,3 +202,3 @@
+ 
+-	if (headers->ip.saddr != between->own || bpf_ktime_get_ns() >= between->known)
++	if (bpf_ktime_get_ns() >= between->known)
+ 		return 0;
 
 # Whoever clears away what is in the machine looks only once whether it starts again, and that too late
 # noticed by split: nor in the machine: ['split-1798767413305', 'arp_announce'], not []
@@ -3595,4 +3595,34 @@
 -        table.insert(&FlowKey::from(*flow), &Has::to(cut, flow, hops), 0)?;
 +        table.insert(&FlowKey::from(*flow), &Has::to(cut, flow, &Hops::default()), 0)?;
      }
+
+# Who takes the copy for an earlier one is not told that he is wrong
+# not run yet
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -206,3 +206,3 @@
+ 		bpf_map_update_elem(&BEGUN, &with, &has, BPF_ANY);
+-	return headers->tcp.rst && !headers->tcp.ack && !bpf_map_lookup_elem(&BEGUN, &with);
++	return headers->tcp.rst && !headers->tcp.ack;
+ }
+
+# What the copy's server has begun itself is left behind
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1894,3 +1894,3 @@
+         let own = Given::of(cut.number).ok().map(|given| given.address);
+-        let own = own.filter(|own| !own.is_unspecified());
++        let own = own.filter(Ipv4Addr::is_unspecified);
+         let own = own.map(|own| own.to_string());
+
+# While a copy goes its server begins the same again
+# not run yet
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -287,3 +287,3 @@
+ 
+-	return headers && begins(headers) ? TCX_DROP : TCX_NEXT;
++	return headers && begins(headers) && headers->tcp.rst ? TCX_DROP : TCX_NEXT;
+ }
 

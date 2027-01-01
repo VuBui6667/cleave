@@ -117,6 +117,8 @@ const HUSH: Program = ("hush", TcAttachType::Egress, 0);
 const ECHO: Program = ("echo", TcAttachType::Ingress, 0);
 /// What it has when it begins to speak by its own address.
 const YOUNG: Program = ("young", TcAttachType::Egress, 0);
+/// What it has before it goes: its server begins nothing any more.
+const LAST: Program = ("last", TcAttachType::Egress, 0);
 
 /// Puts these programs on a card, in the place of the ones that an earlier try
 /// has left there. They stay when this process is gone. Nothing holds them but
@@ -200,6 +202,14 @@ pub fn speak_first(own: Ipv4Addr) -> Result<()> {
     speak(own)
 }
 
+/// From now on nobody begins anything from this machine, a copy that is about to go.
+pub fn begin_no_more(own: Ipv4Addr) -> Result<()> {
+    let ebpf = EbpfLoader::new()
+        .load(OBJECT)
+        .context("loading what has a copy begin nothing")?;
+    card(own)?.map_or(Ok(()), |card| attach(ebpf, card, &[LAST]))
+}
+
 /// Whether this machine's kernel takes the programs: tried in a network that is
 /// gone with this process.
 pub fn can() -> Result<()> {
@@ -208,7 +218,7 @@ pub fn can() -> Result<()> {
     let own = unsafe { libc::unshare(libc::CLONE_NEWNET) };
     ensure!(own == 0, "a new network: {}", io::Error::last_os_error());
     let ebpf = EbpfLoader::new().load(OBJECT)?;
-    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, ECHO, YOUNG])
+    attach(ebpf, LOOPBACK, &[FAR[0], FAR[1], HUSH, ECHO, YOUNG, LAST])
 }
 
 /// Behind a way in the list: he may come directly as well from the first moment on.
