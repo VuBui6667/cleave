@@ -59,5 +59,8 @@ case $N in
         t "$BIG MANY=5000 MEMORY=1G ./split.sh many-5000-$n sums"
     done ;;
 15) for n in 1 2 3; do t "./cost.sh cost-$n"; done ;; # what a packet costs. Only if it is asked for: this is no trial of Cleave
+16 | 17 | 18) # the load balancer itself. Only if it is asked for, for it came after the others
+    M=$((N - 15)); t "./replace.sh front-$M fronts"; t "WITHOUT=1 ./replace.sh front-without-$M fronts"; t "MANY=100 ./replace.sh front-many-$M fronts"
+    [ $N != 16 ] || { t "cd .. && ./try.sh"; t "cd .. && TO=1 ./try.sh terminal"; } ;;
 esac
 exit $BAD

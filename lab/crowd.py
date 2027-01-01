@@ -474,7 +474,7 @@ def asks(address, kind, seconds, file=os.devnull, versions=2):
     while time.monotonic() < begun + seconds:
         since, came = time.monotonic(), now()
         try:
-            with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667, "rows": 3000}.get(kind, 22)), 30) as line:
+            with socket.create_connection(door(address, {"answers": 8080, "rooms": 6667, "rows": 3000, "fronts": 3000}.get(kind, 22)), 30) as line:
                 line.settimeout(30)
                 if kind == "rooms":
                     line.sendall(b"NICK a%d\r\nUSER asks 0 * :asks\r\n" % (time.monotonic_ns() // 1000 % 10**8))
@@ -482,6 +482,11 @@ def asks(address, kind, seconds, file=os.devnull, versions=2):
                 elif kind == "answers":
                     line.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
                     is_ = os.path.basename(json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])["data"][0]["id"])
+                elif kind == "fronts":  # what stands in front says what it is, and passes on what comes from behind
+                    line.sendall(b"GET / HTTP/1.0\r\n\r\n")
+                    head, said_behind = line.makefile("rb").read().split(b"\r\n\r\n", 1)
+                    json.loads(said_behind)["info"]
+                    is_ = next(one.split(b":", 1)[1].strip().decode() for one in head.split(b"\r\n") if one.lower().startswith(b"x-front:"))
                 elif kind == "rows":
                     line.sendall(b"GET / HTTP/1.0\r\n\r\n")
                     is_ = json.loads(line.makefile("rb").read().split(b"\r\n\r\n", 1)[1])

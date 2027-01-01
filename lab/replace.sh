@@ -19,6 +19,10 @@
 #             begins just before, and ends when what is new serves. APART=1: PostgreSQL is on the other worker. TIMES=3:
 #             one new version after the other, each as soon as the last one serves, and with each MANY more come, who stay with
 #             it. So in the end four versions write into the same database, and the transaction of the first is open still
+#   fronts    HAProxy, which is itself what stands in front: behind it are two PostgREST, one on each worker, and behind these the
+#             same PostgreSQL. It gets a newer version, from 3.0 to 3.2, with everything else that is in its image. MANY do the
+#             same as with rows, each by one connection to HAProxy and one from there, and the transaction is open through
+#             all of them. When it is done it has to have the same connections with the two as before
 # One after the other comes all the while, and asks what the server is. NEXT more
 # come when it is done. WITHOUT=1: the machine is started again without Cleave.
 # FINISH=3: with --finish 3.
@@ -47,7 +51,8 @@ machine() { # image, memory, what runs in it, and its name if it is not the serv
 }
 cached() { [ -s "$LAB/${1##*/}" ] || curl -fsSL "$1" -o "$LAB/${1##*/}"; }
 
-NEXT=${NEXT:-4} TIMES=${TIMES:-1}
+NEXT=${NEXT:-4} TIMES=${TIMES:-1} ASKS=$KIND BACKS=()
+[ $KIND != fronts ] || APART=1 MANY=${MANY:-40}
 case $KIND in
 answers)
     MANY=${MANY:-8} EACH=${EACH:-900} PORT=8080 FROM=https://huggingface.co/bartowski
@@ -70,10 +75,10 @@ rooms)
         [ -e /irc.conf ] || printf "%s\n" "[Global]" "Name = first.lab" "Info = a room" "Listen = 0.0.0.0" "Ports = 6667" "[Limits]" "MaxConnectionsIP = 0" "MaxPenaltyTime = 0" "[Options]" "DNS = no" "Ident = no" "PAM = no" >/irc.conf
         exec ngircd -n -f /irc.conf')
     NEW='sed -i s/first.lab/second.lab/ /irc.conf' READY='grep -q ":1A0B 00000000:0000 0A" /proc/net/tcp' ;;
-rows)
+rows | fronts)
     [ "$TIMES" = 1 ] && ANY=(16.8 18.0) || { ANY=(14.0 16.0 16.8 18.0) EACH=${EACH:-900} OPEN=${OPEN:-200}; }
     MANY=${MANY:-8} EACH=${EACH:-350} OPEN=${OPEN:-70} PORT=3000 FROM=https://github.com/PostgREST/postgrest/releases/download
-    BEHIND=$(ON=${APART:+$OTHER} machine docker.io/library/postgres:17-alpine 512M 'POSTGRES_HOST_AUTH_METHOD=trust exec docker-entrypoint.sh postgres' "behind-$NAME")
+    BEHIND=$(ON=${APART:+$OTHER} machine docker.io/library/postgres:17-alpine 512M 'POSTGRES_HOST_AUTH_METHOD=trust exec docker-entrypoint.sh postgres -c max_connections=400' "behind-$NAME")
     sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
     sql "create table rows(who int, number int, by int default pg_backend_pid()); create role anon; grant insert, select on rows to anon;
@@ -85,11 +90,25 @@ rows)
             file=postgrest-v$one-linux-static-x86-64.tar.xz; cached $FROM/v$one/$file
             tar -xJOf "$LAB/$file" postgrest | give "$it" /server-$one || fail "no PostgREST $one" >&2
         done
-        printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" 'db-pool-max-idletime = 3600' | give "$it" /server.conf
+        printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" 'db-pool-max-idletime = 3600' "db-pool = $((MANY < 10 ? 10 : MANY))" | give "$it" /server.conf
         run "$it" sh -c "chmod +x /server-*; ln -s /server-$1 /server; touch /ready"; echo "$it"
     }
-    SERVER=$(server "${ANY[0]}")
-    NEW='ln -sf /server-18.0 /server' READY="wget -qO /dev/null http://127.0.0.1:$PORT/" ;;
+    NEW='ln -sf /server-18.0 /server' READY="wget -qO /dev/null http://127.0.0.1:$PORT/"
+    if [ $KIND = rows ]; then SERVER=$(server "${ANY[0]}"); else
+        KIND=rows BACKS=("$(server 18.0 "first-$NAME")" "$(ON=$OTHER server 18.0 "second-$NAME")") NEW='ln -sfn /haproxy-3.2 /front'
+        SERVER=$(machine docker.io/library/python:3-alpine 512M 'until [ -e /ready ]; do sleep 0.1; done
+            export FRONT=$(chroot /front /usr/local/sbin/haproxy -v | sed -n "s/^HAProxy version \([0-9.]*\).*/\1/p"); exec chroot /front /usr/local/sbin/haproxy -f /front.cfg')
+        for one in 3.0 3.2; do
+            [ -s "$LAB/haproxy-$one.tar" ] || { it=$(docker create haproxy:$one-alpine) && docker export "$it" >"$LAB/haproxy-$one.tar"; docker rm "$it"; } >/dev/null
+            run "$SERVER" mkdir /haproxy-$one; give "$SERVER" /it.tar <"$LAB/haproxy-$one.tar"; run "$SERVER" sh -c "tar -xf /it.tar -C /haproxy-$one; rm /it.tar" || fail "no HAProxy $one"
+            printf '%s\n' global ' maxconn 2000' defaults ' mode http' ' timeout connect 5s' ' timeout client 1d' ' timeout server 1d' ' http-reuse never' 'listen all' " bind :$PORT" ' http-response set-header x-front "${FRONT}"' \
+                " server first $(address "${BACKS[0]}"):$PORT check" " server second $(address "${BACKS[1]}"):$PORT check" | give "$SERVER" /haproxy-$one/front.cfg
+        done
+        run "$SERVER" sh -c 'ln -s /haproxy-3.0 /front; touch /ready'
+    fi
+    # The connections that HAProxy has with the two behind it: each by the port that they know.
+    behind() { local one; for one in "${BACKS[@]}"; do run "$one" cat /proc/net/tcp | awk -v at="$(printf %04X $PORT)" -v from="$(address "$SERVER" | awk -F. '{printf "%02X%02X%02X%02X", $4, $3, $2, $1}')" -v who="$one" \
+        '$4 == "01" && $2 ~ ":" at "$" && index($3, from ":") == 1 { print who, $3 }'; done | sort; } ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
 DOOR=$SERVER
@@ -110,13 +129,15 @@ run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine 
 
 docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
-there asks "$ADDRESS" $KIND $((90 * TIMES)) /asks $((TIMES + 1)) >"$R/asks" 2>&1 & CROWD+=($!)
+there asks "$ADDRESS" $ASKS $((90 * TIMES)) /asks $((TIMES + 1)) >"$R/asks" 2>&1 & CROWD+=($!)
 sleep 12; BEGINS=$(now)
 if [ -n "${BEHIND:-}" ]; then
     there long "$ADDRESS" "$OPEN" >"$R/long" 2>&1 & LONG=$!; sleep 1
     # The processes that PostgreSQL has for this machine.
     opened() { sql "select pid, round(extract(epoch from clock_timestamp() - xact_start)) from pg_stat_activity where query like '%put%' and xact_start < clock_timestamp() - interval '${1} s'"; }
-    BY=$(sql "select string_agg(pid::text, ',') from pg_stat_activity where client_addr = '$(address "$SERVER")'") OPENED=$(opened 0.7)
+    BY=$(sql "select string_agg(pid::text, ',') from pg_stat_activity where client_addr in ($(for one in "${BACKS[@]:-$SERVER}"; do printf "'%s', " "$(address "$one")"; done)null)") OPENED=$(opened 0.7)
+    # Who only asks has left a second later.
+    [ -z "${BACKS[*]}" ] || { behind >"$R/behind.0"; sleep 1.5; behind | comm -12 "$R/behind.0" - >"$R/behind"; }
 fi
 after() { bc <<<"$(now) - $BEGINS"; }
 again() {
@@ -149,6 +170,7 @@ else
     [ "$TIMES" = 1 ] || echo "    after $(after) s there are $(vx machine list --json | grep -c '"name": "cleave-') copies beside it, each with those who came by its version"
 fi
 ENDS=$(now)
+[ -z "${BACKS[*]}" ] || HAS=$(behind | comm -12 "$R/behind" - | wc -l)
 [ -z "${BEHIND:-}" ] || LAST=$(sql "select count(*) from rows") STILL=$(opened 5)
 there $KIND "$ADDRESS" /seen "$NEXT" $((EACH / 4)) $((MANY * TIMES)) 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
 for one in "${CROWD[@]}"; do wait "$one" || [ -n "${WITHOUT:-}" ] || fail "the clients: $(cat "$R/crowd" "$R/asks" | tail -n 2 | paste -sd' ')"; done
@@ -167,7 +189,11 @@ if [ -n "${BEHIND:-}" ]; then
     read -r BEFORE LATER NEWER <<<"$(sql "select count(distinct by) filter (where was), count(*) filter (where was and at > $LAST), count(distinct by) filter (where not was)
         from (select by, who < $MANY and by in ($BY) as was, row_number() over (order by ctid) as at from rows) as all_rows" | tr '|' ' ')"
     STRANGE=$(sql "select count(*) from rows where who < $MANY and by not in ($BY)")
-    echo "    PostgreSQL had $BEFORE processes for the first $MANY when it began: they wrote $LATER rows after it was done, and $STRANGE rows of theirs came by another one"
+    if [ -n "${BACKS[*]}" ]; then
+        echo "    it had $(wc -l <"$R/behind") connections with the two behind it when it began, and $HAS of these when it was done; the first $MANY had $LATER rows written after that"
+        STRANGE=0 # the two have gone on all the while, and may connect to PostgreSQL as they like
+        [ -n "${WITHOUT:-}" ] || { [ "$HAS" -gt "$MANY" ] && [ "$HAS" = "$(wc -l <"$R/behind")" ]; } || fail "it had to connect again"
+    else echo "    PostgreSQL had $BEFORE processes for the first $MANY when it began: they wrote $LATER rows after it was done, and $STRANGE rows of theirs came by another one"; fi
     if [ -z "${WITHOUT:-}" ]; then
         [ "$TWICE" = 0 ] || fail "something was done twice"
         [ "$ALL" = "$WANTED" ] || fail "something is missing, or too much"
@@ -188,5 +214,5 @@ if [ -z "${WITHOUT:-}" ]; then
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
 [ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
-for one in "$SERVER" ${BEHIND:-} ${SECOND_ONE:-} ${EMPTY:+"$DOOR"}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null
+for one in "$SERVER" ${BACKS[@]+"${BACKS[@]}"} ${BEHIND:-} ${SECOND_ONE:-} ${EMPTY:+"$DOOR"}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null
 [ -n "$BAD" ] || echo "$NAME: OK"
