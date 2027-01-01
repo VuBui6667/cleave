@@ -7,7 +7,7 @@ is when the clients went on with the copy, in seconds after the command, as Clea
 """
 import sys
 
-FROM, TO, LEFT, RIGHT = -10, 48, 132, 976  # seconds after the command, and where they are in the picture
+FROM, TO, LEFT, RIGHT = -10, 64, 132, 976  # seconds after the command, and where they are in the picture
 OLD, COPY, NEW, DIM = "#f2f2ee", "#ff7a45", "#3f9bf0", "#9b9b96"
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 READERS, ROW = 8, 11

@@ -55,7 +55,7 @@ written down when each call of `vx` began and ended (`VX_TIMES`). Of 1165 ms the
 0.1 s, and 0.1 s later it answered. To end the others' 1,000 connections in the copy took 0.7 s. With 100 connections,
 held for 606 ms, that was 0.2 s, and the others were as long. Until the twenty-fifth log this server let only 64 wait at
 its door, and whoever came to 2,000 busy ones had to wait for some seconds, also without Cleave
-([more](trials/README.md#what-is-not-well-in-them)).
+([more](trials/diary.md)).
 
 **For an hour.** `lab/long.sh` has one server, and clients who come, stay for a while and leave. Its machine divides,
 the copy goes to the other worker and ends when its clients have left, and then it divides again. In every fifth round
@@ -78,7 +78,7 @@ The files are fetched at 1 MB a second, one after the other on one connection. T
 minute. The same clients had 61 a minute in ten minutes in which nothing divides, and nobody waited longer than 0.62 s
 there: the machine that divides again and again answers more, and now and then it is silent for two seconds. It has to
 be told not to keep old answers in memory (`--cache-ram 0`): without that it stood still after some minutes, also when
-nothing divides ([more](trials/README.md#what-is-not-well-in-them)).
+nothing divides ([more](trials/diary.md)).
 
 ## Beside what one can do without it
 
@@ -153,6 +153,7 @@ this, puts things right. In none of the trials did anybody lose the connection, 
 | the journal was written, the first capture, the holding, the capture, the copy's start, the fence, the look into the copy | the original, with everybody |
 | the decision, the end of the others in the original | each half with its own clients |
 | with `--to`: the decision, the valve's learning of the far way, the change to it, the move | each half with its own clients. The second process finishes what is missing. The copy may stay on this worker, and is reached all the same |
+| with `--to` and `--there`: the decision, the copy's first word by its own address, the leading of those from outside | the same, and the copy is on the other worker from the beginning ([the tests](../tests/README.md), and [with `replace`](replace.md#killed-at-each-step)) |
 
 ## From outside, and when the copy does not run
 

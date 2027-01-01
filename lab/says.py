@@ -11,6 +11,7 @@ TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SAYS = {
     "README.md": [
         "With Cleave nobody needs that very machine any more after {FREE}",
+        "do it at once: {LED} later neither the original nor its worker has a part in",
         "In {F_SPAN} PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0",
         "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
         "With `cleave replace`, {P_N} times",
@@ -33,7 +34,7 @@ SAYS = {
         "The new version comes {LATER} s later than if one just starts the machine again",
         "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
         "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
-        "its server has to live**, for {FREE}",
+        "its server has to live**, and {LED} longer: {FREE}",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
     ],
     "tests/README.md": [
@@ -79,7 +80,8 @@ SAYS = {
         "| held, and nobody has them | {A_HELD} |",
         "| decided for the copy, which is still there | {A_DECIDED} |",
         "by way of the original's | {A_MOVED} |",
-        "| led directly, but for the last look | {A_DIRECT} |",
+        "| led there directly | {A_LED} |",
+        "| nobody needs the original any more, but for the last look | {A_DIRECT} |",
         "it was {E_DEATHS} times in {E_MINUTES} minutes",
         "{E_LOST} times one of the {E_CLIENTS} clients lost his connection or got none",
         "In none of these {STEPS_ROUNDS} rounds anybody lost his connection or a row",
@@ -101,7 +103,7 @@ SAYS = {
         "| 1 GiB, 0.6 of it in use | 100 | {Z1_READY} | {Z1_HELD} | {Z1_WAIT} | {Z1_FREE} | {Z1_UP} |",
         "| 2 GiB, 1.6 of it in use | 100 | {Z2_READY} | {Z2_HELD} | {Z2_WAIT} | {Z2_FREE} | {Z2_UP} |",
         "| 4 GiB, 3.3 of it in use | 100 | {Z4_READY} | {Z4_HELD} | {Z4_WAIT} | {Z4_FREE} | {Z4_UP} |",
-        "| 100 | {ZC_READY} | {ZC_HELD} | {ZC_WAIT} | {ZC_FREE} | {ZC_UP} |",
+        "| the same, and 100 MiB of it are written anew in each second | 100 | {ZC_READY} | {ZC_HELD} | {ZC_WAIT} | {ZC_FREE}, but for its worker | {ZC_UP} |",
         "| 1 GiB | 5,000 | {ZM_READY} | {ZM_HELD} | {ZM_WAIT} | {ZM_FREE} | {ZM_UP} |",
         "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
         "| clients | {D_CLIENTS} |",
@@ -232,6 +234,13 @@ N |= {
     "F_WAIT_THERE": from_to(all_of(r"nobody waited longer than ([\d.]+) s", four)),
     "F_COMER": from_to(all_of(r"that one of them waited was ([\d.]+) s", four)),
 }
+# From the decision until everybody is led to the copy, and the original's worker has no part in it any more.
+decided = r"([\d.]+) s  given to the copy(?:(?!\bgiven to the copy).)*?([\d.]+) s  led there directly"
+names = sum((names for _, names in KINDS.values()), []) + four
+led = [float(is_led) - float(given) for name in names if name in trials for given, is_led in re.findall("(?s)" + decided, trials[name][1])]
+if len(led) != len(all_of(r"([\d.]+) s  given to the copy", names)):
+    wrong.append(f"only {len(led)} times everybody was led there as soon as it was decided")
+N["LED"] = from_to(led, "{:.2f}")
 # More memory, more of it written all the time, and more clients.
 for kind, what in {"Z1": "memory-1", "Z2": "memory-2", "Z4": "memory-4", "ZC": "churn-4", "ZM": "many-5000"}.items():
     names = [f"{what}-1", f"{what}-2"]
@@ -318,7 +327,7 @@ N |= {
 }
 # And at any moment of the command, on twelve runners: how far it was, and who was cut off before the next time.
 seconds = lambda clock: sum(int(part) * weight for part, weight in zip(clock.split(":"), (3600, 60, 1)))
-PARTS = {"need the original no more": "DIRECT", "runs on": "MOVED", "given to the copy": "DECIDED", "held:": "HELD", "": "BEFORE"}
+PARTS = {"need the original no more": "DIRECT", "led there directly": "LED", "runs on": "MOVED", "given to the copy": "DECIDED", "held:": "HELD", "": "BEFORE"}
 any_moment = open(log(70), errors="replace").read()
 parts = {name: [] for name in PARTS.values()}
 for runner in re.split(r"(?m)^=== runner ", any_moment)[1:]:
@@ -334,7 +343,7 @@ N |= {
     "A_CLIENTS": f"{count(r'    ([0-9,]+) clients in', [any_moment]):,}",
     "A_ROWS": f"{count(r': ([0-9,]+) rows, each of them said', [any_moment]):,}",
     "A_VERSIONS": f"{count(r'([0-9,]+) versions of the server have answered', [any_moment]) - any_moment.count(chr(10) + '=== runner '):,}",
-} | {f"A_{name}": f"{len(some)} | {sum(some):,} | {sorted(some)[len(some) // 2]} | {some.count(0)}" for name, some in parts.items()}
+} | {f"A_{name}": f"{len(some)} | {sum(some):,} | {sorted(some)[len(some) // 2] if some else 0} | {some.count(0)}" for name, some in parts.items()}
 # The same as the long ones on a bad network, and in the lab where the original's worker dies once nobody needs it.
 def runners(number, what):
     all = re.split(r"(?m)^=== runner ", open(log(number), errors="replace").read())[1:]
