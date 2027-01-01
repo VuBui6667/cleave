@@ -33,6 +33,11 @@ struct caller {
 	struct door door;
 };
 
+// The original has begun another one with him, by the port of this one. The copy has none there any
+// more, or nobody has looked.
+#define MAY_BE_OVER 1
+#define IS_OVER 2
+
 // He is with a copy, and this is its own door.
 struct with {
 	struct door copy;
@@ -41,7 +46,7 @@ struct with {
 	__u8 young;   // he has begun, and not gone on yet
 	__u8 here;    // he has begun here: the original never had him
 	__u8 came;    // he has said something since he is known here
-	__u8 again;   // the original has begun another one with him, with the number that is in begun
+	__u8 again;   // one of these, if it has, with the number that is in begun
 	__u32 answer; // while he is young: what the copy begins with, if it has answered
 	__u64 last; // when he began, or said so again, and then when somebody spoke, once one has ended it
 };
@@ -222,7 +227,8 @@ int edge_in(struct __sk_buff *skb)
 	}
 	// Or he still knows that one, and only says how far he has heard it. Whoever has begun has to
 	// hear this: he breaks it off, and begins again. The copy may still know it too, and be silent.
-	if (with && with->again && only_hears(headers))
+	// But he may say the same if the copy still has it, and then nobody is to break it off.
+	if (with && with->again == IS_OVER && only_hears(headers))
 		with = NULL;
 	if (!with && begins(headers))
 		with = begun(headers, &caller, &decided);
@@ -287,10 +293,12 @@ int edge_out(struct __sk_buff *skb)
 			       TCX_DROP :
 			       TCX_NEXT;
 	}
-	// Its own worker lets it do that only once the copy has none there any more.
+	// The valve at its tap lets it do that only once the copy has none there any more, and says so.
+	// Without that nobody has looked: Virtax may have started it where no valve is, or before one
+	// was there again.
 	if (with && !with->here && begins(headers)) {
 		with->begun = headers->tcp.seq;
-		with->again = 1;
+		with->again = headers->ip.id == NOBODY_ELSE ? IS_OVER : MAY_BE_OVER;
 	}
 	// The original answers after all, and it is too late. But as long as he only
 	// seems to have begun he may wait for what it says.

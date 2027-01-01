@@ -522,6 +522,7 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
     loop {
         if valve::has_another(&away.tap, cut.number)? {
             let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
+            valve::knows_all(&away.tap)?;
             step("guarded");
             // Nobody comes to the copy by way of a worker that has started again.
             if before > 0 && !away.is_alone() {
@@ -535,6 +536,7 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
         if starts.is_finished() {
             if valve::is_here(&away.tap) {
                 guard.put(&away.tap, cut.number, &split::replaced(cut))?; // the same as before
+                valve::knows_all(&away.tap)?;
                 break;
             }
             if runs.get_or_insert_with(Instant::now).elapsed() > TO_APPEAR {

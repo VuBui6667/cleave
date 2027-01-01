@@ -2297,21 +2297,23 @@
 # noticed by replace: replace_keeps ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.wiagiuc1/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -443,3 +443,3 @@
+@@ -523,4 +523,3 @@
          if valve::has_another(&away.tap, cut.number)? {
 -            let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
+-            valve::knows_all(&away.tap)?;
 +            let before = 0;
              step("guarded");
 --- a/src/replace.rs
 +++ b/src/replace.rs
-@@ -455,3 +455,3 @@
+@@ -537,4 +537,3 @@
              if valve::is_here(&away.tap) {
 -                guard.put(&away.tap, cut.number, &split::replaced(cut))?; // the same as before
+-                valve::knows_all(&away.tap)?;
 +                let _ = &mut guard;
                  break;
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1550,3 +1550,3 @@
+@@ -2262,3 +2262,3 @@
              // Somebody else has started it again, or this worker has.
 -            valve::Guard::ready()?.put(&away.tap, cut.number, &replaced(cut))?;
 +            let _ = valve::Guard::ready()?;
@@ -3481,9 +3483,9 @@
 # noticed by replace: it has an answer at once: 1.0350029930000062
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -288,3 +288,3 @@
+@@ -300,3 +300,3 @@
  		with->begun = headers->tcp.seq;
--		with->again = 1;
+-		with->again = headers->ip.id == NOBODY_ELSE ? IS_OVER : MAY_BE_OVER;
 +		with->again = 0;
  	}
 
@@ -3491,10 +3493,10 @@
 # noticed by replace: whoever begins by its port hears that the other end has not forgotten it: None, not True
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
-@@ -224,3 +224,3 @@
- 	// hear this: he breaks it off, and begins again. The copy may still know it too, and be silent.
--	if (with && with->again && only_hears(headers))
-+	if (with && with->again && with->here && only_hears(headers))
+@@ -230,3 +230,3 @@
+ 	// But he may say the same if the copy still has it, and then nobody is to break it off.
+-	if (with && with->again == IS_OVER && only_hears(headers))
++	if (with && with->again == IS_OVER && with->here && only_hears(headers))
  		with = NULL;
 
 # What was brought to the other worker for nothing is kept there
@@ -3516,4 +3518,23 @@
 -    if to.is_some() && machine.memory > TOO_MUCH {
 +    if false && to.is_some() && machine.memory > TOO_MUCH {
          clock.say(format_args!(
+
+# An original breaks off what a copy still has, where no valve has looked
+# not run yet
+--- a/bpf/edge.bpf.c
++++ b/bpf/edge.bpf.c
+@@ -230,3 +230,3 @@
+ 	// But he may say the same if the copy still has it, and then nobody is to break it off.
+-	if (with && with->again == IS_OVER && only_hears(headers))
++	if (with && with->again && only_hears(headers))
+ 		with = NULL;
+
+# The valve does not say that what the original begins is nobody else's
+# not run yet
+--- a/src/replace.rs
++++ b/src/replace.rs
+@@ -524,3 +524,2 @@
+             let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
+-            valve::knows_all(&away.tap)?;
+             step("guarded");
 

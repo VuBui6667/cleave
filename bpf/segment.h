@@ -174,6 +174,11 @@ static __always_inline int only_hears(struct headers *headers)
 	       next_after(headers) == bpf_ntohl(headers->tcp.seq);
 }
 
+// An original that has started again begins something, and no copy has a connection of the same
+// two ends: so says the valve, which knows them all, to whoever leads the other end's answers. It
+// says so by the number of the IP header. Nobody asks for that in a segment so short.
+#define NOBODY_ELSE bpf_htons(0xc1ea)
+
 // Something that looks like chance, and is the same when it is said again.
 static __always_inline __u32 mixed(__u32 what)
 {
