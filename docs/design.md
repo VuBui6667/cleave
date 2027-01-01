@@ -20,6 +20,21 @@ there decides, and the same program turns the frames around, or gives them the o
 another worker. `split` does that for some of the clients. `replace` does it for all of them, and starts the original
 again when they have left it.
 
+Where each step stands, in the order in which it happens:
+
+| Step | Where |
+| --- | --- |
+| it is refused, or somebody has to have his answer first | [may.rs](../src/split/may.rs), which looks into the machine with [clients.rs](../src/clients.rs) |
+| everybody is held, the copy is made, and it is asked whom it has | [cross.rs](../src/split/cross.rs), [held.rs](../src/held.rs) |
+| **it is decided**, by one write | `decide` and `cut_of` in [valve.bpf.c](../bpf/valve.bpf.c) |
+| who speaks on a connection, as the worker's kernel has it | the same file, and [valve.rs](../src/valve.rs) |
+| the copy is reached wherever it is, and speaks by its own address | [far.bpf.c](../bpf/far.bpf.c), [far.rs](../src/far.rs), [ways.rs](../src/valve/ways.rs) |
+| whoever comes from outside is led past the original's worker | [edge.bpf.c](../bpf/edge.bpf.c), [edge.rs](../src/edge.rs), [lead.rs](../src/split/lead.rs) |
+| what follows from the decision, and can be done again by whoever comes after a crash | [after.rs](../src/split/after.rs) |
+| the original stops, gets what is new, and starts | [replace.rs](../src/replace.rs) |
+| somebody stays with the copy, or comes after a crash | [tend.rs](../src/split/tend.rs), with the journal in [cut.rs](../src/cut.rs) |
+| the copy is removed | [end.rs](../src/split/end.rs) |
+
 ## `split`
 
 A machine divides. A part of those who are connected goes on with a copy of it, and whoever comes later goes to one or
