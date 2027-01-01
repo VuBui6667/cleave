@@ -1052,11 +1052,24 @@ def goes_astray(id, what):
     return came, asks.communicate(timeout=12)[0].splitlines()[-1]
 
 
+def forgets(id, client):
+    """A machine has nothing any more with this client, who does not hear it."""
+    address, port = client.split(":")
+    run(*inside(id, "nft", "table ip forgets { chain goes { type filter hook output priority 0; tcp flags & rst == rst drop; }; }"))
+    run(*inside(id, "ss", "-K", "dst", address, "dport", "=", port))
+    run(*inside(id, "nft", "delete table ip forgets"))
+
+
 def world_astray():
     print("== the copy begins something at once with a machine whose worker does not know yet where it is")
     told, clients = [], world(6)
     hears(another(), told)
     same("it is done", split()[0], 0)
+    clients.by()
+    one = next(one for one in clients.all if one.by.decode() == copy(1))
+    forgets(copy(1), one.name)
+    same("a client whom the copy does not know any more hears so at once", [wait(lambda: one.over, 4), one.over], [True, "Connection reset by peer"])
+    clients.all.remove(one)
     same("it hears the answer later, and does not break off", goes_astray(copy(1), "near"), (True, "b'well'"))
     same("nor when it is reached from another worker", [split("--to", "worker-1")[0], goes_astray(copy(2), "far")], [0, (True, "b'well'")])
     same("each has been heard once", [words for words, _ in told], [["near"], ["far"]])
