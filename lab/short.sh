@@ -24,6 +24,7 @@ case $N in
     t "./replace.sh ssh-$M shells"; t "WITHOUT=1 ./replace.sh ssh-without-$M shells"
     # What each of them was told, and when: docs/replace.svg is drawn from the first of these.
     (cd ~/.cleave-lab/replace && wc -l ./*/told && tar cz model-$M/told model-without-$M/told | base64 -w 400 | sed 's/^/TAR /')
+    t "./kept.sh kept-$M"
     [ $N != 5 ] || t "FINISH=0 ./replace.sh rows-unfinished rows" ;;
 7) # nobody is left to decide, or whoever is there is killed at a step
     for step in held captured; do t "BOTH=1 SPLIT='--patience 3' MANY=100 LATER=30 TO=1 ./split.sh nobody-$step sums $step"; done

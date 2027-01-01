@@ -3656,20 +3656,10 @@
 # not run yet
 --- a/src/clients.rs
 +++ b/src/clients.rs
-@@ -669,3 +669,2 @@
-     fs::write(place.join(ADDS), adds.join("\n"))?;
+@@ -667,3 +667,2 @@
+     let adds: Vec<String> = adds.cloned().collect();
 -    writes_at_times(place, &mut servers, &adds)?;
      fs::write(place.join(MARK), "")?;
-
-# A log that the copy has added to counts as something that it has written
-# not run yet
---- a/src/clients.rs
-+++ b/src/clients.rs
-@@ -741,3 +741,3 @@
-     let adds: Vec<String> = adds.lines().map(str::to_owned).collect();
--    let all = Written::since(&place.join(MARK), &adds, TO_LOOK_LONG)?;
-+    let all = Written::since(&place.join(MARK), &[], TO_LOOK_LONG)?;
-     if all.many > 0 {
 
 # A copy that cannot say what it has written is removed
 # not run yet

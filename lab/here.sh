@@ -21,4 +21,13 @@ address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind 
 # is nor the key.
 CLEAVE_VX=$(command -v vx); export CLEAVE_VX
 [ -z "${VX_TIMES:-}" ] || { export VX_TIMES VX_ITSELF=$CLEAVE_VX; CLEAVE_VX=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/timed.sh; }
+# A copy that has written something which the original does not have is switched off, and not removed. Says which, and what that
+# is, and removes it, as whoever does not need it would.
+kept() {
+    local copy
+    for copy in $(sudo sh -c 'cat /var/lib/cleave/*.kept 2>/dev/null' | jq -r .copy); do
+        as_root settle 2>&1 | grep "$copy" | sed 's/^/    /'; vx machine remove "$copy" --disks all >/dev/null
+    done
+    as_root settle >/dev/null 2>&1 || :
+}
 as_root() { sudo --preserve-env=VIRTAX_API,VIRTAX_API_KEY,CLEAVE_VX,CLEAVE_DIE_AT,CLEAVE_DIE_AFTER,VX_TIMES,VX_ITSELF "$(command -v cleave)" "$@"; }

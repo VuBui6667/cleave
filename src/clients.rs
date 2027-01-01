@@ -66,8 +66,6 @@ const HOMES: &str = "homes";
 const MARK: &str = "mark";
 /// How much each server had written when they were looked at for the first time, by its number.
 const LOOKED: &str = "looked";
-/// The files that somebody in the machine only adds to, such as a log.
-const ADDS: &str = "adds";
 /// How long all files are looked at, while nobody is held, and in a copy that nobody needs any more.
 const TO_LOOK: Duration = Duration::from_secs(5);
 pub const TO_LOOK_LONG: Duration = Duration::from_secs(40);
@@ -664,9 +662,9 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     let mut servers: Vec<Server> = servers
         .map(|one| Server::of(one, &all, &doors, &ours))
         .collect();
+    // That somebody only adds to a file is no reason to refuse.
     let adds = servers.iter().chain(&others).flat_map(|one| &one.adds);
     let adds: Vec<String> = adds.cloned().collect();
-    fs::write(place.join(ADDS), adds.join("\n"))?;
     writes_at_times(place, &mut servers, &adds)?;
     fs::write(place.join(MARK), "")?;
     let others = others.iter().filter(|one| {
@@ -737,9 +735,7 @@ fn has_written(process: u32) -> Option<u64> {
 }
 
 fn wrote(place: &Path) -> Result<Written> {
-    let adds = fs::read_to_string(place.join(ADDS)).unwrap_or_default();
-    let adds: Vec<String> = adds.lines().map(str::to_owned).collect();
-    let all = Written::since(&place.join(MARK), &adds, TO_LOOK_LONG)?;
+    let all = Written::since(&place.join(MARK), &[], TO_LOOK_LONG)?;
     if all.many > 0 {
         // SAFETY: sync has no conditions. The machine may be switched off after that.
         unsafe { libc::sync() };

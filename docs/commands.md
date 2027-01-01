@@ -48,9 +48,14 @@ with a transaction that is open just then, and clients that are machines of the 
 because the original says nothing any more until it has started again
 ([why](design.md#what-the-server-has-with-other-machines-goes-along)).
 
-**What the copy writes is lost.** Whoever is connected when you begin goes on with a copy of what the machine was, for
-as long as he likes, and the copy is thrown away when the last of them has gone. So this is for servers whose clients
-may be served by either of the two: what is to be kept has to be somewhere else.
+**What the copy writes stays with the copy.** Whoever is connected when you begin goes on with a copy of what the
+machine was, for as long as he likes, and what is written to the disk there the original never gets. So this is for
+servers whose data is somewhere else, and one that is seen writing files is refused (`--apart`). If there is something
+all the same when the last of them has gone, such as an upload, or a line in a log, the copy is not removed: it is
+switched off and kept with its disks. `cleave drain` and `cleave settle` say which one that is and name the files, and
+so does the next `replace` of this machine. After `vx machine start COPY` you can look at them, and `vx machine remove
+COPY --disks all` ends it. What is in `/tmp`, `/run` and `/var/log` does not count, and that something was deleted is
+not seen. A copy that somebody has switched off himself cannot be asked, and is removed.
 
 ```
 cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
@@ -65,7 +70,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
 | `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed. It is so by itself only if the server is connected to somebody outside the cluster, for that does not go along. `--finish 0` is not to wait |
-| `--apart` | the server writes files, and what the copy writes there may be lost. Without this it is refused |
+| `--apart` | the server writes files, and what the copy writes may be lost: it is removed in any case. Without this such a server is refused |
 | `--without PORT` | whoever is connected by this other port of the machine may be cut off; several with commas |
 
 - **Whoever is connected by a port that you have not named** would be cut off when the original stops. So nothing is
@@ -104,7 +109,7 @@ new ones go to the original, and when nobody is connected to the copy any more i
 | `--together` | all connections from one address stay together, now and later: for servers that know their clients from one connection to the next |
 | `--finish 3` | nothing is done twice: the server first answers whoever has asked it something, and has its own answers from others, such as a database. Nobody may ask anything new meanwhile. If it is not done in 3 s nothing is divided, and the command says who waits. **It is so by itself if the server is connected to somebody when the command begins**; `--finish 0` is not to wait. It goes by who has spoken last, and so is for clients who ask one thing at a time, as with HTTP/1.1 ([why](design.md#split)) |
 | `--first COMMAND`, `--then COMMAND` | what the copy does before it is given anybody, and the original once the others have left: to end what must not run twice |
-| `--apart` | the server writes files, and each half may have its own from now on. Without this it is refused |
+| `--apart` | the server writes files, and each half may have its own from now on. What the copy writes may be lost then. Without this such a server is refused |
 
 **With `--edge`** those who have come from outside go on with the copy when the original stops, or its worker does, and
 new ones get in. Clients that are machines of the cluster still need both ([the limits](design.md#limits)). The command

@@ -214,6 +214,7 @@ away() {
         echo "\$ cleave drain $cut"; as_root drain "$cut" --within 5 2>&1 | sed 's/^/    /'
     done
     for _ in $(seq 60); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 0.5; done
+    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || fail "the server writes nothing, and its copy was kept"; } # a shell writes down what was said to it
     LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     [ "${THEN:-}" = off ] || { LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"; }

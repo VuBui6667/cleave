@@ -3977,15 +3977,15 @@ def world_replace_wrote():
     is_replaced(*replace(come), clients, comers, "original")
     first, its = copy(), made("machine")
     order(first, "save")
-    order(first, "note")  # that it adds to this one was said
+    order(first, "note")  # to this one it only adds something, and that is nowhere else either
     its.remove("web")
     ended, said = cleave("drain", 1, "--within", 0)
-    kept = f"the copy {first} of mch_0 is switched off, and kept: what it has written the original does not have: {JOURNALS}/saved. `vx machine remove {first} --disks all` removes it"
-    same("it ends, and the file is named", [ended, kept in said], [0, True])
+    kept = f"the copy {first} of mch_0 is switched off, and kept: what it has written the original does not have: {JOURNALS}/notes, {JOURNALS}/saved. `vx machine remove {first} --disks all` removes it"
+    same("it ends, and the files are named", [ended, kept in said], [0, True])
     off = json.loads(vx("machine", "get", first))
     same("it is switched off, and has its disks", [off["phase"], made("disk")], ["stopped", its * 2])
-    with open(f"{PLAY}/disk-{first}/saved") as file:
-        same("on which the file is", file.read(), first)
+    both = [open(f"{PLAY}/disk-{first}/{one}").read() for one in ("saved", "notes")]
+    same("on which they are", both, [first, f"original\n{first}\n"])
     same("nothing else is left", [journals(), made("machine"), made("point"), left_at_the_edge(come)], [[], [*its, "web"], [], [[], ["web"]]])
     has("who asks hears of it", cleave("settle")[1], kept)
     ended, said = replace(come, "third")

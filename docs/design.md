@@ -30,8 +30,10 @@ machine's kernel says which connections there are, and nobody asks the program.
    that holds their connections has a file open to write anywhere in it, or writes one by way of its memory (`mmap`), as
    it may long after it has closed it, `split` refuses: from then on each half would have its own, and neither would
    know of the other's. `--apart` says that this is as it should be. Files that a server only adds to, such as its log,
-   are named, and no reason to refuse. So are other programs of the machine that write files. This is a look at what is
-   open at that moment, and no proof: see [Limits](#limits).
+   are named, and no reason to refuse. So are other programs of the machine that write files. A file that is open only
+   for as long as it is written is not seen so. But the kernel counts what a program writes, and if that has become more
+   when everything is ready, whatever is new on the disks since the first look is a reason too. That is what was written
+   in these seconds, and no proof: see [Limits](#limits).
 2. **The address a second time, and a first capture** while everything runs, so that the next one has little to save.
 3. **Choose again**, for some have come meanwhile and some have gone, or a server may have begun to write, and **hold**
    those who leave. All others go on and notice nothing. If everybody from an address leaves, or everybody at all, so
@@ -539,10 +541,11 @@ There are other ways, and most of them are better where they fit.
   everything that belongs to one client, or that nobody changes: a model, a file, a terminal, a talk. It is wrong for
   what all of them share and change. So whoever writes files is refused without `--apart`, but what a server shares only
   in its memory nobody can see from outside: a chat room would become two, and so would a database.
-- Whether a server writes is asked of all programs that hold the clients' connections, and it is asked what they have
-  open. One that opens its SQLite file for each request, a program behind the one that has the connections, such as PHP
-  behind nginx, and a database in the same machine are not refused. Of what other programs have open to write at that
-  moment, `split` says it; the rest is known to whoever runs the server.
+- Whether a server writes is asked of all programs that hold the clients' connections: what they have open, and whether
+  they have written anything while the copy was made ready. One that opens its SQLite file for a request that comes
+  later, a program behind the one that has the connections, such as PHP behind nginx, and a database in the same machine
+  are not refused. Of what other programs have open to write at that moment, `split` says it; the rest is known to
+  whoever runs the server.
 - A request that changes something on another machine while the machine divides may do so twice, unless they come to
   their end first. Cleave waits for that by itself if the server has a connection to somebody else when the command
   begins. One that makes a new connection for each request may have none just then, and has to be given `--finish 3`
@@ -557,7 +560,10 @@ There are other ways, and most of them are better where they fit.
   its own in its memory goes on with the same one in both, and two clients may get the same number for their session.
 - Two machines do not become one again. `cleave drain` waits until nobody is connected to the copy, and what it knows
   goes with it.
-- What the copy writes is thrown away with it. What is to be kept has to be elsewhere, or stay in the original.
+- What the copy writes the original never gets. When nobody needs the copy any more it looks for whatever on its disks
+  is newer than itself. If there is something, it is switched off and kept, and is for you to look at: see
+  [commands.md](commands.md#cleave-replace). Nothing of that comes together by itself, as nobody but the server knows
+  how. What is in `/tmp`, `/run` and `/var/log` does not count, and that a file was deleted is not seen.
 - Whoever comes by a proxy, or many who share an address, are one client for `--together` and for `--peer` with an
   address.
 - The original has to stay on its worker for as long as the copy is there, and so has the copy, unless it went elsewhere
@@ -615,8 +621,8 @@ There are other ways, and most of them are better where they fit.
 - Only TCP is handed over. What the copy says by UDP it says from its own address.
 - What goes on in the machine and concerns nobody outside, such as a job that writes to its own disk, goes on in both
   until the original has started again.
-- What the copy writes, and what it has come to know, is lost when it goes. What the original's server had in its memory
-  is lost when that stops, as whenever it is started again.
+- What the copy has come to know is lost when it goes, and what it has written is not where the original would find it.
+  What the original's server had in its memory is lost when that stops, as whenever it is started again.
 - Two versions serve at the same time, for as long as somebody stays with the copy. If both use a database elsewhere it
   has to suit both.
 - Each new version leaves something of its point in the pool, as long as the machine has its disk: some 0.5 GiB in our

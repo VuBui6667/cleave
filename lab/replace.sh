@@ -181,6 +181,7 @@ there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then
     # Nobody is with the copy any more, so it goes by itself.
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
+    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || fail "the server writes nothing, and its copy was kept"; } # a shell writes down what was said to it
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $INGRESS ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"

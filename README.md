@@ -238,11 +238,11 @@ too much to do. That is `cleave split`: [when it is worth it, and when not](docs
 
 ## What it does not do
 
-- **What the copy writes is thrown away with it, also if somebody was told that it is saved.** Cleave cannot see a file
-  that is opened for one request only, as for an upload, nor what a program behind the server writes: such a server is
-  not for Cleave, unless its files are elsewhere. One that has a file open to write anywhere in it is refused, unless
-  you say that this is as it should be. A database that keeps what it was told in a file that it only adds to, as Redis
-  can, would lose what the copy is told.
+- **What the copy writes to its disk the original never gets.** So this is for a server whose data is elsewhere, and one
+  that is seen writing files while the command gets ready is refused, unless you say that this is as it should be. If
+  the copy has written something all the same when the last client has left it, such as an upload, it is not removed: it
+  is switched off and kept with its disk, and [the files are named](docs/commands.md#cleave-replace). What becomes of
+  them is for you to say.
 - **Until it is decided the original's server has to live**, and 0.44 to 1.55 s longer: 3 to 33 s after the command was
   begun, and up to 23 s if the machine uses more than 3 GiB of memory. If it dies by then those who are connected are
   cut off, as without Cleave. The command says when nobody needs the original any more.
