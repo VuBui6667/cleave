@@ -519,11 +519,11 @@ There are other ways, and most of them are better where they fit.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We
-  have used 0.1.19, 0.1.21 to 0.1.25, 0.1.27 and 0.1.28, and no other. *How a tap is named*: if Cleave finds none of the
-  name that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address* of a
-  machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are given
-  to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk. *What
-  Virtax's program on an ingress node is called*, and *its lists of the public ports*, where each leads and whose
+  have used 0.1.19, 0.1.21 to 0.1.25, 0.1.27, 0.1.28 and 0.1.30, and no other. *How a tap is named*: if Cleave finds
+  none of the name that it expects, it says that the machine runs elsewhere, and changes nothing. *The hardware address*
+  of a machine's network card, which follows from its address. Nothing checks that: if it were otherwise, those who are
+  given to a copy would not reach it, and would lose their connection. `try.sh` shows it before anybody is at risk.
+  *What Virtax's program on an ingress node is called*, and *its lists of the public ports*, where each leads and whose
   answers the workers send out: if one of them is not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
   there is no room for those who are to leave, nothing changes. Whoever comes new while a copy is there takes a place
@@ -640,7 +640,7 @@ There are other ways, and most of them are better where they fit.
   one is over, or end that cut with `cleave drain`. It comes to that if the server, when it started again, had a
   connection with the same machine by the same port as the one before it. Linux chooses among 28,000, so it is rare,
   unless the server always takes the same one. In our short trials it was so once, with a third version in a row
-  ([log](trials/67-release-0.2.2.log), the first `rows-four-1`).
+  ([log](trials/67-release-0.2.3.log), the first `rows-four-1`).
 - If somebody removes the original just when it is to start again, Cleave goes on trying to start it, and `cleave drain`
   does not come to an end either. We met this when we tidied up after a trial. The process that stays with it (`cleave
   settle --until-done`) has to be ended by hand then, and its journal in `/var/lib/cleave` deleted.

@@ -4,11 +4,11 @@ What the README says is counted from these:
 
 | What | File |
 | --- | --- |
-| servers as their makers ship them, with Cleave and without, four versions at once, bigger machines, and a load balancer instead | [67](67-release-0.2.2.log) |
-| one new version after the other, and Cleave is killed all the while | [68](68-release-0.2.2-twelve-runners.log) |
-| the same on a bad network | [69](69-release-0.2.2-bad-network.log), and before what it has shown was mended [66](66-before-0.2.2-bad-network.log) |
-| the original's server loses its power once nobody needs it any more | two servers at AWS: [56](56-almost-0.2.1-two-servers.log), [60](60-release-0.2.1-two-servers.log); in the lab [71](71-release-0.2.2-power-loss.log) |
-| the same before that | [70](70-release-0.2.2-early-power-loss.log) |
+| servers as their makers ship them, with Cleave and without, four versions at once, bigger machines, and a load balancer instead | [67](67-release-0.2.3.log) |
+| one new version after the other, and Cleave is killed all the while | [68](68-release-0.2.3-twelve-runners.log) |
+| the same on a bad network | [69](69-release-0.2.3-bad-network.log), and before what it has shown was mended [66](66-before-0.2.2-bad-network.log) |
+| the original's server loses its power once nobody needs it any more | two servers at AWS: [56](56-almost-0.2.1-two-servers.log), [60](60-release-0.2.1-two-servers.log); in the lab [71](71-release-0.2.3-power-loss.log) |
+| the same before that | [70](70-release-0.2.3-early-power-loss.log) |
 | Cleave without one of its rules | [57](57-without-one-rule.log), [64](64-without-two-rules-more.log) |
 
 All others are from the way there, with programs that had faults or that did less. [What went wrong in them](diary.md),
@@ -40,7 +40,7 @@ lab/count.py docs/trials/4[67]-*.log                          # what was to be r
 lab/count.py docs/trials/4[89]-*.log docs/trials/5[0-7]-*.log # what was to be release 0.2.1, with Virtax 0.1.27
 lab/count.py docs/trials/5[89]-*.log docs/trials/6[0-5]-*.log # the last one of these, from file 62 on with Virtax 0.1.28 too
 lab/count.py docs/trials/66-*.log                             # before release 0.2.2, for the first time on a bad network
-lab/count.py docs/trials/6[7-9]-*.log docs/trials/7[01]-*.log # release 0.2.2, with Virtax 0.1.28
+lab/count.py docs/trials/6[7-9]-*.log docs/trials/7[014]-*.log # release 0.2.3, with Virtax 0.1.30
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -111,13 +111,14 @@ lab/count.py docs/trials/6[7-9]-*.log docs/trials/7[01]-*.log # release 0.2.2, w
 | `64-without-two-rules-more.log` | 31 December 2026, 00:35 to 02:35 | two runners of GitHub's at once, with Virtax 0.1.27 | the same program without two rules that the trials of file 57 did not know yet: a copy that is born silent, and ports that are kept free |
 | `65-silent-copies-0.1.28.log` | 31 December 2026, 00:50 to 02:34 | three runners of GitHub's at once, with Virtax 0.1.28 and our [change to it](../../patches/README.md) | the same program, and Virtax's own tests of what the change touches |
 | `66-before-0.2.2-bad-network.log` | 31 December 2026, 05:21 to 06:28, 07:15 to 08:26, and 09:13 to 10:46 | twelve runners of GitHub's at once, then eight, then twice twelve again, with Virtax 0.1.28 | `ecfb3e4`, with which a machine can be replaced again while older copies are there, for the first time on a [bad network](../replace.md#on-a-bad-network), and from the lines that say so on `4bd5d8d`, `b0b991d` and `7fc1463`. Five faults of ours showed, with which somebody was cut off, [and one of the script's](diary.md) |
-| `67-release-0.2.2.log` | 1 January 2027, 03:36 to 04:27, and 09:16 to 09:36 | fourteen runners of GitHub's at once, each with two workers, an ingress node and **Virtax 0.1.28** | **release 0.2.2**, `8a36d6b`, with that mended: every kind of trial of `replace` and of `split`, the same servers started again without Cleave, three new versions one after the other, bigger machines, what else one can do, and `try.sh` (`lab/short.sh`). `67-replace.tsv` is what everybody got in `model-3` and when, and `67-restart.tsv` the same without Cleave, for the picture in the README |
-| `68-release-0.2.2-twelve-runners.log` | 1 January 2027, 03:38 to 05:03 | twelve runners of GitHub's at once | the same program: an hour on each. On nine of them up to two older copies are there when the next version comes |
-| `69-release-0.2.2-bad-network.log` | 1 January 2027, 05:58 to 10:05 | the same | the same program: 40 minutes on each, on a bad network |
-| `70-release-0.2.2-early-power-loss.log` | 1 January 2027, 03:55 to 06:32 | the same | the same program: the original's worker is ended at any moment of the command, 1,113 times in all, until nobody needs it any more |
-| `71-release-0.2.2-power-loss.log` | 1 January 2027, 09:16 to 10:03 | four runners of GitHub's at once | the same program: the original's worker is ended once nobody needs it any more, 169 times in all, on two of the runners with older copies there |
+| `67-release-0.2.3.log` | 1 January 2027, 14:26 to 15:56 | fourteen runners of GitHub's at once, each with two workers, an ingress node and **Virtax 0.1.30** | **release 0.2.3**, `337cbd0`: every kind of trial of `replace` and of `split`, a server whose copy has written files that are kept (`lab/kept.sh`), the same servers started again without Cleave, three new versions one after the other, bigger machines, what else one can do, and `try.sh` (`lab/short.sh`). `67-replace.tsv` is what everybody got in `model-3` and when, and `67-restart.tsv` the same without Cleave, for the picture in the README |
+| `68-release-0.2.3-twelve-runners.log` | 1 January 2027, 13:57 to 15:31 | twelve runners of GitHub's at once | the same program: an hour on each. On nine of them up to two older copies are there when the next version comes |
+| `69-release-0.2.3-bad-network.log` | 1 January 2027, 15:45 to 16:40 | the same | the same program: 40 minutes on each, on a bad network |
+| `70-release-0.2.3-early-power-loss.log` | 1 January 2027, 15:52 to 17:21 | the same | the same program: the original's worker is ended at any moment of the command, 1,094 times in all, until nobody needs it any more |
+| `71-release-0.2.3-power-loss.log` | 1 January 2027, 16:33 to 17:27 | four runners of GitHub's at once | the same program: the original's worker is ended once nobody needs it any more, 170 times in all, on two of the runners with older copies there |
 | `72-virtax-0.1.28.log` | 31 December 2026, 19:31 | a runner of GitHub's, with Virtax 0.1.28 | no program of ours: how long Virtax takes for a copy on another worker, [with and without a point that is kept there](../found.md) |
-| `73-before-0.2.2-twelve-runners.log` | 31 December 2026, 13:41 to 14:14, 18:43 to 20:31, and 22:39 to 23:50, and 1 January 2027, 01:05 to 02:46 | nine runners of GitHub's at once, and then three times twelve | `e849980` for 25 minutes on each, `19c2e87` for 100, `780a846` until we ended it, and `944db30` for an hour. Six of them went wrong, [by four faults of ours](diary.md). After `LOST in round 91` stands everything that there was to see on that runner when it happened the last time. File 68 is the same with these mended |
+| `73-before-0.2.2-twelve-runners.log` | 31 December 2026, 13:41 to 14:14, 18:43 to 20:31, and 22:39 to 23:50, and 1 January 2027, 01:05 to 02:46 | nine runners of GitHub's at once, and then three times twelve | `e849980` for 25 minutes on each, `19c2e87` for 100, `780a846` until we ended it, and `944db30` for an hour. Six of them went wrong, [by four faults of ours](diary.md). After `LOST in round 91` stands everything that there was to see on that runner when it happened the last time. With these mended the same was right twice, with release 0.2.2 and in file 68 |
+| `74-release-0.2.3-silent-network.log` | 1 January 2027, 16:40 to 18:07 | twice four runners of GitHub's at once | release 0.2.3 again: half an hour on each on a network that is [silent for up to twenty seconds at a time](../replace.md#on-a-network-that-is-silent-for-long), and then 40 minutes without Cleave. Seven clients were lost with it, and two without |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -177,13 +178,14 @@ more of `replace` with 0.1.27, beside a load balancer (file 61).
 With our change to Virtax 0.1.28 there were eight more of `replace`, one of `split`, and two for an hour each, and all
 of them were right too (file 65).
 
-And with what became release 0.2.2, on Virtax 0.1.28 as it is released:
+And with what became release 0.2.2, on Virtax 0.1.28 as it is released. Its own logs had the names that those of release
+0.2.3 have now, and are in the tag `v0.2.2`:
 
 | | Trials | Right | The others |
 | --- | --- | --- | --- |
-| `replace`, with release 0.2.2 (file 67) | 53 | 52 | In one the third new version was refused, and nothing changed: what had started again had a connection with the database by the same port as a copy from before. All that this runner does was done once more |
-| the same for a long time (files 68 and 71) | 16 | 16 | |
-| the same for a long time, on a bad network (file 69) | 12 | 12 | |
+| `replace`, with release 0.2.2 | 53 | 52 | In one the third new version was refused, and nothing changed: what had started again had a connection with the database by the same port as a copy from before. All that this runner does was done once more |
+| the same for a long time | 16 | 16 | |
+| the same for a long time, on a bad network | 12 | 12 | |
 | `split`, with the same | 17 | 17 | |
 | `replace` for a long time, while that was made (file 73) | 45 | 28 | Six by four faults of ours that are mended. Eleven we ended after an hour, when the twelfth had shown the third of these, and nobody had lost anything in them |
 | `replace` for a long time, on a bad network, while that was made (file 66) | 44 | 22 | Twenty by faults of ours that are mended, or by one of the script's. In two the new version did not come up |
@@ -191,6 +193,21 @@ And with what became release 0.2.2, on Virtax 0.1.28 as it is released:
 Between these the short ones were done once more, and all of them were right. Three times runners wrote down every
 segment on the bad network, to find the last two of these faults, and we ended them as soon as they had. Neither of
 these is counted, and their logs are not here.
+
+With release 0.2.3, on Virtax 0.1.30:
+
+| | Trials | Right | The others |
+| --- | --- | --- | --- |
+| `replace` (file 67) | 52 | 52 | |
+| the same for a long time (files 68 and 71) | 16 | 16 | |
+| the same for a long time, on a bad network (file 69) | 12 | 12 | |
+| the same for half an hour, on a network that is silent for long (file 74) | 4 | 1 | In three somebody lost his connection, two or three each. Without Cleave that was so in two of four |
+| `split` | 17 | 17 | |
+
+While that was made all the short ones were done twice, the second time on Virtax 0.1.30, and were right. Once more,
+with a program that keeps what a copy has written, three were not: it took the bytecode that Python writes for something
+of the server's, and kept the copy. And before that some runners tried the silent network, with Cleave and without, and
+wrote down every segment, to see what loses somebody there. The logs of these are not here.
 
 Not counted are those that end the original's worker while somebody still needs it (`DIES=early`), those in which the
 same servers were started again without Cleave, those with a load balancer or a live move in its place, and those in

@@ -37,12 +37,12 @@ that we thought of: the one between the copy and the fence around it was not amo
 may happen there](../docs/trials/diary.md). Nor do they have a network that loses and delays what is said. What [that
 has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
 
-`broken.py` makes 349 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 342 were noticed. Of the other seven it says why
+`broken.py` makes 360 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other seven it says why
 not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. On 30
 December 15 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too
 early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended. Not all of
-them have been run with the program as release 0.2.2 has it. Each was when it was written, and most of them again since,
-with programs from before. On 1 January 2027 we began to run them all with this one, half an hour for each, and stopped
-after 115, as there was no time for it. 112 of these were noticed. Two are of the seven. And "So is whoever only seems
-to begin by the original's worker" was not noticed this time, though a test had noticed it before.
+them have been run with the program as release 0.2.3 has it. Each was when it was written, and most of them again since,
+with programs from before. On 1 January 2027 we began to run them all with that of release 0.2.2, half an hour for each,
+and stopped after 115, as there was no time for it. 112 of these were noticed. Two are of the seven. And "So is whoever
+only seems to begin by the original's worker" was not noticed this time, though a test had noticed it before.

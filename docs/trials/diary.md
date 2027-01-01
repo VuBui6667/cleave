@@ -6,25 +6,38 @@ was, and what was changed. Most of it is from programs that had faults or that d
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
-In those of release 0.2.2 itself, the sixty-seventh to the seventy-first, three things are not mended or not explained:
+In those of release 0.2.3, the sixty-seventh to the seventy-first and the seventy-fourth, somebody was cut off only
+where the network was silent for long, and where the original's worker was ended while somebody still needed it. These
+are not mended, or not explained:
 
-- **18.4 s** for one of 56,214 clients, in `rows-12` of the sixty-eighth. It got its answer, and no row is wrong. It is
-  a fault of ours, and [docs/replace.md](../replace.md#again-and-again-and-killed-at-any-moment) says which. It may well
-  be that of the 30 s without a word below, too: what we mended there fitted, but it was never seen to happen.
-
-- **A client that the command does not count.** In `rows-7` of the seventieth six clients went on with the copy, and the
-  command said of five that they need the original no more. The sixth was cut off when the original's worker was ended
-  just then, before the line that nobody needs it any more. That line comes later because of such clients: whoever
-  begins while the others are held, or until they are led, gets in by way of the original's worker, is not among those
-  whom the first line counts, and is led some seconds after them. We take the sixth for one of these. The log does not
-  say when it had begun.
-- **Led there, and cut off all the same**, in seven of the 31 times in the seventieth in which the worker was ended
+- **Seven clients were lost on a silent network**, in the seventy-fourth, and two without Cleave, who had more time and
+  were more. It is [half explained](../replace.md#on-a-network-that-is-silent-for-long): the time in which everybody is
+  held comes on top of such a silence. Nobody wrote down the segments of these seven.
+- **The original stays on the other worker**, in `rows-3` of the same. Virtax had started it there, and it did not get
+  back. Then `replace` has to be said there, and says so.
+- **Two whom the command does not count.** In `rows-5` of the seventieth 16 clients were connected, and the command said
+  of 14 that they need the original no more. The other two were cut off when the original's worker was ended in that
+  second, before the line that nobody needs it any more. That line comes later because of such clients: whoever begins
+  while the others are held, or until they are led, gets in by way of the original's worker, is not among those whom the
+  first line counts, and is led some seconds after them. We take the two for such. The log does not say when they had
+  begun.
+- **Led there, and cut off all the same**, in seven of the 30 times in the seventieth in which the worker was ended
   between the decision and the line that those who were held need it no more. That is how it is made: the copy answers
   somebody directly once it has heard him so. We had been about to write in the README that the original's worker is not
   needed any more as soon as they are led, and that is wrong.
+- **27.7 s** for one of 34,574 clients on the bad network, in `rows-5` of the sixty-ninth, and 26.7 s or more for six
+  beside him. Everything of Cleave had been killed while they were held. The kernel gave them back after 11 s, and the
+  network was silent when they said it again. TCP waits twice as long each time.
 
-How the losses of that file are counted was changed after the numbers had been seen, and
+How the losses of the seventieth are counted was changed after the numbers had been seen, and
 [docs/replace.md](../replace.md#the-originals-server-loses-its-power) has both.
+
+In those of release 0.2.2, which are in the tag `v0.2.2`, one was not mended yet:
+
+- **18.4 s** for one of 56,214 clients. It got its answer, and no row is wrong. It was a fault of ours, and
+  [docs/replace.md](../replace.md#again-and-again-and-killed-at-any-moment) says which. It may well be that of the 30 s
+  without a word below, too: what we mended there fitted, but it was never seen to happen. With release 0.2.3 nobody
+  waited longer than 1.7 s in the same trial, but where Cleave was killed while everybody was held.
 
 In the first two parts of the seventy-third three of 21 went wrong, on the last day before release 0.2.2. Two of them
 had the same settings: older copies stay while the next version comes, the server begins a new connection with its

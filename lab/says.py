@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.2 in docs/trials/*-release-0.2.2*.log, of some before that, and of the
+It counts what came of the trials with release 0.2.3 in docs/trials/*-release-0.2.3*.log, of some before that, and of the
 mistakes in tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It
 ends with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
@@ -25,11 +25,11 @@ SAYS = {
         "| {F_CAME}. Nobody was refused, nobody waited longer than {F_WAIT} s, and nobody got an older version",
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
-        "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS, 30 December) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
+        "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS, 30 December, with release 0.2.1 and the program of hours before it) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
         "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection |",
-        "Nobody waited longer than {WAIT_NEXT} s in the first of these, but for two things.",
+        "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
         "and somebody waited for {LONGEST_MOST} s",
-        "one client waited for {WAIT_OTHERS} s",
+        "silent for up to 20 s at a time {T_LOST} of {T_CLIENTS} clients lost their connection, and {U_LOST} of {U_CLIENTS} without Cleave",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
         "The new version comes {LATER} s later than if one just starts the machine again",
@@ -60,8 +60,7 @@ SAYS = {
         "| new versions that came | {VERSIONS} |",
         "| clients | {CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {ROWS} |",
-        "| the longest that one of them waited, but for one client | {WAIT_NEXT} s |",
-        "| that one client, by a fault that is understood now | {WAIT_OTHERS} s |",
+        "| the longest that one of them waited | {WAIT_OTHERS} s |",
         "just after the decision, and only the kernel was left to let in whoever comes new | {WAIT_TOLD} s |",
         "were held, and only the kernel was left to give them back after 11 s | {LONGEST_MOST} s |",
         "| times that a client went on with a copy | {MOVED}, held for {LONG_HELD} |",
@@ -103,6 +102,11 @@ SAYS = {
         "| clients | {G_CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {G_ROWS} |",
         "| the longest wait on each of the runners | {G_LONGEST} |",
+        "| | With `cleave replace`, {T_MINUTES} minutes | The same without it, {U_MINUTES} minutes |",
+        "| clients | {T_CLIENTS} | {U_CLIENTS} |",
+        "| of these lost their connection | {T_LOST} | {U_LOST} |",
+        "| rows that somebody was told of, and that are there once | {T_ROWS} | {U_ROWS} |",
+        "That is the part that Cleave has in it: {T_HELD} in which nobody speaks",
         "| 1 GiB, 0.6 of it in use | 100 | {Z1_READY} | {Z1_HELD} | {Z1_WAIT} | {Z1_FREE} | {Z1_UP} |",
         "| 2 GiB, 1.6 of it in use | 100 | {Z2_READY} | {Z2_HELD} | {Z2_WAIT} | {Z2_FREE} | {Z2_UP} |",
         "| 4 GiB, 3.3 of it in use | 100 | {Z4_READY} | {Z4_HELD} | {Z4_WAIT} | {Z4_FREE} | {Z4_UP} |",
@@ -395,6 +399,21 @@ for kind, all in (("G", bad), ("DL", lab_dies)):
         f"{kind}_ROUNDS": f"{count(r'([0-9,]+) rounds, in ', all):,}",
     }
 N["DL_DEATHS"] = sum(len(re.findall(r"(?m)^the worker, ", one)) for one in lab_dies)
+# On a network that is silent for long some are lost, with Cleave and without. But no row is, nor is any there twice.
+silent = re.split(r"(?m)^=== runner ", open(log(74), errors="replace").read())[1:]
+for kind, all in (("T", [one for one in silent if "WITHOUT=1" not in one]), ("U", [one for one in silent if "WITHOUT=1" in one])):
+    for one in all:
+        less = [there for told, there in re.findall(r"< \d+\|(\d+)\|\S+ .*?> \d+\|(\d+)\|", one) if int(there) < int(told)]
+        if less or ", 0 of them twice, " not in one:
+            wrong.append(f"the silent network, runner {one.split(',')[0]}: a row is missing, or there twice")
+    held = [int(ms) / 1000 for one in all for both in re.findall(r"with a copy, held for (\d+) to (\d+) ms", one) for ms in both]
+    N |= {
+        f"{kind}_MINUTES": " or ".join(sorted(set(re.findall(r"clients in (\d+) minutes", "".join(all))))),
+        f"{kind}_CLIENTS": f"{count(r'    ([0-9,]+) clients in', all):,}",
+        f"{kind}_LOST": len(re.findall(r"(?m)^    LOST at ", "".join(all))),
+        f"{kind}_ROWS": f"{count(r'clients in .*?: ([0-9,]+) rows, ', all):,}",
+        f"{kind}_HELD": from_to(held),
+    }
 noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
 wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
 by_nobody = sum(by == "noticed by nobody" for _, by in noticed)

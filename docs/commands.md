@@ -7,10 +7,10 @@ enough ([README](../README.md#try-it)).
 
 Virtax on x86-64, a machine made from a container image (`oci`, not `efi`), and on its worker room for a second machine
 of the same size, for as long as the copy is there. One server is enough for everything but a move to another worker. We
-have used Virtax 0.1.19, 0.1.21 to 0.1.25, 0.1.27 and 0.1.28, and no other. Four things that Cleave relies on are not in
-Virtax's documentation, and may change: how a tap is named, the hardware address that follows from a machine's address,
-and what two parts of Virtax's program on an ingress node are called. [What happens then](design.md#limits) differs, so
-try another release with `./try.sh` first.
+have used Virtax 0.1.19, 0.1.21 to 0.1.25, 0.1.27, 0.1.28 and 0.1.30, and no other. Four things that Cleave relies on
+are not in Virtax's documentation, and may change: how a tap is named, the hardware address that follows from a
+machine's address, and what two parts of Virtax's program on an ingress node are called. [What happens
+then](design.md#limits) differs, so try another release with `./try.sh` first.
 
 `split` and `replace` put small eBPF programs on the network card inside the machine as well, so the kernel there has to
 take them. The one that Virtax starts machines with does. If one does not, the command says so, and changes nothing.
