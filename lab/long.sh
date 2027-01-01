@@ -45,6 +45,8 @@
 # OVER=2: the next round begins as soon as what is new serves, though up to so many older copies are there still, each with those who
 # came by its version. They go by themselves when these have left. If what is to be handed over has the same two ends as something
 # that an older copy still has, the command changes nothing and says so, and that is counted too.
+# BIG=2560: the server's machine has so many MiB of memory, and most of it is full of what cannot be made smaller. With more
+# than 2048 the copy is made beside the original, and moves to the other worker as soon as everybody is with it.
 set -uo pipefail
 NAME=${1:?} MINUTES=${2:?} OF=${OF:-sums} BAD= HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -125,7 +127,7 @@ rows)
     # What the command does, and what is done when everybody is with the copy, which is not the command's any more.
     FIRST=(journal ready silent held captured created taught checked given speaks led direct) THEN=(left stopped started guarded new up)
     # A Virtax before 0.1.28 cannot bring a point to another worker beforehand, so there the copy is made here, and moves.
-    vx point pin --help >/dev/null 2>&1 || FIRST=(journal ready silent held captured created fenced checked given understands understood far led moved direct)
+    vx point pin --help >/dev/null 2>&1 && [ "${BIG:-0}" -le 2048 ] || FIRST=(journal ready silent held captured created fenced checked given understands understood far led moved direct)
     [ -z "${ONLY:-}" ] || FIRST=($ONLY) THEN=()
     FROM=https://github.com/PostgREST/postgrest/releases/download; ANY=(16.8 18.0)
     # The database has room for a hundred connections if nobody says otherwise, and a server of ours takes up to twenty. A server
@@ -138,8 +140,9 @@ rows)
     sql "create table rows(who int, number int, by int default pg_backend_pid(), port int default inet_client_port(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
         create function put(who int, number int, takes float) returns text language plpgsql volatile as
         \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return current_setting('app.settings.version'); end \$\$;" >/dev/null || fail "no database"
-    SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON 512M "${FEW:+/few }$([ -n "${LATE:-}" ] && echo "python3 /late.py $(address "$BEHIND")" || echo "/server /server.conf")")
+    SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON "${BIG:-512}M" "${BIG:+python3 /full.py $((BIG * 7 / 10)) }${FEW:+/few }$([ -n "${LATE:-}" ] && echo "python3 /late.py $(address "$BEHIND")" || echo "/server /server.conf")")
     give "$SERVER" /late.py <"$HERE/late.py"
+    printf '%s\n' 'import os, sys' 'if os.fork():' '    os.execvp(sys.argv[2], sys.argv[2:])' 'full = [os.urandom(1 << 20) for _ in range(int(sys.argv[1]))]' 'os.setsid()' 'import time' 'time.sleep(1e9)' | give "$SERVER" /full.py
     printf '%s\n' '#!/bin/sh' "echo ${PORTS:-40000 40099} >/proc/sys/net/ipv4/ip_local_port_range; echo 1 >/proc/sys/net/ipv4/tcp_tw_reuse; exec \"\$@\"" | give "$SERVER" /few
     for one in "${ANY[@]}"; do
         FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
@@ -337,6 +340,11 @@ if [ $OF = rows ]; then
     [ "${DIES:-}" != early ] || awk -F'|' 'NR == FNR { has[$1] = $2; next } $1 in has && $2 == $3 && $3 == $4 && $2 - has[$1] == 1 { $0 = $1 "|" has[$1] "|" has[$1] "|" has[$1]; more++ } !($1 in has) && $2 == 1 { more++; next } 1; END { print more + 0 >"/dev/stderr" }' "$R/told" "$R/there" >"$R/there.new" 2>"$R/more"
     [ "${DIES:-}" != early ] || { mv "$R/there.new" "$R/there"; echo "    $(cat "$R/more") rows more were there, of somebody who had lost his connection before he was told"; }
     cmp -s "$R/told" "$R/there" || fail "not what they were told: $(diff "$R/told" "$R/there" | head -n 5 | paste -sd' ')"
+    # For whoever wants to count it anew (lab/says.py does): each client, and how many rows he was told of. If the database has
+    # others of him, then how many, of how many numbers, and the last of these.
+    awk -F'|' 'NR == FNR { told[$1] = $2 FS $3 FS $4; next } { there[$1] = $2 FS $3 FS $4 } END {
+        for (who in told) { split(told[who], n, FS); print who ":" n[1] (told[who] == there[who] ? "" : "!" there[who]) }
+        for (who in there) if (!(who in told)) print who ":0!" there[who] }' "$R/told" "$R/there" | sort -n | paste -sd' ' - | fold -sw 118 | sed 's/^/    = /; s/ $//'
     echo "    the database has $(sql "select count(*) || ' rows of ' || count(distinct who) || ' clients, ' || count(*) - count(distinct (who, number)) || ' of them twice, written by ' || count(distinct version) || ' versions of the server, by ' || count(distinct by) || ' processes of the database' from rows"); $(cmp -s "$R/told" "$R/there" && echo "they are" || echo "they are not") just those that somebody was told of"
     # Those that a machine takes itself begin at 32768.
     echo "    $(sql "select count(distinct by) || ' of these processes had a server that went by another port than it knew, and wrote ' || count(*) || ' rows' from rows where port < 32768")"

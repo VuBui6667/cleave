@@ -576,9 +576,13 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
             address: who[0].into(),
             door: who[1].into(),
         };
-        let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
-        let is_gone = is.last <= asked && order.gone.contains(&caller);
-        if is.is_over() && is_old || is_gone {
+        let is_done = |is: &With| {
+            let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
+            let is_gone = is.last <= asked && order.gone.contains(&caller);
+            is.is_over() && is_old || is_gone
+        };
+        // By the same port he may have begun another one since all of them were read.
+        if is_done(&is) && with.get(&who, 0).is_ok_and(|is| is_done(&is)) {
             let _ = with.remove(&who);
             let _ = own.remove(&[who[0], is.copy]);
         } else if !is.is_over() && is_here(&caller) {
