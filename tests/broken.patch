@@ -3351,7 +3351,7 @@
              break;
 
 # The copy moves as soon as it could have been asked, though it has been and has not answered
-# not run yet
+# noticed by split: after a while, for it might have answered:    0.563 s  2 of 4 connections may leave
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1483,3 +1483,4 @@
@@ -3419,7 +3419,7 @@
          step("taught");
 
 # A copy that was made on another worker is told to go there
-# not run yet
+# noticed by split: it was made there: [2, False], not [1, False]
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1194,3 +1194,2 @@
