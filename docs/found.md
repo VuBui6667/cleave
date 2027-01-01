@@ -72,6 +72,10 @@ may save somebody else's.
   -p /sys/fs/cgroup; mount -t cgroup2 none /sys/fs/cgroup`.
 - A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit. Nothing promises
   that it stays so.
+- **What a machine has open when it is stopped stays open for the others** (0.1.28). It is switched off, and its server
+  does not hang up. The next machine gets the same address soon, and if its server connects to the same database by the
+  same port the database takes it for the one that is gone. We saw that where one copy came after the other, and their
+  servers had only a hundred ports to choose from.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
 - **What has just been started may be stopped again** (0.1.28). On a bad network we had a machine stopped and started,
   and it ran. When we wanted to do something in it a moment later its phase was `stopped`, though nobody had asked for

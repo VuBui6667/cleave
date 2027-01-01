@@ -183,7 +183,11 @@ and that may be on a worker that has not heard yet where the copy is. We have se
 then the answers go out as if they were for somebody outside the cluster, and so by the worker's own address. The copy's
 kernel has no connection with that address, and says so, as TCP does; the worker leads that back to the database, and
 what has just begun is broken off. So for its first ten seconds the copy does not say that it does not know somebody, by
-its own address (`young` in `bpf/far.bpf.c`). The database says it again a moment later, and is heard.
+its own address (`young` in `bpf/far.bpf.c`). The database says it again a moment later, and is heard. But to whomever
+it has begun something itself it does say so. He may believe that he has a connection by these very ports: an earlier
+copy had this address, and is gone. Then he answers as one does on a connection that stands, and only when he hears that
+it is over can a new one begin. What goes astray comes from another address, the worker's, so the two can be told apart
+(`knows_nobody_yet`).
 
 **What only looks like the client.** A segment that begins a connection, or breaks one off, may have the client's
 address and port and still not be his. TCP looks at its number and goes on, and only the kernel that has the connection
@@ -421,7 +425,11 @@ the ports of all that goes along are kept free in the machine's kernel before it
 them by chance. If the server has begun one by such a port all the same it is ended before anybody goes on, and the
 server begins anew.
 
-When the copy goes it ends what it has open there first, so that nobody waits for a machine that is not there any more.
+**When the copy goes everything ends that it has open**, what it was given and what its server has begun since. Virtax
+switches a machine off, and nobody in it has time to say goodbye. Then a database would keep a place for somebody who is
+gone, for two hours as PostgreSQL comes, and would take the next copy for him if that gets the same address. So the copy
+begins nothing any more (`last` in `bpf/far.bpf.c`), ends what there is, and waits for a moment until the others have
+heard it (`Errand::Part` in `src/clients.rs`).
 
 ### Who has them at which moment
 
