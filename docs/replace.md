@@ -50,27 +50,27 @@ While nothing else goes on, a line comes to each terminal every 0.8 s. In the ch
 five in a second, and hears the 13,050 of the others.
 
 The command, and what it says ([log](trials/67-release-0.2.3.log), `model-3`). This one is the picture in the
-[README](../README.md). Of the three with a model it is the middle one in how long everybody was held: in the other two
-that was 1.15 and 3.33 s. We do not know what took so long in that one.
+[README](../README.md). In the other two with a model everybody was held for 0.87 and 2.10 s. We do not know what made
+that so different.
 
 ```
 $ cleave replace box --port 8080 --to worker-1 --edge "docker exec -i ingress-0" \
     --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
-   0.380 s  8 of 8 connections may leave
-  17.867 s  a copy on worker-1 answers after 0.9 s, as one has shown that is gone again
-  17.968 s  ready to hold
-  18.221 s  held: nobody speaks on 8 connections
-  19.317 s  given to the copy mch_1286736f20932552226e: 8 connections, held for 1157 ms
-  19.343 s  the copy runs on worker-1
-  19.355 s  led there directly: 8 connections
-  19.770 s  8 connections from outside need the original no more
-  20.171 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh
+   0.356 s  8 of 8 connections may leave
+  32.405 s  a copy on worker-1 answers after 1.0 s, as one has shown that is gone again
+  32.619 s  ready to hold
+  32.826 s  held: nobody speaks on 8 connections
+  34.114 s  given to the copy mch_ce9ea22786b48c4f35d5: 8 connections, held for 1328 ms
+  34.135 s  the copy runs on worker-1
+  34.145 s  led there directly: 8 connections
+  34.521 s  8 connections from outside need the original no more
+  34.922 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh
            before it is given what is new
-  23.478 s  it has started afresh
-  24.685 s  it is told to stop
-  35.098 s  it has stopped, and is started again
-  37.206 s  it runs, and is waited for
-  43.820 s  it serves: whoever comes from now on goes to it
+  37.934 s  it has started afresh
+  39.291 s  it is told to stop
+  39.792 s  it has stopped, and is started again
+  41.301 s  it runs, and is waited for
+  48.514 s  it serves: whoever comes from now on goes to it
 ```
 
 **What one pays for it.** Without Cleave the new version is there 8 to 52 s sooner. Most of that is before anybody is
@@ -107,22 +107,22 @@ copy goes.
 ```
 $ cleave replace box --port 3000 --to worker-1 --edge "docker exec -i ingress-0" \
     --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-   0.228 s  9 of 9 connections may leave
+   0.158 s  9 of 9 connections may leave
 server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-   2.478 s  ready to hold
-   2.697 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
-   3.166 s  given to the copy mch_0288608463a447b5b7b8: 9 connections, and 11 beside them with machines of the
-           cluster, held for 512 ms
-   3.225 s  the copy runs on worker-1
-   3.236 s  led there directly: 21 connections
-   3.598 s  10 connections from outside need the original no more, nor 11 with other machines
-   3.899 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh
+   6.388 s  ready to hold
+   6.542 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+   6.981 s  given to the copy mch_cc7768f0699040564299: 9 connections, and 11 beside them with machines of the
+           cluster, held for 470 ms
+   6.995 s  the copy runs on worker-1
+   7.001 s  led there directly: 20 connections
+   7.313 s  9 connections from outside need the original no more, nor 11 with other machines
+   7.513 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh
            before it is given what is new
-  15.815 s  it has started afresh
-  16.917 s  it is told to stop
-  17.117 s  it has stopped, and is started again
-  18.720 s  it runs, and is waited for
-  20.923 s  it serves: whoever comes from now on goes to it
+  19.027 s  it has started afresh
+  20.529 s  it is told to stop
+  20.729 s  it has stopped, and is started again
+  21.831 s  it runs, and is waited for
+  24.033 s  it serves: whoever comes from now on goes to it
 ```
 
 **Nobody is told of an error, and nothing is done twice.** The copy has the server with its ten connections, and goes on
@@ -253,6 +253,7 @@ was told of. All of them are there, and none is there twice. How far the hand-ov
 | the original's, before the hold | 908 | 60 | 8,042 |
 | held, and nobody has them | 43 | 0 | 400 |
 | decided for the copy | 2 | 0 | 9 |
+| the copy may speak, and nobody has been led there yet | 1 | 0 | 5 |
 | led there directly | 30 | 23 | 20 |
 | those who were held need it no more, and it is looked whether anybody does | 110 | 109 | 2 |
 
@@ -369,8 +370,8 @@ On one of the four Virtax had started the original on the other worker meanwhile
 
 ### Bigger machines, and more clients
 
-All of the above have a machine with 1 GiB of memory and a dozen clients. What takes longer if there is more of it?
-`lab/short.sh 14` tries each of these twice, with a server of ours ([log](trials/67-release-0.2.3.log)):
+All of the above have a small machine, most of them one of 512 MiB, and some dozen clients. What takes longer if there
+is more of it? `lab/short.sh 14` tries each of these twice, with a server of ours ([log](trials/67-release-0.2.3.log)):
 
 | The machine's memory | Clients | Ready to hold after | Held for | Longest wait | Nobody needs it after | The new version serves after |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -506,14 +507,14 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 
 ## How many trials
 
-With the program as it is released there were 53 short trials of `replace` ([log](trials/67-release-0.2.3.log)): those
+With the program as it is released there were 52 short trials of `replace` ([log](trials/67-release-0.2.3.log)): those
 above, one with PostgREST and `--finish 0`, and the one of `try.sh`. Beside these are the long ones, twelve for an hour,
 twelve for 40 minutes on a bad network, and four for 40 in which the original's worker loses its power. All of them were
-right but one of the short ones. There the third new version in a row was refused, and nothing changed: what had started
-again had a connection with the database by the same port as a copy from before. The command says so then, and that it
-can be done once that one is over. Before that there were 894 long and short ones more ([all of them, in one
-table](trials/README.md#all-of-them-in-one-table)). What was wrong in those that were not right is [written
-down](trials/diary.md), and some of it here:
+right. With release 0.2.2 one of the short ones was not: there the third new version in a row was refused, and nothing
+changed, for what had started again had a connection with the database by the same port as a copy from before. The
+command says so then, and that it can be done once that one is over. Before that there were 894 long and short ones more
+([all of them, in one table](trials/README.md#all-of-them-in-one-table)). What was wrong in those that were not right is
+[written down](trials/diary.md), and some of it here:
 
 ## What was found before that
 

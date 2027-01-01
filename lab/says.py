@@ -22,7 +22,7 @@ SAYS = {
         "| three new versions serve after | {F_AFTER} |",
         "by the process that began it, {F_COMMIT} after it was opened |",
         "| what the {F_CLIENTS} clients had written | {F_ROWS} rows.",
-        "| {F_CAME}. Nobody was refused, nobody waited longer than {F_WAIT} s, and nobody got an older version",
+        "| {F_CAME}. Nobody was refused, the longest wait was {F_COMER}, and nobody got an older version",
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
         "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS, 30 December, with release 0.2.1 and the program of hours before it) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
@@ -80,6 +80,9 @@ SAYS = {
         "| the original's, before the hold | {A_BEFORE} |",
         "| held, and nobody has them | {A_HELD} |",
         "| decided for the copy | {A_DECIDED} |",
+        "| the copy may speak, and nobody has been led there yet | {A_MOVED} |",
+        "In the other two with a model everybody was held for {M_OTHERS}",
+        "With the program as it is released there were {SHORT} short trials of `replace`",
         "{A_AFTER} times it was decided already, and {A_AFTER_NOBODY} times of these nobody lost anything",
         "nobody in {A_AFTER_NOBODY_NEXT} of the {A_AFTER}",
         "| led there directly | {A_LED} |",
@@ -188,6 +191,9 @@ for kind, (many, names) in KINDS.items():
         for name, number in ("OTHERS_CAME", came), ("OTHERS_CAME_WITHOUT", came_without), ("OTHERS_REFUSED", refused):
             N[name] += number
 N |= {name: f"{number:,}" for name, number in N.items() if name.startswith("OTHERS")}
+N["M_OTHERS"] = " and ".join(f"{ms / 1000:.2f}" for ms in sorted(all_of(r"held for (\d+) ms", KINDS["M"][1][:2]))) + " s"
+orders = re.findall(r"(?m)^## (.*)$", open(log(67), errors="replace").read())
+N["SHORT"] = sum(bool(re.search(r"/(?:replace|kept)\.sh|try\.sh replace|REPLACE=1 .*/split\.sh", order)) and "WITHOUT=" not in order for order in orders)
 # How much later the new version serves, by the numbers in the table, from the least to the most of any server.
 apart = [[float(number) for number in N[f"{kind}_UP{more}"].removesuffix(" s").split(" to ")] for kind in KINDS for more in ("", "_WITHOUT")]
 N["LATER"] = f"{min(up[0] - without[-1] for up, without in zip(apart[::2], apart[1::2])):.0f} to {max(up[-1] - without[0] for up, without in zip(apart[::2], apart[1::2])):.0f}"

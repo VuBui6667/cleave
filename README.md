@@ -41,7 +41,8 @@ before all this.
 **Does it hold?** While 56,394 clients had 2,176,019 rows written, the server before their database got 732 new
 versions, and Cleave was killed 1,316 times on the way. [No row is missing, none is there twice, and nobody was cut
 off](#again-and-again). **But until the command says that nobody needs that server any more it has to live.** If it dies
-before, those who are connected are cut off, as they are without Cleave.
+before, those who are connected are cut off, as they are without Cleave. We have ended it so 1,094 times, and 8,478
+times somebody was, or got no connection.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, or
 [try it](#try-it).
@@ -100,7 +101,7 @@ soon as the last one serves, and with each eight more clients come and stay (thr
 | three new versions serve after | 24 to 27, 54 to 57, 86 to 87 s |
 | the transaction that was open before the first | is committed when the fourth version serves, by the process that began it, 200 s after it was opened |
 | what the 96 clients had written | 67,503 rows. None is missing, and none is there twice |
-| whoever came meanwhile, one after the other | 3,666. Nobody was refused, nobody waited longer than 1.2 s, and nobody got an older version than somebody before him |
+| whoever came meanwhile, one after the other | 3,666. Nobody was refused, the longest wait was 1.1 s, and nobody got an older version than somebody before him |
 
 Each copy goes by itself when the last of its clients has left, or when you say so with `cleave drain`. Nobody new gets
 to an older one, whatever becomes of the machine.
@@ -109,7 +110,7 @@ to an older one, whatever becomes of the machine.
 
 PostgREST gets one new version after the other, on twelve of GitHub's runners at once, while 16 or 32 clients at a time
 come, have rows written, and leave. At the end the rows that somebody was told of are compared with those that the
-database has. In nearly every round something is killed on the way: the command, the process that comes after it, or
+database has. In 1,316 of 1,551 rounds something is killed on the way: the command, the process that comes after it, or
 everything that belongs to Cleave, [at each of its steps in turn](docs/replace.md#killed-at-each-step) or at a random
 moment, most often within a second of the decision who goes on. On nine of the twelve older copies are still there when
 the next version comes.
@@ -123,8 +124,11 @@ the next version comes.
 
 Nobody waited longer than 1.7 s in the first of these, but where everything of Cleave is killed at just the wrong
 moment: then only the kernel is left to go on, and somebody waited for 13.5 s. Where the network is silent for up to 20
-s at a time 7 of 7,032 clients lost their connection, and 2 of 9,572 without Cleave. What each of these trials has
-shown, and [what was not well](docs/trials/diary.md) before it was mended:
+s at a time 7 of 7,032 clients lost their connection, and 2 of 9,572 without Cleave.
+
+With one of Cleave's rules taken out the same trial does go wrong: without the original's silence 159 rows are there
+twice, and without its fresh start 372 ([every rule](docs/replace.md#with-one-of-its-rules-taken-out)). What each of
+these trials has shown, and [what was not well](docs/trials/diary.md) before it was mended:
 [docs/replace.md](docs/replace.md#again-and-again-and-killed-at-any-moment).
 
 ### Other servers, and bigger ones
@@ -230,8 +234,8 @@ the connections, who may speak, and what happens if everything of Cleave is kill
 All of this goes through `vx`, with Virtax as it is released. Only the eBPF programs go where it has no way in for
 others yet: beside its own, with no change to them. Why there are never two that go on:
 [docs/design.md](docs/design.md). [tests/model.py](tests/model.py) goes through every state of two small models: one
-client and one piece of work, and a machine that is replaced again while older copies are there. Cleave may be killed
-between any two steps, and the original's worker may start again.
+client and one piece of work, and a machine that is replaced again while older copies are there. They are written by
+hand, beside the program. Cleave may be killed between any two steps, and the original's worker may start again.
 
 The same hand-over can take half of those who are connected, and leave the others where they are, when one machine has
 too much to do. That is `cleave split`: [when it is worth it, and when not](docs/split.md).
@@ -245,7 +249,8 @@ too much to do. That is `cleave split`: [when it is worth it, and when not](docs
   them is for you to say.
 - **Until it is decided the original's server has to live**, and 0.34 to 1.61 s longer: 4 to 35 s after the command was
   begun. If it dies by then those who are connected are cut off, as without Cleave. The command says when nobody needs
-  the original any more.
+  the original any more. If the machine has more than 2 GiB of memory the copy is made beside the original, and moves:
+  that takes some seconds more.
 - **All of the versions that somebody still uses write into the same database at once**, and each copy takes the memory
   of a machine. `cleave drain` gives those who are with one of them a time.
 - **What the server has open to somebody outside the cluster** is over in the copy, and has to be made again. So that

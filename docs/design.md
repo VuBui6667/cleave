@@ -361,11 +361,12 @@ things follow from that:
   whatever it has open with whom. It has the same work under way as the copy, and what it says of it is dropped at its
   tap: on the old connections, on new ones and by anything that is not TCP. Only ARP gets through, and what the machine
   says by TCP from a port on which somebody listens in it: by those that `--port` does not name, for their clients were
-  not to leave, and by those that it names on a connection that the valve does not know. There should be none: whoever
-  is connected by them in that moment is handed over, and whoever comes later is the copy's. That comes before every
-  other rule, also when it begins something by a port that an older copy has. So nothing is done twice, whatever the
-  server was doing for whom, and nobody has to have his answer first. That does not hold if the original has to go on
-  after all, because the copy is lost before that, or somebody ends it: see the [limits](#limits).
+  not to leave, and by those that it names on a connection that the valve does not know, or of which it has heard no
+  more than that somebody seems to begin it. There should be none: whoever is connected by them in that moment is handed
+  over, and whoever comes later is the copy's. That comes before every other rule, also when it begins something by a
+  port that an older copy has. So nothing is done twice, whatever the server was doing for whom, and nobody has to have
+  his answer first. That does not hold if the original has to go on after all, because the copy is lost before that, or
+  somebody ends it: see the [limits](#limits).
 - **It starts afresh before it gets what is new.** `--new` may want the network, and is not to run beside a server that
   believes it is in the middle of all that. So the machine starts once, gets what is new, and starts again. Without
   `--new` once is enough. Until 30 December it was once as well if the server had nothing open with any other machine
@@ -456,10 +457,14 @@ until the fifth line. After that it may die too, for as long as it likes.
 At each of the steps in the last column the command, or whoever comes after it, is killed again and again
 ([replace.md](replace.md#killed-at-each-step)). The hold gives everybody to nobody, by one write. From then on `decide`
 and `cut_of` in [valve.bpf.c](../bpf/valve.bpf.c) are the only two places where somebody gets them, and both are the
-same instruction. Two more in [valve.rs](../src/valve.rs) write something else of a cut, and no owner that it did not
-have: `leads_there` says where a copy on another worker is, before anybody has decided, and only as long as it is
-nobody's (if the time for it is over in that very moment, the next packet finds that out again); and after a crash of
-the worker, when its kernel knows nothing, `regain` writes what was decided and is in the journal.
+same instruction. [valve.rs](../src/valve.rs) writes a cut as well, and never gives it to anybody else than who has it:
+
+- `hold` makes it, and is the write that gives everybody to nobody.
+- `leads_there` says where a copy on another worker is, before anybody has decided, and only as long as it is nobody's.
+  If the time for it is over in that very moment, the next packet finds that out again.
+- `change`, in [ways.rs](../src/valve/ways.rs), says by which way the copy is reached, and `put` that the original has
+  started again and has another tap. Both only when the copy has it, and from then on nobody else ever does.
+- `regain` writes what was decided and is in the journal, after a crash of the worker, when its kernel knows nothing.
 
 If the copy is made beside the original, as `split` does it, it dies with that worker until it has moved. Then three
 steps more are between `given` and `led` (`understands`, `understood`, `moved`), and the [tests](../tests/README.md)
@@ -639,8 +644,8 @@ There are other ways, and most of them are better where they fit.
   the two apart. Then the next `replace` changes nothing, and names the connection and that cut: say it again once this
   one is over, or end that cut with `cleave drain`. It comes to that if the server, when it started again, had a
   connection with the same machine by the same port as the one before it. Linux chooses among 28,000, so it is rare,
-  unless the server always takes the same one. In our short trials it was so once, with a third version in a row
-  ([log](trials/67-release-0.2.3.log), the first `rows-four-1`).
+  unless the server always takes the same one. In our short trials it was so once, with release 0.2.2 and a third
+  version in a row ([all of them, in one table](trials/README.md#all-of-them-in-one-table)).
 - If somebody removes the original just when it is to start again, Cleave goes on trying to start it, and `cleave drain`
   does not come to an end either. We met this when we tidied up after a trial. The process that stays with it (`cleave
   settle --until-done`) has to be ended by hand then, and its journal in `/var/lib/cleave` deleted.
