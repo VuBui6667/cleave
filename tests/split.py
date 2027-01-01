@@ -1045,19 +1045,21 @@ def world_whole_beside():
 ASTRAY = "10.9.0.88"  # the other worker's own address, by which it takes part in the network of the machines
 
 
-def goes_astray(id, what):
+def goes_astray(id, what, *at):
     """What the other machine says to the copy comes by its worker's address, as long as that does not know where the copy
-    is. Only its first word comes as it should. What the copy says to that address the worker leads back."""
-    comes = f"chain comes {{ type filter hook prerouting priority -300; ip saddr {OTHER} tcp sport {DATA} tcp flags & syn == 0 counter ip saddr set {ASTRAY}; }}"
-    goes = f"chain goes {{ type filter hook postrouting priority 300; ip daddr {ASTRAY} ip daddr set {OTHER}; }}"
+    is. Only its first word comes as it should. What the copy says to that address the worker leads back. All of that is
+    done outside the copy, whose own network has only what really comes, and goes."""
+    tap = run(CLEAVE, "tap", id)
+    comes = f"chain comes {{ type filter hook forward priority 0; oifname {tap} ip saddr {OTHER} tcp sport {DATA} tcp flags & syn == 0 counter ip saddr set {ASTRAY}; }}"
+    goes = f"chain goes {{ type filter hook forward priority 1; iifname {tap} ip daddr {ASTRAY} ip daddr set {OTHER}; }}"
     run(*inside(id, "ip", "neigh", "replace", ASTRAY, "lladdr", hardware(OTHER), "dev", "eth0"))
-    run(*inside(id, "nft", f"table ip astray {{ {comes}; {goes}; }}"))
+    run(*at, "nft", f"table bridge astray {{ {comes}; {goes}; }}")
     talk = f"import socket; one = socket.create_connection(('{OTHER}', {DATA}), 9); one.sendall(b'{what}\\n'); print(one.recv(9))"
     asks = subprocess.Popen(inside(id, "python3", "-c", talk), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    heard = lambda: int(run(*inside(id, "nft", "list", "chain", "ip", "astray", "comes")).split("counter packets ")[1].split()[0])
+    heard = lambda: int(run(*at, "nft", "list", "chain", "bridge", "astray", "comes").split("counter packets ")[1].split()[0])
     came = wait(lambda: heard() > 1)
     time.sleep(0.5)
-    run(*inside(id, "nft", "delete table ip astray"))
+    run(*at, "nft", "delete table bridge astray")
     return came, asks.communicate(timeout=12)[0].splitlines()[-1]
 
 
@@ -1080,10 +1082,10 @@ def world_astray():
     same("a client whom the copy does not know any more hears so at once", [wait(lambda: bool(one.over), 4), one.over], [True, "Connection reset by peer"])
     clients.all.remove(one)
     same("it hears the answer later, and does not break off", goes_astray(copy(1), "near"), (True, "b'well'"))
-    same("nor when it is reached from another worker", [split("--to", "worker-1")[0], goes_astray(copy(2), "far")], [0, (True, "b'well'")])
+    same("nor when it is reached from another worker", [split("--to", "worker-1")[0], goes_astray(copy(2), "far", *elsewhere())], [0, (True, "b'well'")])
     same("each has been heard once", [words for words, _ in told], [["near"], ["far"]])
     time.sleep(11)
-    came, said = goes_astray(copy(2), "late")
+    came, said = goes_astray(copy(2), "late", *elsewhere())
     has("whoever is still unknown later hears so", said, "reset")
     same("and the clients have noticed nothing", clients.wrong(), [])
     for cut in (1, 2):
@@ -1117,7 +1119,8 @@ def world_known_before():
 
 def world_tells_all():
     print("== a copy is taken away whose server has begun something itself, and would begin it again at once")
-    there, told, clients = another(), [], world(8)
+    told, clients = [], world(8)
+    there = another()
     hears(there, told)
     has = lambda own: there(lambda: run("ss", "-Htn", "state", "established", "dst", own)).splitlines()
     again = f"import socket\nwhile True:\n    try:\n        one = socket.create_connection(('{OTHER}', {DATA}), 30); one.recv(1)\n    except OSError:\n        pass"
