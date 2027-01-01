@@ -96,7 +96,8 @@ new ones go to the original, and when nobody is connected to the copy any more i
 
 | | |
 | --- | --- |
-| `--to WORKER` | the copy moves there, live, and its clients come along |
+| `--to WORKER` | the copy moves to that worker, live, as soon as it has its clients |
+| `--there` | with `--to`: the copy is made on that worker, as `replace` does it, for when there is no room beside the original. It takes some ten seconds to make that ready, and clients who stay for less are gone by then. It is made beside the original if there is no room there either, if the machine has more than 2 GiB of memory, if it has more than 1 and a copy that is tried beforehand begins too late there, or if Virtax is older than 0.1.28 |
 | `--edge COMMAND` | with `--to`: whoever comes from outside, by a public port, gets to the copy without the original and its worker. COMMAND runs something as root on Virtax's ingress node, such as `"ssh ingress-0"`; once for each of them |
 | `--take 1/3` | a third leaves, not half |
 | `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |

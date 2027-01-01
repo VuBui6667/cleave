@@ -1,0 +1,58 @@
+== a copy on another worker, with and without a point that is kept there; two workers on one of GitHub's runners, 31 December 2026, 19:31 UTC
+vx 0.1.28, built from bb0563d86d3d49b924a08c09c78677dde611eddb.
+== a machine of 512M, with 60 MB in use
+ nothing kept there
+   a point, after 328 ms
+   a copy of it on worker-1 answers after 755 ms
+   a point, after 64 ms
+   a copy of it on worker-0 answers after 339 ms
+ kept there, five one after the other
+   a point, after 77 ms
+   it is kept on worker-1, after 10993 ms
+   a point, after 63 ms
+   it is kept on worker-1, after 9430 ms
+   a point, after 56 ms
+   it is kept on worker-1, after 9649 ms
+   a point, after 64 ms
+   it is kept on worker-1, after 9623 ms
+   a point, after 73 ms
+   it is kept on worker-1, after 9908 ms
+ and the next ones not
+   a point, after 56 ms
+   a copy of it on worker-1 answers after 294 ms
+   a point, after 66 ms
+   a copy of it on worker-1 answers after 299 ms
+   a point, after 67 ms
+   a copy of it on worker-0 answers after 267 ms
+   a point, after 90 ms
+   a copy of it on worker-0 answers after 277 ms
+   a point, after 81 ms
+   a copy of it on worker-1 answers after 354 ms
+== a machine of 2G, with 1500 MB in use
+ nothing kept there
+   a point, after 5074 ms
+   a copy of it on worker-1 answers after 5512 ms
+   a point, after 72 ms
+   a copy of it on worker-0 answers after 364 ms
+ kept there, five one after the other
+   a point, after 80 ms
+   it is kept on worker-1, after 15494 ms
+   a point, after 68 ms
+   it is kept on worker-1, after 9947 ms
+   a point, after 68 ms
+   it is kept on worker-1, after 9622 ms
+   a point, after 73 ms
+   it is kept on worker-1, after 9120 ms
+   a point, after 60 ms
+   it is kept on worker-1, after 9221 ms
+ and the next ones not
+   a point, after 66 ms
+   a copy of it on worker-1 answers after 574 ms
+   a point, after 68 ms
+   a copy of it on worker-1 answers after 562 ms
+   a point, after 80 ms
+   a copy of it on worker-0 answers after 368 ms
+   a point, after 88 ms
+   a copy of it on worker-0 answers after 377 ms
+   a point, after 85 ms
+   a copy of it on worker-1 answers after 606 ms

@@ -11,6 +11,7 @@ TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SAYS = {
     "README.md": [
         "With Cleave nobody needs that very machine any more after {FREE}",
+        "after {LED}, {LED_MOST} s in the middle, neither the original nor its worker has a part in",
         "In {F_SPAN} PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0",
         "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
         "With `cleave replace`, {P_N} times",
@@ -25,15 +26,16 @@ SAYS = {
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
         "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS, 30 December) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
-        "| the same before that, {A_DEATHS} times in the lab | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection |",
-        "Nobody waited longer than {WAIT_OTHERS} s in the first of these, except where",
-        "somebody waited for {LONGEST_MOST} s",
+        "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection |",
+        "Nobody waited longer than {WAIT_NEXT} s in the first of these, but for two things.",
+        "and somebody waited for {LONGEST_MOST} s",
+        "one client waited for {WAIT_OTHERS} s",
         "{OTHERS_CAME} came, and nobody was refused",
         "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
         "The new version comes {LATER} s later than if one just starts the machine again",
         "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
         "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
-        "its server has to live**, for {FREE}",
+        "server has to live**, and {LED} longer: {FREE}",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
     ],
     "tests/README.md": [
@@ -58,7 +60,8 @@ SAYS = {
         "| new versions that came | {VERSIONS} |",
         "| clients | {CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {ROWS} |",
-        "| the longest that one of them waited | {WAIT_OTHERS} s |",
+        "| the longest that one of them waited, but for one client | {WAIT_NEXT} s |",
+        "| that one client, by a fault that is understood now | {WAIT_OTHERS} s |",
         "just after the decision, and only the kernel was left to let in whoever comes new | {WAIT_TOLD} s |",
         "were held, and only the kernel was left to give them back after 11 s | {LONGEST_MOST} s |",
         "| times that a client went on with a copy | {MOVED}, held for {LONG_HELD} |",
@@ -77,9 +80,11 @@ SAYS = {
         "{A_ROWS} rows were written that somebody was told of",
         "| the original's, before the hold | {A_BEFORE} |",
         "| held, and nobody has them | {A_HELD} |",
-        "| decided for the copy, which is still there | {A_DECIDED} |",
-        "by way of the original's | {A_MOVED} |",
-        "| led directly, but for the last look | {A_DIRECT} |",
+        "| decided for the copy | {A_DECIDED} |",
+        "{A_AFTER} times it was decided already, and {A_AFTER_NOBODY} times of these nobody lost anything",
+        "nobody in {A_AFTER_NOBODY_NEXT} of the {A_AFTER}",
+        "| led there directly | {A_LED} |",
+        "| those who were held need it no more, and it is looked whether anybody does | {A_DIRECT} |",
         "it was {E_DEATHS} times in {E_MINUTES} minutes",
         "{E_LOST} times one of the {E_CLIENTS} clients lost his connection or got none",
         "In none of these {STEPS_ROUNDS} rounds anybody lost his connection or a row",
@@ -101,7 +106,7 @@ SAYS = {
         "| 1 GiB, 0.6 of it in use | 100 | {Z1_READY} | {Z1_HELD} | {Z1_WAIT} | {Z1_FREE} | {Z1_UP} |",
         "| 2 GiB, 1.6 of it in use | 100 | {Z2_READY} | {Z2_HELD} | {Z2_WAIT} | {Z2_FREE} | {Z2_UP} |",
         "| 4 GiB, 3.3 of it in use | 100 | {Z4_READY} | {Z4_HELD} | {Z4_WAIT} | {Z4_FREE} | {Z4_UP} |",
-        "| 100 | {ZC_READY} | {ZC_HELD} | {ZC_WAIT} | {ZC_FREE} | {ZC_UP} |",
+        "| the same, and 100 MiB of it are written anew in each second | 100 | {ZC_READY} | {ZC_HELD} | {ZC_WAIT} | {ZC_FREE}, but for its worker | {ZC_UP} |",
         "| 1 GiB | 5,000 | {ZM_READY} | {ZM_HELD} | {ZM_WAIT} | {ZM_FREE} | {ZM_UP} |",
         "| when the original was to be stopped, was to get what is new, was to start again | {D_AT} |",
         "| clients | {D_CLIENTS} |",
@@ -232,6 +237,16 @@ N |= {
     "F_WAIT_THERE": from_to(all_of(r"nobody waited longer than ([\d.]+) s", four)),
     "F_COMER": from_to(all_of(r"that one of them waited was ([\d.]+) s", four)),
 }
+# From the decision until the command says that nobody needs the original any more. Two lines before are not enough: that they
+# are led there, for the copy answers somebody directly only once it has heard him so, and that those who were held need it no
+# more, for somebody may have come just then.
+decided = r"([\d.]+) s  given to the copy(?:(?!\bgiven to the copy).)*?([\d.]+) s  nobody needs the original any more"
+names = sum((names for _, names in KINDS.values()), []) + four
+led = [float(need) - float(given) for name in names if name in trials for given, need in re.findall("(?s)" + decided, trials[name][1])]
+if len(led) != len(all_of(r"([\d.]+) s  given to the copy", names)):
+    wrong.append(f"only {len(led)} times nobody needed the original any more in the end")
+N["LED_MOST"] = f"{sorted(led)[len(led) // 2]:.1f}" if led else "nothing"
+N["LED"] = from_to(led, "{:.2f}")
 # More memory, more of it written all the time, and more clients.
 for kind, what in {"Z1": "memory-1", "Z2": "memory-2", "Z4": "memory-4", "ZC": "churn-4", "ZM": "many-5000"}.items():
     names = [f"{what}-1", f"{what}-2"]
@@ -289,7 +304,7 @@ N |= {
 # If all of Cleave is killed while everybody is held, only the kernel is left to give them back, after eleven seconds. And
 # if that is just after the decision only the kernel is left to let in whoever comes new, after three. How long did anybody
 # wait in the minutes that have no such round in them, nor just before or after?
-waits, waits_told, given_back = [], [], 0
+waits, waits_told, given_back, all_waits = [], [], 0, {}
 for name in long:
     lines = re.findall(r"(?m)^    ((?:minute|round) \d+: .*)", trials[name][1])
     minutes = [number for number, line in enumerate(lines) if line.startswith("minute")]
@@ -300,9 +315,13 @@ for name in long:
     beside, beside_told = ({one for number in some for one in [m for m in minutes if m < number][-1:] + [m for m in minutes if m > number][:2]} for some in (back, told))
     waited = {number: float(re.search(r"([\d.]+) s$", lines[number])[1]) for number in minutes}
     waits += [wait for number, wait in waited.items() if number not in beside | beside_told]
+    all_waits[name] = list(waited.values())
     waits_told += [wait for number, wait in waited.items() if number in beside_told - beside]
 N |= {"GIVEN_BACK": given_back} | {name: f"{math.ceil(max(some, default=0) * 10) / 10:.1f}" for name, some in (("WAIT_OTHERS", waits), ("WAIT_TOLD", waits_told))}
-N["LONGEST_MOST"] = N["LONGEST"].split()[-2] if long else "nothing"
+# The longest with everything of Cleave killed while they were held, and the longest that nothing explains, beside the next.
+most = lambda some: f"{math.ceil(max(some, default=0) * 10) / 10:.1f}"
+N["LONGEST_MOST"] = most([wait for name in long for wait in all_waits[name] if wait not in waits])
+N["WAIT_NEXT"] = most(sorted(waits)[:-1])
 # The original's worker has lost its power, each time after nobody needed the original any more, and has started anew.
 at = [stage for name in dies for stage in re.findall(r"(?m)^the worker, [\d.]+ s after nobody needed the original, at: (\w+)", trials[name][1])]
 starts = [start for name in dies for start in re.findall(r"killed: it is back after \d+ s, start (\w+)", trials[name][1])]
@@ -316,25 +335,40 @@ N |= {
     "D_WAIT": f"{max(all_of(r'nobody lost a connection; the longest wait was ([\d.]+) s', dies), default=0):.1f}",
     "D_VERSIONS": f"{sum(count - 1 for count in all_of(r'(\d+) versions of the server have answered', dies, int)):,}",
 }
-# And at any moment of the command, on twelve runners: how far it was, and who was cut off before the next time.
+# And at any moment of the command, on twelve runners: how far it was, and who was cut off by that. Whoever hears nothing any
+# more gives up half a minute later, when that worker has often been ended once more. So each of them is counted at the first
+# time that it was ended after he had asked. The log of before does not say this of each, so for what is compared with it all
+# are counted who were lost until the next time.
 seconds = lambda clock: sum(int(part) * weight for part, weight in zip(clock.split(":"), (3600, 60, 1)))
-PARTS = {"need the original no more": "DIRECT", "runs on": "MOVED", "given to the copy": "DECIDED", "held:": "HELD", "": "BEFORE"}
+PARTS = {"need the original no more": "DIRECT", "led there directly": "LED", "runs on": "MOVED", "given to the copy": "DECIDED", "held:": "HELD", "": "BEFORE"}
 any_moment = open(log(70), errors="replace").read()
-parts = {name: [] for name in PARTS.values()}
+parts, until_next = ({name: [] for name in PARTS.values()} for _ in range(2))
 for runner in re.split(r"(?m)^=== runner ", any_moment)[1:]:
     if "they are just those that somebody was told of" not in runner or ", 0 of them twice, " not in runner or not re.search(r"(?m)^rows-\d+: OK$", runner):
         wrong.append(f"the loss of power at any moment, runner {runner.split(',')[0]}: not right")
     deaths = [(seconds(clock), at) for clock, at in re.findall(r"(?m)^the worker, [\d.]+ s after it was begun, ([\d:]{8}), at: ?(.*)$", runner)]
-    lost = [seconds(clock) for clock in re.search(r"(?m)^    at ((?:[\d:]{8} ?)+)", runner)[1].split()]
+    cut = [0] * len(deaths)
+    for clock, why in re.findall(r"(?m)^    LOST at ([\d:]{8}) port \S+ (.*)$", runner):
+        end = seconds(clock)
+        begin = end - (30 if "timed out" in why else int((re.search(r", (\d+) s after it had got", why) or [0, 0])[1]))
+        until = [number for number, (at, _) in enumerate(deaths) if at <= end + 1]
+        cut[next((number for number in until if deaths[number][0] >= begin - 1), until[-1])] += 1
+    gone = [seconds(clock) for clock in re.search(r"(?m)^    at ((?:[\d:]{8} ?)+)", runner)[1].split()]
     for (begin, at), (end, _) in zip(deaths, deaths[1:] + [(math.inf, "")]):
-        parts[next(name for word, name in PARTS.items() if word in at)].append(sum(begin <= one < end for one in lost))
+        until_next[next(name for word, name in PARTS.items() if word in at)].append(sum(begin <= one < end for one in gone))
+    for (_, at), many in zip(deaths, cut):
+        parts[next(name for word, name in PARTS.items() if word in at)].append(many)
 N |= {
-    "A_DEATHS": sum(map(len, parts.values())),
+    "A_DEATHS": f"{sum(map(len, parts.values())):,}",
     "A_LOST": f"{sum(map(sum, parts.values())):,}",
     "A_CLIENTS": f"{count(r'    ([0-9,]+) clients in', [any_moment]):,}",
     "A_ROWS": f"{count(r': ([0-9,]+) rows, each of them said', [any_moment]):,}",
     "A_VERSIONS": f"{count(r'([0-9,]+) versions of the server have answered', [any_moment]) - any_moment.count(chr(10) + '=== runner '):,}",
-} | {f"A_{name}": f"{len(some)} | {sum(some):,} | {sorted(some)[len(some) // 2]} | {some.count(0)}" for name, some in parts.items()}
+} | {f"A_{name}": f"{len(some)} | {some.count(0)} | {sum(some):,}" for name, some in parts.items()} | {
+    "A_AFTER": sum(len(parts[name]) for name in ("DECIDED", "MOVED", "LED", "DIRECT")),
+    "A_AFTER_NOBODY": sum(parts[name].count(0) for name in ("DECIDED", "MOVED", "LED", "DIRECT")),
+    "A_AFTER_NOBODY_NEXT": sum(until_next[name].count(0) for name in ("DECIDED", "MOVED", "LED", "DIRECT")),
+}
 # The same as the long ones on a bad network, and in the lab where the original's worker dies once nobody needs it.
 def runners(number, what):
     all = re.split(r"(?m)^=== runner ", open(log(number), errors="replace").read())[1:]
