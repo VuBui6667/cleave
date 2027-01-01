@@ -3214,8 +3214,8 @@ for _step in ("created", "taught", "checked"):
     globals()[f"world_there_{_step}"] = lambda step=_step: there_undone(step)
 
 
-def world_there_early():
-    print("== a copy on another worker says something to those whom it is to have, long before that is decided")
+def there_early(take, its):
+    print(f"== a copy on another worker says something to those whom it is to have, long before that is decided: {take} of them" + ("" if its == 6 else ", and the original still speaks to the others"))
     world(0)
     asks = [socket.create_connection((ORIGINAL, PORT)) for _ in range(6)]
     for one in asks:
@@ -3227,10 +3227,10 @@ def world_there_early():
     for one in asks:
         one.sendall(b"8\n")
     time.sleep(0.1)
-    ended, said = split("--take", "1/1", "--to", "worker-1", "--there", "--first", "sleep 2.5")
+    ended, said = split("--take", take, "--to", "worker-1", "--there", "--first", "sleep 2.5")
     run("nft", "delete table ip deaf")
     same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
-    same("it was made there", ["the copy runs on worker-1" in said, "beside the original" in said], [True, False])
+    same("it was made there", [said.count("the copy runs on worker-1"), "beside the original" in said], [1, False])
     for one in asks:
         one.sendall(b"9\n")
     heard = []
@@ -3239,9 +3239,13 @@ def world_there_early():
         while text.count(b"\n") < 2:
             text += one.recv(200) or b"over\nover\n"
         heard.append(text.split(b"\n")[-2].split()[1].decode())
-    same("nobody has told it that there is no such connection", count(dict(enumerate(heard))), {copy(): 6})
+    same("nobody has told it that there is no such connection", count(dict(enumerate(heard))), {copy(): 6} if its == 6 else {"original": 6 - its, copy(): its})
     same("it can end", cleave("drain", 1, "--within", 0)[0], 0)
     settled()
+
+
+world_there_early = lambda: there_early("1/1", 6)
+world_there_early_half = lambda: there_early("1/2", 3)
 
 
 def world_there_not_reached():
