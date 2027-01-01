@@ -334,6 +334,8 @@ def run(*words, check=True, **more):
 
 def all_are_held():
     """Everything is made ready once the machine keeps its address, and then it is asked again whom it has."""
+    if not os.path.exists(f"{PLAY}/calls"):
+        return False
     with open(f"{PLAY}/calls") as calls:
         asked = [line for line in calls if re.search(" clients (keep|choose|again) ", line)]
     return bool(asked) and " clients keep " not in asked[-1]
@@ -5056,8 +5058,13 @@ def world_replace_keeps_lost():
     same("that is an error", [ended, "the copy is gone, and who was there with it" in said], [1, True])
     same("the original has whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
     same("with a connection of its own", [wait(lambda: data.all[-1].many > 20), len(data.all)], [True, 2])
-    result("the others hear that it is over", wait(lambda: all(one.over for one in clients.all + inner.all), 40), [one.over for one in clients.all + inner.all])
-    result("and so does the other machine", wait(lambda: data.all[0].over, 30), data.all[0].over)
+    others = clients.all + inner.all + data.all[:1]
+    for one in others:  # it was switched off, and told nobody: whoever only waits hears nothing, until he says something
+        try:
+            one.over or one.sock.sendall(b"is there anybody\n")
+        except OSError:
+            pass
+    result("the others hear that it is over, and so does the other machine", wait(lambda: all(one.over for one in others), 40), [one.over for one in others])
     ends_well(come, "other")
 
 
