@@ -25,20 +25,11 @@ may save somebody else's.
 - **A point costs as much as was written since the last one.** Only the first one saves all of the memory; the fiftieth
   is as fast as the second. Under load we capture several times while everything runs, until a capture gets no shorter,
   and only then stop anything.
-- **A copy on another worker starts late, unless the point is kept there** (0.1.24, 0.1.28). It first brings the point's
-  memory from the pool, all of it. With a machine of 512 MB, of which it used 100, we made three points one after the
-  other, and two copies of each. Those beside the original answered after 0.2 to 0.3 s, and those on the other worker
-  after 0.9, 1.5 and 1.8 s ([log](trials/32-virtax-0.1.24.log)). Since 0.1.28 `vx point pin POINT --on WORKER` keeps a
-  point there. The next one of the same machine need not be kept: with one kept before, copies of a small machine
-  answered on the other worker after 0.29 to 0.35 s, and beside the original after 0.27 s. With 1.5 GB in use it is 0.56
-  to 0.61 s, and 0.37 s beside it. Without a point that is kept there these two took 0.8 and 5.5 s
-  ([log](trials/72-virtax-0.1.28.log)). So `split` and `replace` make the copy where it is to be. A point is there after
-  nine to eleven seconds as a rule, if it is asked for just after another one, however little is new in it: it seems
-  that Virtax looks for new ones every ten. And it is not removed for as long as it is to be kept somewhere: `vx point
-  unpin` first.
-- **A machine takes nothing that bears its own address as the sender** (Linux). A copy still has the original's address,
-  so whatever the original says to it is dropped by its kernel, a `ping` too. If one wants to know whether a copy is
-  reached it has to be asked by another address, or answer before its kernel sees the question.
+- **A copy on another worker starts late** (0.1.24). It first brings the point's memory from the pool, all of it. If
+  somebody waits for the copy, it is better made beside the original and then moved, live. With a machine of 512 MB, of
+  which it used 100, we made three points one after the other, and two copies of each. Those beside the original
+  answered after 0.2 to 0.3 s, and those on the other worker after 0.9, 1.5 and 1.8 s
+  ([log](trials/32-virtax-0.1.24.log)). So `split` and `replace` make the copy beside the original.
 - **The extra addresses of a copy are gone.** Its init gives the network card the new address only. What is on the
   loopback stays, and connections live on through it.
 - **For some ten milliseconds a copy has no network, while its programs run** (0.1.27). Its init takes the card down,
@@ -73,10 +64,6 @@ may save somebody else's.
 - A tap's name is the prefix and a hash of machine and net, cut at 15 characters, the kernel's limit. Nothing promises
   that it stays so.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
-- **What has just been started may be stopped again** (0.1.28). On a bad network we had a machine stopped and started,
-  and it ran. When we wanted to do something in it a moment later its phase was `stopped`, though nobody had asked for
-  that any more. That was once in 982 rounds. We believe that an order from before was still on its way, and have not
-  proved it. Whoever starts a machine to use it looks once more whether it still runs.
 - `vx machine move`, `get` and the others want a machine's id. With its name they answer "no such machine" (0.1.23).
 - While a machine moves, its memory is there twice. On a small host that is easily more than there is.
 - A pool in a file on the worker's disk only grows. What is removed is used again, but the file does not shrink.

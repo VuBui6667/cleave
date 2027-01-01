@@ -22,7 +22,8 @@ struct ends {
 	__be32 original;
 	__be32 own;
 	__u8 original_mac[ETH_ALEN];
-	__u8 pad[2];
+	__u8 heard; // somebody has come
+	__u8 pad;
 	__u64 known; // by then every worker knows where the copy is
 };
 
@@ -115,6 +116,7 @@ static __always_inline int come_directly(struct __sk_buff *skb, struct headers *
 	if (headers->tcp.rst && !(flags_of(headers) & DECIDED))
 		return TCX_DROP;
 	path->directly = DOES;
+	between->heard = 1;
 	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
 													 TCX_NEXT;
 }
@@ -146,6 +148,7 @@ int far_in(struct __sk_buff *skb)
 			is.port = within.tcp.source;
 			is.door = within.tcp.dest;
 			learn(headers->ip.id, &is);
+			between->heard = 1;
 		} else if (!is_plain(&within.ip, IPPROTO_ICMP)) {
 			return TCX_NEXT;
 		}
@@ -160,6 +163,10 @@ int far_in(struct __sk_buff *skb)
 	if (!client || client->door != headers->tcp.dest)
 		return TCX_NEXT;
 	is = *client;
+	// The valve sends nobody here before it is decided that he is the copy's. By the same way
+	// the original's kernel only says that it knows no such connection.
+	if (!headers->tcp.rst)
+		between->heard = 1;
 	path = bpf_map_lookup_elem(&WAYS, &is);
 	if (path && path->directly == DOES)
 		path->directly = MAY;

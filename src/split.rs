@@ -65,6 +65,9 @@ const TO_ANSWER: Duration = Duration::from_secs(1);
 const MUCH: u64 = 1 << 30;
 /// If it takes longer than that it is made beside the original, and moves.
 const IS_SOON: Duration = Duration::from_secs(2);
+/// To make that ready takes ever longer the more there is, and that worker has to hold the memory
+/// once more meanwhile. With more than this the copy is made beside the original at once, and moves.
+const TOO_MUCH: u64 = 2 << 30;
 /// How often it is tried to move a copy for which there was no room on the other worker.
 const TO_MOVE: Duration = Duration::from_secs(30);
 /// How long it may take to say so.
@@ -101,6 +104,10 @@ pub struct Order {
     /// when the machine's own has no room. They come to it by way of the original
     #[arg(long, value_name = "WORKER")]
     to: Option<String>,
+    /// The copy is made on that worker, and never needs room beside the original. It
+    /// takes some ten seconds to make that ready, and whoever leaves is held for longer
+    #[arg(long, requires = "to")]
+    there: bool,
     /// How to run a command on Virtax's ingress node, such as "ssh ingress-0".
     /// Whoever comes from outside, by a public port, is led to the copy from there:
     /// without the original, and without its worker. Once for each ingress node
@@ -141,6 +148,7 @@ impl Order {
             first: None,
             then: None,
             to: Some(order.to.clone()),
+            there: true,
             edge: order.edge.clone(),
             worker: order.worker.clone(),
             without: order.without.clone(),
@@ -257,7 +265,7 @@ pub struct Away {
     /// Nothing leads to the copy any more, and it is being removed, or that is done. By now its
     /// address and its ports may be those of another copy, and nothing is to be said of them.
     #[serde(default)]
-    cleared: bool,
+    pub cleared: bool,
 }
 
 impl Away {
@@ -597,7 +605,16 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         .flatten()
         .context("giving the machine its address a second time")?;
     let mut point = capture_until_short(id, name)?;
-    let mut to = order.to.as_deref();
+    // To make it ready there takes a while. If only some leave few of them may be left then.
+    let mut to = order.to.as_deref().filter(|_| order.there);
+    if to.is_some() && machine.memory > TOO_MUCH {
+        clock.say(format_args!(
+            "it has more than {} GiB of memory: its copy is made here, and moves",
+            TOO_MUCH >> 30
+        ));
+        to = None;
+    }
+    let wanted = to;
     to = to.filter(|worker| vx::keep_on(&point, worker, LONG).is_ok());
     if to.is_some() {
         // Meanwhile much may have been written.
@@ -608,6 +625,9 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
     {
         to = to.filter(|_| begins_soon(clock, machine, name, &point, worker));
         capture_until_short(id, name)?;
+    }
+    if wanted.is_some() && to.is_none() {
+        let _ = vx::keep_nowhere(name); // or it is given up with all else
     }
     let mut there = to.map(There::on);
     clock.say("ready to hold");
@@ -1166,7 +1186,14 @@ fn hand_over(
         // From the first moment on it is reached by the way that leads everywhere.
         let ways = valve::leads_there(cut.number, copy.address)?;
         let direct = there.told(cut)?;
-        teach(&cut.work.split, &copy.id, copy.address, &ways, &direct)?;
+        teach(
+            &cut.work.split,
+            &copy.id,
+            copy.address,
+            &ways,
+            &direct,
+            true,
+        )?;
         step("taught");
     }
     if let Some(first) = &order.first {
@@ -1268,19 +1295,20 @@ fn tell(cut: &Cut, away: &Away, copy: &str, within: Duration) -> Result<bool> {
     let all = ways::understand(cut.number, within)?;
     step("understands");
     let own = Given::of(cut.number)?.address;
-    teach(away, copy, own, &all, &HashSet::new())?;
+    teach(away, copy, own, &all, &HashSet::new(), false)?;
     step("understood");
     ways::take(cut.number)
 }
 
 /// Tells a copy the ways by which it is reached, and who may come directly as well. From now on it
-/// answers by them.
+/// answers by them. One that is hushed speaks by its own address as soon as somebody has come.
 fn teach(
     away: &Away,
     copy: &str,
     own: Ipv4Addr,
     ways: &[(Flow, u16)],
     direct: &HashSet<Flow>,
+    hushed: bool,
 ) -> Result<()> {
     let line = |(flow, way): &(Flow, u16)| {
         let directly = if direct.contains(flow) {
@@ -1297,7 +1325,8 @@ fn teach(
         &all.join("\n"),
     )?;
     let (address, own) = (away.doors.address.to_string(), own.to_string());
-    let go = ["go-far", &away.place, "--address", &address, "--own", &own];
+    let mut go = vec!["go-far", &away.place, "--address", &address, "--own", &own];
+    go.extend(hushed.then_some("--hushed"));
     away.ask(copy, LONG, &go)??;
     Ok(())
 }

@@ -110,7 +110,7 @@ run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine 
 
 docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
-there asks "$ADDRESS" $KIND $((60 * TIMES)) /asks $((TIMES + 1)) >"$R/asks" 2>&1 & CROWD+=($!)
+there asks "$ADDRESS" $KIND $((90 * TIMES)) /asks $((TIMES + 1)) >"$R/asks" 2>&1 & CROWD+=($!)
 sleep 12; BEGINS=$(now)
 if [ -n "${BEHIND:-}" ]; then
     there long "$ADDRESS" "$OPEN" >"$R/long" 2>&1 & LONG=$!; sleep 1

@@ -264,6 +264,15 @@ struct {
 	__type(value, struct other);
 } OWNS SEC(".maps");
 
+// The taps of originals that have started again, each once the valve there has been told what
+// every copy of it has with others.
+struct {
+	__uint(type, BPF_MAP_TYPE_LRU_HASH);
+	__uint(max_entries, 1024);
+	__type(key, __u32);
+	__type(value, __u32);
+} KNOWS SEC(".maps");
+
 // The taps of copies that are machines of their own by now, and their addresses.
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
@@ -844,6 +853,21 @@ static __always_inline int says_nothing(struct __sk_buff *skb, struct headers *h
 	return owner == NOBODY ? NOT_NOW : NO_MORE;
 }
 
+// The original says something that is nobody else's. If it begins with that, and the valve would
+// know of a copy's connection with the same two ends, this is written there.
+static __always_inline int as_its_own(struct __sk_buff *skb, struct headers *headers)
+{
+	__be16 was = headers->ip.id, is = NOBODY_ELSE;
+	__u32 tap = skb->ifindex;
+
+	if (!begins(headers) || was == is || !bpf_map_lookup_elem(&KNOWS, &tap))
+		return TCX_NEXT;
+	return bpf_l3_csum_replace(skb, offsetof(struct headers, ip.check), was, is, sizeof(is)) ||
+			       bpf_skb_store_bytes(skb, offsetof(struct headers, ip.id), &is, sizeof(is), 0) ?
+		       TCX_DROP :
+		       TCX_NEXT;
+}
+
 // The original has started again, and says something on a connection of its own. If
 // that has both ends of one of the copy's it goes by another port from its first
 // segment on, and stays there when the copy's is over.
@@ -863,7 +887,7 @@ static __always_inline int by_another_port(struct __sk_buff *skb, struct headers
 		other = *known;
 	} else {
 		if (!is_new)
-			return TCX_NEXT;
+			return as_its_own(skb, headers);
 		if (!begins(headers))
 			return TCX_DROP;
 		for (int tries = 0; tries < 16 && !other.port; tries++) {
@@ -895,15 +919,17 @@ int original_out(struct __sk_buff *skb)
 		return says_nothing(skb, NULL) ? TCX_DROP : TCX_NEXT;
 	cut = said_on(headers, &id, &has);
 	// If it has started again since then this is another connection, and its own.
-	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER)
-		listen_out(headers);
-	if (!cut) {
-		int what = says_nothing(skb, headers);
+	if (!cut || cut->owner == ORIGINAL || cut->is & IS_ANOTHER) {
+		int what;
 
-		if (what == NOT_NOW)
-			return not_now_here(skb, headers);
-		return what == NO_MORE ? TCX_DROP : by_another_port(skb, headers, 0);
+		listen_out(headers);
+		// It may leave with a later copy by now, whoever else has the same two ends.
+		what = says_nothing(skb, headers);
+		if (what)
+			return what == NOT_NOW ? not_now_here(skb, headers) : TCX_DROP;
 	}
+	if (!cut)
+		return by_another_port(skb, headers, 0);
 	switch (cut->owner) {
 	case ORIGINAL:
 		saw(skb, id, ORIGINAL_SAID);

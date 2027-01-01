@@ -96,7 +96,7 @@ new ones go to the original, and when nobody is connected to the copy any more i
 
 | | |
 | --- | --- |
-| `--to WORKER` | the copy is made on that worker. If there is no room, or it begins too late there, or Virtax is older than 0.1.28, it is made beside the original, and moves there, live, with its clients |
+| `--to WORKER` | the copy moves there, live, and its clients come along |
 | `--edge COMMAND` | with `--to`: whoever comes from outside, by a public port, gets to the copy without the original and its worker. COMMAND runs something as root on Virtax's ingress node, such as `"ssh ingress-0"`; once for each of them |
 | `--take 1/3` | a third leaves, not half |
 | `--peer ADDRESS:PORT` | only this client leaves, and all who come later go to the original |

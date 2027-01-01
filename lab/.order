@@ -1,4 +1,47 @@
-set -uo pipefail; . ~/virtax/env
-cargo build --release 2>&1 </dev/null | tail -1
-sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave
-cd lab; APART=1 FEW=1 OVER=2 YOUNG=1 LOOK=1 OF=rows REPLACE=1 ./long.sh hunt-1 55 </dev/null 2>&1 | tail -c 900000
+set -u
+[ -x /usr/local/bin/cleave ] && [ -z "${AGAIN:-}" ] || { cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/; }
+. lab/here.sh
+L=cleave-lab=hop PY=docker.io/library/python:3.13-alpine
+W=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][0]') O=$(vx node list --json | jq -r '[.members[] | select(.kind == "worker") | .name][1]')
+NET=$(vx network create --name hop --label $L --json | jq -r .id)
+D=$(vx disk from-image $PY --name "of hop" --label $L --json | jq -r .id); vx disk wait $D >/dev/null
+m() { local d; d=$(vx disk copy $D --name $1 --label $L --json | jq -r .id); vx disk wait $d >/dev/null; vx machine create $d --name $1 --label $L --on $2 --cpus 1 --memory 256M --net eth0=$NET --wait --json --command sh -- -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /it.py' | jq -r .id; }
+S=$(m server $W); A=$(m near $W); B=$(m far $O)
+give $S /it.py <<'P'
+import os, socket, threading, time
+door = socket.create_server(("0.0.0.0", 7000)); all = []
+def go():
+    while True:
+        one, peer = door.accept(); one.recv(100); one.sendall(b"welcome\n"); all.append(one)
+threading.Thread(target=go, daemon=True).start()
+while not os.path.exists("/go"): time.sleep(0.02)
+for one in all:
+    try: one.sendall(b"hello from %s at %.3f\n" % (open("/proc/sys/net/ipv4/conf/all/arp_announce").read().strip().encode(), time.time()))
+    except OSError as error: print(error, flush=True)
+time.sleep(1000)
+P
+TO=$(address $S)
+for c in $A $B; do give $c /it.py <<P
+import socket, threading, time
+def go(n):
+    one = socket.create_connection(("$TO", 7000)); one.sendall(b"hi\n"); one.recv(100)
+    print(n, "waits", one.getsockname(), flush=True)
+    text = one.recv(200); print(n, "heard", text, "at %.3f" % time.time(), flush=True)
+time.sleep(1)
+for n in range(2): threading.Thread(target=go, args=(n,)).start()
+P
+done
+run $S touch /ready; sleep 1; run $A touch /ready; run $B touch /ready; sleep 4
+vx machine logs $A; vx machine logs $B
+echo "addresses: server $TO, near $(address $A), far $(address $B)"
+run $S cat /proc/net/arp; run $S cat /proc/net/route; run $S ip addr show eth0
+TAP=$(sudo cleave tap $S 2>/dev/null || ip -br link | grep -i $(echo $S | tail -c 5) | head -1); echo "tap $TAP"; ip -br link | head -20
+(sudo timeout 60 tcpdump -eni any "tcp port 7000" >/tmp/seen 2>/dev/null &)
+as_root split $S --port 7000 --take 1/1 --to $O --there 2>&1 | cut -c1-200
+sudo -E cleave show 2>&1 | head -20
+C=$(vx machine list --json | jq -r --arg s $S --arg a $A --arg b $B '.machines[] | select(.id != $s and .id != $a and .id != $b) | select(.name | startswith("cleave-")) | .id' | head -1); echo "copy $C"
+date +%s.%N; run $C touch /go; sleep 4
+echo "== who has heard"; vx machine logs $A; vx machine logs $B
+sudo cleave show 2>&1 | head -24
+grep -v "length 0" /tmp/seen | tail -30
+echo "== all"; tail -60 /tmp/seen

@@ -40,7 +40,7 @@
 # BADLY=1: whatever goes from one of the three nodes to another comes some milliseconds late, each time by another while, so
 # that one packet overtakes the other. One of 200 does not come at all, and one of 500 twice. And about every half minute one
 # of the nodes hears nothing of the others for up to three seconds, nor they of it. If the command gives up then, and leaves
-# everything as it was, that is right too, and is counted.
+# everything as it was, that is right too, and is counted. SILENT=20: it hears nothing for three seconds up to so many.
 # OVER=2: the next round begins as soon as what is new serves, though up to so many older copies are there still, each with those who
 # came by its version. They go by themselves when these have left. If what is to be handed over has the same two ends as something
 # that an older copy still has, the command changes nothing and says so, and that is counted too.
@@ -249,7 +249,7 @@ cuts() {
     local node
     while sleep $((20 + RANDOM % 20)); do
         node=$((RANDOM % 2 * 2)); is_now $node 2 "loss 100%"; echo one >>"$R/cuts"
-        sleep "$((RANDOM % 3)).$((RANDOM % 10))"; is_now $node 2 "$AS_A_RULE"
+        sleep "$([ -z "${SILENT:-}" ] && echo $((RANDOM % 3)) || echo $((3 + RANDOM % (SILENT - 3)))).$((RANDOM % 10))"; is_now $node 2 "$AS_A_RULE"
     done
 }
 : >"$R/cuts"; [ -z "${BADLY:-}" ] || { badly && sudo tc qdisc show | grep -q netem || { echo "$NAME: NO TRIAL: the network is as good as before"; exit 1; }; cuts & CUTS=$!; ping -c 40 -i 0.05 -q 192.168.77.3 | tail -n 2 | sed 's/^/    /'; }

@@ -167,6 +167,18 @@ static __always_inline int answers(struct headers *headers)
 	return headers->tcp.ack && (headers->tcp.syn || (headers->tcp.rst && !headers->tcp.seq));
 }
 
+// It says how far its sender has heard the other end, and nothing else.
+static __always_inline int only_hears(struct headers *headers)
+{
+	return headers->tcp.ack && !headers->tcp.syn && !headers->tcp.rst &&
+	       next_after(headers) == bpf_ntohl(headers->tcp.seq);
+}
+
+// An original that has started again begins something, and no copy has a connection of the same
+// two ends: so says the valve, which knows them all, to whoever leads the other end's answers. It
+// says so by the number of the IP header. Nobody asks for that in a segment so short.
+#define NOBODY_ELSE bpf_htons(0xc1ea)
+
 // Something that looks like chance, and is the same when it is said again.
 static __always_inline __u32 mixed(__u32 what)
 {

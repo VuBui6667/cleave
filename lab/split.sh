@@ -32,7 +32,7 @@
 # BOTH=1, with a STEP while everybody is held: the process that stays is killed as well, and nobody is left who could
 # decide. The kernel does it.
 # WATCH: no trial, but the page of watch.py, with these words for it.
-# TO=1: the copy goes to another worker, if the cluster has one.
+# TO=1: the copy goes to another worker, if the cluster has one. THERE=1, with it: it is made there.
 # TIMES: how often it divides. ONE=1: only one of the clients leaves.
 # For sums also: OUTSIDE=1: they are on no network of Virtax, and come by a
 # public port; only on our runner. THEN=pause: the copy is paused for five
@@ -290,7 +290,7 @@ fi
 [ -z "${ONE:-}" ] || SPLIT="--peer $(address "$CLIENT"):$(run "$CLIENT" cat "$W/1.seen" | jq -r '.by? // empty' 2>/dev/null | head -n 1) ${SPLIT:-}"
 BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
-    [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER")
+    [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER" ${THERE:+--there})
     [ -z "${EDGE:-}" ] || WORDS+=(--edge "$INGRESS")
     HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${SICK:+; rm -f /ready}" ${SICK:+--within 20}); }
     echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"

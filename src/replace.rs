@@ -522,6 +522,7 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
     loop {
         if valve::has_another(&away.tap, cut.number)? {
             let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
+            valve::knows_all(&away.tap)?;
             step("guarded");
             // Nobody comes to the copy by way of a worker that has started again.
             if before > 0 && !away.is_alone() {
@@ -535,6 +536,7 @@ fn start(cut: &Cut, away: &Away) -> Result<()> {
         if starts.is_finished() {
             if valve::is_here(&away.tap) {
                 guard.put(&away.tap, cut.number, &split::replaced(cut))?; // the same as before
+                valve::knows_all(&away.tap)?;
                 break;
             }
             if runs.get_or_insert_with(Instant::now).elapsed() > TO_APPEAR {
@@ -612,9 +614,12 @@ fn begun(order: &Order, clock: &Clock) -> Result<Option<u32>> {
     let begun = Instant::now();
     let mut all = loop {
         let all = cut::of(&machine);
-        // It serves, and whoever stays with it is about to say so at the edge.
-        let next = all.last().and_then(|cut| cut.work.split.next.as_deref());
-        if !next.is_some_and(Next::is_news) || begun.elapsed() > TO_BE_KNOWN {
+        // It serves, and whoever stays with it is about to say so at the edge. Or the last of
+        // those with the copy has gone just now, and what there was for them goes as well.
+        let last = all.last().map(|cut| &cut.work.split);
+        let next = last.and_then(|away| away.next.as_deref());
+        let is_soon = next.is_some_and(Next::is_news) || last.is_some_and(|away| away.cleared);
+        if !is_soon || begun.elapsed() > TO_BE_KNOWN {
             break all;
         }
         thread::sleep(Duration::from_millis(200));

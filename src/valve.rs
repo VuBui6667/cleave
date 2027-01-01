@@ -38,7 +38,8 @@ const SPOKEN: &str = "SPOKEN";
 const LEAVES: &str = "LEAVES";
 const BESIDE: &str = "BESIDE";
 const OTHERS: &str = "OTHERS";
-const MAPS: [&str; 15] = [
+const KNOWS: &str = "KNOWS";
+const MAPS: [&str; 16] = [
     FLOWS,
     CUTS,
     SEEN,
@@ -52,6 +53,7 @@ const MAPS: [&str; 15] = [
     BESIDE,
     OTHERS,
     "OWNS",
+    KNOWS,
     ways::WAYS,
     ways::FARS,
 ];
@@ -452,6 +454,14 @@ pub fn speaks_again(cut: u32) -> Result<()> {
     for (door, _) in all.iter().filter(|(_, with)| *with == cut) {
         doors.remove(door)?;
     }
+    Ok(())
+}
+
+/// The valve on this tap has been told what every copy of its machine has with others. So whatever
+/// the original begins there is nobody else's, and whoever leads the answers may be told so.
+pub fn knows_all(tap: &str) -> Result<()> {
+    let _turn = turn()?;
+    table::<u32, u32>(KNOWS)?.insert(&index(tap)?, &1, 0)?;
     Ok(())
 }
 

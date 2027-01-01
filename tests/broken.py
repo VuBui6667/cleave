@@ -65,7 +65,7 @@ part, parts = map(int, arguments.part.split("/"))
 
 
 def run(*words, **more):
-    return subprocess.run(words, capture_output=True, text=True, errors="replace", **more)
+    return subprocess.run(words, capture_output=True, text=True, errors="replace", env=os.environ | {"ONCE": "1"}, **more)
 
 
 def fails(test, tree):
