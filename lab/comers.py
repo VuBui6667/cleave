@@ -68,6 +68,8 @@ class Visit:
         global longest
         now = time.monotonic()
         longest = max(longest, now - self.last)
+        if now - self.last > 5:
+            print(f"    LOST at {time.strftime('%T', time.gmtime())} port {by or self.by}: waited {now - self.last:.2f} s", flush=True)
         if now - self.last > 12:
             print(f"    WAITED until {time.strftime('%T', time.gmtime())} port {by or self.by}: {now - self.last:.2f} s for {f'a connection, and asked {asked} times' if asked else 'an answer'}", flush=True)
         self.last, self.by = now, by or self.by

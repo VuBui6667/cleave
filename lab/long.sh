@@ -112,7 +112,7 @@ answers)
     give "$SERVER" /model.gguf <"$LAB/$FILE"
     ready() { run "$SERVER" curl -sf http://127.0.0.1:8080/health; } ;;
 rows)
-    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${AIM:-}" ] || WHO=(all "")
+    MANY=${MANY:-16} PORT=3000 WHO=(command second all command all ""); [ -z "${AIM:-}" ] || WHO=(all ""); [ -z "${CATCH:-}" ] || WHO=(command second "")
     # What the command does, and what is done when everybody is with the copy, which is not the command's any more.
     FIRST=(journal ready silent held captured created taught checked given speaks led direct) THEN=(left stopped started guarded new up)
     # A Virtax before 0.1.28 cannot bring a point to another worker beforehand, so there the copy is made here, and moves.
@@ -228,6 +228,12 @@ look() {
     for node in here worker-1 ingress-0; do
         echo "--- segments at: $node, of port ${port:=1}"
         for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump.here -nn -S -tttt -r "$one" "port $port" 2>/dev/null; done | cut -d' ' -f2- | tail -n 200
+        from=$(sed -n 's/^    LOST at \([0-9:]*\) port [0-9]*: waited \([0-9]*\).*/\1 \2/p' "$R/heard" | head -n 1)
+        if [ -n "$from" ]; then
+            first=$(date -u -d "${from% *} UTC - $((${from#* } + 2)) seconds" +%T) then=$(date -u -d "${from% *} UTC - $((${from#* } - 4)) seconds" +%T) near=$(date -u -d "${from% *} UTC - 3 seconds" +%T)
+            echo "--- segments at: $node, with the database or the clients, from $first to $then, and from $near"
+            for one in $(ls -tr "$R/seen-$node"*); do sudo env TZ=UTC tcpdump.here -nn -S -tttt -r "$one" "port 5432 or port 3000" 2>/dev/null; done | cut -d' ' -f2- | awk -v a="$first" -v b="$then" -v c="$near" '($1 >= a && $1 <= b) || $1 >= c' | cut -c1-190 | head -n 9000
+        fi
         echo "--- segments at: $node, that begin, end or break off something, since $since"
         for one in $(ls -tr "$R/seen-$node"*); do sudo tcpdump.here -nn -S -tttt -r "$one" "tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0" 2>/dev/null; done | cut -d' ' -f2- | awk -v since="$since" '$1 >= since' | cut -c1-170 | tail -n 1500
     done
