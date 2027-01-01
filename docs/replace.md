@@ -395,6 +395,29 @@ need the original's worker for some seconds longer, as the table shows. And with
 other worker had no room for the copy, as in this lab the two share the 16 GiB of one computer. Then `replace` says that
 the original's worker is needed still, and moves the copy as soon as there is room.
 
+**Above 2 GiB the copy takes another way, and so that is tried as well.** It is made beside the original, behind a
+fence, everybody is given to it there, and then Virtax moves it to the other worker while it serves them. So there are
+steps that the trials above do not have. The same PostgREST as [above](#again-and-again-and-killed-at-any-moment), in a
+machine of 2.5 GiB, 1.8 of them full, got new versions on twelve runners for 50 minutes each
+([log](trials/75-release-0.2.4-above-2-gib.log)):
+
+| | |
+| --- | --- |
+| rounds | 781 |
+| in so many something was killed | 710 |
+| of these at one of the 21 steps, in turn | 403 |
+| and at one of the five between the decision and when nobody goes by way of the original any more | 104 |
+| new versions that came | 519 |
+| clients | 43,319 |
+| rows that somebody was told of, and that are there once | 1,657,502 |
+| rows that are missing, or there twice | 0 |
+| clients who lost their connection | 0 |
+| the longest wait on each of the runners | 1.6 to 13.4 s |
+
+The long ones are again those where all of Cleave was killed while everybody was held, and the kernel had to give them
+back. What this way does cost is time with the original's worker: [the table above](#bigger-machines-and-more-clients)
+has it.
+
 ### Work that nobody can see from outside
 
 PostgREST has its connections with the database open all the time. Many small programs behind a web page do it another

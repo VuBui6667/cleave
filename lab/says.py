@@ -25,6 +25,7 @@ SAYS = {
         "We have ended it {A_DEATHS} times at any moment of the command",
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
+        "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
         "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS, 30 December, with release 0.2.1 and the program of hours before it) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
         "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection |",
         "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
@@ -105,6 +106,15 @@ SAYS = {
         "| clients | {G_CLIENTS} |",
         "| rows that somebody was told of, and that are there once | {G_ROWS} |",
         "| the longest wait on each of the runners | {G_LONGEST} |",
+        "on twelve runners for {H_MINUTES} minutes each",
+        "| rounds | {H_ROUNDS} |",
+        "| of these at one of the {H_STEPS} steps, in turn | {H_AT} |",
+        "| and at one of the five between the decision and when nobody goes by way of the original any more | {H_MOVING} |",
+        "| in so many something was killed | {H_KILLED} |",
+        "| new versions that came | {H_VERSIONS} |",
+        "| clients | {H_CLIENTS} |",
+        "| rows that somebody was told of, and that are there once | {H_ROWS} |",
+        "| the longest wait on each of the runners | {H_LONGEST} |",
         "| | With `cleave replace`, {T_MINUTES} minutes | The same without it, {U_MINUTES} minutes |",
         "| clients | {T_CLIENTS} | {U_CLIENTS} |",
         "| of these lost their connection | {T_LOST} | {U_LOST} |",
@@ -392,8 +402,8 @@ def runners(number, what):
 programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in range(67, 72)}
 if len(set.union(*programs.values())) != 1:
     wrong.append(f"not all of the logs 67 to 71 are of one program: {programs}")
-bad, lab_dies = runners(69, "the bad network"), runners(71, "the loss of power in the lab")
-for kind, all in (("G", bad), ("DL", lab_dies)):
+bad, lab_dies, big = runners(69, "the bad network"), runners(71, "the loss of power in the lab"), runners(75, "above 2 GiB")
+for kind, all in (("G", bad), ("DL", lab_dies), ("H", big)):
     N |= {
         f"{kind}_RUNNERS": len(all),
         f"{kind}_VERSIONS": f"{count(r'([0-9,]+) versions of the server have answered', all) - len(all):,}",
@@ -404,6 +414,9 @@ for kind, all in (("G", bad), ("DL", lab_dies)):
         f"{kind}_KILLED": f"{count(r'rounds, in ([0-9,]+) of them the command was killed', all):,}",
         f"{kind}_ROUNDS": f"{count(r'([0-9,]+) rounds, in ', all):,}",
     }
+# How often what was going on was ended at each of the steps, with a copy that is made beside the original and moves.
+at = re.findall(r"killed: \w+, at: (\w+)", "".join(big))
+N |= {"H_STEPS": len(set(at)), "H_AT": len(at), "H_MOVING": sum(one in ("understands", "understood", "far", "led", "moved") for one in at), "H_MINUTES": count(r"clients in (\d+) minutes", big) // len(big)}
 N["DL_DEATHS"] = sum(len(re.findall(r"(?m)^the worker, ", one)) for one in lab_dies)
 # On a network that is silent for long some are lost, with Cleave and without. But no row is, nor is any there twice.
 silent = re.split(r"(?m)^=== runner ", open(log(74), errors="replace").read())[1:]
@@ -420,6 +433,21 @@ for kind, all in (("T", [one for one in silent if "WITHOUT=1" not in one]), ("U"
         f"{kind}_ROWS": f"{count(r'clients in .*?: ([0-9,]+) rows, ', all):,}",
         f"{kind}_HELD": from_to(held),
     }
+# Since release 0.2.4 the long ones say of each client how many rows he was told of: here they are added up once more, and "!"
+# would be somebody of whom the database has another number.
+counted = clients_counted = 0
+for number in range(68, 78):
+    for path in glob.glob(os.path.join(TOP, f"docs/trials/{number}-*.log")):
+        for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
+            each = " ".join(re.findall(r"(?m)^    = (.*)$", part)).split()
+            if not each or "SILENT=" in part.split("\n")[0]: # there some are lost, and that is counted above
+                continue
+            total = sum(int(re.match(r"\d+:(\d+)", one)[1]) for one in each)
+            has = re.search(r"the database has (\d+) rows of (\d+) clients", part)
+            if not has or (str(total), str(len(each))) != has.groups() or any("!" in one for one in each) or len({one.split(":")[0] for one in each}) != len(each):
+                wrong.append(f"{os.path.basename(path)}, {part.split(chr(10))[0]}: the clients one by one have {total} rows, and the database has {has and has[1]}")
+            counted, clients_counted = counted + total, clients_counted + len(each)
+N |= {"EACH_ROWS": f"{counted:,}", "EACH_CLIENTS": f"{clients_counted:,}"}
 noticed = re.findall(r"(?m)^# (.*)\n# (not run yet|noticed by \w+)", open(os.path.join(TOP, "tests/broken.patch")).read())
 wrong += [f"nobody knows yet who notices this mistake: {title}" for title, by in noticed if by == "not run yet"]
 by_nobody = sum(by == "noticed by nobody" for _, by in noticed)
