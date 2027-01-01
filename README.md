@@ -121,7 +121,7 @@ the next version comes.
 
 Nobody waited longer than 2.3 s in the first of these, except where everything of Cleave was killed within a second of
 the decision. Then only the kernel is left to go on, and somebody waited for 19.9 s. What each of these trials has
-shown, and [what was not well](docs/trials/README.md#what-is-not-well-in-them) before it was mended:
+shown, and [what was not well](docs/trials/diary.md) before it was mended:
 [docs/replace.md](docs/replace.md#again-and-again-and-killed-at-any-moment).
 
 ### Other servers, and bigger ones

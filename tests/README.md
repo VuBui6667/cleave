@@ -14,6 +14,11 @@ They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the
 `sudo apt-get install iproute2 psmisc python3 jq nftables tcpdump`. Network namespaces stand in for the machines, and a
 script that answers like `vx` stands in for Virtax. What only a copy of memory can show is tried in `lab/`.
 
+`split.py` runs as many tests at once as there are processors, and each of them is a small cluster. On a small machine
+one of them may get no processor for some seconds, and then says that something took too long. If up to twelve are not
+well they are run once more, each three times and with nothing beside it. They have to be well each time, and the last
+line names them.
+
 `model.py` is not the program but a model of it: one client, one piece of work at a database, and one `replace`. It goes
 to every state that can be reached, 1,925 of them. Between any two steps whoever is at it may be killed, and somebody
 comes after him or nobody does. The time may run out, the original's worker may start again at any moment, and the copy
@@ -29,11 +34,12 @@ worker while one hand-over is under way. Nobody new gets to an older copy when t
 that is about to stop. No port of a connection that one of the copies has is taken by something else. And each copy can
 come to its end, in any order, with nothing left. It has five rules more to leave out. Both models know only the moments
 that we thought of: the one between the copy and the fence around it was not among them until a trial had shown [what
-may happen there](../docs/trials/README.md#what-is-not-well-in-them). Nor do they have a network that loses and delays
-what is said. What [that has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
+may happen there](../docs/trials/diary.md). Nor do they have a network that loses and delays what is said. What [that
+has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
 
 `broken.py` makes 319 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 314 were noticed. Of the other five it says why not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. All of
+[broken.patch](broken.patch) has them all, and says which test noticed. 314 were noticed. Of the other five it says why
+not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. All of
 them were run on @WHEN@, with the program as it is in `@WITH@`, which is that of release 0.2.2. Two days before, 15 of
 the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in the
 wrong place, or were not run for that file, or there was none for it. They have been mended.

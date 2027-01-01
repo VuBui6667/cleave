@@ -6,8 +6,9 @@ called with `play`, what is asked, and of whom.
 
 With `starts-elsewhere` a machine that starts does so on the other worker, as Virtax does if there is more room, and with
 `no-room` none can move to the worker that the file names, or be made there. With `keeps-nothing` it is an older one, which
-cannot bring a point to a worker before a machine is made of it there. With `much-memory` each machine has 2 GiB, and it takes
-as many seconds as the file says until one is made of a point on the other worker.
+cannot bring a point to a worker before a machine is made of it there. With `much-memory` each machine has 2 GiB, or as many
+as the second number in the file, and it takes as many seconds as the first one says until one is made of a point on the other
+worker.
 
 Files in $PLAY disturb it. With `outage` every call fails; with `fail-KIND-WHAT` the next `vx KIND WHAT` does,
 and with `slow-KIND-WHAT` it takes as many seconds longer as the file says. With `kill-KIND-WHAT` whoever asks for it is
@@ -106,7 +107,10 @@ if os.path.exists(here(f"late-{kind}-{what}")):
 def full(id, one):
     """A machine as it is shown."""
     net = {"kind": "net", "name": "eth0", "network": one.get("network", "net_0"), "address": one["address"], "egress": one.get("egress", True)}
-    memory = (4 if os.path.exists(here("much-memory")) else 1) << 29
+    memory = 1 << 29
+    if os.path.exists(here("much-memory")):
+        _, *more = open(here("much-memory")).read().split()
+        memory = int(more[0] if more else 2) << 30
     return {"id": id, **one, "shape": {"devices": [net], "memory": memory}}
 
 
@@ -233,7 +237,7 @@ match kind, what:
                 last = next(one for one in sorted(has) if one + 1 not in has)
             id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
         if os.path.exists(here("much-memory")) and option("--on") == "worker-1":  # the other worker has to read it first
-            time.sleep(float(open(here("much-memory")).read()))
+            time.sleep(float(open(here("much-memory")).read().split()[0]))
         play("create", id, str(last + 1), option("--on")) and sys.exit("error: no copy")
         print(json.dumps({"id": id}))
     case "machine", "egress" if rest == ["--help"]:

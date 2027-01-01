@@ -4,11 +4,14 @@
 //! has is over in this one.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::env;
 use std::fmt;
 use std::fs::{self, File};
 use std::io;
 use std::net::{Ipv4Addr, SocketAddrV4};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::str::FromStr;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -50,6 +53,11 @@ const TO_PART: Duration = Duration::from_secs(2);
 const TO_COME: Duration = Duration::from_secs(4);
 /// How long after a question he is looked at again.
 const TO_ANSWER: Duration = Duration::from_millis(200);
+/// How long it may take at most until it is decided whether a copy has its clients.
+const TO_BE_DECIDED: Duration = Duration::from_secs(600);
+/// How often somebody is asked something meanwhile, and how many of them.
+const NOW_AND_THEN: Duration = Duration::from_millis(250);
+const A_FEW: usize = 8;
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
 /// Since when the machine runs that was asked who leaves, as its kernel names that. A copy
@@ -116,6 +124,12 @@ pub enum Errand {
         /// The copy's own address
         #[arg(long)]
         own: Ipv4Addr,
+        /// Once somebody has come to it, by the ways that were opened from here
+        #[arg(long, value_name = "PLACE")]
+        once_heard: Option<PathBuf>,
+        /// The machine's address, with that
+        #[arg(long)]
+        address: Option<Ipv4Addr>,
     },
     /// Whether the machine's kernel takes the far end of the ways to a copy
     CanGoFar,
@@ -127,6 +141,9 @@ pub enum Errand {
         /// The copy's own address
         #[arg(long)]
         own: Ipv4Addr,
+        /// It says nothing by that yet, and will once somebody has come, whoever is left to say so
+        #[arg(long)]
+        hushed: bool,
     },
     /// In the copy: those of a list may come directly from now on, by its own
     /// address
@@ -893,6 +910,58 @@ fn part(place: &Path, at_once: bool) -> Result<()> {
     Ok(())
 }
 
+/// A copy on another worker may say nothing by its own address before it is decided that it has
+/// these clients, or its server would do what the original's does as well. Once it is decided it
+/// has to, or what its server begins gets nowhere. So somebody stays here who sees that by
+/// himself: all those who have brought this about may be killed just then. He goes with the copy.
+fn leave_a_listener(place: &Path, address: Ipv4Addr, own: Ipv4Addr) -> Result<()> {
+    let mut listener = Command::new(env::current_exe()?);
+    listener.args(["clients", "speak", "--own", &own.to_string()]);
+    listener.args(["--address", &address.to_string(), "--once-heard"]);
+    listener.arg(place);
+    let nothing = || Stdio::null();
+    listener
+        .stdin(nothing())
+        .stdout(nothing())
+        .stderr(nothing());
+    // SAFETY: setsid is async-signal-safe. Whoever runs this may end what belongs to him.
+    unsafe {
+        listener.pre_exec(|| {
+            libc::setsid();
+            Ok(())
+        });
+    }
+    listener
+        .spawn()
+        .context("leaving somebody in the copy who listens")?;
+    Ok(())
+}
+
+/// Waits until somebody has come: the valve sends nobody here before it is decided that he is
+/// the copy's. Whoever says nothing is asked something, which gets no further than to the
+/// valve before that. If this is never decided the copy is removed, and has said nothing.
+fn is_heard(place: &Path, address: Ipv4Addr) -> Result<bool> {
+    let heard = far::Heard::at(place)?;
+    let since = Instant::now();
+    let (mut asked, mut times) = (since, 0);
+    while !heard.is_there()? {
+        if since.elapsed() > TO_BE_DECIDED {
+            return Ok(false);
+        }
+        if asked.elapsed() > NOW_AND_THEN {
+            // Each time others, as some may have left.
+            let mut all = connections(address)?;
+            let from = times * A_FEW % all.len().max(1);
+            all.rotate_left(from);
+            all.truncate(A_FEW);
+            sockets::ask(&all);
+            (asked, times) = (Instant::now(), times + 1);
+        }
+        thread::sleep(TICK * 5);
+    }
+    Ok(true)
+}
+
 fn loopback(here: &mut Netlink) -> Result<u32> {
     let links = here.links()?;
     let loopback = links.iter().find(|link| link.name == "lo");
@@ -987,14 +1056,32 @@ pub fn run(errand: &Errand) -> Result<String> {
             }
             Ok(serde_json::to_string(&came)?)
         }
-        Errand::Speak { own } => far::speak(*own).map(|()| String::new()),
+        Errand::Speak {
+            own,
+            once_heard,
+            address,
+        } => {
+            if let (Some(place), Some(address)) = (once_heard, address)
+                && !is_heard(place, *address)?
+            {
+                return Ok(String::new());
+            }
+            // Whoever has decided it says so as well.
+            let turn = File::open(env::current_exe()?)?;
+            turn.lock()?;
+            far::speak(*own).map(|()| String::new())
+        }
         Errand::CanGoFar => far::can().map(|()| String::new()),
         Errand::GoFar {
             place,
             address,
             own,
+            hushed,
         } => {
             let direct = far::open(place, *address, *own)?;
+            if *hushed {
+                leave_a_listener(place, *address, *own)?;
+            }
             if !direct.is_empty() {
                 write(place, DIRECT, &direct)?;
             }

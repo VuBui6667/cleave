@@ -67,4 +67,6 @@ jobs:
           case $NUMBER in 5 | 9 | 11) ;; *) export OVER=2 ;; esac
           # And on the last two it begins something with the database at nearly any moment.
           [ "$NUMBER" -lt 11 ] || export YOUNG=1; [ "$NUMBER" != 11 ] || export MANY=32
+          # There it was once that somebody heard nothing for 30 s, and we do not know why: if it happens again all is written down.
+          [ "$NUMBER" != 12 ] || export LOOK=1
           OF=rows REPLACE=1 lab/long.sh "rows-$NUMBER" "$MINUTES"
