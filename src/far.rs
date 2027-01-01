@@ -26,6 +26,8 @@ const WAYS: &str = "WAYS";
 pub const FILE: &str = "ways";
 /// The number that the kernel has for the list of ways, once it is there.
 const LIST: &str = "ways-are";
+/// And the one for what these programs know, in which they say whether somebody has come.
+const HEARD: &str = "heard-is";
 /// By then every worker knows where a new machine is. On Virtax that may take two seconds.
 const TO_BE_KNOWN: Duration = Duration::from_secs(10);
 
@@ -35,7 +37,8 @@ struct Ends {
     original: [u8; 4],
     own: [u8; 4],
     original_mac: [u8; 6],
-    pad: [u8; 2],
+    heard: u8,
+    pad: u8,
     known: u64,
 }
 
@@ -48,7 +51,8 @@ impl Ends {
             original: original.octets(),
             own: own.octets(),
             original_mac: valve::hardware(original),
-            pad: [0; 2],
+            heard: 0,
+            pad: 0,
             known: pins::now() + u64::try_from(TO_BE_KNOWN.as_nanos()).unwrap_or_default(),
         }
     }
@@ -218,6 +222,10 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<Vec
         .load(OBJECT)
         .context("loading the far end")?;
     Ends::between(original, own).put(&mut ebpf)?;
+    let aya::maps::Map::Array(data) = ebpf.map(ENDS).context("no map")? else {
+        bail!("the ends are something else");
+    };
+    let heard = data.info()?.id();
 
     let (mut all, mut direct) = (vec![], vec![]);
     for line in fs::read_to_string(place.join(FILE))?.lines() {
@@ -254,8 +262,24 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<Vec
     let card = card(own)?.context("the copy has lost its address")?;
     attach(ebpf, card, &FAR)?;
     detach(card, YOUNG)?;
+    fs::write(place.join(HEARD), heard.to_string())?;
     fs::write(place.join(LIST), number.to_string())?;
     Ok(direct)
+}
+
+/// Whether somebody has come to this copy since its ways were opened from this place.
+pub struct Heard(Array<MapData, Ends>);
+
+impl Heard {
+    pub fn at(place: &path::Path) -> Result<Self> {
+        let number = fs::read_to_string(place.join(HEARD)).context("no way leads here")?;
+        let data = MapData::from_id(number.parse()?).context("the ways are gone")?;
+        Ok(Self(Array::try_from(aya::maps::Map::Array(data))?))
+    }
+
+    pub fn is_there(&self) -> Result<bool> {
+        Ok(self.0.get(&0, 0)?.heard != 0)
+    }
 }
 
 /// The ways of a copy, for as long as it runs.

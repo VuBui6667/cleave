@@ -1186,7 +1186,14 @@ fn hand_over(
         // From the first moment on it is reached by the way that leads everywhere.
         let ways = valve::leads_there(cut.number, copy.address)?;
         let direct = there.told(cut)?;
-        teach(&cut.work.split, &copy.id, copy.address, &ways, &direct)?;
+        teach(
+            &cut.work.split,
+            &copy.id,
+            copy.address,
+            &ways,
+            &direct,
+            true,
+        )?;
         step("taught");
     }
     if let Some(first) = &order.first {
@@ -1288,19 +1295,20 @@ fn tell(cut: &Cut, away: &Away, copy: &str, within: Duration) -> Result<bool> {
     let all = ways::understand(cut.number, within)?;
     step("understands");
     let own = Given::of(cut.number)?.address;
-    teach(away, copy, own, &all, &HashSet::new())?;
+    teach(away, copy, own, &all, &HashSet::new(), false)?;
     step("understood");
     ways::take(cut.number)
 }
 
 /// Tells a copy the ways by which it is reached, and who may come directly as well. From now on it
-/// answers by them.
+/// answers by them. One that is hushed speaks by its own address as soon as somebody has come.
 fn teach(
     away: &Away,
     copy: &str,
     own: Ipv4Addr,
     ways: &[(Flow, u16)],
     direct: &HashSet<Flow>,
+    hushed: bool,
 ) -> Result<()> {
     let line = |(flow, way): &(Flow, u16)| {
         let directly = if direct.contains(flow) {
@@ -1317,7 +1325,8 @@ fn teach(
         &all.join("\n"),
     )?;
     let (address, own) = (away.doors.address.to_string(), own.to_string());
-    let go = ["go-far", &away.place, "--address", &address, "--own", &own];
+    let mut go = vec!["go-far", &away.place, "--address", &address, "--own", &own];
+    go.extend(hushed.then_some("--hushed"));
     away.ask(copy, LONG, &go)??;
     Ok(())
 }

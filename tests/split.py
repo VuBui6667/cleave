@@ -3184,6 +3184,7 @@ def there_killed(step, all_of_it=False):
     has("it is killed", split("--to", "worker-1", "--there", die_at=step)[1], f"killed at: {step}")
     if all_of_it:
         same("nobody is left", keepers(), [])
+        same("the copy finds out by itself that it may speak by its own address", wait(lambda: not hushes(copy()), 4), True)
         same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
         same("somebody comes to help", cleave("settle")[0], 0)
     result("the original's are told", wait(lambda: log("original").count("over") == 3), log("original")[-300:])
@@ -3212,6 +3213,21 @@ def there_undone(step):
 
 for _step in ("created", "taught", "checked"):
     globals()[f"world_there_{_step}"] = lambda step=_step: there_undone(step)
+
+
+def world_there_nobody_taught():
+    print("== the copy is made on another worker, and all of Cleave is killed before it is decided that this has anybody")
+    clients = world(6)
+    leave_nobody()
+    has("it is killed", split("--to", "worker-1", "--there", die_at="taught")[1], "killed at: taught")
+    same("nobody is left", keepers(), [])
+    same("everybody goes on with the original", wait(lambda: set(clients.by().values()) == {"original"}, 6), True)
+    time.sleep(2)
+    listens = run(*inside(copy(), "pgrep", "-f", "once-heard"), check=False)
+    same("somebody in the copy listens, and it stays silent", [bool(listens), hushes(copy())], [True, True])
+    same("somebody comes to help", cleave("settle")[0], 0)
+    settled()
+    same("and nobody has noticed", [count(clients.by()), clients.wrong()], [{"original": 6}, []])
 
 
 def there_early(take, its):

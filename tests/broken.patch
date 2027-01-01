@@ -1271,8 +1271,8 @@
 # noticed by split: and everybody gets long answers too: ['10.8.0.2:55669 by mch_5: 49', '10.8.0.2:53113 by mch_5: 49', …
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -108,3 +108,3 @@
- 			learn(headers->ip.id, &is);
+@@ -151,3 +151,3 @@
+ 			between->heard = 1;
 -		} else if (!is_plain(&within.ip, IPPROTO_ICMP)) {
 +		} else {
  			return TCX_NEXT;
@@ -1498,10 +1498,10 @@
 # noticed by direct: direct_again ended with 1: TimeoutError: timed out
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -115,3 +115,2 @@
+@@ -117,3 +117,2 @@
  		return TCX_DROP;
 -	path->directly = DOES;
- 	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
+ 	between->heard = 1;
 
 # Whoever has come directly once is answered so for ever
 # noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:60665', '10.7.0.2:52105', '10.7.0.2:56127', '10.7.0.2:49625', '10.7.0.2:44877', '10.7.0.2:55127'], not []
@@ -3245,8 +3245,8 @@
 # noticed by split: whoever is still unknown later hears so: no 'reset' in "b'well'"
 --- a/src/far.rs
 +++ b/src/far.rs
-@@ -51,3 +51,3 @@
-             pad: [0; 2],
+@@ -55,3 +55,3 @@
+             pad: 0,
 -            known: pins::now() + u64::try_from(TO_BE_KNOWN.as_nanos()).unwrap_or_default(),
 +            known: u64::MAX,
          }
@@ -3405,9 +3405,16 @@
 # noticed by split: there_early ended with 1: TimeoutError: timed out
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1181,3 +1181,3 @@
+@@ -1188,10 +1188,3 @@
          let direct = there.told(cut)?;
--        teach(&cut.work.split, &copy.id, copy.address, &ways, &direct)?;
+-        teach(
+-            &cut.work.split,
+-            &copy.id,
+-            copy.address,
+-            &ways,
+-            &direct,
+-            true,
+-        )?;
 +        let _ = (&ways, &direct);
          step("taught");
 
@@ -3537,4 +3544,45 @@
              let before = guard.put(&away.tap, cut.number, &split::replaced(cut))?;
 -            valve::knows_all(&away.tap)?;
              step("guarded");
+
+# Nobody in the copy listens whether it is decided that it has its clients
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -1081,3 +1081,3 @@
+             let direct = far::open(place, *address, *own)?;
+-            if *hushed {
++            if *hushed && false {
+                 leave_a_listener(place, *address, *own)?;
+
+# Whoever listens in the copy does not wait until that is decided
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -946,3 +946,3 @@
+     let (mut asked, mut times) = (since, 0);
+-    while !heard.is_there()? {
++    while !heard.is_there()? && since.elapsed() < NOW_AND_THEN {
+         if since.elapsed() > TO_BE_DECIDED {
+
+# Whoever listens in the copy asks nobody anything
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -950,3 +950,3 @@
+         }
+-        if asked.elapsed() > NOW_AND_THEN {
++        if asked.elapsed() > TO_BE_DECIDED {
+             // Each time others, as some may have left.
+
+# What the original's kernel says of a connection that it does not know counts as decided
+# not run yet
+--- a/bpf/far.bpf.c
++++ b/bpf/far.bpf.c
+@@ -167,4 +167,3 @@
+ 	// the original's kernel only says that it knows no such connection.
+-	if (!headers->tcp.rst)
+-		between->heard = 1;
++	between->heard = 1;
+ 	path = bpf_map_lookup_elem(&WAYS, &is);
 
