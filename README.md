@@ -41,11 +41,12 @@ before all this.
 **Does it hold?** While 56,394 clients had 2,176,019 rows written, the server before their database got 732 new
 versions, and Cleave was killed 1,316 times on the way. [No row is missing, none is there twice, and nobody was cut
 off](#again-and-again). **But until the command says that nobody needs that server any more it has to live.** If it dies
-before, those who are connected are cut off, as they are without Cleave. We have ended it so 1,094 times, and 8,478
-times somebody was, or got no connection.
+before, those who are connected are cut off, as they are without Cleave. We have ended it 1,094 times at any moment of
+the command, and [what came of that](#again-and-again) is told as well.
 
-An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, or
-[try it](#try-it).
+An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, [try
+it](#try-it), or read [how it works](#how-it-works): one write in the kernel decides who goes on, and whatever is killed
+before it or after it, there are never two.
 
 ## A new version, while people are connected
 
@@ -93,15 +94,12 @@ and the one exception](docs/design.md#what-the-server-has-with-other-machines-go
 
 ### Four versions at once
 
-Some stay for hours, and the next version does not wait for them. Here the same server gets three new versions, each as
-soon as the last one serves, and with each eight more clients come and stay (three times):
-
-| | |
-| --- | --- |
-| three new versions serve after | 24 to 27, 54 to 57, 86 to 87 s |
-| the transaction that was open before the first | is committed when the fourth version serves, by the process that began it, 200 s after it was opened |
-| what the 96 clients had written | 67,503 rows. None is missing, and none is there twice |
-| whoever came meanwhile, one after the other | 3,666. Nobody was refused, the longest wait was 1.1 s, and nobody got an older version than somebody before him |
+Some stay for hours, and the next version does not wait for them. Three times the same server got three new versions,
+each as soon as the last one served, and with each eight more clients came and stayed. The transaction that was open
+before the first was committed when the fourth version served, 200 s after it had been opened, by the process that had
+begun it. Of the 67,503 rows of these 96 clients none is missing, and none is there twice. 3,666 came one after the
+other meanwhile. Nobody was refused, and nobody got an older version than somebody before him ([all of
+it](docs/replace.md#replaced-again-while-older-copies-are-there)).
 
 Each copy goes by itself when the last of its clients has left, or when you say so with `cleave drain`. Nobody new gets
 to an older one, whatever becomes of the machine.
@@ -276,13 +274,11 @@ That hand-over is what Cleave is. On paper there is one: a [patent of VMware's](
 its program goes on. It does not say what happens if something fails on the way, and we have found nobody who has built
 it.
 
-**What it is good for: a new version under those who are connected.** As a rule the new process takes over the door, and
-the old one gets some time to come to its end. [Chang and others][chang] keep the connections, with a changed Xen and a
-changed Linux that write down what comes by each of them. [Mvedsua][] gives the running program its new code, and the
-program has to be prepared for that. Here nothing is taken over and nothing is prepared: the old version goes on as it
-is, in a copy of its machine. We have looked for a system that does this for a server as its maker ships it, with the
-connections that the server has open itself, and have found none. Who did what, and how far it went:
-[docs/design.md](docs/design.md#earlier-work).
+**What it is good for: a new version under those who are connected.** [Chang and others][chang] keep the connections,
+with a changed Xen and a changed Linux that write down what comes by each of them. [Mvedsua][] gives the running program
+its new code, and the program has to be prepared for that. Here nothing is prepared: the old version goes on as it is,
+in a copy of its machine. We have looked for a system that does this for a server as its maker ships it, with the
+connections that the server has open itself, and have found none ([who did what](docs/design.md#earlier-work)).
 
 [chang]: https://doi.org/10.1002/spe.808
 [Mvedsua]: https://doi.org/10.1145/3297858.3304063
