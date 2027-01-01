@@ -192,6 +192,9 @@ pub enum Errand {
     /// the other end hears it
     Part {
         place: PathBuf,
+        /// And all that it has by this address of its own, which its server has begun since
+        #[arg(long)]
+        own: Option<Ipv4Addr>,
         /// In the original: nobody hears it from there
         #[arg(long)]
         at_once: bool,
@@ -950,22 +953,26 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     Ok(left.into_iter().collect())
 }
 
-fn part(place: &Path, at_once: bool) -> Result<()> {
+fn part(place: &Path, own: Option<Ipv4Addr>, at_once: bool) -> Result<()> {
     let given = read(place, GIVEN).unwrap_or_default();
-    let mut all = sockets::open(|_, _| true);
-    all.retain(|one| given.contains(&one.flow));
-    if at_once {
-        // What it has begun since nobody hears it may be the copy's by now, and it would
-        // wait for an answer.
-        let ours = ours(place);
-        let begun = sockets::unanswered(|_, remote| ours.contains(&remote));
-        all.extend(begun);
+    let is_its = |flow: &Flow| given.contains(flow) || Some(*flow.machine.ip()) == own;
+    if let Some(own) = own {
+        // Or what is ended here is begun again at once. Without that the most of it is told all the same.
+        let _ = far::begin_no_more(own);
     }
+    let mut all = sockets::open(|_, _| true);
+    all.retain(|one| is_its(&one.flow));
+    // What the original has begun since nobody hears it may be the copy's by now, and it would
+    // wait for an answer. To the copy one may still come, after which nobody would end it.
+    let ours = ours(place);
+    let mut begun = sockets::unanswered(|_, remote| !at_once || ours.contains(&remote));
+    begun.retain(|one| at_once || is_its(&one.flow));
+    all.extend(begun);
     for one in all {
         let _ = one.end(); // or its holder has let go of it
     }
     let until = Instant::now() + TO_PART;
-    while !at_once && Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {
+    while !at_once && Instant::now() < until && sockets::unheard(FIRST).iter().any(is_its) {
         thread::sleep(TICK * 10);
     }
     Ok(())
@@ -1166,7 +1173,11 @@ pub fn run(errand: &Errand) -> Result<String> {
             given.as_deref(),
             but.as_deref(),
         )?)?),
-        Errand::Part { place, at_once } => part(place, *at_once).map(|()| String::new()),
+        Errand::Part {
+            place,
+            own,
+            at_once,
+        } => part(place, *own, *at_once).map(|()| String::new()),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {

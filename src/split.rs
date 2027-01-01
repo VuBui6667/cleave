@@ -1887,10 +1887,15 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
 fn clear(cut: &Cut, away: &Away) -> Result<()> {
     valve::unshare(cut.number)?;
     valve::speaks_again(cut.number)?;
-    if let Some(copy) = away.copy.as_deref().filter(|_| away.keeps) {
-        // Whoever is at the other end would keep them for hours. If the copy is gone
-        // they are told by the original, which has none of them.
-        let _ = away.ask(copy, A_WHILE * 5, &["part", &away.place]);
+    if let Some(copy) = &away.copy {
+        // Whoever is at the other end would keep them for hours, and take the next copy that gets
+        // this address for this one. If the copy is gone they are told by the original, which has
+        // none of them.
+        let own = Given::of(cut.number).ok().map(|given| given.address);
+        let own = own.filter(|own| !own.is_unspecified());
+        let own = own.map(|own| own.to_string());
+        let part = [&["part", &away.place][..], &words(&own)].concat();
+        let _ = away.ask(copy, A_WHILE * 5, &part);
     }
     if let Some(direct) = &away.direct {
         let order = edge::Order {

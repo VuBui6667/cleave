@@ -79,6 +79,15 @@ struct {
 	__type(value, struct path);
 } WAYS SEC(".maps");
 
+// With whom the copy has begun something by its own address while not every worker knew where it
+// is: the other end, and the copy's port.
+struct {
+	__uint(type, BPF_MAP_TYPE_LRU_HASH);
+	__uint(max_entries, 4096);
+	__type(key, struct client);
+	__type(value, __u8);
+} BEGUN SEC(".maps");
+
 static __always_inline struct ends *ends(void)
 {
 	__u32 only = 0;
@@ -182,10 +191,20 @@ int far_in(struct __sk_buff *skb)
 // connection with that one, says so, and thereby breaks off what the copy has just begun.
 // So nothing of that kind is said at first by the copy's own address, and what has gone
 // astray is said again.
+//
+// But to whom it has begun something itself it is said. He may believe that he has a connection by
+// these very ports, with a machine that had the same address before and is gone: an earlier copy.
+// Only when that is broken off he listens to who begins now.
 static __always_inline int knows_nobody_yet(struct headers *headers, struct ends *between)
 {
-	return headers->ip.saddr == between->own && headers->tcp.rst && !headers->tcp.ack &&
-	       bpf_ktime_get_ns() < between->known;
+	struct client with = {.address = headers->ip.daddr, .port = headers->tcp.dest, .door = headers->tcp.source};
+	__u8 has = 1;
+
+	if (headers->ip.saddr != between->own || bpf_ktime_get_ns() >= between->known)
+		return 0;
+	if (begins(headers))
+		bpf_map_update_elem(&BEGUN, &with, &has, BPF_ANY);
+	return headers->tcp.rst && !headers->tcp.ack && !bpf_map_lookup_elem(&BEGUN, &with);
 }
 
 // The copy has this one until it is told of the ways, and that one looks after it as well.
@@ -259,7 +278,17 @@ int hush(struct __sk_buff *skb)
 	return is_plain(&says.ip, IPPROTO_ICMP) && says.type == ECHO_REPLY ? TCX_NEXT : TCX_DROP;
 }
 
-// Beside it from the same moment on. A copy on another worker is asked by the original's address
+// The copy is about to go, and what its server has with others is being ended, or they would believe
+// in it for hours. Its server may begin the same again at once, and nobody would hear the end of that.
+SEC("classifier")
+int last(struct __sk_buff *skb)
+{
+	struct headers *headers = segment(skb);
+
+	return headers && begins(headers) ? TCX_DROP : TCX_NEXT;
+}
+
+// Beside `hush` from the same moment on. A copy on another worker is asked by the original's address
 // whether it is reached. It has that address as well, so its kernel takes nothing that comes by
 // it, and the answer is given here. Nobody asks the original so.
 SEC("classifier")

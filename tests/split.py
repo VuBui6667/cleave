@@ -586,11 +586,15 @@ def play(what, id, *words):
             leads(id, *words)
         case "pause" | "resume":
             os.kill(int(pid(id)), signal.SIGSTOP if what == "pause" else signal.SIGCONT)
-        case "stop" | "remove" if id.startswith("mch_"):
+        case "stop" if id.startswith("mch_"):
             stop(id)
+        case "remove" if id.startswith("mch_"):
+            stop(id, at_once=True)
 
 
-def stop(id):
+def stop(id, at_once=False):
+    """At once: as if its power was gone. It says nothing any more, not even that what it had is over."""
+    at_once and unplug(id)
     try:
         os.kill(int(pid(id)), signal.SIGKILL)
     except (OSError, ValueError):
@@ -598,7 +602,10 @@ def stop(id):
     for what in "runs", "up":
         if os.path.exists(f"{PLAY}/{what}-{id}"):
             os.unlink(f"{PLAY}/{what}-{id}")
-    # Connections that nobody holds any more would keep its network for minutes.
+    unplug(id)  # connections that nobody holds any more would keep its network for minutes
+
+
+def unplug(id):
     tap = run(CLEAVE, "tap", id)
     run("ip", "link", "del", tap, check=False)
     if os.path.exists(f"{PLAY}/elsewhere"):
@@ -1083,6 +1090,53 @@ def world_astray():
         same("it can end", cleave("drain", cut, "--within", 0)[0], 0)
     wait(lambda: not journals(), 20)
     same("nothing is left of it", [journals(), made("machine"), hushes("mch_0")], [[], ["other", "web"], False])
+
+
+def world_known_before():
+    print("== the other machine believes in a connection with somebody who had the copy's address and port before")
+    told, clients = [], world(6)
+    hears(another(), told)
+
+    def begins(id):
+        """Says how long it takes, and stays."""
+        talk = f"import socket, time; sock = socket.socket(); sock.setsockopt(1, 2, 1); sock.bind(('', 45000)); at = time.monotonic(); sock.settimeout(30); sock.connect(('{OTHER}', {DATA})); print(time.monotonic() - at, flush=True); time.sleep(60)"
+        it = subprocess.Popen(inside(id, "python3", "-c", talk), stdout=subprocess.PIPE, text=True)
+        return it, float(it.stdout.readline())
+
+    for cut, words in enumerate(([], ["--to", "worker-1"]), 1):
+        since = time.monotonic()
+        same("it is done", split(*words)[0], 0)
+        before, _ = begins(copy(cut))
+        forgets(copy(cut), f"{OTHER}:{DATA}")
+        before.kill(), before.wait()
+        now, took = begins(copy(cut))
+        result("it is told that this is over, and then hears the copy", took < 3, f"{took:.1f} s, and {time.monotonic() - since:.1f} s since the command began")
+        now.kill(), now.wait()
+    same("and the clients have noticed nothing", clients.wrong(), [])
+
+
+def world_tells_all():
+    print("== a copy is taken away whose server has begun something itself, and would begin it again at once")
+    there, told, clients = another(), [], world(8)
+    hears(there, told)
+    has = lambda own: there(lambda: run("ss", "-Htn", "state", "established", "dst", own)).splitlines()
+    again = f"import socket\nwhile True:\n    try:\n        one = socket.create_connection(('{OTHER}', {DATA}), 30); one.recv(1)\n    except OSError:\n        pass"
+    for words in [], ["--to", "worker-1"]:
+        same("it is done", split(*words)[0], 0)
+        its = copy()
+        own = net(its)["address"]
+        server = subprocess.Popen(inside(its, "python3", "-c", again), stderr=subprocess.DEVNULL)
+        same("it has something open with the other machine", wait(lambda: len(has(own)) == 1), True)
+        clients.by()
+        for one in [one for one in clients.all if one.by.decode() == its]:
+            one.leaves = True
+            wait(lambda: one.over)
+            clients.all.remove(one)
+        same("it can end", cleave("drain", 1, "--within", 5)[0], 0)
+        same("it is gone", [wait(lambda: not journals(), 20), made("machine")], [True, ["other", "web"]])
+        same("and the other machine does not believe in it any more", has(own), [])
+        server.wait()
+    same("the other clients have noticed nothing", clients.wrong(), [])
 
 
 BEFORE, AFTER = ("journal", "ready", "held", "captured", "created", "fenced", "checked"), ("given", "ended")
