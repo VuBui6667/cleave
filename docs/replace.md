@@ -1,9 +1,8 @@
 # `cleave replace`, tried
 
 On Virtax 0.1.30, with release 0.2.4, on GitHub's runners, with two workers and an ingress node
-([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power), there with release
-0.2.1 and the program of some hours before it. What the command does, and every option:
-[commands.md](commands.md#cleave-replace). Why nobody falls between the two:
+([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power) at AWS. What the
+command does, and every option: [commands.md](commands.md#cleave-replace). Why nobody falls between the two:
 [design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
 
 ## What it is for
@@ -271,15 +270,15 @@ somebody was lost after that, seven in all, and both times the line itself had s
 two of them, and four. What counts is the last of these lines, that **nobody** needs the original any more. With that
 this trial ends, and the one before it begins: in that nobody was lost.
 
-How a loss is counted here we have changed after we had seen these numbers. Who hears nothing any more gives up after 30
-s, and by then the worker had often been ended once more. Until now everybody was counted who was lost until the next
-time, and so the last lines had the losses of the ones before. Now each is counted at the first time that it was ended
-after he had asked. The program of before, which made the copy beside the original and moved it with everybody, had its
-own such trial ([log](trials/63-early-power-loss.log)), but that does not say of each loss what it was. So the two can
-only be compared as it was counted before: once it was decided, nobody was lost until the next time in 44 of 772, and
-now nobody in 34 of the 136. There are so much fewer of them now because the copy is brought to the other worker before
-the decision, and most of the 12 s are over by then. Before the decision they are with the original, and lose what they
-would lose without Cleave.
+How a loss is counted here we changed the day before, after we had seen the numbers of the same trial with the program
+of then. Who hears nothing any more gives up after 30 s, and by then the worker has often been ended once more. Until
+then everybody was counted who was lost until the next time, and so the last lines had the losses of the ones before.
+Now each is counted at the first time that it was ended after he had asked. An earlier program, which made the copy
+beside the original and moved it with everybody, had its own such trial ([log](trials/63-early-power-loss.log)), but
+that does not say of each loss what it was. So the two can only be compared as it was counted before: once it was
+decided, nobody was lost until the next time in 44 of 772, and now nobody in 34 of the 136. There are so much fewer of
+them now because the copy is brought to the other worker before the decision, and most of the 12 s are over by then.
+Before the decision they are with the original, and lose what they would lose without Cleave.
 
 Between the two servers at AWS, whose reset is a real one, it was 21 times in 12 minutes (`aws-early-1` in the log
 above): 216 times one of the 640 clients lost his connection or got none, no row that somebody had been told of was
@@ -431,11 +430,12 @@ has it.
 
 ### What a packet costs
 
-Everything that goes to the machine or comes from it passes a program of Cleave's as long as there is a copy, and what
-comes from outside passes one more at the ingress node. [`lab/cost.sh`](../lab/cost.sh) has 16 clients ask nginx, in a
-machine with one processor, again as soon as they have an answer: for 128 bytes, and then for 64 MiB. Two servers at
-AWS, each of these six times for ten seconds ([log](trials/78-what-a-packet-costs.log)). The clients, the ingress node
-and the original are on one of them, so there nothing passes a cable, and the copy is on the other one:
+Everything that goes to the machine or comes from it passes a program of Cleave's, the valve, from the first copy on
+until the machine stops. And as long as there is a copy, what comes from outside passes one more at the ingress node.
+[`lab/cost.sh`](../lab/cost.sh) has 16 clients ask nginx, in a machine with one processor, again as soon as they have an
+answer: for 128 bytes, and then for 64 MiB. Two servers at AWS, each of these six times for ten seconds
+([log](trials/78-what-a-packet-costs.log)). The clients, the ingress node and the original are on one of them, so there
+nothing passes a cable, and the copy is on the other one:
 
 | | Answers of 128 bytes in a second | Half of them within | 64 MiB again and again |
 | --- | --- | --- | --- |
@@ -563,8 +563,10 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 With the program as it is released there were 56 short trials of `replace` ([log](trials/67-release-0.2.4.log)): those
 above, one with PostgREST and `--finish 0`, and the one of `try.sh`. Beside these are the long ones, twelve for an hour,
 twelve for 50 minutes with a machine of 2.5 GiB, twelve for 40 on a bad network, four for 40 in which the original's
-worker loses its power, and nine on two servers at AWS. All of them were right but the first of those at AWS, [which has
-no end](#the-originals-server-loses-its-power), and one of the short ones. There the third new version in a row was
+worker loses its power, and nine on two servers at AWS. Where the network was silent for long [somebody was cut
+off](#on-a-network-that-is-silent-for-long) in two of four, and where the worker was ended too early [many
+were](#the-originals-server-loses-its-power). All others were right but the first of those at AWS, [which has no
+end](#the-originals-server-loses-its-power), and one of the short ones. There the third new version in a row was
 refused, and nothing changed, for what had started again had a connection with the database by the same port as a copy
 from before. So it was once with release 0.2.2, too. The command says so then, and that it can be done once that one is
 over. All that this runner does was done once more, and was right. Before that there were 1,069 long and short ones more

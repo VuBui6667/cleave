@@ -1,7 +1,7 @@
 # The commands
 
-What Cleave needs, how to install it, and what each command takes. To see it once, `./try.sh` or `./try.sh replace` is
-enough ([README](../README.md#try-it)).
+What Cleave needs, how to install it, and what each command takes. To see it once, `./try.sh` is enough
+([README](../README.md#try-it)).
 
 ## What it needs
 

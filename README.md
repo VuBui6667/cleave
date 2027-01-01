@@ -17,7 +17,7 @@ takes a minute, work in a terminal, or talk in a chat room, and whoever starts t
 **A second machine with the new version is for those who come next.** On Virtax a public port leads to one machine, and
 [to route it to another one breaks the connections open through it][switch]. A load balancer in front, if there is one
 already, lets the old machine run empty. That lasts until the last of them leaves, for hours perhaps, and until then
-nobody can start it again. **With Cleave nobody needs that very machine any more after 3 to 30 s**, and it starts again
+nobody can start it again. **With Cleave nobody needs that very machine any more after 3 to 33 s**, and it starts again
 with the new version. It keeps its name, its address, its public port and its disk:
 
 ```
@@ -31,7 +31,7 @@ once it has saved the memory for the first time. The copy remembers the open con
 has an address of its own, and whoever was talking to the original [keeps talking to the
 original](https://docs.virtax.dev/build/fork#watch-out-for). **Cleave hands these TCP connections, and the work behind
 them, to the copy.** Clients, servers, databases and Virtax are the usual builds, and nothing has to be prepared in
-them.
+them: Cleave brings a small program into the machine, and takes it away again.
 
 **And it can be done again while they are there.** Whoever is with an older version stays with it. In 86 to 87 s
 PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0. In the end four versions wrote into one database, each for
@@ -41,12 +41,12 @@ before all this.
 **Does it hold?** While 56,075 clients had 2,156,439 rows written, the server before their database got 748 new
 versions, and Cleave was killed 1,296 times on the way. [No row is missing, none is there twice, and nobody was cut
 off](#again-and-again). **But until the command says that nobody needs that server any more it has to live.** If it dies
-before, those who are connected are cut off, as they are without Cleave. We have ended it 1,214 times at any moment of
-the command, and [what came of that](#again-and-again) is told as well.
+before, those who are connected are cut off, as they are without Cleave. We have ended it 1,214 times at a random moment
+of the command's first 12 s, and [what came of that](#again-and-again) is told as well.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, [try
 it](#try-it), or read [how it works](#how-it-works): one write in the kernel decides who goes on, and whatever is killed
-before it or after it, there are never two.
+before it or after it, nobody is ever with two.
 
 ## A new version, while people are connected
 
@@ -120,7 +120,7 @@ the next version comes.
 | the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 481 | 34,713 | 1,217,796 | none | nobody |
 | a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 710 times | 519 | 43,319 | 1,657,502 | none | nobody |
 | the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS) | 86 | 7,078 | 280,069 | none | nobody |
-| the same before that, 1,214 times in the lab, where a server is a container that is ended | 286 | 24,265 | 707,668 | none | 9,535 times somebody was, or got no connection |
+| the same before that, 1,214 times in the lab, where a server is a container that is ended | 286 | 24,265 | 707,668 | none | 9,535 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 116 of 136 |
 
 Nobody waited longer than 2.0 s in the first of these, but where everything of Cleave is killed at just the wrong
 moment: then only the kernel is left to go on, and somebody waited for 13.4 s. Where the network is silent for up to 20
@@ -152,7 +152,7 @@ on a runner with four processors for all of this ([all of it](docs/replace.md#bi
 ### What one pays for it, and who does not need it
 
 The new version comes 9 to 47 s later than if one just starts the machine again. There is one more machine until the
-last of those who were connected has hung up, and the other worker needs room for it. Each new version leaves some 0.5
+last of those who were connected has hung up, and the other worker needs room for it. Each new version leaves 0.5 to 0.9
 GiB in Virtax's pool, for as long as the machine has its disk. While there is a copy the original gives 7% fewer answers
 in a second, [for its packets pass the valve](docs/replace.md#what-a-packet-costs). If the new version does not come up,
 whoever comes goes on getting the old one, and the command says so.
@@ -172,13 +172,12 @@ Of OpenSSH, too, one can start a new version alone, and its sessions go on, but 
 One command, on a worker of your own cluster. It installs nothing, makes machines for itself, and takes them away again:
 
 ```
-./try.sh replace     # the picture above: a server gets a new version while eight people read
-./try.sh             # in your browser: 32 clients ask a language model, and you press the button that divides it
-./try.sh terminal    # the same without a page: it divides by itself, and says what came of it
+./try.sh            # the picture above: a server gets a new version while eight people read
+./try.sh split      # in your browser: 32 clients ask a language model, and you press the button that divides it
 ```
 
 It needs Virtax on x86-64, `vx`, `jq`, `bc` and `python3`, and of the worker 30 GiB of disk to spare and 4.5 GiB of
-memory. `replace` takes a cluster with two workers and an ingress node, and Docker, in which the eight people live. If
+memory. The first takes a cluster with two workers and an ingress node, and Docker, in which the eight people live. If
 you have not built Cleave it takes the program from our [release](../../releases), and checks its sum. We have used
 Virtax 0.1.19, 0.1.21 to 0.1.25, 0.1.27, 0.1.28, and 0.1.30, the newest as we write.
 
@@ -220,8 +219,8 @@ Cleave keeps both silent while Virtax makes the copy, decides once who goes on, 
    original, and moves as soon as everybody is served. Whoever comes from outside passes a node of Virtax's that takes
    him in: a [small program](bpf/edge.bpf.c) there leads him to a public port of the copy's own, which nobody is told
    of. The same program at the tap of a database leads that. Both wait for the decision, and do it at once. The copy
-   answers somebody directly once it has heard him so: after 0.30 to 2.01 s, 0.5 s in the middle, neither the original
-   nor its worker has a part in it any more.
+   answers somebody directly once it has heard him so: after 0.30 to 2.01 s, 0.5 s in the middle, and 6.2 to 7.1 s with
+   5,000 clients, neither the original nor its worker has a part in it any more.
 4. **The original starts again.** Until it has, nothing of what it says gets out. When it wants a port that one of the
    copy's connections still has, it gets another one on the way.
 
@@ -238,8 +237,8 @@ others yet: beside its own, with no change to them. Why there are never two that
 client and one piece of work, and a machine that is replaced again while older copies are there. They are written by
 hand, beside the program. Cleave may be killed between any two steps, and the original's worker may start again.
 
-The same hand-over can take half of those who are connected, and leave the others where they are, when one machine has
-too much to do. That is `cleave split`: [when it is worth it, and when not](docs/split.md).
+The same hand-over can take half of those who are connected, and leave the others where they are: [`cleave
+split`](docs/split.md).
 
 ## What it does not do
 
@@ -248,12 +247,16 @@ too much to do. That is `cleave split`: [when it is worth it, and when not](docs
   the copy has written something all the same when the last client has left it, such as an upload, it is not removed: it
   is switched off and kept with its disk, and [the files are named](docs/commands.md#cleave-replace). What becomes of
   them is for you to say.
-- **Until it is decided the original's server has to live**, and 0.30 to 2.01 s longer: 3 to 30 s after the command was
-  begun. If it dies by then those who are connected are cut off, as without Cleave. The command says when nobody needs
-  the original any more. If the machine has more than 2 GiB of memory the copy is made beside the original, and moves:
-  that takes some seconds more.
+- **Until it is decided the original's server has to live**, and 0.30 to 2.01 s longer, or 6.2 to 7.1 s with 5,000
+  clients: 3 to 33 s after the command was begun. If it dies by then those who are connected are cut off, as without
+  Cleave. The command says when nobody needs the original any more. If the machine has more than 2 GiB of memory the
+  copy is made beside the original, and moves: that takes some seconds more.
 - **All of the versions that somebody still uses write into the same database at once**, and each copy takes the memory
   of a machine. `cleave drain` gives those who are with one of them a time.
+- **Virtax may start the original on another worker**, where it has more room. There is no valve until Cleave has moved
+  it back, which it does at once. That was so in two of our earlier trials, and in one of them somebody lost his
+  connection by it. If something goes wrong before it has started again, [it may do work twice](docs/design.md#limits),
+  and the command says so.
 - **What the server has open to somebody outside the cluster** is over in the copy, and has to be made again. So that
   nothing is done twice there everybody has his answer first, and if that takes longer than three seconds nothing is
   changed.
@@ -269,19 +272,13 @@ The whole list is in [docs/design.md](docs/design.md#limits).
 
 ## What is new here
 
-**The hand-over.** Machines have been copied to get more of them before. [Kaleidoscope][], of 2011, comes closest: it
-copies the machine of a busy server within seconds, for the clients that come next. Those who are connected stay with
-the original. Its authors say that it "does not attempt to hand these off to the clone", where every connection drops.
-That hand-over is what Cleave is. On paper there is one: a [patent of VMware's](docs/design.md#earlier-work), filed in
-2009, divides the programs of a machine between two copies of it, and a router leads each connection to the one in which
-its program goes on. It does not say what happens if something fails on the way, and we have found nobody who has built
-it.
-
-**What it is good for: a new version under those who are connected.** [Chang and others][chang] keep the connections,
-with a changed Xen and a changed Linux that write down what comes by each of them. [Mvedsua][] gives the running program
-its new code, and the program has to be prepared for that. Here nothing is prepared: the old version goes on as it is,
-in a copy of its machine. We have looked for a system that does this for a server as its maker ships it, with the
-connections that the server has open itself, and have found none ([who did what](docs/design.md#earlier-work)).
+Machines have been copied to get more of them before. [Kaleidoscope][], of 2011, comes closest: it copies the machine of
+a busy server within seconds, for the clients that come next, and "does not attempt to hand these off to the clone" who
+are connected already. A [patent of VMware's](docs/design.md#earlier-work) of 2009 does that on paper, and does not say
+what happens if something fails on the way. To give a server a new version under its clients took [a changed Xen and a
+changed Linux][chang], or [a program that is prepared for it][Mvedsua]. **We have looked for a system that does this for
+a server as its maker ships it, with the connections that the server has open itself, and have found none** ([who did
+what](docs/design.md#earlier-work)).
 
 [chang]: https://doi.org/10.1002/spe.808
 [Mvedsua]: https://doi.org/10.1145/3297858.3304063

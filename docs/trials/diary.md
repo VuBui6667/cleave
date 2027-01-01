@@ -6,9 +6,14 @@ was, and what was changed. Most of it is from programs that had faults or that d
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
-In those of release 0.2.3, the sixty-seventh to the seventy-first and the seventy-fourth, somebody was cut off only
-where the network was silent for long, and where the original's worker was ended while somebody still needed it. These
-are not mended, or not explained:
+With release 0.2.4 it was as with the one before: somebody was cut off only where the network was silent for long, and
+where the original's worker was ended while somebody still needed it. Beside that [the third version in a row was
+refused once](../replace.md#how-many-trials), in the sixty-seventh, and [the pool was full
+once](../replace.md#the-originals-server-loses-its-power), in the seventy-seventh.
+
+What follows is from the trials of what was to be release 0.2.3. They had the numbers sixty-seven to seventy-one and
+seventy-four, too, and [are in the history](https://github.com/VuBui6667/cleave/tree/3aa2982/docs/trials). These are not
+mended, or not explained:
 
 - **Seven clients were lost on a silent network**, in the seventy-fourth, and two without Cleave, who had more time and
   were more. It is [half explained](../replace.md#on-a-network-that-is-silent-for-long): the time in which everybody is
@@ -29,8 +34,9 @@ are not mended, or not explained:
   beside him. Everything of Cleave had been killed while they were held. The kernel gave them back after 11 s, and the
   network was silent when they said it again. TCP waits twice as long each time.
 
-How the losses of the seventieth are counted was changed after the numbers had been seen, and
-[docs/replace.md](../replace.md#the-originals-server-loses-its-power) has both.
+How the losses of the seventieth are counted was changed after those numbers had been seen. The ones with release 0.2.4
+are counted so from the beginning, and [docs/replace.md](../replace.md#the-originals-server-loses-its-power) has the
+other count as well.
 
 In those of release 0.2.2, which are in the tag `v0.2.2`, one was not mended yet:
 

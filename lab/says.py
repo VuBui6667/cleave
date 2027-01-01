@@ -11,7 +11,7 @@ TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SAYS = {
     "README.md": [
         "With Cleave nobody needs that very machine any more after {FREE}",
-        "after {LED}, {LED_MOST} s in the middle, neither the original nor its worker has a part in",
+        "after {LED}, {LED_MOST} s in the middle, and {LED_MANY} with 5,000 clients, neither the original nor its worker has a part in",
         "In {F_SPAN} PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0",
         "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
         "With `cleave replace`, {P_N} times",
@@ -22,12 +22,12 @@ SAYS = {
         "committed when the fourth version served, {F_COMMIT} after it had been opened",
         "Of the {F_ROWS} rows of these {F_CLIENTS} clients none is missing",
         "{F_CAME} came one after the other meanwhile",
-        "We have ended it {A_DEATHS} times at any moment of the command",
+        "We have ended it {A_DEATHS} times at a random moment of the command's first 12 s",
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
         "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
         "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
-        "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection |",
+        "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection, nearly always before the decision: after it nobody was in {A_AFTER_NOBODY} of {A_AFTER} |",
         "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
         "and somebody waited for {LONGEST_MOST} s",
         "silent for up to 20 s at a time {T_LOST} of {T_CLIENTS} clients lost their connection, and {U_LOST} of {U_CLIENTS} without Cleave",
@@ -37,7 +37,7 @@ SAYS = {
         "While there is a copy the original gives {C_LESS} fewer answers in a second",
         "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
         "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
-        "server has to live**, and {LED} longer: {FREE}",
+        "server has to live**, and {LED} longer, or {LED_MANY} with 5,000 clients: {FREE}",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
     ],
     "tests/README.md": [
@@ -259,7 +259,7 @@ for name in four:
 serves = [[float(after) + float(took) for after, took in re.findall(r'(?s)--new "[^"]*", after ([\d.]+) s:.*?([\d.]+) s  it serves', trials[name][1])] for name in four if name in trials]
 begins = [float(after) for name in four if name in trials for after in re.findall(r'after ([\d.]+) s:', trials[name][1])[:1]]
 N |= {
-    "FREE": from_to(all_of(r"([\d.]+) s  nobody needs the original any more", sum((names for _, names in KINDS.values()), []) + four), "{:.0f}"),
+    "FREE": from_to(all_of(r"([\d.]+) s  nobody needs the original any more", sum((names for _, names in KINDS.values()), []) + four + [f"{one}-{number}" for one in ("memory-1", "memory-2", "memory-4", "many-5000") for number in (1, 2)]), "{:.0f}"),
     "F_SPAN": from_to([all[-1] - begin for all, begin in zip(serves, begins)], "{:.0f}"),
     "F_AFTER": ", ".join(from_to([one - begin for one, begin in zip(each, begins)], "{:.0f}", "") for each in zip(*serves)) + " s",
     "F_COMMIT": from_to(all_of(r"and it ended by process \d+: 200 1 after ([\d.]+) s", four), "{:.0f}"),
@@ -281,6 +281,7 @@ if len(led) != len(all_of(r"([\d.]+) s  given to the copy", names)):
     wrong.append(f"only {len(led)} times nobody needed the original any more in the end")
 N["LED_MOST"] = f"{sorted(led)[len(led) // 2]:.1f}" if led else "nothing"
 N["LED"] = from_to(led, "{:.2f}")
+N["LED_MANY"] = from_to([float(need) - float(given) for name in ("many-5000-1", "many-5000-2") for given, need in re.findall("(?s)" + decided, trials[name][1])])
 # More memory, more of it written all the time, and more clients.
 for kind, what in {"Z1": "memory-1", "Z2": "memory-2", "Z4": "memory-4", "ZC": "churn-4", "ZM": "many-5000"}.items():
     names = [f"{what}-1", f"{what}-2"]
