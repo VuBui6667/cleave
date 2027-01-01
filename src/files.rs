@@ -13,8 +13,9 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 /// What the system notes of itself, what is only there for a while, and what Virtax's init and
-/// this program write: each machine has its own in any case.
-const OF_ITSELF: [&str; 12] = [
+/// this program write: each machine has its own in any case. And what is only kept so that it need
+/// not be made again.
+const OF_ITSELF: [&str; 13] = [
     "/dev/",
     "/etc/.resolv.conf.virtax",
     "/etc/hostname",
@@ -24,10 +25,13 @@ const OF_ITSELF: [&str; 12] = [
     "/run/",
     "/sys/",
     "/tmp/",
+    "/var/cache/",
     "/var/lib/cleave/arp_announce",
     "/var/lib/cleave/split-",
     "/var/log/",
 ];
+/// Where Python keeps what it has made of a program, beside that.
+const OF_PYTHON: &str = "/__pycache__";
 /// So many of them are named.
 const TO_NAME: usize = 4;
 
@@ -101,10 +105,12 @@ impl Written {
 }
 
 fn is_of_itself(name: &str) -> bool {
-    OF_ITSELF.iter().any(|of| match of.strip_suffix('/') {
-        Some(place) => name == place || name.starts_with(of),
-        None => name.starts_with(of),
-    })
+    let place = name.rsplit_once('/').map_or("", |(place, _)| place);
+    place.ends_with(OF_PYTHON)
+        || OF_ITSELF.iter().any(|of| match of.strip_suffix('/') {
+            Some(place) => name == place || name.starts_with(of),
+            None => name.starts_with(of),
+        })
 }
 
 /// Where the disks are, the first one first.
@@ -140,7 +146,9 @@ mod tests {
             "/var/log/nginx/access.log",
             "/var/log",
             "/tmp/a",
+            "/var/cache/nginx/a",
             "/var/lib/cleave/split-17/cleave",
+            "/usr/lib/python3/__pycache__/idna.cpython-315.pyc",
         ] {
             assert!(is_of_itself(name), "{name}");
         }
@@ -149,6 +157,7 @@ mod tests {
             "/srv/tmp/a",
             "/etc/passwd",
             "/var/lib/cleave/a",
+            "/srv/my__pycache__/a",
         ] {
             assert!(!is_of_itself(name), "{name}");
         }

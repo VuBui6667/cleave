@@ -567,7 +567,8 @@ There are other ways, and most of them are better where they fit.
 - What the copy writes the original never gets. When nobody needs the copy any more it looks for whatever on its disks
   is newer than itself. If there is something, it is switched off and kept, and is for you to look at: see
   [commands.md](commands.md#cleave-replace). Nothing of that comes together by itself, as nobody but the server knows
-  how. What is in `/tmp`, `/run` and `/var/log` does not count, and that a file was deleted is not seen.
+  how. What is in `/tmp`, `/run`, `/var/log` and `/var/cache` does not count, nor the bytecode that Python keeps, and
+  that a file was deleted is not seen.
 - Whoever comes by a proxy, or many who share an address, are one client for `--together` and for `--peer` with an
   address.
 - The original has to stay on its worker for as long as the copy is there, and so has the copy, unless it went elsewhere

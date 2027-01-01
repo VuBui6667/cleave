@@ -51,11 +51,12 @@ because the original says nothing any more until it has started again
 **What the copy writes stays with the copy.** Whoever is connected when you begin goes on with a copy of what the
 machine was, for as long as he likes, and what is written to the disk there the original never gets. So this is for
 servers whose data is somewhere else, and one that is seen writing files is refused (`--apart`). If there is something
-all the same when the last of them has gone, such as an upload, or a line in a log, the copy is not removed: it is
-switched off and kept with its disks. `cleave drain` and `cleave settle` say which one that is and name the files, and
-so does the next `replace` of this machine. After `vx machine start COPY` you can look at them, and `vx machine remove
-COPY --disks all` ends it. What is in `/tmp`, `/run` and `/var/log` does not count, and that something was deleted is
-not seen. A copy that somebody has switched off himself cannot be asked, and is removed.
+all the same when the last of them has gone, such as an upload, the copy is not removed: it is switched off and kept
+with its disks. `cleave drain` and `cleave settle` say which one that is and name the files, and so does the next
+`replace` of this machine. After `vx machine start COPY` you can look at them, and `vx machine remove COPY --disks all`
+ends it. What is in `/tmp`, `/run`, `/var/log` and `/var/cache`, and the bytecode that Python keeps in `__pycache__`,
+does not count, and that something was deleted is not seen. A copy that somebody has switched off himself cannot be
+asked, and is removed.
 
 ```
 cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
