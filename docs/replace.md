@@ -50,8 +50,8 @@ While nothing else goes on, a line comes to each terminal every 0.8 s. In the ch
 five in a second, and hears the 13,050 of the others.
 
 The command, and what it says ([log](trials/67-release-0.2.3.log), `model-3`). This one is the picture in the
-[README](../README.md). In the other two with a model everybody was held for 0.87 and 2.10 s. We do not know what made
-that so different.
+[README](../README.md). In the other two with a model everybody was held for 0.87 and 2.10 s and 2.10 s and 2.10 s. We
+do not know what made that so different.
 
 ```
 $ cleave replace box --port 8080 --to worker-1 --edge "docker exec -i ingress-0" \
@@ -218,28 +218,35 @@ each step why:
 
 ### The original's server loses its power
 
-Two servers at AWS, `m8i.large`, in two racks, with Virtax 0.1.27. On one of them are the original and Cleave. On the
+Two servers at AWS, `m8i.large`, in two racks, with Virtax 0.1.30 and the program of release 0.2.4, in seven trials of
+14 minutes each ([log](trials/77-release-0.2.4-two-servers.log)). On one of them are the original and Cleave. On the
 other one are the database, the clients, and the ingress node, which is a container there. The copy goes there too. In
 each round the first server is ended while `cleave replace` is under way (`DIES=1 lab/long.sh`): its kernel is told to
 reset it at once (`echo b >/proc/sysrq-trigger`), so nothing that was only in its memory gets to the disk any more. That
 is at a random moment of the 15 s after the command has said `nobody needs the original any more`, unless the new
 version serves by then. The server starts again within some ten seconds, and there [systemd says `cleave
-settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything. 53 of these were with the program of some
-hours before release 0.2.1 ([log](trials/56-almost-0.2.1-two-servers.log)), and the last 14 with that of the release
-itself ([log](trials/60-release-0.2.1-two-servers.log)):
+settle`](commands.md#cleave-settle-cleave-show). Nobody else does anything:
 
 | | |
 | --- | --- |
-| times that the server was reset | 67 |
-| when the original was to be stopped, was to get what is new, was to start again | 40, 6, 21 |
-| new versions that came | 67 |
-| clients | 5,569 |
-| rows that somebody was told of, and that are there once | 215,883 |
+| times that the server was reset | 87 |
+| when the original was to be stopped, was to get what is new, was to start again | 58, 9, 20 |
+| new versions that came | 86 |
+| clients | 7,078 |
+| rows that somebody was told of, and that are there once | 280,069 |
 | rows that are missing, or there twice | 0 |
 | clients who lost their connection | 0 |
-| the longest that one of them waited | 1.3 s |
+| the longest that one of them waited | 1.5 s |
 
-Each start of a Linux kernel has a number of its own, and the logs have 67 different ones.
+Each start of a Linux kernel has a number of its own, and the log has 87 different ones for these.
+
+An eighth trial, the first of them, is not in the table, for it has no end. The server was reset 14 times in it, and
+nobody of its 1,374 clients lost his connection. But each new version leaves [something in the
+pool](../README.md#what-one-pays-for-it-and-who-does-not-need-it), here 0.9 GiB, and then that worker's 16 GiB had no
+room for one more. `replace` waited for it before anybody was held, and the original served everybody, until we ended
+the trial after ten minutes. With release 0.2.1 and the program of some hours before it the server was reset 67 times,
+and nobody was lost either ([log](trials/56-almost-0.2.1-two-servers.log),
+[log](trials/60-release-0.2.1-two-servers.log)).
 
 **Before that line they need that server.** On twelve runners of GitHub's we have ended the original's worker at any
 moment of the first 12 s of the command, 1,094 times in all (`DIES=early`,
@@ -275,9 +282,9 @@ now nobody in 47 of the 143. There are so much fewer of them now because the cop
 the decision, and most of the 12 s are over by then. Before the decision they are with the original, and lose what they
 would lose without Cleave.
 
-Between the two servers at AWS, whose reset is a real one, with the program of that time it was 30 times in 19 minutes
-(`aws-early-15` in the first of the logs above): 435 times one of the 1,079 clients lost his connection or got none, no
-row that somebody had been told of was missing, and none was there twice.
+Between the two servers at AWS, whose reset is a real one, it was 21 times in 12 minutes (`aws-early-1` in the log
+above): 216 times one of the 640 clients lost his connection or got none, no row that somebody had been told of was
+missing, and none was there twice.
 
 **What this has found.** The first of these trials were in our lab, and showed two faults of ours. What `--new` had
 written was in the machine's memory when Cleave wrote into its journal that it was done, and the disk did not have it

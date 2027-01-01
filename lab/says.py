@@ -26,7 +26,7 @@ SAYS = {
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
         "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
-        "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS, 30 December, with release 0.2.1 and the program of hours before it) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
+        "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS) | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
         "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection |",
         "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
         "and somebody waited for {LONGEST_MOST} s",
@@ -74,7 +74,7 @@ SAYS = {
         "The longest that one of them waited was {P_WAIT} | were all cut off |",
         "| the new version serves after | {P_UP} | {P_UP_WITHOUT} |",
         "| times that the server was reset | {D_DEATHS} |",
-        "and the logs have {D_DEATHS} different ones",
+        "and the log has {D_DEATHS} different ones for these",
         "at any moment of the first 12 s of the command, {A_DEATHS} times in all",
         "{A_CLIENTS} clients came, 16 at a time, and {A_LOST} times somebody lost his connection",
         "{A_ROWS} rows were written that somebody was told of",
@@ -147,9 +147,13 @@ def log(number):
 
 
 # The short ones and the long ones of this release, and those on two servers, with the program of the day before.
-for path in map(log, (67, 68, 56, 60)):
+for number, path in ((number, log(number)) for number in (67, 68, 56, 60, 77)):
     for part in re.split(r"(?m)^## ", open(path, errors="replace").read())[1:]:
         order, _, said = part.partition("\n")
+        # Of those with a release before on two servers only what a server does that nobody sees at work is told here, and of the
+        # ones with this release the first has no end: the pool was full.
+        if number in (56, 60) and "LATE=1" not in order or number == 77 and "aws-dies-1 " in order:
+            continue
         if found := re.search(r"\./(replace|split|long)\.sh (\S+)", order):
             # The long ones have the names of short ones.
             trials["long " * (found[1] == "long") + found[2]] = (order, said)
@@ -298,7 +302,7 @@ N |= {
     "STEPS_ROUNDS": sum(len(re.findall(r"(?m)^    round \d+: .*; killed: \w+, at: \w+$", trials[name][1])) for name in rows if name.startswith("long rows-")),
 }
 # On twelve runners, and on two servers, of which one loses its power.
-long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0]]
+long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0] and name not in late]
 for name in {name for name, (order, _) in trials.items() if "long.sh" in order} - {*long, *dies}:
     is_right(name)
 for name in long + dies:
@@ -444,6 +448,8 @@ for number in range(68, 78):
                 continue
             total = sum(int(re.match(r"\d+:(\d+)", one)[1]) for one in each)
             has = re.search(r"the database has (\d+) rows of (\d+) clients", part)
+            # If the server died early there may be rows more, of somebody who was cut off before he was told.
+            total += count(r"(\d+) rows more were there", [part])
             if not has or (str(total), str(len(each))) != has.groups() or any("!" in one for one in each) or len({one.split(":")[0] for one in each}) != len(each):
                 wrong.append(f"{os.path.basename(path)}, {part.split(chr(10))[0]}: the clients one by one have {total} rows, and the database has {has and has[1]}")
             counted, clients_counted = counted + total, clients_counted + len(each)

@@ -118,7 +118,7 @@ the next version comes.
 | Cleave is killed 1,316 times, in 60 minutes on each runner | 732 | 56,394 | 2,176,019 | none | nobody |
 | the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 455 | 34,574 | 1,220,291 | none | nobody |
 | a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 710 times | 519 | 43,319 | 1,657,502 | none | nobody |
-| the original's server loses its power 67 times, once nobody needs it any more (two servers at AWS, 30 December, with release 0.2.1 and the program of hours before it) | 67 | 5,569 | 215,883 | none | nobody |
+| the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS) | 86 | 7,078 | 280,069 | none | nobody |
 | the same before that, 1,094 times in the lab, where a server is a container that is ended | 352 | 25,885 | 810,438 | none | 8,478 times somebody was, or got no connection |
 
 Nobody waited longer than 1.7 s in the first of these, but where everything of Cleave is killed at just the wrong
