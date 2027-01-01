@@ -33,6 +33,441 @@ TESTS = {
     "direct": ["timeout", "900", "tests/split.py", PROGRAM, *DIRECT],
     "replace": ["timeout", "1500", "tests/split.py", PROGRAM, *REPLACE],
 }
+# Here each of them is tried with those tests first that have to do with it.
+LIKELY = {
+    "Whoever begins while the copy is told of the ways gets none": [
+        "told_too_slowly",
+        "told_slowly",
+        "replace_rush",
+        "nobody_asks",
+        "copy_dies",
+        "elsewhere",
+        "cannot_move"
+    ],
+    "A copy that has moved is sent there again": [
+        "elsewhere",
+        "comes_back",
+        "cannot_move",
+        "there_no_room",
+        "direct",
+        "copy_dies"
+    ],
+    "A copy that finds no room undoes the end of the split": [
+        "copy_dies",
+        "elsewhere",
+        "cannot_move"
+    ],
+    "The ways are told anew when somebody has come by one already": [
+        "elsewhere",
+        "just_come",
+        "half_over",
+        "half_over_silent",
+        "comes_waiting",
+        "served_first"
+    ],
+    "The copy moves before it has answered those whom it was given": [
+        "served_first",
+        "elsewhere",
+        "cannot_move",
+        "nobody_asks"
+    ],
+    "The copy waits for those who want nothing before it moves": [
+        "nobody_asks",
+        "replace",
+        "replace_nobody",
+        "idle_too",
+        "replace_nobody_writes",
+        "replace_keeps_unseen",
+        "replace_keeps_not_free"
+    ],
+    "The copy never moves if nobody wants anything of it": [
+        "elsewhere",
+        "cannot_move",
+        "served_first",
+        "nobody_asks"
+    ],
+    "The copy may never speak to the outside": [
+        "whole",
+        "refused",
+        "keeper",
+        "copy_dies",
+        "said_again",
+        "gone",
+        "told_twice",
+        "together_meanwhile",
+        "full",
+        "rests",
+        "starts_again"
+    ],
+    "What was decided at the edge is decided again": [
+        "direct_beside",
+        "direct",
+        "direct_again",
+        "direct_believed"
+    ],
+    "It is not said that somebody was not seen to come": [
+        "replace_comes_unheard",
+        "replace_keeps_unseen",
+        "replace_ends_unheard",
+        "replace_unheard",
+        "nobody_asks",
+        "replace",
+        "replace_nobody",
+        "idle_too",
+        "replace_nobody_writes",
+        "replace_keeps_not_free"
+    ],
+    "By the original's worker new ones still come to it": [
+        "replace_inner",
+        "replace_keeps_led",
+        "replace_alone",
+        "replace",
+        "replace_ends",
+        "replace_nobody",
+        "replace_late",
+        "replace_ready",
+        "replace_fails",
+        "replace_waits",
+        "replace_meanwhile",
+        "replace_lost",
+        "replace_given_up"
+    ],
+    "The edge is told of somebody who has gone already, and leads the next one by his port to the copy": [
+        "replace_same_port",
+        "replace_same_port_beside",
+        "replace_ready"
+    ],
+    "The copy does not say what its server has begun while the machine was copied": [
+        "replace_begins_first",
+        "replace_keeps",
+        "replace_keeps_waits",
+        "replace_keeps_waits_lost",
+        "replace_keeps_begins",
+        "replace_keeps_begins_elsewhere",
+        "begins"
+    ],
+    "A copy that has started again before it had left the worker is led to and moved all the same": [
+        "replace_dark_both",
+        "replace_alone",
+        "replace_dark"
+    ],
+    "A copy stays silent behind its fence": [
+        "whole",
+        "nobody_decides",
+        "finish_killed",
+        "replace_keeps",
+        "replace_works",
+        "replace_keeps_nobody_decides",
+        "replace_keeps_undone",
+        "replace_works_alone",
+        "replace_keeps_begins_double"
+    ],
+    "It does not matter if the ports of what goes along cannot be kept free": [
+        "nobody_asks",
+        "replace",
+        "replace_nobody",
+        "idle_too",
+        "replace_nobody_writes",
+        "replace_keeps_unseen",
+        "replace_keeps_not_free"
+    ],
+    "A server to which nobody is connected may write files": [
+        "nobody_asks",
+        "replace",
+        "replace_nobody",
+        "idle_too",
+        "replace_nobody_writes",
+        "replace_keeps_unseen",
+        "replace_keeps_not_free"
+    ],
+    "What the copy has begun by the port of another one goes on": [
+        "replace_keeps_begins_double",
+        "nobody_decides",
+        "finish_killed",
+        "replace_keeps",
+        "replace_works",
+        "replace_keeps_nobody_decides",
+        "replace_keeps_undone",
+        "replace_works_alone"
+    ],
+    "An older copy does not learn that there is another one since": [
+        "replace_over",
+        "replace_over_same_port",
+        "replace_over_undone",
+        "replace_over_at_once",
+        "replace_over_leaves",
+        "replace_over_gone_started",
+        "replace_over_dark",
+        "replace_works",
+        "replace_works_alone",
+        "replace_keeps_unseen",
+        "replace_over_ends",
+        "replace_over_ends_between",
+        "replace_over_fails",
+        "replace_over_kept_free"
+    ],
+    "An older copy says at the edge that the original is there": [
+        "replace_over",
+        "replace_over_same_port",
+        "replace_over_undone",
+        "replace_over_at_once",
+        "replace_over_leaves",
+        "replace_over_gone_started",
+        "replace_over_dark",
+        "replace_works",
+        "replace_works_alone",
+        "replace_keeps_unseen",
+        "replace_over_ends",
+        "replace_over_ends_between",
+        "replace_over_fails",
+        "replace_over_kept_free"
+    ],
+    "The same command goes on with the first copy, and not with the last": [
+        "replace_over",
+        "replace_over_same_port",
+        "replace_over_undone",
+        "replace_over_at_once",
+        "replace_over_leaves",
+        "replace_over_gone_started",
+        "replace_over_dark",
+        "replace_works",
+        "replace_works_alone",
+        "replace_keeps_unseen",
+        "replace_over_ends",
+        "replace_over_ends_between",
+        "replace_over_fails",
+        "replace_over_kept_free"
+    ],
+    "Whoever replaces it once more as soon as it serves hears that somebody is at it": [
+        "replace_hangs_up",
+        "replace_rush",
+        "replace_busy",
+        "replace_works",
+        "replace_works_alone",
+        "replace_returns_not",
+        "replace_keeps_waits",
+        "replace_keeps_waits_lost",
+        "replace_keeps_unseen",
+        "replace_waits",
+        "replace_beside",
+        "replace_dark",
+        "replace_keeps_dark",
+        "replace_keeps_dark_started",
+        "replace_inner_late",
+        "replace_over_dark"
+    ],
+    "An older copy gets whoever comes if the original is not there when somebody settles it": [
+        "replace_over",
+        "replace_over_same_port",
+        "replace_over_undone",
+        "replace_over_at_once",
+        "replace_over_leaves",
+        "replace_over_gone_started",
+        "replace_over_dark",
+        "replace_works",
+        "replace_works_alone",
+        "replace_keeps_unseen",
+        "replace_over_ends",
+        "replace_over_ends_between",
+        "replace_over_fails",
+        "replace_over_kept_free"
+    ],
+    "Whoever removes a copy that is gone already says at the edge that nobody is for it": [
+        "replace_over_clears",
+        "replace_over_gone"
+    ],
+    "A machine is not started again before the copy that is being removed has gone from it": [
+        "replace_over_clears",
+        "replace_over_gone"
+    ],
+    "Whoever is led to a copy is led to a public port that the ingress node does not know yet": [
+        "replace_unheard",
+        "replace_known_late",
+        "replace_known_otherwise"
+    ],
+    "Somebody who is asked something loses his connection if he does not answer nine times": [
+        "replace_known_late",
+        "replace_known_otherwise",
+        "replace_out_of_reach"
+    ],
+    "Whoever has been asked something shares his port with nobody any more, and no server can listen there again": [
+        "starts_again",
+        "replace_same_port",
+        "replace_waits",
+        "replace_known_late",
+        "replace_known_otherwise",
+        "replace_out_of_reach"
+    ],
+    "A copy breaks off what it has begun where nobody knows yet where it is": [
+        "astray",
+        "replace_keeps_begins_elsewhere",
+        "replace_works",
+        "replace_works_alone",
+        "there_early",
+        "whole_beside"
+    ],
+    "The clients of a copy do not hear either that it does not know them": [
+        "stray",
+        "stray_elsewhere",
+        "replace_works",
+        "replace_works_alone",
+        "there_early",
+        "replace_keeps_begins_elsewhere",
+        "whole_beside",
+        "astray"
+    ],
+    "Whoever clears away what is in the machine looks only once whether it starts again, and that too late": [
+        "astray",
+        "replace_works",
+        "replace_over_clears",
+        "replace_over_gone_between",
+        "replace_over_gone_started"
+    ],
+    "An original that has been stopped by a late order is not started once more": [
+        "replace_over_gone_between",
+        "replace_stopped_late",
+        "replace_stopped_later"
+    ],
+    "An original that is started once more is not given what is new": [
+        "replace_over_gone_between",
+        "replace_stopped_late",
+        "replace_stopped_later"
+    ],
+    "Whoever comes is the original's if there is no room, though everybody goes to the copy": [
+        "nobody_asks",
+        "cannot_move",
+        "replace_meanwhile_here",
+        "moves_later",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "Whoever says that he was decided at the edge is believed while everybody goes to the copy": [
+        "nobody_asks",
+        "cannot_move",
+        "replace_meanwhile_here",
+        "moves_later",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "A copy for which there was no room is never moved": [
+        "moves_later",
+        "cannot_move",
+        "nobody_asks",
+        "replace_meanwhile_here",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "Nobody is told that the copy is still on the original's worker": [
+        "moves_later",
+        "cannot_move",
+        "nobody_asks",
+        "replace_meanwhile_here",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "The copy gets a port only once it has everybody, and nobody tries again": [
+        "nobody_asks",
+        "cannot_move",
+        "replace_meanwhile_here",
+        "moves_later",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "The copy waits though nobody has asked it anything": [
+        "nobody_asks",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "The copy moves as soon as it could have been asked, though it has been and has not answered": [
+        "nobody_asks",
+        "replace_full",
+        "replace_pretends"
+    ],
+    "What a copy on another worker says before it is given anybody is heard": [
+        "there_early",
+        "there_not_reached",
+        "there_much",
+        "replace",
+        "replace_keeps",
+        "replace_works",
+        "replace_busy"
+    ],
+    "A copy that was made on another worker is given somebody, and never speaks by its own address": [
+        "there_early",
+        "there_much",
+        "replace",
+        "replace_works",
+        "replace_works_alone",
+        "replace_keeps_begins_elsewhere"
+    ],
+    "It is not asked whether a copy on another worker is reached": [
+        "there_not_reached",
+        "there_early"
+    ],
+    "The answer of a copy that is asked whether it is reached does not get out of it": [
+        "there_early",
+        "there_not_reached",
+        "there_much"
+    ],
+    "Nobody tells a copy on another worker by which ways it is reached": [
+        "there_early",
+        "there_much",
+        "replace",
+        "replace_inner",
+        "replace_keeps_elsewhere"
+    ],
+    "A copy that was made on another worker is told to go there": [
+        "there_early",
+        "there_much",
+        "replace"
+    ],
+    "Whoever was to lead those from outside is given up, and what he has brought stays there": [
+        "there_too_late",
+        "there_not_reached",
+        "replace_half_brought",
+        "direct_too_late"
+    ],
+    "What the other worker was to keep is not given up before it is removed": [
+        "there_early",
+        "there_much",
+        "there_too_late",
+        "replace"
+    ],
+    "With much memory nobody tries how long a copy takes on the other worker": [
+        "there_much",
+        "there_much_slowly"
+    ],
+    "The copy that has shown how long one takes is not removed": [
+        "there_much",
+        "there_much_slowly"
+    ],
+    "An original that leaves may still begin something by the port that an older copy has": [
+        "replace_over_same_port",
+        "replace_over_silent",
+        "replace_over_silent_known"
+    ],
+    "Whoever replaces it once more just when the first copy goes hears that this is not settled": [
+        "replace_over_at_once",
+        "replace_over_leaves"
+    ],
+    "What was brought to the other worker for nothing is kept there": [
+        "there_no_room",
+        "there_much_slowly",
+        "there_too_much"
+    ],
+    "With ever so much memory too the copy is to be made on the other worker": [
+        "there_no_room",
+        "there_much_slowly",
+        "there_too_much"
+    ],
+    "An original breaks off what a copy still has, where no valve has looked": [
+        "replace_keeps_dark",
+        "replace_keeps_dark_started"
+    ],
+    "The valve does not say that what the original begins is nobody else's": [
+        "replace_keeps_ends_waiting"
+    ]
+}
 PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
     "src/sockets.rs": ["unit", "split"],
@@ -107,7 +542,7 @@ for kind, where in PLACES:
     subprocess.run(["mount", "-t", kind, "none", where], check=True)
 with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
     tree = shutil.copytree(TREE, f"{place}/tree", ignore=shutil.ignore_patterns(".git"), symlinks=True)
-    noticed, wrong, used = 0, 0, {}
+    noticed, wrong, used, tried = 0, 0, {}, {}
     for title, patch in mistakes[part - 1 :: parts]:
         begun = time.monotonic()
         changed = re.findall(r"^\+\+\+ b/(\S+)", patch, re.M)
@@ -118,7 +553,9 @@ with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
             wrong += 1
             print(f"{title}\n    does not {'build' if built is not done else 'fit'}:\n{built.stdout[-500:]}{built.stderr[-2000:]}", flush=True)
         else:
-            tests = dict.fromkeys(test for path in changed for test in WHICH[path])
+            tests = ["split"]
+            TESTS["split"] = ["timeout", "1500", "tests/split.py", PROGRAM, *LIKELY[title]]
+            tried.update(dict.fromkeys(LIKELY[title]))
             said = None
             for test in tests:
                 used[test] = True
@@ -131,6 +568,7 @@ with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
             with open(f"{tree}/{path}", "w") as file:
                 file.write(text)
     assert run("cargo", "build", "--release", cwd=tree).returncode == 0
+    TESTS["split"] = ["timeout", "2400", "tests/split.py", PROGRAM, *tried]
     for test in used:
         said = fails(test, tree)
         wrong += said is not None
