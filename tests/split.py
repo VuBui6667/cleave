@@ -4570,6 +4570,49 @@ def world_replace_works():
     ends_well(come, "other")
 
 
+def sweep(seconds):
+    print(f"== SWEEP {seconds}")
+    world(0)
+    come, there, told = edge(), another(), []
+    hears(there, told)
+    clients = come(12)
+    for file, what in ("works", str(seconds)), ("tells", ""):
+        with open(f"{PLAY}/{file}.new", "w") as one:
+            one.write(what)
+        os.rename(f"{PLAY}/{file}.new", f"{PLAY}/{file}")
+    time.sleep(0.5)
+    os.unlink(f"{PLAY}/works")
+    hear = [subprocess.Popen([*at, "tcpdump", "-Z", "root", "-i", "any", "-s", "120", "-B", "65536", "-U", "-w", f"{PLAY}/sweep-{number}.pcap", f"port {DATA} or ip proto 4 or tcp[tcpflags] & (tcp-syn|tcp-rst) != 0"], stderr=subprocess.DEVNULL) for number, at in enumerate(([], elsewhere()))]
+    time.sleep(0.5)
+    comers = Comers(come)
+    ended, said = replace(come, None, words=["--new", f"sleep 8; echo second >{PLAY}/version"])
+    is_replaced(ended, said, clients, comers, "original")
+    names, begun = {one.name for one in clients.all}, time.monotonic()
+    by_all = wait(lambda: {who for (who, *_), _ in told} >= names, 12)
+    print("SWEPT", seconds, "all" if by_all else "NOT ALL", "|", " | ".join(line.strip() for line in said.splitlines() if re.search("held: |begun|given to|led there|need the|needs the|runs on", line)), flush=True)
+    result("the other machine is told by each of them", by_all, "see below")
+    for one in hear:
+        one.terminate(), one.wait()
+    if not by_all:
+        its = copy()
+        rows = [line.split() for line in open(f"/proc/{pid(its)}/net/tcp").readlines()[1:]]
+        waits = [int(row[1].split(":")[1], 16) for row in rows if row[3] == "02"]
+        print("waiting:", collections.Counter((row[1].split(":")[0], row[2], row[3]) for row in rows), waits[:5])
+        for port in waits[:2]:
+            for number in 0, 1:
+                print(f"--- port {port} at worker {number}")
+                lines = run("tcpdump", "-nn", "-tt", "-e", "-S", "-r", f"{PLAY}/sweep-{number}.pcap", f"port {port} or ip proto 4", check=False).splitlines()
+                print("\n".join([line[:260] for line in lines if f".{port}" in line][:90]))
+        print(cleave("show")[1])
+        for at in ([], elsewhere()):
+            print(run(*at, "sh", "-c", "ls /sys/fs/bpf/cleave* /sys/fs/bpf/cleave*/* 2>/dev/null | head -50; for one in /sys/fs/bpf/cleave/EDGE*; do echo == $one; bpftool -j map dump pinned $one 2>&1 | head -c 6000; echo; done", check=False))
+    ends_well(come, "other")
+
+
+for _seconds in (3, 4, 5, 6, 7, 8):
+    globals()[f"world_sweep_{_seconds}"] = lambda seconds=_seconds: sweep(seconds)
+
+
 def world_replace_works_alone():
     print("== the same, and everything that could decide is killed as soon as there is a copy: nobody puts a fence around it")
     world(0)
