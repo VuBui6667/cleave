@@ -7,7 +7,7 @@
 
 **Cleave gives a server a new version while people are connected to it. They are not cut off, and what the server has
 open with other machines of the cluster goes on too, down to a transaction in its database.** It is for the machine that
-there is only one of, with its disk, its name and its address.
+there is only one of, with its disk, its name and its address, and whose data is somewhere else, as in a database.
 
 ![Two recordings, one above the other. With cleave replace eight people read on while the server gets its new version, and whoever comes is served by the old version until the new one is ready. Started again without Cleave all eight are cut off, and for five seconds whoever comes is refused](docs/replace.svg)
 
@@ -98,14 +98,12 @@ soon as the last one serves, and with each eight more clients come and stay (thr
 | | |
 | --- | --- |
 | three new versions serve after | 24 to 27, 54 to 57, 84 to 87 s |
-| there are then | the machine and three copies of it, each with the eight who came by its version |
 | the transaction that was open before the first | is committed when the fourth version serves, by the process that began it, 200 s after it was opened |
 | what the 96 clients had written | 67,503 rows. None is missing, and none is there twice |
 | whoever came meanwhile, one after the other | 3,614. Nobody was refused, nobody waited longer than 1.1 s, and nobody got an older version than somebody before him |
 
 Each copy goes by itself when the last of its clients has left, or when you say so with `cleave drain`. Nobody new gets
-to an older one, whatever becomes of the machine. And what starts again takes no port that one of them still has, unless
-Virtax starts it on another worker first: Cleave moves it back at once, and until then nobody looks after that.
+to an older one, whatever becomes of the machine.
 
 ### Again and again
 
@@ -213,10 +211,12 @@ Cleave keeps both silent while Virtax makes the copy, decides once who goes on, 
    decision, for a thousand connections at once, and for the server's own with them. It has happened or it has not, and
    it outlives the command.
 3. **The copy is on another worker from the beginning**, and it is not given anybody before it has answered from there.
-   Whoever comes from outside passes a node of Virtax's that takes him in: a [small program](bpf/edge.bpf.c) there leads
-   him to a public port of the copy's own, which nobody is told of. The same program at the tap of a database leads
-   that. Both wait for the decision, and do it at once. The copy answers somebody directly once it has heard him so:
-   after 0.44 to 1.55 s, 0.7 s in the middle, neither the original nor its worker has a part in it any more.
+   Only if the machine has more than 2 GiB of memory, or that worker is full or too slow, is it made beside the
+   original, and moves as soon as everybody is served. Whoever comes from outside passes a node of Virtax's that takes
+   him in: a [small program](bpf/edge.bpf.c) there leads him to a public port of the copy's own, which nobody is told
+   of. The same program at the tap of a database leads that. Both wait for the decision, and do it at once. The copy
+   answers somebody directly once it has heard him so: after 0.44 to 1.55 s, 0.7 s in the middle, neither the original
+   nor its worker has a part in it any more.
 4. **The original starts again.** Until it has, nothing of what it says gets out. When it wants a port that one of the
    copy's connections still has, it gets another one on the way.
 
@@ -266,7 +266,10 @@ The whole list is in [docs/design.md](docs/design.md#limits).
 **The hand-over.** Machines have been copied to get more of them before. [Kaleidoscope][], of 2011, comes closest: it
 copies the machine of a busy server within seconds, for the clients that come next. Those who are connected stay with
 the original. Its authors say that it "does not attempt to hand these off to the clone", where every connection drops.
-That hand-over is what Cleave is.
+That hand-over is what Cleave is. On paper there is one: a [patent of VMware's](docs/design.md#earlier-work), filed in
+2009, divides the programs of a machine between two copies of it, and a router leads each connection to the one in which
+its program goes on. It does not say what happens if something fails on the way, and we have found nobody who has built
+it.
 
 **What it is good for: a new version under those who are connected.** As a rule the new process takes over the door, and
 the old one gets some time to come to its end. [Chang and others][chang] keep the connections, with a changed Xen and a

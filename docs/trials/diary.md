@@ -14,7 +14,10 @@ In those of release 0.2.2 itself, the sixty-seventh to the seventy-first, three 
 
 - **A client that the command does not count.** In `rows-7` of the seventieth six clients went on with the copy, and the
   command said of five that they need the original no more. The sixth was cut off when the original's worker was ended
-  just then, before the line that nobody needs it any more. We do not know why it was missing.
+  just then, before the line that nobody needs it any more. That line comes later because of such clients: whoever
+  begins while the others are held, or until they are led, gets in by way of the original's worker, is not among those
+  whom the first line counts, and is led some seconds after them. We take the sixth for one of these. The log does not
+  say when it had begun.
 - **Led there, and cut off all the same**, in seven of the 31 times in the seventieth in which the worker was ended
   between the decision and the line that those who were held need it no more. That is how it is made: the copy answers
   somebody directly once it has heard him so. We had been about to write in the README that the original's worker is not

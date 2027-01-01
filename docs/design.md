@@ -456,7 +456,10 @@ until the fifth line. After that it may die too, for as long as it likes.
 At each of the steps in the last column the command, or whoever comes after it, is killed again and again
 ([replace.md](replace.md#killed-at-each-step)). The hold gives everybody to nobody, by one write. From then on `decide`
 and `cut_of` in [valve.bpf.c](../bpf/valve.bpf.c) are the only two places where somebody gets them, and both are the
-same instruction. After a crash of the worker its kernel knows nothing, and what was decided is read from the journal.
+same instruction. Two more in [valve.rs](../src/valve.rs) write something else of a cut, and no owner that it did not
+have: `leads_there` says where a copy on another worker is, before anybody has decided, and only as long as it is
+nobody's (if the time for it is over in that very moment, the next packet finds that out again); and after a crash of
+the worker, when its kernel knows nothing, `regain` writes what was decided and is in the journal.
 
 If the copy is made beside the original, as `split` does it, it dies with that worker until it has moved. Then three
 steps more are between `given` and `led` (`understands`, `understood`, `moved`), and the [tests](../tests/README.md)
@@ -511,7 +514,8 @@ There are other ways, and most of them are better where they fit.
 - TCP over IPv4; machines with one network card; x86-64. Cleave is neither built nor tried on anything else.
 - `oci` machines, those that are made from a container image. In an `efi` machine, which boots its own system, nothing
   of Virtax runs, so Cleave cannot look into it. The commands say so, and change nothing.
-- The copy needs as much memory as the machine, and on the same worker, for as long as it is there.
+- The copy needs as much memory as the machine, for as long as it is there: with `replace` on the other worker, and with
+  `split` on the same one, unless it is told to go elsewhere.
 - The first copy of a machine takes as long as Virtax needs to save all of its memory. Everything goes on meanwhile, but
   whoever waits for the command waits for that too.
 - Four things that Cleave relies on are not in Virtax's documentation, and another release may have them otherwise. We

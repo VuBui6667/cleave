@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 /// What the system notes of itself, what is only there for a while, and what Virtax's init and
 /// this program write: each machine has its own in any case.
-const OF_ITSELF: [&str; 11] = [
+const OF_ITSELF: [&str; 12] = [
     "/dev/",
     "/etc/.resolv.conf.virtax",
     "/etc/hostname",
@@ -24,6 +24,7 @@ const OF_ITSELF: [&str; 11] = [
     "/run/",
     "/sys/",
     "/tmp/",
+    "/var/lib/cleave/arp_announce",
     "/var/lib/cleave/split-",
     "/var/log/",
 ];
