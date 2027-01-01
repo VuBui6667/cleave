@@ -58,17 +58,20 @@ the copy may speak, while they wait for it to wake. It does not matter any more 
 cluster that does not know it, everything is as before (`tests/split.py PROGRAM silent` goes through both, without
 Virtax).
 
-We have tried it with 0.1.28 on three runners of GitHub's, on a cluster with two workers on each
-([log](../docs/trials/65-silent-copies-0.1.28.log)):
+We have tried it with 0.1.30 on three runners of GitHub's, on a cluster with two workers on each
+([log](../docs/trials/76-silent-copies-0.1.30.log)):
 
 - `silent.sh`, three times with the neighbour on the same worker and three times on the other one: the silent copies
-  said 599 to 636 things, and he heard none of them. Of copies with `--egress eth0=none` he heard 394 to 416.
+  said 595 to 600 things, and he heard none of them. Of copies with `--egress eth0=none` he heard 395 to 398.
 - `split` once and `replace` eight times, with the servers and clients of our other trials. All were right.
 - One server for an hour on each of two runners, which got one new version after the other while Cleave was killed at
-  any moment, or at each of its steps in turn: 114 new versions, 8,644 clients, 334,548 rows. None is missing, none is
+  any moment, or at each of its steps in turn: 101 new versions, 8,677 clients, 332,126 rows. None is missing, none is
   there twice, and nobody lost a connection.
 
-Before that there was the same change for 0.1.21 and for 0.1.22, and we had tried it on two servers at AWS, with the
+With the change for 0.1.28 the same was tried the day before, and came out the same
+([log](../docs/trials/65-silent-copies-0.1.28.log)).
+
+Before these there was the same change for 0.1.21 and for 0.1.22, and we had tried it on two servers at AWS, with the
 patched Virtax on both. First with 0.1.21 ([log](../docs/trials/22-silent-copies.log)):
 
 - `silent.sh`, three times, with the neighbour on the same worker and on the other one: he hears nothing of a silent
@@ -108,8 +111,8 @@ own, about something else: so it was with 16, which ours were with 0.1.28.
 
 Its tests: `cargo test -p virtax-network --test programs -- --include-ignored silent` loads the changed programs into
 the kernel and sends frames through them, as root; `cargo test -p virtax-control silent`, `-p virtax-client egress` and
-`-p virtax-cli egress` are for the rest. Virtax's own tests of all that the patch touches pass with it: 2,755 of them,
-and 345 of these are the ones of `virtax-network` that load programs into the kernel.
+`-p virtax-cli egress` are for the rest. Virtax's own tests of all that the patch touches pass with it: 2,807 of them,
+and 347 of these are the ones of `virtax-network` that load programs into the kernel.
 
 ## Its licence
 

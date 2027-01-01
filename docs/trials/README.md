@@ -119,6 +119,7 @@ lab/count.py docs/trials/6[7-9]-*.log docs/trials/7[014]-*.log # release 0.2.3, 
 | `72-virtax-0.1.28.log` | 31 December 2026, 19:31 | a runner of GitHub's, with Virtax 0.1.28 | no program of ours: how long Virtax takes for a copy on another worker, [with and without a point that is kept there](../found.md) |
 | `73-before-0.2.2-twelve-runners.log` | 31 December 2026, 13:41 to 14:14, 18:43 to 20:31, and 22:39 to 23:50, and 1 January 2027, 01:05 to 02:46 | nine runners of GitHub's at once, and then three times twelve | `e849980` for 25 minutes on each, `19c2e87` for 100, `780a846` until we ended it, and `944db30` for an hour. Six of them went wrong, [by four faults of ours](diary.md). After `LOST in round 91` stands everything that there was to see on that runner when it happened the last time. With these mended the same was right twice, with release 0.2.2 and in file 68 |
 | `74-release-0.2.3-silent-network.log` | 1 January 2027, 16:40 to 18:07 | twice four runners of GitHub's at once | release 0.2.3 again: half an hour on each on a network that is [silent for up to twenty seconds at a time](../replace.md#on-a-network-that-is-silent-for-long), and then 40 minutes without Cleave. Seven clients were lost with it, and two without |
+| `76-silent-copies-0.1.30.log` | 1 January 2027, 18:47 to 19:56 | three runners of GitHub's at once, with Virtax 0.1.30 and our [change to it](../../patches/README.md) | the program of release 0.2.3, and Virtax's own tests of what the change touches |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
@@ -176,7 +177,7 @@ With Virtax 0.1.28 there were 48, 33 of `replace` and 15 of `split`, and all of 
 more of `replace` with 0.1.27, beside a load balancer (file 61).
 
 With our change to Virtax 0.1.28 there were eight more of `replace`, one of `split`, and two for an hour each, and all
-of them were right too (file 65).
+of them were right too (file 65). With the one to 0.1.30 there were as many, and they were right as well (file 76).
 
 And with what became release 0.2.2, on Virtax 0.1.28 as it is released. Its own logs had the names that those of release
 0.2.3 have now, and are in the tag `v0.2.2`:
