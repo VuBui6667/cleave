@@ -3626,3 +3626,13 @@
 +	return headers && begins(headers) && headers->tcp.rst ? TCX_DROP : TCX_NEXT;
  }
 
+# Whoever is led to a copy that is gone is forgotten there only after a while
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -2174,3 +2174,3 @@
+         // forgotten him. Who that is it says only when it is asked for the first time.
+-        let is_left = matches!(state, State::Lost) && !self.with.is_empty();
++        let is_left = false;
+         let is_time = is_left || self.last.is_none_or(|(_, at)| at.elapsed() >= often);
+

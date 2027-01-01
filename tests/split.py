@@ -5064,7 +5064,7 @@ def world_replace_keeps_lost():
             one.over or one.sock.sendall(b"is there anybody\n")
         except OSError:
             pass
-    result("the others hear that it is over, and so does the other machine", wait(lambda: all(one.over for one in others), 40), [one.over for one in others])
+    result("the others hear that it is over, and so does the other machine", wait(lambda: all(one.over for one in others), 15), [one.over for one in others])
     ends_well(come, "other")
 
 

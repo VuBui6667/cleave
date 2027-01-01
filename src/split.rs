@@ -2170,7 +2170,10 @@ impl Told {
             Some(next) if next.is_about_to_stop() || !unknown.is_empty() => SOON,
             _ => AT_THE_EDGE,
         };
-        let is_time = self.last.is_none_or(|(_, at)| at.elapsed() >= often);
+        // If the copy is gone whoever is led there speaks to nobody, until the edge has
+        // forgotten him. Who that is it says only when it is asked for the first time.
+        let is_left = matches!(state, State::Lost) && !self.with.is_empty();
+        let is_time = is_left || self.last.is_none_or(|(_, at)| at.elapsed() >= often);
         if is_new && !is_time && !matches!(state, State::Lost) {
             // At once, and everything else when it is time.
             if self.has_heard(say(away, is)) {
