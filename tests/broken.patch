@@ -560,11 +560,11 @@
 # noticed by split: whoever is there stays: [None, False, ['10.9.0.1:43417: Connection res
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1099,3 +1099,3 @@
+@@ -2460,3 +2460,3 @@
              };
 -            if (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
 +            if left < 1000 || (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
-                 return clean(cut, away);
+                 return end(cut, away);
 
 # Nobody is ever over
 # noticed by split: then it goes: [], not [0]
@@ -1127,11 +1127,11 @@
 # noticed by split: gone ended with 1: subprocess.TimeoutExpired: Command '['cleave', 'dra
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1099,3 +1099,3 @@
+@@ -2460,3 +2460,3 @@
              };
 -            if (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
 +            if has_none && !starts_again(cut) {
-                 return clean(cut, away);
+                 return end(cut, away);
 
 # Those who stay together are parted when another copy goes
 # noticed by split: whoever is new has one machine: {'10.9.0.157': ['mch_10', 'original'],
@@ -3111,11 +3111,17 @@
 # noticed by split: the others are with their copy: starts
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -1440,4 +1440,3 @@
+@@ -1874,3 +1874,3 @@
+     let kept = kept(cut, away)?;
+-    is_done(cut, |away| (away.cleared, away.kept) = (true, kept))?;
++    is_done(cut, |away| away.kept = kept)?;
+     let cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1904,3 +1904,2 @@
          clear(cut, away)?;
 -        is_done(cut, |away| away.cleared = true)?;
      }
-     cut.clean()?;
 
 # A machine is not started again before the copy that is being removed has gone from it
 # noticed by split: the others are with their copy: starts
@@ -3635,4 +3641,81 @@
 -        let is_left = matches!(state, State::Lost) && !self.with.is_empty();
 +        let is_left = false;
          let is_time = is_left || self.last.is_none_or(|(_, at)| at.elapsed() >= often);
+
+# What a copy has written goes with it
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1873,3 +1873,3 @@
+     clear(cut, away)?;
+-    let kept = kept(cut, away)?;
++    let kept = None;
+     is_done(cut, |away| (away.cleared, away.kept) = (true, kept))?;
+
+# That a server writes a file and closes it again is not seen
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -669,3 +669,2 @@
+     fs::write(place.join(ADDS), adds.join("\n"))?;
+-    writes_at_times(place, &mut servers, &adds)?;
+     fs::write(place.join(MARK), "")?;
+
+# A log that the copy has added to counts as something that it has written
+# not run yet
+--- a/src/clients.rs
++++ b/src/clients.rs
+@@ -741,3 +741,3 @@
+     let adds: Vec<String> = adds.lines().map(str::to_owned).collect();
+-    let all = Written::since(&place.join(MARK), &adds, TO_LOOK_LONG)?;
++    let all = Written::since(&place.join(MARK), &[], TO_LOOK_LONG)?;
+     if all.many > 0 {
+
+# A copy that cannot say what it has written is removed
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1889,3 +1889,3 @@
+             Ok(Ok(all)) => Ok(serde_json::from_str(&all)?),
+-            Ok(Err(why)) => Err(why),
++            Ok(Err(_)) => return Ok(None),
+             Err(_) if !vx::runs(copy)? => return Ok(None),
+
+# The disks of a copy that is kept are to be removed
+# not run yet
+--- a/src/cut.rs
++++ b/src/cut.rs
+@@ -306,3 +306,2 @@
+                     vx::halt(&machine).context("switching the copy off")?;
+-                    keeps = vx::disks(&machine)?;
+                     continue;
+
+# What a copy writes is kept though it was said that it may be lost
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -1882,3 +1882,3 @@
+ fn kept(cut: &Cut, away: &Away) -> Result<Option<Kept>> {
+-    let Some(copy) = away.copy.as_deref().filter(|_| !away.apart) else {
++    let Some(copy) = away.copy.as_deref() else {
+         return Ok(None);
+
+# Whoever makes a copy does not hear that another one is kept
+# not run yet
+--- a/src/split.rs
++++ b/src/split.rs
+@@ -489,3 +489,2 @@
+     }
+-    cut::say_kept(Some(&machine.id))?;
+     // By this they are in order, and the clock may have been put back since the last one.
+
+# A copy on another worker that does not wake up takes all the time that there is
+# not run yet
+--- a/src/held.rs
++++ b/src/held.rs
+@@ -86,3 +86,3 @@
+     pub fn left_for_this(&self) -> Duration {
+-        self.left().saturating_sub(self.patience * 3 / 10)
++        self.left()
+     }
 

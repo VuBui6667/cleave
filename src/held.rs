@@ -82,6 +82,11 @@ impl Held {
         self.patience.saturating_sub(self.since.elapsed())
     }
 
+    /// The same for a copy that may not come, if another one is to be made then.
+    pub fn left_for_this(&self) -> Duration {
+        self.left().saturating_sub(self.patience * 3 / 10)
+    }
+
     /// A copy of the machine behind the fence, before which nobody has heard it:
     /// it has said nothing, or Virtax has let nothing through. That may let it
     /// speak once it is behind the fence.

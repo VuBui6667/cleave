@@ -216,6 +216,11 @@ class Server:
                 self.file = open(f"{PLAY}/file", "w")
             elif what == "add":
                 self.file = open(f"{PLAY}/file", "a")
+            elif what == "save":
+                self.save()
+            elif what == "note":
+                self.notes = open(f"{JOURNALS}/notes", "a")
+                print(self.who.decode(), file=self.notes, flush=True)
             elif what == "end":  # the connection of somebody who has never asked anything
                 self.over(next(sock for sock, state in self.all.items() if not state[0]), "it is told to")
             elif what == "map":  # it writes a file by way of its memory, and has closed it
@@ -234,6 +239,11 @@ class Server:
                 os._exit(0)
             os.unlink(order)
 
+    def save(self):
+        """It writes a file on its own disk, and has closed it at once."""
+        with open(f"{JOURNALS}/saved", "w") as file:
+            file.write(self.who.decode())
+
     def go(self):
         if self.who != b"original" and os.path.exists(f"{PLAY}/wakes-slowly"):
             time.sleep(3.5)  # its memory comes from the disk
@@ -241,6 +251,8 @@ class Server:
         while True:
             self.orders()
             self.work()
+            if self.who == b"original" and os.path.exists(f"{PLAY}/saves"):
+                self.save()
             for key, events in self.select.select(0.005):
                 if key.data == "asks":
                     self.log("heard", key.fileobj.recv(100))
@@ -356,6 +368,8 @@ def machine(id, address, point=None):
     run("mount", "--bind", disk, JOURNALS)
     if point:  # a copy has the disk, the addresses of the loopback, and only later its own
         run("cp", "-a", f"{PLAY}/disk/.", JOURNALS)
+        for mark in glob.glob(f"{JOURNALS}/split-*/mark"):  # a disk that is really copied has nothing on it that is newer
+            os.utime(mark)
         for own in open(f"{PLAY}/loopback").read().split():
             run("ip", "addr", "add", own, "dev", "lo")
         for way in open(f"{PLAY}/ways").read().splitlines():
@@ -539,7 +553,10 @@ def play(what, id, *words):
             move(id, back=words == ("worker-0",))
         case "exec":
             if " take " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/does-not-take"):
-                sys.exit("Error: it does not, as the test wants it to")
+                if not (only := open(f"{PLAY}/does-not-take").read()):
+                    sys.exit("Error: it does not, as the test wants it to")
+                if only in words:
+                    sys.exit("error: the machine's worker, or init in the machine, does not answer")
             if " go-far " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/told-slowly"):
                 time.sleep(0.4)
             if " go-far " in f" {' '.join(words)} " and os.path.exists(f"{PLAY}/told-too-slowly"):
@@ -3345,6 +3362,19 @@ def world_there_not_reached():
     ends_well(come)
 
 
+def world_there_not_awake():
+    print("== a copy on another worker is there, and does not wake up: there is time enough for one that is made here")
+    world(0)
+    come = edge()
+    clients, comers = come(8), Comers(come)
+    with open(f"{PLAY}/does-not-take", "w") as file:
+        file.write("--hushed")
+    ended, said = replace(come)
+    has("nobody is given to that one", said, "no copy on worker-1, so it is made beside the original: the copy does not answer")
+    is_replaced(ended, said, clients, comers, "original", slack=5)
+    ends_well(come)
+
+
 def world_there_no_room():
     print("== there is no room for a copy on the other worker: it is made beside the original, and goes there as soon as there is")
     clients = world(6)
@@ -3916,6 +3946,59 @@ def world_replace_nobody_writes():
     ended, said = replace(come, words=["--apart"])
     same("unless it is said that this is right", [ended, said[-900:] if ended else ""], [0, ""])
     ends_well(come)
+
+
+def world_replace_saves():
+    print("== the server writes a file again and again, and has it open for a moment only")
+    world(0)
+    come = edge()
+    open(f"{PLAY}/saves", "w").close()
+    ended, said = replace(come)
+    same("that is refused as well", [ended, f"writes {JOURNALS}/saved: from then on each of the two" in said], [1, True])
+    os.unlink(f"{PLAY}/saves")
+    time.sleep(0.1)
+    run(*inside("mch_0", "rm", f"{JOURNALS}/saved"))
+    settled()
+    same("the original goes on", count(come(4).by()), {"original": 4})
+    open(f"{PLAY}/saves", "w").close()
+    ended, said = replace(come, words=["--apart"])
+    same("unless it is said that this is right", [ended, said[-900:] if ended else ""], [0, ""])
+    order(copy(), "save")
+    ends_well(come)
+
+
+def world_replace_wrote():
+    print("== the copy has written a file, and the original does not have that: it is switched off, and not removed")
+    world(0)
+    come = edge()
+    order("mch_0", "save")
+    order("mch_0", "note")
+    clients, comers = come(6), Comers(come)
+    is_replaced(*replace(come), clients, comers, "original")
+    first, its = copy(), made("machine")
+    order(first, "save")
+    order(first, "note")  # that it adds to this one was said
+    its.remove("web")
+    ended, said = cleave("drain", 1, "--within", 0)
+    kept = f"the copy {first} of mch_0 is switched off, and kept: what it has written the original does not have: {JOURNALS}/saved. `vx machine remove {first} --disks all` removes it"
+    same("it ends, and the file is named", [ended, kept in said], [0, True])
+    off = json.loads(vx("machine", "get", first))
+    same("it is switched off, and has its disks", [off["phase"], made("disk")], ["stopped", its * 2])
+    with open(f"{PLAY}/disk-{first}/saved") as file:
+        same("on which the file is", file.read(), first)
+    same("nothing else is left", [journals(), made("machine"), made("point"), left_at_the_edge(come)], [[], [*its, "web"], [], [[], ["web"]]])
+    has("who asks hears of it", cleave("settle")[1], kept)
+    ended, said = replace(come, "third")
+    same("it can be done again", [ended, said[-900:] if ended else ""], [0, ""])
+    has("and whoever does hears of it too", said, kept)
+    second = copy()
+    with open(f"{PLAY}/refuses", "w") as file:
+        file.write(" clients wrote ")
+    ended, said = cleave("drain", 1, "--within", 0)
+    has("one that cannot say what it has written is kept too", said, f"the copy {second} of mch_0 is switched off, and kept: whether it has written something is not known: the test does not want it")
+    for one in first, second:
+        vx("machine", "remove", one, "--disks", "all")
+    same("once they are removed nobody says so any more", ["kept" in cleave("settle")[1], glob.glob(f"{JOURNALS}/*.kept"), made("disk")], [False, [], []])
 
 
 def world_replace_begun():
@@ -5054,10 +5137,6 @@ def world_replace_keeps_lost():
     come, data, clients, inner, comers = keeps()
     end = replace_slowly(come)
     vx("machine", "stop", copy())
-    ended, said = end()
-    same("that is an error", [ended, "the copy is gone, and who was there with it" in said], [1, True])
-    same("the original has whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
-    same("with a connection of its own", [wait(lambda: data.all[-1].many > 20), len(data.all)], [True, 2])
     # It was switched off, and told nobody: whoever only waits hears nothing, until he says something. To the other machine
     # nobody answers even then, as what is new has begun one by the same port, which is known there by another.
     others = clients.all + inner.all
@@ -5066,7 +5145,11 @@ def world_replace_keeps_lost():
             one.over or one.sock.sendall(b"is there anybody\n")
         except OSError:
             pass
-    result("the others hear that it is over", wait(lambda: all(one.over for one in others), 15), [one.over for one in others])
+    result("the others hear soon that it is over", wait(lambda: all(one.over for one in others), 20), [one.over for one in others])
+    ended, said = end()
+    same("that is an error", [ended, "the copy is gone, and who was there with it" in said], [1, True])
+    same("the original has whoever comes", wait(lambda: count(come(4).by()) == {"original": 4}, 20), True)
+    same("with a connection of its own", [wait(lambda: data.all[-1].many > 20), len(data.all)], [True, 2])
     ends_well(come, "other")
 
 
@@ -6105,7 +6188,7 @@ def go(worlds, words, program, most):
                 name = ahead.pop(0)
                 place = f"{base}/{name.replace('*', '-')}"
                 os.mkdir(place)
-                env = os.environ | {"PLAY": place, "PLAY_TEST": ME, "CLEAVE_VX": f"{HERE}/vx.py", "CLEAVE": program}
+                env = os.environ | {"PLAY": place, "PLAY_TEST": ME, "CLEAVE_VX": f"{HERE}/vx.py", "CLEAVE": program, "CLEAVE_DISK": JOURNALS}
                 out = open(f"{place}/out", "w")
                 begun[name] = time.monotonic()
                 running[name] = subprocess.Popen([*words, "--propagation", "private", ME, "in", name.partition("*")[0]], stdout=out, stderr=out, env=env)

@@ -17,6 +17,7 @@ mod clients;
 mod cut;
 mod edge;
 mod far;
+mod files;
 mod held;
 mod netlink;
 mod pins;

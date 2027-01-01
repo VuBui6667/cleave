@@ -19,7 +19,7 @@ use clap::Args;
 use serde::{Deserialize, Serialize};
 
 use crate::clients::{self, Chosen, Server, Talk, Who};
-use crate::cut::{self, Clock, Cut, step};
+use crate::cut::{self, Clock, Cut, Kept, step};
 use crate::edge::{self, Caller};
 use crate::far;
 use crate::held::{Fenced, Held};
@@ -262,6 +262,12 @@ pub struct Away {
     /// The copy was made on this other worker.
     #[serde(default)]
     there: Option<String>,
+    /// What the copy writes may be lost: that was said.
+    #[serde(default)]
+    apart: bool,
+    /// The copy is not removed, but only switched off.
+    #[serde(default)]
+    kept: Option<Kept>,
     /// Nothing leads to the copy any more, and it is being removed, or that is done. By now its
     /// address and its ports may be those of another copy, and nothing is to be said of them.
     #[serde(default)]
@@ -481,7 +487,11 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
             of.number
         );
     }
-    let since = SystemTime::now().duration_since(UNIX_EPOCH)?;
+    cut::say_kept(Some(&machine.id))?;
+    // By this they are in order, and the clock may have been put back since the last one.
+    let since = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
+    let last = cut::of(&machine.id).pop();
+    let since = last.map_or(since, |last| since.max(last.work.split.begun() + 1));
     let ports: BTreeSet<u16> = order.port.iter().copied().collect();
     let mut away = Away {
         doors: Doors {
@@ -489,7 +499,7 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
             ports: ports.into_iter().collect(),
             together: order.who.together,
         },
-        place: format!("/var/lib/cleave/split-{}", since.as_millis()),
+        place: format!("/var/lib/cleave/split-{since}"),
         tap: valve::tap_name("virtax-x", &machine.id, &machine.net),
         keeps: false,
         beside: vec![],
@@ -507,6 +517,8 @@ pub fn divide(order: &Order, next: Option<Next>, clock: &Clock) -> Result<u32> {
         past: false,
         stays: None,
         there: None,
+        apart: order.apart,
+        kept: None,
         cleared: false,
     };
     if away.shared {
@@ -1155,7 +1167,7 @@ fn hand_over(
     let (fenced, (came, beside, late)) = loop {
         let Some(there) = &is_there else {
             let fenced = held.copy(clock, machine, &point, name)?;
-            let came = wakes(away, held, &fenced.copy, &[])?;
+            let came = wakes(away, held.left(), &fenced.copy, &[])?;
             break (fenced, came);
         };
         let worker = &there.worker;
@@ -1227,15 +1239,15 @@ fn hand_over(
 type Came = (usize, usize, Vec<Flow>);
 
 /// Whom the copy has once it is awake.
-fn wakes(away: &Away, held: &Held, copy: &Machine, more: &[&str]) -> Result<Came> {
+fn wakes(away: &Away, within: Duration, copy: &Machine, more: &[&str]) -> Result<Came> {
     let (address, own) = (away.doors.address.to_string(), copy.address.to_string());
-    let left = (held.left().as_secs() + 1).to_string();
+    let (until, seconds) = (Instant::now() + within, within.as_secs() + 1);
+    let left = || until.saturating_duration_since(Instant::now());
+    let seconds = seconds.to_string();
     let take = ["take", &away.place, "--address", &address, "--own", &own];
-    let take = [&take[..], &["--patience", &left], more].concat();
-    let came = vx::until(held.left(), SHORT, || {
-        away.ask(&copy.id, held.left(), &take)
-    })
-    .context("the copy does not answer")??;
+    let take = [&take[..], &["--patience", &seconds], more].concat();
+    let came = vx::until(within, SHORT, || away.ask(&copy.id, left(), &take))
+        .context("the copy does not answer")??;
     Ok(serde_json::from_str(&came)?)
 }
 
@@ -1250,7 +1262,7 @@ fn wakes_there(
 ) -> Result<(Fenced, Came)> {
     let fenced = held.copy_there(machine, worker, point, name)?;
     let copy = &fenced.copy;
-    let until = Instant::now() + held.left();
+    let until = Instant::now() + held.left_for_this();
     let is_awake = AtomicBool::new(false);
     let done = thread::scope(|scope| -> Result<_> {
         let reached = scope.spawn(|| {
@@ -1258,7 +1270,7 @@ fn wakes_there(
                 Instant::now() < until && !is_awake.load(Ordering::Relaxed)
             })
         });
-        let came = wakes(away, held, copy, &["--hushed"]);
+        let came = wakes(away, held.left_for_this(), copy, &["--hushed"]);
         // Once it is awake it has a little time to answer.
         if came.is_ok() && !reached.is_finished() {
             let since = Instant::now();
@@ -1856,12 +1868,43 @@ fn undo(cut: &Cut, away: &Away) -> Result<()> {
     clean(cut, away)
 }
 
+/// Nobody needs the copy any more.
+fn end(cut: &Cut, away: &Away) -> Result<()> {
+    clear(cut, away)?;
+    let kept = kept(cut, away)?;
+    is_done(cut, |away| (away.cleared, away.kept) = (true, kept))?;
+    let cut = Cut::read(cut.number)?.context("somebody else has ended it")?;
+    clean(&cut, &cut.work.split)
+}
+
+/// The copy, if it has written something that the original does not have. One that somebody has
+/// switched off cannot be asked.
+fn kept(cut: &Cut, away: &Away) -> Result<Option<Kept>> {
+    let Some(copy) = away.copy.as_deref().filter(|_| !away.apart) else {
+        return Ok(None);
+    };
+    let begun = Instant::now();
+    loop {
+        let wrote = match away.ask(copy, clients::TO_LOOK_LONG, &["wrote", &away.place]) {
+            Ok(Ok(all)) => Ok(serde_json::from_str(&all)?),
+            Ok(Err(why)) => Err(why),
+            Err(_) if !vx::runs(copy)? => return Ok(None),
+            Err(why) if begun.elapsed() > LONG => Err(why),
+            Err(_) => {
+                thread::sleep(A_WHILE);
+                continue;
+            }
+        };
+        return Ok(Kept::of(&cut.machine, copy, wrote));
+    }
+}
+
 fn clean(cut: &Cut, away: &Away) -> Result<()> {
     if !away.cleared {
         clear(cut, away)?;
         is_done(cut, |away| away.cleared = true)?;
     }
-    cut.clean()?;
+    cut.clean(away.kept.as_ref())?;
     if valve::owner(cut.number)?.is_some() {
         valve::forget(cut.number)?;
     }
@@ -1880,7 +1923,7 @@ fn clean(cut: &Cut, away: &Away) -> Result<()> {
         Ok(runs)
     })?;
     cut.leave(&away.place, away.doors.address, runs)?;
-    cut.end()
+    cut.end(away.kept.as_ref())
 }
 
 /// Nobody is led to the copy any more.
@@ -2416,7 +2459,7 @@ fn tend(cut: &Cut) -> Result<()> {
                 _ => left == 0 && away.direct.is_none(),
             };
             if (has_none || is_late(TO_HEAR_IT)) && !starts_again(cut) {
-                return clean(cut, away);
+                return end(cut, away);
             }
             if let Some(copy) = away.copy.as_deref().filter(|_| is_late(0)) {
                 let own = own(cut, away);
@@ -2497,7 +2540,9 @@ pub fn look_after(number: u32) -> Result<()> {
 pub fn drain(order: &Drain) -> Result<()> {
     let clock = Clock::start();
     let number = order.cut;
+    let mut name = String::new();
     let ends = Cut::change(number, |cut| {
+        name.clone_from(&cut.name);
         let stands = stands(cut)?;
         let away = &mut cut.work.split;
         ensure!(
@@ -2564,6 +2609,9 @@ pub fn drain(order: &Drain) -> Result<()> {
             thread::sleep(Duration::from_millis(50));
         }
     }
-    clock.say("the copy is removed");
+    match cut::kept(&name) {
+        Some(kept) => clock.say(kept),
+        None => clock.say("the copy is removed"),
+    }
     Ok(())
 }

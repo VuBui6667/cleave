@@ -22,6 +22,7 @@ use clap::{Args, Subcommand};
 use serde::{Deserialize, Serialize};
 
 use crate::far;
+use crate::files::Written;
 use crate::netlink::Netlink;
 use crate::sockets::{self, Last, Open};
 use crate::valve::Flow;
@@ -61,6 +62,15 @@ const NOW_AND_THEN: Duration = Duration::from_millis(250);
 const A_FEW: usize = 8;
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
+/// Written in the original just before it is copied: whatever is newer in the copy was written there.
+const MARK: &str = "mark";
+/// How much each server had written when they were looked at for the first time, by its number.
+const LOOKED: &str = "looked";
+/// The files that somebody in the machine only adds to, such as a log.
+const ADDS: &str = "adds";
+/// How long all files are looked at, while nobody is held, and in a copy that nobody needs any more.
+const TO_LOOK: Duration = Duration::from_secs(5);
+pub const TO_LOOK_LONG: Duration = Duration::from_secs(40);
 /// Since when the machine runs that was asked who leaves, as its kernel names that. A copy
 /// has it from the original.
 const BOOT: &str = "boot";
@@ -199,6 +209,9 @@ pub enum Errand {
         #[arg(long)]
         at_once: bool,
     },
+    /// In the copy, before it goes: the files that were written there, and that the original does
+    /// not have
+    Wrote { place: PathBuf },
     /// In the copy: all the connections that it has are over
     Close {
         #[command(flatten)]
@@ -644,8 +657,19 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
     let ours = ours(place);
-    let others = others.map(|one| Server::of(one, &[], &doors, &ours));
-    let others = others.filter(|one| {
+    let others: Vec<Server> = others
+        .map(|one| Server::of(one, &[], &doors, &ours))
+        .collect();
+    let servers = servers.into_iter();
+    let mut servers: Vec<Server> = servers
+        .map(|one| Server::of(one, &all, &doors, &ours))
+        .collect();
+    let adds = servers.iter().chain(&others).flat_map(|one| &one.adds);
+    let adds: Vec<String> = adds.cloned().collect();
+    fs::write(place.join(ADDS), adds.join("\n"))?;
+    writes_at_times(place, &mut servers, &adds)?;
+    fs::write(place.join(MARK), "")?;
+    let others = others.iter().filter(|one| {
         let is_of_the_system = |file: &String| OF_THE_SYSTEM.iter().any(|of| file.starts_with(of));
         !one.writes.iter().all(is_of_the_system)
     });
@@ -657,15 +681,70 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         anywhere: at.port.iter().all(|port| sockets::is_open(FIRST, *port)),
         elsewhere: flows.into_iter().filter(by_these).collect(),
         beside: beside.iter().copied().collect(),
-        others: others.map(|one| one.name).collect(),
-        servers: servers
-            .into_iter()
-            .map(|one| Server::of(one, &all, &doors, &ours))
-            .collect(),
+        others: others.map(|one| one.name.clone()).collect(),
+        servers,
         leave,
         homes,
         hops: Hops::of(FIRST),
     })
+}
+
+/// A server may open a file only for as long as it writes it, and then nobody sees it do so. But
+/// its kernel counts how much it writes. If that has become more since the first look, whatever
+/// has been written since then is named as if it was open.
+fn writes_at_times(place: &Path, servers: &mut [Server], adds: &[String]) -> Result<()> {
+    let looked = place.join(LOOKED);
+    let before = fs::read_to_string(&looked).ok();
+    let now: BTreeMap<u32, u64> = servers
+        .iter()
+        .filter_map(|one| Some((one.process, has_written(one.process)?)))
+        .collect();
+    let Some(before) = before else {
+        let all: Vec<String> = now
+            .iter()
+            .map(|(who, much)| format!("{who} {much}"))
+            .collect();
+        fs::write(looked, all.join("\n"))?;
+        return Ok(());
+    };
+    let of = |line: &str| {
+        let (who, much) = line.split_once(' ')?;
+        Some((who.parse().ok()?, much.parse().ok()?))
+    };
+    let before: BTreeMap<u32, u64> = before.lines().filter_map(of).collect();
+    // One that was not there has begun since then, and with nothing.
+    let mut has_more = servers
+        .iter_mut()
+        .filter(|one| now.get(&one.process) > before.get(&one.process).or(Some(&0)));
+    if let Some(server) = has_more.next()
+        // It may have more files than can be looked at now. In the copy there is time for that.
+        && let Ok(all) = Written::since(&looked, adds, TO_LOOK)
+    {
+        server.writes.extend(all.some);
+        server.writes.sort_unstable();
+        server.writes.dedup();
+    }
+    Ok(())
+}
+
+/// How many bytes a process has written to disks, and those whom it has begun and who have ended.
+fn has_written(process: u32) -> Option<u64> {
+    let all = fs::read_to_string(format!("/proc/{process}/io")).ok()?;
+    let line = all
+        .lines()
+        .find_map(|line| line.strip_prefix("write_bytes:"));
+    line?.trim().parse().ok()
+}
+
+fn wrote(place: &Path) -> Result<Written> {
+    let adds = fs::read_to_string(place.join(ADDS)).unwrap_or_default();
+    let adds: Vec<String> = adds.lines().map(str::to_owned).collect();
+    let all = Written::since(&place.join(MARK), &adds, TO_LOOK_LONG)?;
+    if all.many > 0 {
+        // SAFETY: sync has no conditions. The machine may be switched off after that.
+        unsafe { libc::sync() };
+    }
+    Ok(all)
 }
 
 /// A connection of the servers, and who was the last to say something on it.
@@ -739,6 +818,7 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
         leave.extend(given);
     }
     write(place, LEAVE, &leave)?;
+    fs::write(place.join(MARK), "")?;
     Ok(leave.into_iter().collect())
 }
 
@@ -1178,6 +1258,7 @@ pub fn run(errand: &Errand) -> Result<String> {
             own,
             at_once,
         } => part(place, *own, *at_once).map(|()| String::new()),
+        Errand::Wrote { place } => Ok(serde_json::to_string(&wrote(place)?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {
