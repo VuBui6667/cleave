@@ -34,6 +34,7 @@ use std::time::Duration;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 
+use clients::Hops;
 use valve::Flow;
 
 /// The steps of a cut can be taken by hand as well, which tests do. They are
@@ -176,7 +177,8 @@ fn main() -> Result<()> {
             within,
         } => {
             let within = within.map(Duration::from_millis);
-            valve::hold(cut, &tap, *flows[0].machine.ip(), &flows, 0, within)?;
+            let (address, hops) = (*flows[0].machine.ip(), Hops::default());
+            valve::hold(cut, &tap, address, &flows, &hops, 0, within)?;
         }
         Command::Give { cut, tap, copy } => valve::give(cut, &tap, None, copy)?,
         Command::Home { cut } => valve::home(cut)?,

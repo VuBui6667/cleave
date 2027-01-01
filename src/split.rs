@@ -679,7 +679,16 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         cut.write()?;
     }
     let away = &cut.work.split;
-    let held = Held::begin(cut.number, tap, machine.address, flows, away.is(), patience)?;
+    let hops = chosen.hops.clone();
+    let held = Held::begin(
+        cut.number,
+        tap,
+        machine.address,
+        flows,
+        hops,
+        away.is(),
+        patience,
+    )?;
     step("silent");
     let (mut many, mut beside) = (flows.len(), 0);
     if is_whole || !chosen.homes.is_empty() {
@@ -690,7 +699,7 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
         let all: Vec<Flow> = serde_json::from_str(&all)?;
         let more: Vec<Flow> = all.into_iter().filter(|one| !flows.contains(one)).collect();
         unled.may_go_along(&more)?;
-        let others = valve::hold_more(cut.number, &more)?;
+        let others = valve::hold_more(cut.number, &more, &held.hops)?;
         beside = more.iter().filter(|one| !away.is_clients(one)).count();
         many += more.len() - beside;
         if beside > 0 && !away.keeps || !others.is_empty() {
@@ -1174,7 +1183,7 @@ fn hand_over(
         // The server has begun these while the machine was copied. From the copy they are
         // heard, once it is given what it has.
         unled.may_go_along(&late)?;
-        let others = valve::hold_more(cut.number, &late)?;
+        let others = valve::hold_more(cut.number, &late, &held.hops)?;
         cut.work.split.keeps = true;
         cut.work.split.others.extend(others);
         clock.say(format_args!(

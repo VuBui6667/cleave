@@ -3,6 +3,7 @@
 //! asked, and nothing is changed but that a connection which the other machine
 //! has is over in this one.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::env;
 use std::fmt;
@@ -364,6 +365,65 @@ pub struct Chosen {
     /// Other programs of the machine that have files open to write anywhere in
     /// them.
     pub others: BTreeSet<String>,
+    pub hops: Hops,
+}
+
+/// By which hardware address the machine reaches others, as its kernel knows that. A client and
+/// his server may both be silent from before the hold until the copy has something to say to him,
+/// and nobody has seen by then where that has to go.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Hops {
+    /// Each network and its mask, and who leads there, or nobody if it is here. The first that
+    /// fits is the right one.
+    ways: Vec<(Ipv4Addr, Ipv4Addr, Ipv4Addr)>,
+    near: BTreeMap<Ipv4Addr, [u8; 6]>,
+}
+
+impl Hops {
+    fn of(process: u32) -> Self {
+        let read = |what: &str| fs::read_to_string(format!("/proc/{process}/net/{what}"));
+        let (ways, near) = (read("route"), read("arp"));
+        Self::read(&ways.unwrap_or_default(), &near.unwrap_or_default())
+    }
+
+    /// From how the kernel writes them.
+    fn read(ways: &str, near: &str) -> Self {
+        const IS_UP: u32 = 1;
+        const IS_REFUSED: u32 = 0x200;
+        const IS_KNOWN: u32 = 2;
+        let address = |text: &str| Some(u32::from_str_radix(text, 16).ok()?.to_ne_bytes().into());
+        let way = |line: &str| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let flags = u32::from_str_radix(words.get(3)?, 16).ok()?;
+            let metric: u32 = words.get(6)?.parse().ok()?;
+            let mask: Ipv4Addr = address(words.get(7)?)?;
+            let way = (address(words[1])?, mask, address(words[2])?);
+            let is_one = flags & IS_UP != 0 && flags & IS_REFUSED == 0 && words[0] != "lo";
+            is_one.then_some((Reverse(u32::from(mask)), metric, way))
+        };
+        let neighbour = |line: &str| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let flags = u32::from_str_radix(words.get(2)?.strip_prefix("0x")?, 16).ok()?;
+            let parts = words.get(3)?.split(':');
+            let parts: Vec<u8> = parts.flat_map(|one| u8::from_str_radix(one, 16)).collect();
+            let hardware: [u8; 6] = parts.try_into().ok()?;
+            let is_known = flags & IS_KNOWN != 0 && hardware != [0; 6];
+            is_known.then_some((words[0].parse().ok()?, hardware))
+        };
+        let mut ways: Vec<_> = ways.lines().filter_map(way).collect();
+        ways.sort();
+        Self {
+            ways: ways.into_iter().map(|(.., way)| way).collect(),
+            near: near.lines().filter_map(neighbour).collect(),
+        }
+    }
+
+    pub fn to(&self, other: Ipv4Addr) -> Option<[u8; 6]> {
+        let fits = |(net, mask, _): &&(Ipv4Addr, Ipv4Addr, Ipv4Addr)| other & *mask == *net;
+        let (.., by) = self.ways.iter().find(fits)?;
+        let next = if by.is_unspecified() { &other } else { by };
+        self.near.get(next).copied()
+    }
 }
 
 /// The connections by the machine's address, except of the machine with itself.
@@ -601,6 +661,7 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
             .collect(),
         leave,
         homes,
+        hops: Hops::of(FIRST),
     })
 }
 
@@ -1137,6 +1198,34 @@ mod tests {
         for wrong in ["0/2", "3/2", "1", "a/b"] {
             assert!(wrong.parse::<Part>().is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn who_leads_to_whom() {
+        let ways = "\
+Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT
+lo\t00000000\t00000000\t0001\t0\t0\t9\t00000000\t0\t0\t0
+eth0\t00000000\t0100400A\t0003\t0\t0\t0\t00000000\t0\t0\t0
+eth0\t0000400A\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0
+eth0\t0700400A\t0900400A\t0003\t0\t0\t0\tFFFFFFFF\t0\t0\t0
+";
+        let near = "\
+IP address       HW type     Flags       HW address            Mask     Device
+10.64.0.1        0x1         0x2         02:00:0a:40:00:01     *        eth0
+10.64.0.5        0x1         0x6         02:00:0a:40:00:05     *        eth0
+10.64.0.6        0x1         0x0         00:00:00:00:00:00     *        eth0
+10.64.0.9        0x1         0x2         02:00:0a:40:00:09     *        eth0
+";
+        let hops = Hops::read(ways, near);
+        let to = |d| hops.to(Ipv4Addr::new(10, 64, 0, d)).map(|hop| hop[5]);
+        assert_eq!(
+            hops.to(Ipv4Addr::new(9, 9, 9, 9)),
+            Some([2, 0, 10, 64, 0, 1])
+        );
+        assert_eq!(to(5), Some(5), "who is here is reached by himself");
+        assert_eq!(to(6), None, "he has not answered");
+        assert_eq!(to(7), Some(9), "the nearest way goes first");
+        assert_eq!(Hops::read("", "").to(Ipv4Addr::LOCALHOST), None);
     }
 
     #[test]

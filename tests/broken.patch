@@ -92,10 +92,10 @@
 # noticed by split: half of them are with it: {'original': 4, 'mch_5': 1}, not {'original': 4, 'mch_5': 4}
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -53,3 +53,3 @@
+@@ -55,3 +55,3 @@
          let within = patience + BY_THE_KERNEL;
--        valve::hold(cut, tap, address, flows, is, Some(within))?;
-+        valve::hold(cut, tap, address, &flows[..1], is, Some(within))?;
+-        valve::hold(cut, tap, address, flows, &hops, is, Some(within))?;
++        valve::hold(cut, tap, address, &flows[..1], &hops, is, Some(within))?;
          let since = Instant::now();
 
 # Nobody comes after
@@ -720,10 +720,10 @@
 # noticed by split: and nobody has noticed: ['10.9.0.102:34221: end', '10.9.0.102:54781: end', '10.9.0.102:37833: end', '10.9.0.102:41269: end'], not []
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -608,3 +608,3 @@
+@@ -701,3 +701,3 @@
          unled.may_go_along(&more)?;
--        let others = valve::hold_more(cut.number, &more)?;
-+        let others = valve::hold_more(cut.number, &[])?;
+-        let others = valve::hold_more(cut.number, &more, &held.hops)?;
++        let others = valve::hold_more(cut.number, &[], &held.hops)?;
          beside = more.iter().filter(|one| !away.is_clients(one)).count();
 
 # Who has come from an address since it was chosen is not written down
@@ -1997,10 +1997,10 @@
 # noticed by split: and nobody waits longer when somebody presses Ctrl-Z meanwhile: False, not True
 --- a/src/held.rs
 +++ b/src/held.rs
-@@ -53,3 +53,3 @@
+@@ -55,3 +55,3 @@
          let within = patience + BY_THE_KERNEL;
--        valve::hold(cut, tap, address, flows, is, Some(within))?;
-+        valve::hold(cut, tap, address, flows, is, Some(within * 1000))?;
+-        valve::hold(cut, tap, address, flows, &hops, is, Some(within))?;
++        valve::hold(cut, tap, address, flows, &hops, is, Some(within * 1000))?;
          let since = Instant::now();
 
 # The copy is given what the original has again, as the time was over
@@ -2642,8 +2642,8 @@
 # noticed by split: the other end hears that it is over: [False, [b'begun 1 1\n']], not [True, [b'begun 1 1\n', 'end']]
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -868,3 +868,2 @@
-         let others = valve::hold_more(cut.number, &late)?;
+@@ -1186,3 +1186,2 @@
+         let others = valve::hold_more(cut.number, &late, &held.hops)?;
 -        cut.work.split.keeps = true;
          cut.work.split.others.extend(others);
 
@@ -2750,10 +2750,10 @@
 # noticed by split: that is not done: no 'nothing has changed: everybody stays connected to the original' in 'it is done'
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -948,3 +948,2 @@
+@@ -1184,3 +1184,2 @@
          // heard, once it is given what it has.
 -        unled.may_go_along(&late)?;
-         let others = valve::hold_more(cut.number, &late)?;
+         let others = valve::hold_more(cut.number, &late, &held.hops)?;
 
 # What is new is only in the machine's memory when that is stopped
 # noticed by replace: what is new is on the disk before the machine is stopped: ['gets it', 'stops'], not ['gets it', 'writes it to the disk', 'stops']
@@ -2873,11 +2873,11 @@
 # noticed by split: the copy goes on with it, and has an answer: serves 1
 --- a/src/valve.rs
 +++ b/src/valve.rs
-@@ -742,3 +742,3 @@
-         if let Some((_, other)) = known.iter().find(is_known) {
--            has.hop = other.hop;
-+            let _ = other.hop;
-         }
+@@ -776,3 +776,3 @@
+         let key = FlowKey::from(*flow);
+-        let mut has = Has::to(cut, flow, hops);
++        let mut has = Has::to(cut, flow, &Hops::default());
+         if let Ok(other) = others.get(&key, 0)
 
 # If whoever tells the copy of the ways is gone nobody new is let in any more
 # noticed by split: whoever comes waits for three seconds at most, and says it again: 7.152148882999882
@@ -3585,4 +3585,14 @@
 -		between->heard = 1;
 +	between->heard = 1;
  	path = bpf_map_lookup_elem(&WAYS, &is);
+
+# What the copy says to somebody who is silent does not know the way to him
+# not run yet
+--- a/src/valve.rs
++++ b/src/valve.rs
+@@ -734,3 +734,3 @@
+     for flow in flows {
+-        table.insert(&FlowKey::from(*flow), &Has::to(cut, flow, hops), 0)?;
++        table.insert(&FlowKey::from(*flow), &Has::to(cut, flow, &Hops::default()), 0)?;
+     }
 

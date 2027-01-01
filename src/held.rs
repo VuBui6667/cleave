@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::clients::Hops;
 use crate::cut::{Clock, step};
 use crate::valve::{self, Flow};
 use crate::vx::{self, Machine};
@@ -37,6 +38,7 @@ pub struct Held {
     over: Arc<Mutex<bool>>,
     /// Whether this Virtax can make a machine that says nothing to anybody.
     silent: bool,
+    pub hops: Hops,
 }
 
 impl Held {
@@ -45,12 +47,13 @@ impl Held {
         tap: &str,
         address: Ipv4Addr,
         flows: &[Flow],
+        hops: Hops,
         is: u32,
         patience: Duration,
     ) -> Result<Self> {
         let silent = vx::knows_silent();
         let within = patience + BY_THE_KERNEL;
-        valve::hold(cut, tap, address, flows, is, Some(within))?;
+        valve::hold(cut, tap, address, flows, &hops, is, Some(within))?;
         let since = Instant::now();
         let over = Arc::new(Mutex::new(false));
         let still = Arc::clone(&over);
@@ -71,6 +74,7 @@ impl Held {
             patience,
             over,
             silent,
+            hops,
         })
     }
 

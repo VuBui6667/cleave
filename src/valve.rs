@@ -19,6 +19,7 @@ use aya::{Ebpf, Pod};
 use aya::{TestRun, TestRunOptions};
 use serde::{Deserialize, Serialize};
 
+use crate::clients::Hops;
 use crate::cut;
 use crate::pins::{self, attach, device, index, number, table, turn};
 
@@ -204,6 +205,15 @@ impl Has {
             last: 0,
             goes_by: [0; 2],
             pad: [0; 6],
+        }
+    }
+
+    /// Until somebody says something on it this is all that is known of where it leads.
+    fn to(cut: u32, flow: &Flow, hops: &Hops) -> Self {
+        let hop = hops.to(*flow.peer.ip()).unwrap_or_default();
+        Self {
+            hop,
+            ..Self::by(cut)
         }
     }
 
@@ -693,6 +703,7 @@ pub fn hold(
     tap: &str,
     address: Ipv4Addr,
     flows: &[Flow],
+    hops: &Hops,
     is: u32,
     within: Option<Duration>,
 ) -> Result<()> {
@@ -721,7 +732,7 @@ pub fn hold(
     }
     let mut table = table::<FlowKey, Has>(FLOWS)?;
     for flow in flows {
-        table.insert(&FlowKey::from(*flow), &Has::by(cut), 0)?;
+        table.insert(&FlowKey::from(*flow), &Has::to(cut, flow, hops), 0)?;
     }
     value.owner = Owner::Nobody as u32;
     value.until = within.map_or(0, |within| {
@@ -750,7 +761,7 @@ fn are_nobodys(flows: &[Flow], cut: u32) -> Result<()> {
 /// Holds more connections with those that a cut holds. Gives those of them that the
 /// other end knows by another port than the machine, and by which: it has started again
 /// since a copy got the machine's.
-pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
+pub fn hold_more(cut: u32, flows: &[Flow], hops: &Hops) -> Result<Vec<(Flow, u16)>> {
     let _turn = turn()?;
     ensure!(owner(cut)? == Some(Owner::Nobody), "nothing is held");
     if flows.is_empty() {
@@ -760,17 +771,10 @@ pub fn hold_more(cut: u32, flows: &[Flow]) -> Result<Vec<(Flow, u16)>> {
     let others = table::<FlowKey, Other>(OTHERS)?;
     let tap = table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.original_tap;
     let mut table = table::<FlowKey, Has>(FLOWS)?;
-    let known: Vec<(FlowKey, Has)> = table.iter().filter_map(Result::ok).collect();
     let mut by_others = vec![];
     for flow in flows {
         let key = FlowKey::from(*flow);
-        let mut has = Has::by(cut);
-        // On one that only the copy has begun nobody has said anything here yet. Another one
-        // with the same machine is reached by the same way.
-        let is_known = |one: &&(FlowKey, Has)| one.0.peer == key.peer && one.1.hop != has.hop;
-        if let Some((_, other)) = known.iter().find(is_known) {
-            has.hop = other.hop;
-        }
+        let mut has = Has::to(cut, flow, hops);
         if let Ok(other) = others.get(&key, 0)
             && other.tap == tap
         {
