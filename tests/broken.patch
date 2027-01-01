@@ -357,7 +357,7 @@
              return Err(io::ErrorKind::NotFound.into());
 
 # The copy may speak to the outside
-# not run yet
+# noticed by split: it is done: 1, not 0
 --- a/src/vx.rs
 +++ b/src/vx.rs
 @@ -334,3 +334,4 @@
@@ -498,7 +498,7 @@
      if away.next.is_some() {
 
 # The journal does not say which one the copy is
-# not run yet
+# noticed by split: given: it is divided all the same: {'mch_5': 3, 'original': 3}, not {'original': 3, None: 3}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1196,3 +1196,2 @@
@@ -517,7 +517,7 @@
          let given = away.direct.as_ref().and_then(|direct| direct.given);
 
 # Who comes after a crash does not finish the split
-# not run yet
+# noticed by split: somebody does it: nobody is led anywhere from here
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -2051,3 +2051,2 @@
@@ -757,7 +757,7 @@
              let _ = homes.remove(&home); // it may have been forgotten just now
 
 # The copy moves before it is led to by the far way
-# not run yet
+# noticed by split: half of them goes on with the copy: {'original': 5, 'nobody': 5}, not {'original': 5, 'mch_5': 5}
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1360,3 +1360,3 @@
@@ -786,7 +786,7 @@
      )?;
 
 # The copy hears whoever begins while it is told of the ways, and nobody hears its answer
-# not run yet
+# noticed by split: the copy hears nothing of them yet: ['10.9.0.104:50013', '10.9.0.104:51083', '10.9.0.106:35691', '10.9.0.106:52899', '10.9.0.104:55985', '10.9.0.106:43851'], not []
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -976,3 +976,3 @@
@@ -1923,7 +1923,7 @@
      let mut given = read(place, GIVEN).unwrap_or_default();
 
 # Nobody tells the original to end whom its server takes only now
-# not run yet
+# noticed by split: it is done: [1, '   8.649 s  6 of 6 connections may leave\n  19.925 s  ready to hold\n  23.487 s  held: nobody speaks on 6 connections\npython3 (process 1) adds to /tmp/cleave-split.8apx4k3u/replace_o
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1440,3 +1440,3 @@

@@ -4207,59 +4207,68 @@ def world_replace_ready():
     ends_well(come)
 
 
-def world_replace_same_port():
-    print("== somebody comes by the port of another one, who had gone before the edge was told of him")
-    world(0)
-    come = edge()
-    # Or else nobody could come by the same port for a minute.
-    come.out_there(lambda: run("sh", "-c", "echo 1 >/proc/sys/net/ipv4/tcp_tw_reuse"))
-    with open(f"{PLAY}/slowly", "w") as file:  # what it is told gets there a while after it was found out
-        file.write(f'#!/bin/sh\ncase "$*" in *" edge set"*) sleep 1.5 ;; esac\nexec {come.words} "$@"\n')
-    os.chmod(f"{PLAY}/slowly", 0o755)
-    come.words = f"{PLAY}/slowly"
-    clients, over, short, long, wrong = come(8), threading.Event(), {}, {}, []
+def by_the_same_port(is_beside=False):
+    def comes():
+        print("== somebody comes by the port of another one, who had gone before the edge was told of him" + (". The copy is made beside the original" if is_beside else ""))
+        world(0)
+        if is_beside:
+            by_the_old_way()
+        come = edge()
+        # Or else nobody could come by the same port for a minute.
+        come.out_there(lambda: run("sh", "-c", "echo 1 >/proc/sys/net/ipv4/tcp_tw_reuse"))
+        with open(f"{PLAY}/slowly", "w") as file:  # what it is told gets there a while after it was found out
+            file.write(f'#!/bin/sh\ncase "$*" in *" edge set"*) sleep 1.5 ;; esac\nexec {come.words} "$@"\n')
+        os.chmod(f"{PLAY}/slowly", 0o755)
+        come.words = f"{PLAY}/slowly"
+        clients, over, short, long, wrong = come(8), threading.Event(), {}, {}, []
 
-    def ask(port, stays=0.0):
-        with socket.socket() as sock:
-            sock.settimeout(10)
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind(("10.7.0.3", port))
-            sock.connect(DOOR)
-            sock.sendall(b"7\n")
-            by = sock.makefile("rb").readline().split(b" ", 2)[1].decode()
-            time.sleep(stays)
-        return by
+        def ask(port, stays=0.0):
+            with socket.socket() as sock:
+                sock.settimeout(10)
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                sock.bind(("10.7.0.3", port))
+                sock.connect(DOOR)
+                sock.sendall(b"7\n")
+                by = sock.makefile("rb").readline().split(b" ", 2)[1].decode()
+                time.sleep(stays)
+            return by
 
-    def go(asked, port, stays):
-        while not over.is_set():
-            port += 1
-            try:
-                asked[port] = ask(port, stays)
-            except (OSError, IndexError) as error:
-                wrong.append(f"{error!r} at {port}")
-            time.sleep(0.03)
+        def go(asked, port, stays):
+            while not over.is_set():
+                port += 1
+                try:
+                    asked[port] = ask(port, stays)
+                except (OSError, IndexError) as error:
+                    wrong.append(f"{error!r} at {port}")
+                time.sleep(0.03)
 
-    # Some go at once, and others while it is on its way there.
-    ways = [(short, 20000, 0.0)] + [(long, 30000 + 1000 * one, 1.0) for one in range(8)]
-    those = [threading.Thread(target=lambda way=way: come.out_there(lambda: go(*way)), daemon=True) for way in ways]
-    for one in those:
-        one.start()
-    ended, said = replace(come)
-    over.set()
-    for one in those:
-        one.join()
-    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
-    same("nobody was refused", wrong, [])
-    at_the_copy = lambda asked: [port for port, by in asked.items() if by == copy()]
-    again = lambda asked: count(come.out_there(lambda: {port: ask(port) for port in at_the_copy(asked)}))
-    result("of both kinds some came to the copy", all(len(at_the_copy(asked)) > 8 for asked in (short, long)), [count(short), count(long)])
-    # One of them may have been there just as it was found out.
-    old = again(short).get(copy(), 0)
-    result("whoever comes by the port of somebody who went before gets what is new", old < 3, old)
-    result("the edge forgets those who went meanwhile", wait(lambda: ": 8 are led to" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
-    same("then all get what is new", list(again(long)), ["second"])
-    same("nobody has noticed", [count(clients.by()), clients.wrong()], [{copy(): 8}, []])
-    ends_well(come)
+        # Some go at once, and others while it is on its way there.
+        ways = [(short, 20000, 0.0)] + [(long, 30000 + 1000 * one, 1.0) for one in range(8)]
+        those = [threading.Thread(target=lambda way=way: come.out_there(lambda: go(*way)), daemon=True) for way in ways]
+        for one in those:
+            one.start()
+        ended, said = replace(come)
+        over.set()
+        for one in those:
+            one.join()
+        same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+        same("nobody was refused", wrong, [])
+        at_the_copy = lambda asked: [port for port, by in asked.items() if by == copy()]
+        again = lambda asked: count(come.out_there(lambda: {port: ask(port) for port in at_the_copy(asked)}))
+        result("of both kinds some came to the copy", all(len(at_the_copy(asked)) > 8 for asked in (short, long)), [count(short), count(long)])
+        # One of them may have been there just as it was found out.
+        old = again(short).get(copy(), 0)
+        result("whoever comes by the port of somebody who went before gets what is new", old < 3, old)
+        result("the edge forgets those who went meanwhile", wait(lambda: ": 8 are led to" in at_the_edge(come, "show"), 15), at_the_edge(come, "show"))
+        same("then all get what is new", list(again(long)), ["second"])
+        same("nobody has noticed", [count(clients.by()), clients.wrong()], [{copy(): 8}, []])
+        ends_well(come)
+
+    return comes
+
+
+world_replace_same_port = by_the_same_port()
+world_replace_same_port_beside = by_the_same_port(is_beside=True)
 
 
 def world_replace_unsure():
@@ -5382,6 +5391,7 @@ world_replace_keeps_dark_started = keeps_dark(True)
 def world_replace_dark_both():
     print("== whom the copy has is decided, and before it is on its own worker that of the original loses its power")
     world(0)
+    by_the_old_way()
     come = edge()
     come(8)
     same("the command is killed", replace(come, die_at="given")[0], -9)
