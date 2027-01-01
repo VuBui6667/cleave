@@ -1037,7 +1037,7 @@
          thread::sleep(Duration::from_millis(20));
 
 # It is not kept through whom somebody is reached who only waits
-# noticed by split: nobody_asks ended with 1
+# noticed by split: the copy goes on with it, and has an answer: begins 10.9.0.2 35062
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -255,3 +255,2 @@
@@ -3362,7 +3362,7 @@
              break;
 
 # What a copy on another worker says before it is given anybody is heard
-# not run yet
+# noticed by split: nobody has told it that there are no such connections: 0, not 3
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
 @@ -947,3 +947,3 @@
@@ -3546,7 +3546,7 @@
              step("guarded");
 
 # Nobody in the copy listens whether it is decided that it has its clients
-# not run yet
+# noticed by split: the copy finds out by itself that it may speak by its own address: False, not True
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -1081,3 +1081,3 @@
@@ -3556,7 +3556,7 @@
                  leave_a_listener(place, *address, *own)?;
 
 # Whoever listens in the copy does not wait until that is decided
-# not run yet
+# noticed by split: somebody in the copy listens, and it stays silent: [False, False], not [True, True]
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -946,3 +946,3 @@
@@ -3566,7 +3566,7 @@
          if since.elapsed() > TO_BE_DECIDED {
 
 # Whoever listens in the copy asks nobody anything
-# not run yet
+# noticed by split: the copy finds out by itself that it may speak by its own address: False, not True
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -950,3 +950,3 @@
@@ -3576,7 +3576,7 @@
              // Each time others, as some may have left.
 
 # What the original's kernel says of a connection that it does not know counts as decided
-# not run yet
+# noticed by nobody: what the copy says too early does not come to the original any more, and so that says nothing of it
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
 @@ -167,4 +167,3 @@
@@ -3587,7 +3587,7 @@
  	path = bpf_map_lookup_elem(&WAYS, &is);
 
 # What the copy says to somebody who is silent does not know the way to him
-# not run yet
+# noticed by split: the copy finds out by itself that it may speak by its own address: False, not True
 --- a/src/valve.rs
 +++ b/src/valve.rs
 @@ -734,3 +734,3 @@
