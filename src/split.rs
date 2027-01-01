@@ -647,7 +647,13 @@ fn cross(order: &Order, clock: &Clock, cut: &mut Cut, machine: &Machine) -> Resu
 
     // Others may have come meanwhile, and some have gone. A server that asked nobody
     // before may do so now, and one that did may again in a moment.
+    let looks = Instant::now();
     let mut chosen = away.choose(id, &order.who)?;
+    if looks.elapsed() > A_WHILE {
+        // It had many files to look at, and its memory has gone on changing. That is done once.
+        capture_until_short(id, name)?;
+        chosen = away.choose(id, &order.who)?;
+    }
     let mut quiet = None;
     while let Some(limit) = promised
         .or_else(|| order.finish(&chosen.servers))

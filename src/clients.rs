@@ -66,6 +66,10 @@ const HOMES: &str = "homes";
 const MARK: &str = "mark";
 /// How much each server had written when they were looked at for the first time, by its number.
 const LOOKED: &str = "looked";
+/// What was found at the second look: who has written something, and below that what is new.
+const FOUND: &str = "found";
+/// How an errand goes before whatever else the machine has to do.
+pub const FIRST_OF_ALL: libc::c_int = -20;
 /// How long all files are looked at, while nobody is held, and in a copy that nobody needs any more.
 const TO_LOOK: Duration = Duration::from_secs(5);
 pub const TO_LOOK_LONG: Duration = Duration::from_secs(40);
@@ -688,41 +692,56 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
 }
 
 /// A server may open a file only for as long as it writes it, and then nobody sees it do so. But
-/// its kernel counts how much it writes. If that has become more since the first look, whatever
-/// has been written since then is named as if it was open.
+/// its kernel counts how much it writes. If that has become more at the second look, whatever
+/// has been written since the first one is named as if it was open. By the third one nobody may
+/// ask the server anything any more, and there is no time for that.
 fn writes_at_times(place: &Path, servers: &mut [Server], adds: &[String]) -> Result<()> {
-    let looked = place.join(LOOKED);
-    let before = fs::read_to_string(&looked).ok();
-    let now: BTreeMap<u32, u64> = servers
-        .iter()
-        .filter_map(|one| Some((one.process, has_written(one.process)?)))
-        .collect();
-    let Some(before) = before else {
-        let all: Vec<String> = now
+    let (looked, found) = (place.join(LOOKED), place.join(FOUND));
+    let Ok(before) = fs::read_to_string(&looked) else {
+        let now = servers
             .iter()
-            .map(|(who, much)| format!("{who} {much}"))
-            .collect();
+            .filter_map(|one| Some((one.process, has_written(one.process)?)));
+        let all: Vec<String> = now.map(|(who, much)| format!("{who} {much}")).collect();
         fs::write(looked, all.join("\n"))?;
         return Ok(());
     };
-    let of = |line: &str| {
-        let (who, much) = line.split_once(' ')?;
-        Some((who.parse().ok()?, much.parse().ok()?))
-    };
-    let before: BTreeMap<u32, u64> = before.lines().filter_map(of).collect();
-    // One that was not there has begun since then, and with nothing.
-    let mut has_more = servers
-        .iter_mut()
-        .filter(|one| now.get(&one.process) > before.get(&one.process).or(Some(&0)));
-    if let Some(server) = has_more.next()
+    if !found.exists() {
+        let of = |line: &str| {
+            let (who, much) = line.split_once(' ')?;
+            Some((who.parse::<u32>().ok()?, much.parse::<u64>().ok()?))
+        };
+        let before: BTreeMap<u32, u64> = before.lines().filter_map(of).collect();
+        // One that was not there has begun since then, and with nothing.
+        let more = servers
+            .iter()
+            .find(|one| has_written(one.process) > before.get(&one.process).copied().or(Some(0)));
         // It may have more files than can be looked at now. In the copy there is time for that.
-        && let Ok(all) = Written::since(&looked, adds, TO_LOOK)
-    {
-        server.writes.extend(all.some);
+        let all = more.and_then(|_| at_ease(|| Written::since(&looked, adds, TO_LOOK)).ok());
+        let who = more.map_or(0, |one| one.process).to_string();
+        let all = all.unwrap_or_default().some;
+        fs::write(&found, [&[who], &all[..]].concat().join("\n"))?;
+    }
+    let all = fs::read_to_string(found)?;
+    let (who, all) = all.split_once('\n').unwrap_or((&all, ""));
+    let at = servers
+        .iter()
+        .position(|one| one.process.to_string() == who);
+    if let Some(server) = servers.get_mut(at.unwrap_or(0)) {
+        server.writes.extend(all.lines().map(str::to_owned));
         server.writes.sort_unstable();
         server.writes.dedup();
     }
     Ok(())
+}
+
+/// What takes longer is not to keep the server from its work.
+fn at_ease<T>(does: impl FnOnce() -> T) -> T {
+    // SAFETY: setpriority has no conditions.
+    let goes = |how| unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, how) };
+    goes(10);
+    let done = does();
+    goes(FIRST_OF_ALL);
+    done
 }
 
 /// How many bytes a process has written to disks, and those whom it has begun and who have ended.

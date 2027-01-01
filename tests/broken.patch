@@ -2277,11 +2277,11 @@
 # noticed by split: and everybody has had his answer first: no 'everybody has his answer, and may ask again in a moment' in '   0.302 s  3 of 6 connections may leave\npython3 (process 1) adds to /tmp/cleave-split.kipwpn_
 --- a/src/split.rs
 +++ b/src/split.rs
-@@ -514,3 +514,3 @@
-     // before may do so now, and one that did may again in a moment.
+@@ -650,3 +650,3 @@
+     let looks = Instant::now();
 -    let mut chosen = away.choose(id, &order.who)?;
 +    let mut chosen = chosen;
-     let mut quiet = None;
+     if looks.elapsed() > A_WHILE {
 
 # The original is stopped though the copy is gone since
 # noticed by replace: whoever comes after him sees that: started
