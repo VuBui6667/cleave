@@ -413,7 +413,15 @@ def machine(id, address, point=None):
                 server.begins((other, int(door)), (address, int(port)))
             run("ip", "route", "add", "default", "via", OUTSIDE)
 
-        threading.Timer(0.05, renamed).start()
+        def is_renamed():
+            try:
+                renamed()
+            except RuntimeError:
+                # It may be removed in that very moment, and its card goes first.
+                if "eth0" in dict(map(reversed, socket.if_nameindex())):
+                    raise
+
+        threading.Timer(0.05, is_renamed).start()
     server.go()
 
 
