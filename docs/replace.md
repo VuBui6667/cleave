@@ -562,13 +562,14 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 
 With the program as it is released there were 56 short trials of `replace` ([log](trials/67-release-0.2.4.log)): those
 above, one with PostgREST and `--finish 0`, and the one of `try.sh`. Beside these are the long ones, twelve for an hour,
-twelve for 40 minutes on a bad network, and four for 40 in which the original's worker loses its power. All of them were
-right but one of the short ones. There the third new version in a row was refused, and nothing changed, for what had
-started again had a connection with the database by the same port as a copy from before. So it was once with release
-0.2.2, too. The command says so then, and that it can be done once that one is over. All that this runner does was done
-once more, and was right. Before that there were 1,069 long and short ones more ([all of them, in one
-table](trials/README.md#all-of-them-in-one-table)). What was wrong in those that were not right is [written
-down](trials/diary.md), and some of it here:
+twelve for 50 minutes with a machine of 2.5 GiB, twelve for 40 on a bad network, four for 40 in which the original's
+worker loses its power, and nine on two servers at AWS. All of them were right but the first of those at AWS, [which has
+no end](#the-originals-server-loses-its-power), and one of the short ones. There the third new version in a row was
+refused, and nothing changed, for what had started again had a connection with the database by the same port as a copy
+from before. So it was once with release 0.2.2, too. The command says so then, and that it can be done once that one is
+over. All that this runner does was done once more, and was right. Before that there were 1,069 long and short ones more
+([all of them, in one table](trials/README.md#all-of-them-in-one-table)). What was wrong in those that were not right is
+[written down](trials/diary.md), and some of it here:
 
 ## What was found before that
 
