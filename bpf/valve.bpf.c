@@ -971,7 +971,7 @@ int original_in(struct __sk_buff *skb)
 	has = is_from_far(headers, &flow);
 	if (has)
 		return from_far(skb, headers, &flow, has);
-	if (is_too_early(headers))
+	if (0 && is_too_early(headers))
 		return TCX_DROP;
 	cut = heard_on(headers, &flow, &id);
 	owner = cut ? cut->owner : ORIGINAL;

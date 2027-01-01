@@ -3181,10 +3181,12 @@ def there_killed(step, all_of_it=False):
     clients = world(6)
     if all_of_it:
         leave_nobody()
+        clients.by(), clients.pause.set()  # so none of them says anything by himself
     has("it is killed", split("--to", "worker-1", "--there", die_at=step)[1], f"killed at: {step}")
     if all_of_it:
         same("nobody is left", keepers(), [])
         same("the copy finds out by itself that it may speak by its own address", wait(lambda: not hushes(copy()), 4), True)
+        clients.pause.clear()
         same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
         same("somebody comes to help", cleave("settle")[0], 0)
     result("the original's are told", wait(lambda: log("original").count("over") == 3), log("original")[-300:])
@@ -3224,6 +3226,12 @@ def world_there_nobody_taught():
     same("everybody goes on with the original", wait(lambda: set(clients.by().values()) == {"original"}, 6), True)
     time.sleep(2)
     its = next(one["id"] for one in json.loads(vx("machine", "list"))["machines"] if one["name"] != "web")
+    looks = [subprocess.Popen(list(map(str, inside(id, "timeout", 2, "tcpdump", "-lnni", "eth0", "-c", 60))), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for id in ("mch_0", its)]
+    time.sleep(0.5)
+    print("KNOWN", known(its), run(*inside(its, "ip", "addr"), check=False), run(*inside(its, "tc", "filter", "show", "dev", "eth0", "egress"), check=False), cleave("show")[1])
+    for one in looks:
+        print("SEEN", "\n".join(line for line in one.communicate()[0].splitlines() if "10.9.0.1" not in line)[:6000])
+    print("KNOWN", known(its), run(*inside(its, "ss", "-tnoi"), check=False))
     listens = run(*inside(its, "pgrep", "-f", "once-heard"), check=False)
     same("somebody in the copy listens, and it stays silent", [bool(listens), hushes(its)], [True, True])
     same("nobody has told it that there are no such connections", len(set(clients.by()) & set(known(its))), 3)
