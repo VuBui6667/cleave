@@ -58,5 +58,6 @@ case $N in
         t "$BIG MANY=100 MEMORY=4G FILL=3300 ./split.sh memory-4-$n sums"; t "$BIG MANY=100 MEMORY=4G FILL=3300 CHURN=100 ./split.sh churn-4-$n sums"
         t "$BIG MANY=5000 MEMORY=1G ./split.sh many-5000-$n sums"
     done ;;
+15) for n in 1 2 3; do t "./cost.sh cost-$n"; done ;; # what a packet costs. Only if it is asked for: this is no trial of Cleave
 esac
 exit $BAD

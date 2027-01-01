@@ -367,7 +367,6 @@ them. Nobody wrote down the segments of those in the table.
 On one of the four Virtax had started the original on the other worker meanwhile, and it did not get back. From then on
 `replace` said so and changed nothing, 73 times: it has to be said where the machine runs.
 
-
 ### Bigger machines, and more clients
 
 All of the above have a small machine, most of them one of 512 MiB, and some dozen clients. What takes longer if there
