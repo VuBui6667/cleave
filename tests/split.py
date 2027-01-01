@@ -586,8 +586,8 @@ def play(what, id, *words):
             leads(id, *words)
         case "pause" | "resume":
             os.kill(int(pid(id)), signal.SIGSTOP if what == "pause" else signal.SIGCONT)
-        case "stop" if id.startswith("mch_"):
-            stop(id)
+        case "stop" if id.startswith("mch_"):  # a copy is switched off, before its server could say anything
+            stop(id, at_once=id not in ("mch_0", "mch_other"))
         case "remove" if id.startswith("mch_"):
             stop(id, at_once=True)
 
