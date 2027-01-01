@@ -3597,7 +3597,7 @@
      }
 
 # Who takes the copy for an earlier one is not told that he is wrong
-# not run yet
+# noticed by split in known_before: it is told that this is over, and then hears the copy: 18.5 s, and 21.1 s since the command began
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
 @@ -206,3 +206,3 @@
@@ -3607,7 +3607,7 @@
  }
 
 # What the copy's server has begun itself is left behind
-# not run yet
+# noticed by split in tells_all: and the other machine does not believe in it any more: ['0      0      10.9.0.100:7432 10.9.0.101:34808'], not []
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1894,3 +1894,3 @@
@@ -3617,7 +3617,7 @@
          let own = own.map(|own| own.to_string());
 
 # While a copy goes its server begins the same again
-# not run yet
+# noticed by split in tells_all: and the other machine does not believe in it any more: ['0      0      10.9.0.100:7432 10.9.0.101:36382'], not []
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
 @@ -287,3 +287,3 @@

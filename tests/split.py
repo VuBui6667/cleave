@@ -299,7 +299,9 @@ class Server:
 
     def work(self):
         """What takes a while changes something on another machine, and is answered then. If the client has gone meanwhile
-        it is done as well."""
+        it is done as well. Not while everybody is held: a copy of a machine has what its threads have begun, this one not."""
+        if self.who == b"original" and os.path.exists(f"{PLAY}/tells") and all_are_held() and not os.path.exists(f"{PLAY}/point"):
+            return
         for sock, work in [(None, self.left), *((sock, state[4]) for sock, state in self.all.items())]:
             while work and work[0][0] <= time.monotonic():  # one after the other, as they were asked for
                 one = work.pop(0)
