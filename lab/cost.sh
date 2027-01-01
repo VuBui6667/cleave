@@ -20,12 +20,13 @@ DISK=$(vx disk from-image docker.io/library/nginx:alpine --name "of nginx $NAME"
 SERVER=$(vx machine create "$DISK" --name "box-$NAME" --label $LABEL --on "$WORKER" --cpus 1 --memory 512M --net "eth0=$NET" --wait --json --command sh -- -c \
     'until [ -e /ready ]; do sleep 0.1; done; exec nginx -g "daemon off;"' | id)
 # It writes nothing down, and hangs up on nobody.
-printf '%s\n' 'access_log off;' 'keepalive_requests 1000000000;' 'keepalive_timeout 3600s;' | give "$SERVER" /etc/nginx/conf.d/long.conf
+run "$SERVER" sed -i 's/access_log .*/access_log off;/; s/keepalive_timeout .*/keepalive_timeout 3600s; keepalive_requests 1000000000;/' /etc/nginx/nginx.conf
 run "$SERVER" sh -c 'cd /usr/share/nginx/html; head -c 128 /dev/zero >small; head -c 67108864 /dev/zero >big; sync; touch /ready'
 ADDRESS=$("$HERE/outside.sh" "$SERVER" $PORT crowd docker.io/library/python:3-alpine 51 | tr ' ' :) || { fail "no way in from outside"; exit 1; }
 docker cp -q "$HERE/cost.py" crowd:/
 READY="wget -q --spider http://127.0.0.1/small"
 for _ in $(seq 240); do run "$SERVER" sh -c "$READY" >/dev/null 2>&1 && break; sleep 0.5; done
+run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine logs "$SERVER" 2>&1 | tail -n 5)"; exit 1; }
 
 crowd() {
     rm -f "$R/asks" "$R/says"; mkfifo "$R/asks" "$R/says"
