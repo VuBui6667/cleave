@@ -3372,7 +3372,7 @@
  		return TCX_DROP;
 
 # A copy that was made on another worker is given somebody, and never speaks by its own address
-# noticed by split: nor waited for long: 19.664443816000016, 10.7.0.2:33390, 5.0 s after the first, by ['second'], nobody was there for 1.9749999046325684:    0.805 s  16 of 16 connections may leave
+# noticed by nobody: whoever listens in the copy finds that out by himself a moment later
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1640,3 +1640,3 @@

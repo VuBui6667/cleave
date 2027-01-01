@@ -455,6 +455,8 @@ def start(id, address, *point, is_elsewhere=False):
     silent = json.load(open(f"{PLAY}/state"))["machine"][id].get("egress") == {"silent": True}
     plug(name, tap, address, *at, silent=silent)
     is_elsewhere_now()
+    if point:  # Virtax tells everybody where a machine is. This one would not answer the original, whose address it has as well
+        run(*inside("mch_0", "ip", "neigh", "replace", address, "lladdr", hardware(address), "dev", "eth0"), check=False)
     if point and not is_elsewhere:  # there nobody can put a fence around it
         early or wait(lambda: is_up(tap, "copy_out", since), 5)
     elif journals() and not is_elsewhere:
@@ -3181,10 +3183,12 @@ def there_killed(step, all_of_it=False):
     clients = world(6)
     if all_of_it:
         leave_nobody()
+        clients.by(), clients.pause.set()  # so none of them says anything by himself
     has("it is killed", split("--to", "worker-1", "--there", die_at=step)[1], f"killed at: {step}")
     if all_of_it:
         same("nobody is left", keepers(), [])
         same("the copy finds out by itself that it may speak by its own address", wait(lambda: not hushes(copy()), 4), True)
+        clients.pause.clear()
         same("everybody goes on", count(clients.by()), {"original": 3, copy(): 3})
         same("somebody comes to help", cleave("settle")[0], 0)
     result("the original's are told", wait(lambda: log("original").count("over") == 3), log("original")[-300:])
