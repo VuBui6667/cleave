@@ -53,6 +53,14 @@ LABEL=cleave-lab=crowd PYTHON=docker.io/library/python:3-alpine STEPS=(journal r
 R=$LAB/crowd/$NAME; rm -rf "$R"; mkdir -p "$R"
 # What Virtax says of the machine then, what whoever stays with it has said, and what still goes on.
 stuck() { { vx machine get "$SERVER"; vx cluster pool; df -h /; home 'tail -n 20 /var/lib/cleave/*.log; ps -eo pid,etimes,args | grep "[c]leave\|[v]x machine"'; } 2>&1 | cut -c1-300 | sed 's/^/      > /'; }
+# A round that has not come to its end after ten minutes does not do so at all: who waits for what then?
+watch_rounds() {
+    local last= since=$SECONDS now
+    while sleep 10; do
+        now=$(cat "$R/round"); [ "$now" = "$last" ] || { last=$now; since=$SECONDS; }
+        [ $((SECONDS - since)) -lt 600 ] || { echo "$NAME: FAILED: round $now does not end"; stuck; tail -n 30 "$R/$now" | sed 's/^/      | /'; pstree -alT $$ | cut -c1-200 | sed 's/^/      > /'; kill $$; }
+    done
+}
 fail() { echo "$NAME: FAILED: $*"; BAD=1; [ ! -s "$R/${ROUNDS:-}" ] || tail -n 25 "$R/$ROUNDS" | sed 's/^/      | /'; }
 id() { jq -r .id; }
 WORKER=$(vx node list --json | jq -r '.members[] | select(.kind == "worker") | "\(.name) \(.at)"' |
@@ -261,6 +269,7 @@ sleep 15
 GONE="what is new"; [ "${DIES:-}" != early ] || GONE="waits the copy is gone"
 ROUNDS=0 KILLED=0 GAVE_UP=0 SAME=0 MOST=0 WENT=0 HELD=(); UNTIL=$((SECONDS + ${MINUTES%.*} * 60 - 60)); [ -z "${WITHOUT:-}" ] || UNTIL=0
 left() { for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-'; home 'ls /var/lib/cleave/*.json 2>/dev/null'; [ "${DIES:-}" = early ] || run "$SERVER" ls /var/lib/cleave; }
+watch_rounds & WATCH=$!
 while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
     echo $ROUNDS >"$R/round"
@@ -313,6 +322,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     LEFT=0; [ -n "${OVER:-}" ] || LEFT=$(left | paste -sd' '); [ "$LEFT" = 0 ] || fail "round $ROUNDS: left behind: $LEFT"
     echo "    round $ROUNDS: ${MOVED:-nobody} went on with the copy${MS:+, held for $MS ms}${DIE:+; killed: $DIE}"
 done
+kill $WATCH
 wait $CROWD || fail "somebody has lost something"
 [ -z "${OVER:-}" ] || {
     for _ in $(seq 240); do [ "$(copies)" != 0 ] || break; sleep 1; done
