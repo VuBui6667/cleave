@@ -2564,6 +2564,25 @@ def world_direct_ends():
     same("nor at the edge", left_at_the_edge(come), [[], ["web"]])
 
 
+def world_direct_lost():
+    print("== the copy is gone, and whoever looks after it has just begun, and knows nobody yet")
+    world(0)
+    come = edge()
+    clients = divided(come)
+    those = [one for one in clients.all if one.by == copy().encode()]
+    has("they are led there", at_the_edge(come, "show"), f"{len(those)} are led to")
+    for one in run("pgrep", "-f", "settle --until-done").split():
+        os.kill(int(one), signal.SIGKILL)
+    same("nobody looks after it", wait(lambda: not run("pgrep", "-f", "settle --until-done", check=False)), True)
+    vx("machine", "stop", copy())
+    cleave("settle")
+    # Until then whatever they say gets to nobody.
+    result("soon nobody is led there any more", wait(lambda: ": 0 are led to" in at_the_edge(come, "show"), 20), at_the_edge(come, "show"))
+    same("new ones go to the original", count(come(12).by()), {"original": 12})
+    same("the others go on", go_on([one for one in clients.all if one not in those]), [])
+    ends_well(come)
+
+
 def world_direct_breaks():
     print("== they have said that nothing more comes, and the copy has not: they break off what they hear of it")
     world(0)

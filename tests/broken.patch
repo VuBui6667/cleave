@@ -3643,7 +3643,7 @@
          let is_time = is_left || self.last.is_none_or(|(_, at)| at.elapsed() >= often);
 
 # What a copy has written goes with it
-# not run yet
+# noticed by split: ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1873,3 +1873,3 @@
@@ -3653,7 +3653,7 @@
      is_done(cut, |away| (away.cleared, away.kept) = (true, kept))?;
 
 # That a server writes a file and closes it again is not seen
-# not run yet
+# noticed by unit: ended with 1
 --- a/src/clients.rs
 +++ b/src/clients.rs
 @@ -667,3 +667,2 @@
@@ -3662,7 +3662,7 @@
      fs::write(place.join(MARK), "")?;
 
 # A copy that cannot say what it has written is removed
-# not run yet
+# noticed by split: ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1889,3 +1889,3 @@
@@ -3675,13 +3675,14 @@
 # not run yet
 --- a/src/cut.rs
 +++ b/src/cut.rs
-@@ -306,3 +306,2 @@
+@@ -306,3 +306,3 @@
                      vx::halt(&machine).context("switching the copy off")?;
 -                    keeps = vx::disks(&machine)?;
++                    keeps = HashSet::<String>::new();
                      continue;
 
 # What a copy writes is kept though it was said that it may be lost
-# not run yet
+# noticed by split: ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -1882,3 +1882,3 @@
@@ -3691,7 +3692,7 @@
          return Ok(None);
 
 # Whoever makes a copy does not hear that another one is kept
-# not run yet
+# noticed by split: ended with 1
 --- a/src/split.rs
 +++ b/src/split.rs
 @@ -489,3 +489,2 @@
@@ -3700,7 +3701,7 @@
      // By this they are in order, and the clock may have been put back since the last one.
 
 # A copy on another worker that does not wake up takes all the time that there is
-# not run yet
+# noticed by split: ended with 1
 --- a/src/held.rs
 +++ b/src/held.rs
 @@ -86,3 +86,3 @@
