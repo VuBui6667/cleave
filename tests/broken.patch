@@ -1025,7 +1025,7 @@
 +	if (end)
  		has->served = 1;
 
-# The copy never moves if nobody wants anything of it
+# The copy never moves if whoever asks it something gets no answer
 # not run yet
 --- a/src/split.rs
 +++ b/src/split.rs

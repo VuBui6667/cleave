@@ -1068,7 +1068,7 @@ def world_astray():
     clients.by()
     one = next(one for one in clients.all if one.by.decode() == copy(1))
     forgets(copy(1), one.name)
-    same("a client whom the copy does not know any more hears so at once", [wait(lambda: one.over, 4), one.over], [True, "Connection reset by peer"])
+    same("a client whom the copy does not know any more hears so at once", [wait(lambda: bool(one.over), 4), one.over], [True, "Connection reset by peer"])
     clients.all.remove(one)
     same("it hears the answer later, and does not break off", goes_astray(copy(1), "near"), (True, "b'well'"))
     same("nor when it is reached from another worker", [split("--to", "worker-1")[0], goes_astray(copy(2), "far")], [0, (True, "b'well'")])
@@ -3010,6 +3010,29 @@ def world_nobody_asks():
         one.settimeout(5)
         one.sendall(b"7\n")
     same("all can ask", count({n: one.recv(100).split()[1].decode() for n, one in enumerate(idle)}), {"original": 2, copy(): 2})
+
+
+def world_half_asked():
+    print("== some begin to ask something and never come to an end, and the copy moves all the same")
+    world(0)
+    those, over = [socket.create_connection((ORIGINAL, PORT)) for _ in range(4)], threading.Event()
+
+    def say():
+        while not over.wait(0.05):
+            for one in those:
+                one.sendall(b"0")
+
+    saying = threading.Thread(target=say, daemon=True)
+    saying.start()
+    ended, said = split("--to", "worker-1")
+    same("it is done", [ended, said[-900:] if ended else ""], [0, ""])
+    given, moved = (float(re.search(rf"([\d.]+) s  {what}", said)[1]) for what in ("given to the copy", "the copy runs on"))
+    result("after a while, for it might have answered", 4 < moved - given < 8, said)
+    over.set(), saying.join()
+    for one in those:
+        one.settimeout(5)
+        one.sendall(b"\n")
+    same("all can ask", count({n: one.recv(100).split()[1].decode() for n, one in enumerate(those)}), {"original": 2, copy(): 2})
 
 
 def world_idle_too():
