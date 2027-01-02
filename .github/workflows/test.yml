@@ -43,6 +43,16 @@ jobs:
           WORLDS: ${{ inputs.worlds }}
       - run: lab/says.py
         if: ${{ !inputs.worlds }}
+  # The eBPF programs in every order in which things can happen.
+  orders:
+    if: ${{ !inputs.mistakes && !inputs.worlds }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev
+      - run: cargo build --release
+      - run: sudo tests/orders.py
   # Whether these tests would notice a mistake.
   mistakes:
     if: ${{ inputs.mistakes }}

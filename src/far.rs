@@ -91,6 +91,8 @@ struct Path {
     way: [u8; 2],
     directly: u8,
     pad: u8,
+    more: u32,
+    last: u64,
 }
 
 // SAFETY: plain bytes without padding.
@@ -265,6 +267,8 @@ pub fn open(place: &path::Path, original: Ipv4Addr, own: Ipv4Addr) -> Result<Vec
             way: *way,
             directly: *directly,
             pad: 0,
+            more: 0,
+            last: 0,
         };
         ways.insert(client, &path, 0)?;
     }

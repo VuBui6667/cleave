@@ -54,7 +54,14 @@ struct path {
 	__be16 way;
 	__u8 directly;
 	__u8 pad;
+	__u32 more;
+	__u64 last; // when he came directly for the last time
 };
+
+// What has been on its way for so long comes no more. Until then something that he said before he was
+// led here may still come by the way, and is no sign that he is led back: if the copy answered by that,
+// nobody would hear it once the original's worker is gone.
+#define TO_COME 1000000000ull
 
 struct {
 	__uint(type, BPF_MAP_TYPE_ARRAY);
@@ -95,12 +102,24 @@ static __always_inline struct ends *ends(void)
 	return bpf_map_lookup_elem(&ENDS, &only);
 }
 
+// He has come by the way.
+static __always_inline void led_back(struct path *path)
+{
+	if (path->directly == DOES && bpf_ktime_get_ns() - path->last > TO_COME)
+		path->directly = MAY;
+}
+
 // From now on this way stands for this client, and for nobody before him.
 static __always_inline void learn(__be16 way, struct client *client)
 {
 	struct client *before = bpf_map_lookup_elem(&CLIENTS, &way);
-	struct path path = {.way = way}, *his;
+	struct path path = {.way = way}, *his = bpf_map_lookup_elem(&WAYS, client);
 
+	// He says once more that he begins, and may have been let come directly since the first time.
+	if (before && his && his->way == way && !__builtin_memcmp(before, client, sizeof(*client))) {
+		led_back(his);
+		return;
+	}
 	if (before) {
 		struct client old = *before;
 
@@ -125,6 +144,7 @@ static __always_inline int come_directly(struct __sk_buff *skb, struct headers *
 	if (headers->tcp.rst && !(flags_of(headers) & DECIDED))
 		return TCX_DROP;
 	path->directly = DOES;
+	path->last = bpf_ktime_get_ns();
 	between->heard = 1;
 	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
 													 TCX_NEXT;
@@ -177,8 +197,8 @@ int far_in(struct __sk_buff *skb)
 	if (!headers->tcp.rst)
 		between->heard = 1;
 	path = bpf_map_lookup_elem(&WAYS, &is);
-	if (path && path->directly == DOES)
-		path->directly = MAY;
+	if (path)
+		led_back(path);
 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ||
 	    other_port(skb, offsetof(struct headers, tcp.source), way, is.port))
