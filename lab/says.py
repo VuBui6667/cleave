@@ -68,6 +68,8 @@ SAYS = {
         "{TWO_RUNNERS} runners did it {TWO_ROUNDS} times, and in {TWO_KILLED} of them Cleave was killed. {TWO_CLIENTS} clients had {TWO_ROWS} rows written by {TWO_VERSIONS} new versions",
         "How often somebody still got the older version by one node when somebody else had got the newer one by the other: {TWO_OLDER}, and {TWO_LATER} s later at most",
         "{TWO_LOST} of {TWO_ALONE} lost their connection where nothing was replaced, and {TWO_SHARED_LOST} of {TWO_SHARED} in two trials with Cleave",
+        "{AGAIN_RUNNERS} runners did that {AGAIN_ROUNDS} times, and in {AGAIN_KILLED} of them Cleave was killed. {AGAIN_CLIENTS} clients had {AGAIN_ROWS} rows written by way of {AGAIN_VERSIONS} new versions",
+        "{AGAIN_WRONG} times somebody was told `503`",
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
         "| the longest that one of them waited | {M_WAIT} | {S_WAIT} | {R_WAIT} | {P_WAIT} |",
         "Without Cleave the new version is there {LATER} s sooner",
@@ -547,6 +549,7 @@ N |= {
     "LB_DEAF_LED": f"{max(float(need) - float(given) for _, said in too_fast for given, need in re.findall('(?s)' + decided, said)):.0f} s",
     "LB_DEAF_WITHOUT": " and ".join(map(str, deaf[True])),
 }
+words_of = lambda number: "None One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split()[number] if number < 13 else str(number)
 # Two ingress nodes, each with an address of its own. Where two clients may come by the same port of theirs to both somebody is
 # lost with Cleave and without, and that is only told. The others had to be right.
 two = [part for part in re.split(r"(?m)^(?==== runner )", open(log(80), errors="replace").read()) if part.startswith("=== runner")]
@@ -569,6 +572,21 @@ N |= {
     "TWO_SHARED_LOST": len(re.findall(r"(?m)^    LOST at .*broken off", "".join(shared))),
     "TWO_SHARED": f"{several(shared, r'(?m)^    ([0-9,]+) clients in '):,}",
     "TWO_ALONE": f"{several(alone, r'(?m)^    ([0-9,]+) clients in '):,}",
+}
+# The load balancer, again and again. Once everything of Cleave was killed while all were held, and by then the balancer had given
+# its servers up: that is told, and anything else that is wrong is not.
+again = [part for part in re.split(r"(?m)^(?==== runner )", open(log(81), errors="replace").read()) if part.startswith("=== runner")]
+lost = re.findall(r"(?m)^    LOST at [^\n]*", "".join(again))
+if any("they are just those that somebody was told of" not in part for part in again) or any("503 Service Unavailable" not in one for one in lost):
+    wrong.append("the load balancer again and again: one was not right, and not for the reason that is told")
+N |= {
+    "AGAIN_RUNNERS": words_of(len(again)),
+    "AGAIN_ROUNDS": several(again, r"(?m)^    (\d+) rounds, in"),
+    "AGAIN_KILLED": several(again, r"(?m)^    \d+ rounds, in (\d+) of them the command was killed"),
+    "AGAIN_VERSIONS": several(again, r"of them twice, written by (\d+) versions") - len(again),
+    "AGAIN_CLIENTS": f"{several(again, r'(?m)^    ([0-9,]+) clients in '):,}",
+    "AGAIN_ROWS": f"{several(again, r'(?m)^    the database has ([0-9]+) rows'):,}",
+    "AGAIN_WRONG": several(again, r"rows, (\d+) wrong"),
 }
 # What a packet costs: the same clients with nothing of Cleave there, with the valve and the edge, and at a copy. And how long
 # each of the programs took for one packet, by the kernel's own count: ours, and those of Virtax that were there as well.

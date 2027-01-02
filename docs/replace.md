@@ -584,6 +584,17 @@ that still has its clients takes as many places again in the list that a worker 
 10,000 stay with each version it can be replaced three times, and the fourth time there is no room, and nothing changes.
 That is counted and not tried.
 
+**And again and again**, as [with PostgREST](#again-and-again-and-killed-at-any-moment): 32 clients at a time have rows
+written by way of it. Six runners did that 392 times, and in 344 of them Cleave was killed. 39,032 clients had 1,506,977
+rows written by way of 225 new versions: none is missing, and none is there twice
+([log](trials/81-release-0.2.6-a-load-balancer-again.log)). On five of the six nobody noticed more than a wait.
+
+On the sixth one round went badly. Everything of Cleave was killed there just while all were held. Then the kernel gives
+them back after 11 s, and so it did. But HAProxy asks those behind it every two seconds whether they are there, and it
+had heard nothing for so long that it took both for dead. Until it had asked them again, 3 s long, it had no server for
+anybody: 82 times somebody was told `503`. No row was lost by that. Such a balancer is better replaced with a
+`--patience` that is shorter than its own. We have not tried that.
+
 ## One of ours, that is asked for every answer
 
 `REPLACE=1 lab/split.sh` has a small server of ours, which adds up the numbers that each client sends, and says with
@@ -631,8 +642,9 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 
 ## How many trials
 
-Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 3 long trials with it, [with two ingress
-nodes](#with-two-ingress-nodes). All of them were right. What else is told here is with 0.2.5, unless it says otherwise.
+Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 9 long trials with it: three [with two
+ingress nodes](#with-two-ingress-nodes), and six with [the load balancer](#the-balancer-itself). All of them were right
+but one of these six. What else is told here is with 0.2.5, unless it says otherwise.
 
 With that there were 56 short trials of `replace` ([log](trials/67-release-0.2.5.log)): those above, one with PostgREST
 and `--finish 0`, and the one of `try.sh`. There are 36 in [another log](trials/79-a-load-balancer.log): 33 of [the

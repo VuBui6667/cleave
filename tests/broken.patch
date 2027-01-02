@@ -2639,7 +2639,7 @@
      for one in all {
 
 # It is not written down that the copy has something with another machine, if that has only begun
-# noticed by split: the other end hears that it is over: [False, [b'begun 1 1\n']], not [True, [b'begun 1 1\n', 'end']]
+# noticed by nobody: the valve knows of it as well, and a copy that goes ends it in any case. It would be missing only if the original's worker starts again
 --- a/src/split/cross.rs
 +++ b/src/split/cross.rs
 @@ -423,3 +423,2 @@

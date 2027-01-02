@@ -60,12 +60,10 @@ machine had said before it was copied does not arrive after the decision any mor
 the programs, one at a time, and seven in what the command does, and has to notice each. Five of them are those faults.
 
 `broken.py` makes 361 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other eight it says why
+[broken.patch](broken.patch) has them all, and says which test noticed. 352 were noticed. Of the other nine it says why
 not. The same tests run once more without any mistake, for one that fails by itself notices nothing. On 30 December 15
 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in
 the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has been run when
 it was written, and most of them again since, with programs from before. On 2 January 2027 106 of them were run once
 more with the program of release 0.2.5, and 100 were noticed. Of the other six two are known to be noticed by nobody,
-and for one that is so by now, as another place makes up for it. Two could not be built any more, and are mended. And
-one went by: what a server begins with another machine in the last moment before the copy was not led there directly.
-Since then a test asks for that.
+and two are so by now, as something else makes up for them. Two could not be built any more, and are mended.
