@@ -64,5 +64,8 @@ the programs, one at a time, and seven in what the command does, and has to noti
 not. The same tests run once more without any mistake, for one that fails by itself notices nothing. On 30 December 15
 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in
 the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has been run when
-it was written, and most of them again since, with programs from before. Since the morning of 2 January 2027 the 360
-that release 0.2.5 had are run once more with its program, in 32 parts on GitHub's runners, which takes some hours.
+it was written, and most of them again since, with programs from before. On 2 January 2027 106 of them were run once
+more with the program of release 0.2.5, and 100 were noticed. Of the other six two are known to be noticed by nobody,
+and for one that is so by now, as another place makes up for it. Two could not be built any more, and are mended. And
+one went by: what a server begins with another machine in the last moment before the copy was not led there directly.
+Since then a test asks for that.
