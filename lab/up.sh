@@ -6,7 +6,8 @@
 # system of its own, and a copy of its own of Virtax's kernel module, so that no
 # byte of a machine's memory gets from one worker to the other but by the pool
 # or the network. The pool is one for both, which the host serves over NVMe/TCP.
-# One more container is the ingress node, by which clients from outside come in.
+# One more container is the ingress node, by which clients from outside come in. With LAB_INGRESS=2 there are two of them, and both
+# have the public address, as behind a router that gives each connection to one of them: lab/outside.sh is that router.
 # For a host that is thrown away afterwards, and for no other: see below.
 set -euo pipefail
 [ "${THROWAWAY:-}" = yes ] || {
@@ -101,7 +102,13 @@ if [ "$WORKERS" = 2 ]; then
     host worker-1 192.168.77.3 'for one in control memory storage; do mknod -m 600 /dev/virtax-$one c $(tr : " " </sys/class/misc/virtax1-$one/dev); done'
     # Virtax wants the ingress node apart from the workers.
     known virtax-ingress-0 192.168.77.4 lab
-    host ingress-0 192.168.77.4 ""
+    host ingress-0 192.168.77.4 "$([ "${LAB_INGRESS:-1}" = 1 ] || echo "ip addr add 203.0.113.1/32 dev lo")"
+    DOORS=(ingress-0) PUBLIC=192.168.77.4
+    [ "${LAB_INGRESS:-1}" = 1 ] || {
+        DOORS+=(ingress-1) PUBLIC=203.0.113.1
+        known virtax-ingress-1 192.168.77.5 lab
+        host ingress-1 192.168.77.5 "ip addr add 203.0.113.1/32 dev lo"
+    }
 
     step "a pool for both, over NVMe/TCP"
     # By a loop device: straight from a file, the kernel's target fails a read
@@ -119,7 +126,7 @@ if [ "$WORKERS" = 2 ]; then
         ln -s /sys/kernel/config/nvmet/subsystems/$SUBSYSTEM subsystems/$SUBSYSTEM"
 
     step "the other hosts answer"
-    for one in worker-1 ingress-0; do
+    for one in worker-1 "${DOORS[@]}"; do
         for _ in $(seq 60); do ssh -o ConnectTimeout=2 virtax-$one 'sudo -n true' 2>/dev/null && break; sleep 1; done
         ssh virtax-$one 'hostname; systemctl is-system-running; ls -l /dev/kvm /dev/virtax* 2>/dev/null; findmnt -n /sys/fs/bpf /var/lib/virtax; ip -br -4 addr' || true
     done
@@ -178,15 +185,9 @@ TOML
 [[cluster.ranges]]
 name = "ports"
 use = "ports"
-blocks = ["192.168.77.4/32"]
+blocks = ["$PUBLIC/32"]
 only = [{ from = 30000, to = 32767 }]
-
-[[ingress]]
-name = "ingress-0"
-ssh = "virtax-ingress-0"
-at = "192.168.77.4"
-addresses = ["192.168.77.4"]
-edge = ["eth0"]
+$(for one in "${DOORS[@]}"; do printf '%s\n' "" "[[ingress]]" "name = \"$one\"" "ssh = \"virtax-$one\"" "at = \"192.168.77.$((4 + ${one#ingress-}))\"" "addresses = [\"$PUBLIC\"]" 'edge = ["eth0"]'; done)
 
 [cluster.worker.storage.target]
 paths = ["192.168.77.1:4420"]

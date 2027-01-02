@@ -75,5 +75,7 @@ case $N in
     t "FRONT=1 PACE=2 WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=180 MANY=5000 MEMORY=1G ./split.sh balancer-alone-1 sums"
     t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-10000-1 sums"
     for n in 1 2 3; do t "PACE=2 $REPLACES EACH=180 MANY=5000 MEMORY=1G ./split.sh paced-5000-$n sums"; done ;;
+21 | 22 | 23) # again with 10,000
+    for n in 2 3; do t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-10000-$(((N - 21) * 2 + n)) sums"; done ;;
 esac
 exit $BAD

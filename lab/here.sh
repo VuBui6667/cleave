@@ -5,6 +5,8 @@
 LAB=$HOME/.cleave-lab
 # What runs something on the ingress node, as root here and there.
 INGRESS=${INGRESS:-docker exec -i ingress-0}
+# For each of them, if there are two (LAB_INGRESS=2).
+EDGES=(--edge "$INGRESS"); ! docker inspect ingress-1 >/dev/null 2>&1 || EDGES+=(--edge "docker exec -i ingress-1")
 # The same for the second worker.
 SECOND=${SECOND:-docker exec -i worker-1}
 for tool in ${NEEDS:-vx jq bc cleave}; do

@@ -26,6 +26,9 @@
 # and gets another one on the way.
 # YOUNG=1: none of its connections to the database gets older than a second, or than so many, so it begins one at nearly any
 # moment, also in the one between the question what it has and the copy.
+# FRONT=1: what is replaced is not that server but the load balancer in front of it, a HAProxy that gets the other of two
+# versions each time, 3.0 and 3.2. Two PostgREST are behind it, one on each worker. Each client has a connection of his own
+# through it, and who answers him says by which version of the balancer he came.
 # LOOK=1: as soon as somebody has lost his connection everything is written down that there is to see, and that is the end. The
 # last segments are kept for that on each of the three nodes.
 # LATE=1: a small server of ours takes the place of PostgREST (late.py). It does its work first, and only then connects to the
@@ -83,7 +86,7 @@ if [ -n "${DIES:-}" ]; then
     printf '%s\n' "VIRTAX_API=$VIRTAX_API" "VIRTAX_API_KEY=$VIRTAX_API_KEY" CLEAVE_VX=/usr/local/bin/vx | there_is /root/cleave-env 600
     sed -n '/^\[Unit\]/,/^WantedBy/p' "$HERE/../docs/commands.md" | there_is /etc/systemd/system/cleave.service 644
     $SECOND systemctl enable --quiet cleave; $SECOND sync
-    INGRESS="ssh virtax-ingress-0 sudo" APART=1
+    INGRESS="ssh virtax-ingress-0 sudo" EDGES=(--edge "ssh virtax-ingress-0 sudo") APART=1
     ORDER='printf "%s\n" "$1" | $SECOND sh'
     as_root() { { echo 'set -a; . /root/cleave-env'; printf 'exec cleave'; printf ' %q' "$@"; echo ' </dev/null'; } | $SECOND bash; }
     # Without a word to anybody, and it comes back as after a loss of power.
@@ -137,24 +140,41 @@ rows)
     BEHIND=$(ON=${APART:+$OTHER} machine "behind-$NAME" docker.io/library/postgres:17-alpine 512M "env POSTGRES_HOST_AUTH_METHOD=trust docker-entrypoint.sh postgres $LASTS")
     run "$BEHIND" touch /ready; sql() { run "$BEHIND" psql -U postgres -h 127.0.0.1 -Atc "$1"; }
     for _ in $(seq 120); do sql 'select 1' >/dev/null 2>&1 && break; sleep 0.5; done
-    sql "create table rows(who int, number int, by int default pg_backend_pid(), port int default inet_client_port(), version text default current_setting('app.settings.version')); create role anon; grant insert, select on rows to anon;
+    VERSION="current_setting('app.settings.version')"; [ -z "${FRONT:-}" ] || VERSION="current_setting('request.headers')::json->>'x-front'" APART=1
+    sql "create table rows(who int, number int, by int default pg_backend_pid(), port int default inet_client_port(), version text default $VERSION); create role anon; grant insert, select on rows to anon;
         create function put(who int, number int, takes float) returns text language plpgsql volatile as
-        \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return current_setting('app.settings.version'); end \$\$;" >/dev/null || fail "no database"
-    SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON "${BIG:-512}M" "${BIG:+python3 /full.py $((BIG * 7 / 10)) }${FEW:+/few }$([ -n "${LATE:-}" ] && echo "python3 /late.py $(address "$BEHIND")" || echo "/server /server.conf")")
-    give "$SERVER" /late.py <"$HERE/late.py"
-    printf '%s\n' 'import os, sys' 'if os.fork():' '    os.execvp(sys.argv[2], sys.argv[2:])' 'full = [os.urandom(1 << 20) for _ in range(int(sys.argv[1]))]' 'os.setsid()' 'import time' 'time.sleep(1e9)' | give "$SERVER" /full.py
-    printf '%s\n' '#!/bin/sh' "echo ${PORTS:-40000 40099} >/proc/sys/net/ipv4/ip_local_port_range; echo 1 >/proc/sys/net/ipv4/tcp_tw_reuse; exec \"\$@\"" | give "$SERVER" /few
-    for one in "${ANY[@]}"; do
-        FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
-        tar -xJOf "$LAB/$FILE" postgrest | give "$SERVER" /server-$one || fail "no PostgREST $one"
-    done
-    printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = $YOUNG"} 'app.settings.version = "v1"' | give "$SERVER" /server.conf
-    run "$SERVER" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server; echo v1 >/version; sync'
+        \$\$ begin perform pg_sleep(takes); insert into rows(who, number) values (who, number); return $VERSION; end \$\$;" >/dev/null || fail "no database"
+    server() { # the machine's name, and the worker
+        local it one FILE
+        it=$(ON=$2 machine "$1" $PYTHON "${BIG:-512}M" "${BIG:+python3 /full.py $((BIG * 7 / 10)) }${FEW:+/few }$([ -n "${LATE:-}" ] && echo "python3 /late.py $(address "$BEHIND")" || echo "/server /server.conf")")
+        give "$it" /late.py <"$HERE/late.py"
+        printf '%s\n' 'import os, sys' 'if os.fork():' '    os.execvp(sys.argv[2], sys.argv[2:])' 'full = [os.urandom(1 << 20) for _ in range(int(sys.argv[1]))]' 'os.setsid()' 'import time' 'time.sleep(1e9)' | give "$it" /full.py
+        printf '%s\n' '#!/bin/sh' "echo ${PORTS:-40000 40099} >/proc/sys/net/ipv4/ip_local_port_range; echo 1 >/proc/sys/net/ipv4/tcp_tw_reuse; exec \"\$@\"" | give "$it" /few
+        for one in "${ANY[@]}"; do
+            FILE=postgrest-v$one-linux-static-x86-64.tar.xz; [ -s "$LAB/$FILE" ] || curl -fsSL "$FROM/v$one/$FILE" -o "$LAB/$FILE"
+            tar -xJOf "$LAB/$FILE" postgrest | give "$it" /server-$one || fail "no PostgREST $one" >&2
+        done
+        printf '%s\n' "db-uri = \"postgres://postgres@$(address "$BEHIND"):5432/postgres\"" 'db-schemas = "public"' 'db-anon-role = "anon"' 'server-host = "0.0.0.0"' "server-port = $PORT" "db-pool = $((MANY + 4))" ${YOUNG:+"db-pool-max-lifetime = $YOUNG"} 'app.settings.version = "v1"' | give "$it" /server.conf
+        run "$it" sh -c 'chmod +x /few /server-*; ln -s /server-16.8 /server; echo v1 >/version; sync'; echo "$it"
+    }
+    BACKS=(); if [ -n "${FRONT:-}" ]; then
+        # If the balancer's worker is to lose its power both of them are on the other one, for what is there dies with it.
+        BACKS=("$(server "first-$NAME" "$([ -n "${DIES:-}" ] && echo "$OTHER" || echo "$HOME_IS")")" "$(server "second-$NAME" "$OTHER")")
+        for one in "${BACKS[@]}"; do run "$one" touch /ready; done
+        ANY=(3.0 3.2) SERVER=$(ON=$HOME_IS machine "box-$NAME" $PYTHON "${BIG:-512}M" sh /front.sh)
+        for one in "${ANY[@]}"; do
+            printf '%s\n' global ' maxconn 2000' defaults ' mode http' ' timeout connect 5s' ' timeout client 1d' ' timeout server 1d' ' http-reuse never' 'listen all' " bind :$PORT" ' http-request set-header x-front "${ROUND}"' \
+                " server first $(address "${BACKS[0]}"):$PORT check" " server second $(address "${BACKS[1]}"):$PORT check" | haproxy "$SERVER" $one || fail "no HAProxy $one"
+        done
+        echo 'ROUND=$(cat /version) exec chroot /front /usr/local/sbin/haproxy -f /front.cfg' | give "$SERVER" /front.sh
+        run "$SERVER" sh -c 'ln -s /haproxy-3.0 /front; echo v1 >/version; sync'
+    else SERVER=$(server "box-$NAME" "$HOME_IS"); fi
     READY="wget -qO /dev/null http://127.0.0.1:$PORT/"; ready() { run "$SERVER" sh -c "$READY"; } ;;
 *) echo "what is $OF?" >&2; exit 1 ;;
 esac
 # What the machine gets in this round.
 new() {
+    [ -z "${FRONT:-}" ] || { echo "ln -sfn /haproxy-${ANY[$((ROUNDS % 2))]} /front; echo v$((ROUNDS + 1)) >/version"; return; }
     [ $OF != rows ] || [ -n "${LATE:-}" ] || { echo "ln -sf /server-${ANY[$((ROUNDS % 2))]} /server; sed -i 's/^\(app.settings.version\).*/\1 = \"v$((ROUNDS + 1))\"/' /server.conf"; return; }
     echo "echo v$((ROUNDS + 1)) >/version"
 }
@@ -278,7 +298,7 @@ while [ $SECONDS -lt $UNTIL ] && kill -0 $CROWD 2>/dev/null; do
     ROUNDS=$((ROUNDS + 1)) DIE=; [ $((ROUNDS % 5)) != 0 ] || DIE=${STEPS[$(((ROUNDS / 5 - 1) % ${#STEPS[@]}))]}
     echo $ROUNDS >"$R/round"
     HOW=(split "$SERVER" --port $PORT ${TO:+--to "$OTHER"})
-    [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" --edge "$INGRESS" ${APART:+--worker "$BESIDE"} --new "$(new)" ${READY:+--ready "$READY"})
+    [ -z "${REPLACE:-}" ] || HOW=(replace "${HOW[@]:1}" "${EDGES[@]}" ${APART:+--worker "$BESIDE"} --new "$(new)" ${READY:+--ready "$READY"})
     if [ $OF = rows ]; then
         DIE=${WHO[$((ROUNDS % ${#WHO[@]}))]} STRUCK=$R/$ROUNDS.struck AT_ONCE=("$R/$ROUNDS" "given to the copy" "the decision"); : >"$STRUCK"
         case $((RANDOM % 3)) in 0) AT=($((RANDOM % 3000))) ;; 1) AT=($((RANDOM % 150))) ;; *) AT=($((RANDOM % 80)) "${AT_ONCE[@]}") ;; esac
@@ -357,6 +377,6 @@ fi
 [ "${DIES:-}" != early ] || echo "    in the machine is left: $(run "$SERVER" ls /var/lib/cleave | grep -c '^split-') times the program of Cleave"
 HELD=($(printf '%s\n' "${HELD[@]}" | sort -n))
 [ $ROUNDS = 0 ] || echo "    $ROUNDS rounds, in $KILLED of them the command was killed; $WENT clients went on with a copy, held for ${HELD[0]:-} to ${HELD[${#HELD[@]} ? ${#HELD[@]} - 1 : 0]:-} ms, ${HELD[${#HELD[@]} / 2]:-} in the middle"
-for one in "$SERVER" ${CLIENTS:-} ${BEHIND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
+for one in "$SERVER" ${CLIENTS:-} "${BACKS[@]}" ${BEHIND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
 [ -z "$BAD" ] || exit 1
 echo "$NAME: OK"
