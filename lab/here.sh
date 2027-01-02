@@ -18,7 +18,7 @@ give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 network() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .network'; }
 address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .address'; }
 # A machine with HAProxy, in two versions, each with everything else that is in its image: /front says which of them runs.
-FRONTS='until [ -e /ready ]; do sleep 0.1; done; [ ! -e /tcp_mem ] || cat /tcp_mem >/proc/sys/net/ipv4/tcp_mem
+FRONTS='until [ -e /ready ]; do sleep 0.1; done
     export FRONT=$(chroot /front /usr/local/sbin/haproxy -v | sed -n "s/^HAProxy version \([0-9.]*\).*/\1/p"); exec chroot /front /usr/local/sbin/haproxy -f /front.cfg'
 haproxy() { # machine, version: its configuration is what is said to this
     local it where=/haproxy-$2

@@ -57,8 +57,8 @@
 # so many MiB of them are written anew in each second.
 # FRONT=1, with REPLACE=1: what is replaced is the load balancer, a HAProxy that knows nothing but TCP. Two of our servers are
 # behind it, one on each worker, and it has a connection with one of them for each that a client has with it. It gets a newer
-# version, from 3.0 to 3.2, by which whoever comes is led to a third server. ROOM: so many pages of 4 KiB its kernel may use for
-# all of its TCP connections, and not a sixteenth of the memory or so.
+# version, from 3.0 to 3.2, by which whoever comes is led to a third server. PACE=2: each
+# client asks for so many things in a second, and not for as many as it can: for that 5,000 are too many on our runner.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -200,10 +200,9 @@ sums)
         for one in "${BACKS[@]}"; do run "$one" touch /ready; done
         SERVER=$(machine box-$NAME docker.io/library/python:3-alpine ${MEMORY:-512M} sh -c "$FRONTS") NEW="ln -sfn /haproxy-3.2 /front"
         fronts() { # version, and who is behind it
-            { printf '%s\n' global ' maxconn 12000' defaults ' mode tcp' ' timeout connect 5s' ' timeout client 1d' ' timeout server 1d' 'listen all' " bind :$PORT" ' balance roundrobin'
+            { printf '%s\n' global ' maxconn 24000' defaults ' mode tcp' ' timeout connect 5s' ' timeout client 1d' ' timeout server 1d' 'listen all' " bind :$PORT" ' balance roundrobin'
                 for one in "${@:2}"; do echo " server $one $(address "$one"):$PORT"; done; } | haproxy "$SERVER" "$1" || fail "no HAProxy $1"
         }
-        [ -z "${ROOM:-}" ] || echo "$ROOM $ROOM $ROOM" | give "$SERVER" /tcp_mem
         fronts 3.0 "${BACKS[@]:0:2}"; fronts 3.2 "${BACKS[2]}"; run "$SERVER" ln -s /haproxy-3.0 /front
     else SERVER=$(sums "box-$NAME" "${MEMORY:-512M}"); fi
     [ -z "${FILL:-}" ] || {
@@ -282,7 +281,7 @@ for number in "${!CLIENTS[@]}"; do
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
     sums)
-        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec "$WHO" python3 /split.py)
+        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec "$WHO" env PACE="${PACE:-}" python3 /split.py)
         "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" $([ "${THEN:-}" != off ] || echo $((MANY / 2))) >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
@@ -395,10 +394,10 @@ stop)
     grep -qE "(reset by peer|Broken pipe).* and $CAME in all" "$R/crowd" || fail "not the $CAME of the copy, and nobody else, hear that it is over" ;;
 esac
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
-# Whether the kernel of a balancer had room for all of them.
+# How often the kernel of a balancer had to say something again.
 [ -z "${FRONT:-}" ] || for one in $SERVER $COPY; do
-    echo "    $([ "$one" = "$SERVER" ] && echo the balancer || echo its copy): tcp_mem $(run "$one" cat /proc/sys/net/ipv4/tcp_mem | tr '\t' ' '), $(run "$one" cat /proc/net/netstat /proc/net/snmp |
-        awk '$1 != of { of = $1; split($0, name); next } { for (i = 2; i <= NF; i++) if ($i != 0 && name[i] ~ /MemoryPressures$|BacklogDrop|RcvQDrop|AbortOnMemory|PruneCalled|RcvCollapsed|ListenDrops|TCPTimeouts|ZeroWindowDrop|RetransSegs/) printf "%s %s ", name[i], $i }')"
+    echo "    $([ "$one" = "$SERVER" ] && echo the balancer || echo its copy): $(run "$one" cat /proc/net/netstat /proc/net/snmp |
+        awk '$1 != of { of = $1; split($0, name); next } { for (i = 2; i <= NF; i++) if ($i != 0 && name[i] ~ /MemoryPressures$|ListenDrops|TCPTimeouts|RetransSegs/) printf "%s %s ", name[i], $i }')"
 done
 if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep -q "owned by the copy"; then # or it has been undone
     [ "$(sends "$COPY")" = "$(sends "$SERVER")" ] || fail "the copy may send $(sends "$COPY") to the outside"

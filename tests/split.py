@@ -693,6 +693,7 @@ def order(id, what):
 class Client:
     wide = b""  # as many zeros before each number, which make what they send longer
     most = 8  # so many numbers are sent before the first is answered
+    every = 0.0  # and if it is not as fast as they can: the next ones so many seconds later
 
     def __init__(self, all, address=ORIGINAL, port=PORT, source=None, own=0):
         # Asked again after 1, 3, 7 and 15 seconds: with many worlds at a time it takes ten until everybody is let go.
@@ -704,7 +705,7 @@ class Client:
         self.sent, self.total, self.ahead, self.got = 0, 0, [], b""
         self.answers, self.by, self.over, self.wrong, self.longest, self.when = 0, b"", None, None, 0.0, None
         self.last = time.monotonic()
-        self.unsaid, self.leaves = b"", False
+        self.unsaid, self.leaves, self.next = b"", False, time.monotonic() + random.random() * self.every
         all.append(self)
 
     def go(self):
@@ -713,11 +714,13 @@ class Client:
             self.over = "it left"
             return
         try:
-            while len(self.ahead) < self.most and not self.unsaid:
-                number = random.randrange(1 << 30)
-                self.sent, self.total = self.sent + 1, self.total + number
-                self.ahead.append((self.sent, self.total))
-                self.unsaid += self.wide + b"%d\n" % number
+            while len(self.ahead) < self.most and not self.unsaid and (not self.every or self.next <= time.monotonic()):
+                for _ in range(self.most - len(self.ahead) if self.every else 1):
+                    number = random.randrange(1 << 30)
+                    self.sent, self.total = self.sent + 1, self.total + number
+                    self.ahead.append((self.sent, self.total))
+                    self.unsaid += self.wide + b"%d\n" % number
+                self.next = time.monotonic() + self.every
             if self.unsaid:
                 self.unsaid = self.unsaid[self.sock.send(self.unsaid) :]
         except BlockingIOError:
@@ -3669,7 +3672,10 @@ def world_not_accepted():
 
 
 def crowd(address, many, seconds, later=0, left=None):
-    """In lab/: in the middle of it the machine divides."""
+    """In lab/: in the middle of it the machine divides. With PACE=2 each of them asks for two things in a second, and not as
+    fast as it can."""
+    if pace := int(os.environ.get("PACE") or 0):
+        Client.most, Client.every = pace, 1.0
     since = time.monotonic()
     address, port = address.split(":") if ":" in address else (address, PORT)
     all = [Clients(many, address, int(port))]

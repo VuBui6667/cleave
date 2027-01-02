@@ -2,8 +2,8 @@
 # Every short trial there is, shared out over fourteen hosts that each have a Virtax of their own, with two workers and an
 # ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 14. One after the other
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
-# 15 measures what a packet costs, and 16 to 19 are the trials of a load balancer: these only if they are asked for,
-# with -f numbers=16,17,18,19
+# 15 measures what a packet costs, and 16 to 20 are the trials of a load balancer: these only if they are asked for,
+# with -f numbers=16,17,18,19,20
 set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
@@ -65,14 +65,15 @@ case $N in
     M=$((N - 15)); t "./replace.sh front-$M fronts"; t "WITHOUT=1 ./replace.sh front-without-$M fronts"; t "MANY=100 ./replace.sh front-many-$M fronts"
     # The same with a balancer that knows nothing but TCP, and with our own clients, who check every answer: 1,000, and then 5,000
     t "FRONT=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$M sums"
-    t "FRONT=1 $REPLACES EACH=240 MANY=5000 MEMORY=1G ./split.sh balancer-5000-$M sums"
+    t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=5000 MEMORY=1G ./split.sh balancer-5000-$M sums"
     [ $N != 16 ] || { t "cd .. && ./try.sh"; t "cd .. && TO=1 ./try.sh terminal"; } ;;
 19) # and with the command killed at a step, or whoever stays with it
     for step in held checked given direct; do t "FRONT=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$step sums $step"; done
     for step in new started; do t "FRONT=1 AFTER=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$step sums $step"; done ;;
-20) # does everybody get his answers by way of such a balancer at all, if nobody replaces it?
-    ALONE="WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=240 MANY=5000 MEMORY=1G FRONT=1" HERE="$REPLACES EACH=240 MANY=5000 MEMORY=1G FRONT=1"
-    t "$ALONE ./split.sh balancer-alone-1 sums"; t "$HERE ./split.sh balancer-room-1 sums"
-    t "ROOM=98304 $ALONE ./split.sh balancer-alone-2 sums"; t "ROOM=98304 $HERE ./split.sh balancer-room-2 sums" ;;
+20) # does everybody get his answers by way of such a balancer at all, if nobody replaces it? Then twice as many, and as many
+    # who come to our server itself, and ask no faster than these
+    t "FRONT=1 PACE=2 WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=180 MANY=5000 MEMORY=1G ./split.sh balancer-alone-1 sums"
+    t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-10000-1 sums"
+    for n in 1 2 3; do t "PACE=2 $REPLACES EACH=180 MANY=5000 MEMORY=1G ./split.sh paced-5000-$n sums"; done ;;
 esac
 exit $BAD
