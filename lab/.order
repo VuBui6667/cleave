@@ -1,11 +1,3 @@
-cd lab; . ~/virtax/env; cp ../lab/clean.sh /dev/null
-( cd .. ; cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version )
-d=$(vx disk from-image docker.io/library/python:3-alpine --name probe --json | jq -r .id); vx disk wait $d >/dev/null
-m=$(vx machine create $d --name probe --cpus 1 --memory 512M --wait --json --command sh -- -c 'while :; do sleep 1; done' | jq -r .id)
-k() { vx machine exec --no-terminal $m -- sh -c 'uname -a; sha256sum /sys/kernel/notes | cut -c1-16; ls /proc/config.gz /sys/kernel/btf/vmlinux 2>&1; cut -d" " -f1 /proc/uptime; wc -l </proc/kallsyms; cat /proc/version'; }
-k; vx machine get $m --json | jq -c '{node, state}'
-sha256sum /usr/share/virtax/guest/bzImage
-time ./newer.sh 0.1.26
-k; vx machine get $m --json | jq -c '{node, state}'
-sha256sum /usr/share/virtax/guest/bzImage
-vx machine stop $m; vx machine wait $m stopped; vx machine start $m; sleep 6; k
+cd ~/virtax; pgrep -af virtax-install; vx node list 2>/dev/null || { . ./env; vx node list; }
+strings -n 8 virtax-install | grep -n -iE "held\.json|regions" | cut -c1-900 | head -20
+docker exec worker-1 sh -c 'cat /var/lib/virtax/worker/held.json; echo; ls /sys/module/virtax_host /sys/module/virtax_host1 /sys/module/virtax_host/parameters 2>&1; ls -d /sys/kernel/debug/virtax* /proc/virtax* 2>&1; systemctl status virtax-worker --no-pager | head -8'
