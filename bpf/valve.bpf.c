@@ -814,12 +814,19 @@ static __always_inline int is_too_early(struct headers *headers)
 	return cut && cut->owner != COPY && cut->how == FAR && headers->ip.saddr == cut->copy_address;
 }
 
+static __always_inline long other_number(struct __sk_buff *skb, __be16 was, __be16 is)
+{
+	return bpf_l3_csum_replace(skb, offsetof(struct headers, ip.check), was, is, sizeof(is)) ||
+	       bpf_skb_store_bytes(skb, offsetof(struct headers, ip.id), &is, sizeof(is), 0);
+}
+
 // The original knows nothing of it. It goes out from there with the addresses
 // that the client knows.
 static __always_inline int from_far(struct __sk_buff *skb, struct headers *headers, struct flow *flow, struct has *has)
 {
 	struct cut *cut = bpf_map_lookup_elem(&CUTS, &has->cut);
-	__be16 port, goes_by = has->goes_by;
+	__be16 port, goes_by = has->goes_by, number = headers->ip.id;
+	int is_first = begins(headers);
 	__u32 original_tap;
 	__be32 copy;
 
@@ -834,7 +841,8 @@ static __always_inline int from_far(struct __sk_buff *skb, struct headers *heade
 	if (other_address(skb, offsetof(struct headers, ip.saddr), copy, flow->machine) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), flow->machine, flow->peer) ||
 	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port) ||
-	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
+	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)) ||
+	    (is_first && other_number(skb, number, THE_COPYS)))
 		return TCX_DROP;
 	return as_the_original(skb, original_tap);
 }
@@ -882,10 +890,7 @@ static __always_inline int as_its_own(struct __sk_buff *skb, struct headers *hea
 		is = was == NOBODY_ELSE ? 0 : was;
 	if (was == is)
 		return TCX_NEXT;
-	return bpf_l3_csum_replace(skb, offsetof(struct headers, ip.check), was, is, sizeof(is)) ||
-			       bpf_skb_store_bytes(skb, offsetof(struct headers, ip.id), &is, sizeof(is), 0) ?
-		       TCX_DROP :
-		       TCX_NEXT;
+	return other_number(skb, was, is) ? TCX_DROP : TCX_NEXT;
 }
 
 // The original has started again, and says something on a connection of its own. If

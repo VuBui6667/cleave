@@ -25,7 +25,7 @@ What one of them says and hears is counted as TCP does it. It goes wrong if
 What is not done here: the command's own code (that is what tests/split.py is for), a copy beside the original, and several
 connections at once.
 """
-import ctypes, os, struct, subprocess, sys, tempfile, time
+import ctypes, os, socket, struct, subprocess, sys, tempfile, time
 from array import array
 from collections import deque, namedtuple
 from functools import lru_cache
@@ -140,7 +140,7 @@ class Kernel:
 
     def device(self, name):
         subprocess.run(["ip", "link", "add", name, "type", "dummy"], check=True)
-        return int(open(f"/sys/class/net/{name}/ifindex").read())
+        return socket.if_nametoindex(name)
 
     def clock(self):
         return time.monotonic_ns()
@@ -715,6 +715,8 @@ class Plays:
                 far |= {("CLIENTS", way, client), ("WAYS", client, way + b"\1" + bytes(13))}
             inner = self.is_inside
             yield "tells the copy the ways", w._replace(far=far, edge=w.edge if inner else NOWHERE, inner=NOWHERE if inner else w.inner, note=tuple(self.told(w)), at="decide")
+        elif at == "decide" and any(raw[22] == BEFORE for _, raw in w.air):
+            return  # that the machine is copied takes longer than anything is on its way that it had said before
         elif at == "decide":
             is_, w = self.decides(w, COPYS)
             yield ("decides for the copy", w._replace(at="speak soon")) if is_ else ("is too late to decide", w._replace(at="undo", note=None))
@@ -807,7 +809,8 @@ class Plays:
         if cut and cut["owner"] == NOBODYS and cut["until"] == FUTURE:
             yield "the time for it is over", w._replace(valve=put(w.valve, "CUTS", CUT, cut_value(**cut | {"until": PAST})))
         if w.power == IS_ON and w.copy and (not w.machine or w.machine.voice == AFTER) and w.at in ("again", "stopped") and not self.why_not(w):
-            yield "the original's worker loses its power", w._replace(power=IS_LOST, valve=None, guarded=False, machine=None, tap=1, note=None, leaves=(), at="regain", air=tuple(one for one in w.air if one[0] != "machine"))
+            air = tuple(one for one in w.air if one[0] != "machine")
+            yield "the original's worker loses its power", w._replace(power=IS_LOST, valve=None, guarded=False, machine=None, tap=1, note=None, leaves=(), at="regain", air=air)
         if w.power == IS_LOST:
             yield "its worker starts again, and the original with it", w._replace(machine=Machine(AGAIN, False, False, ()), air=(), power=WAS_LOST)  # that takes long
         if w.machine and w.machine.voice == AGAIN and not w.machine.serves:

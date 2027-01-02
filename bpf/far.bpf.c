@@ -199,6 +199,10 @@ int far_in(struct __sk_buff *skb)
 	path = bpf_map_lookup_elem(&WAYS, &is);
 	if (path)
 		led_back(path);
+	// Whoever comes directly does not say that by the way. It is the original's kernel, which has started
+	// again and does not know what the copy still said to him by there.
+	if (path && path->directly == DOES && headers->tcp.rst)
+		return TCX_DROP;
 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ||
 	    other_port(skb, offsetof(struct headers, tcp.source), way, is.port))
