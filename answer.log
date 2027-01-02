@@ -1,45 +1,69 @@
-    Finished `release` profile [optimized] target(s) in 35.80s
-cleave 0.2.6
-$ lab/newer.sh 0.1.26
-    Virtax 0.1.25 is 0.1.26 after 127.73 s, on the control node, both workers and the ingress node; the machine has run all the while
-    its kernel was f4a855878bf1, and is f4a855878bf1
-$ cleave replace box-newer-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
-       0.232 s  9 of 9 connections may leave
-    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
-       8.067 s  ready to hold
-       8.420 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
-       9.085 s  given to the copy mch_83cf38ac4bdb83d47895: 9 connections, and 11 beside them with machines of the cluster, held for 736 ms
-       9.110 s  the copy runs on worker-1
-       9.120 s  led there directly: 20 connections
-       9.553 s  9 connections from outside need the original no more, nor 11 with other machines
-       9.853 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
-      21.676 s  it has started afresh
-      22.977 s  it is told to stop
-      23.278 s  it has stopped, and is started again
-      24.780 s  it runs, and is waited for
-      29.086 s  it serves: whoever comes from now on goes to it
-    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
-    its kernel is 6142af52194f now, and it has run for 5 s; that of the copy is f4a855878bf1, and it has run for 179 s
-    1869 came one after the other, and heard that it is 16.8, then 18.0
-    the longest that one of them waited was 1.06 s; nobody was refused
-    port 60686: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.46 s before, 0.98 s while it divides
-    port 60674: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.46 s before, 1.12 s while it divides
-    port 60668: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.48 s before, 1.09 s while it divides
-    port 60708: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.47 s before, 1.10 s while it divides
-    port 60696: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.51 s before, 1.09 s while it divides
-    port 60728: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.46 s before, 1.12 s while it divides
-    port 60714: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.49 s before, 1.15 s while it divides
-    port 60710: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.48 s before, 1.25 s while it divides
-    port 59228: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 59212: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 59230: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    port 59216: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
-    12 of them: 4.84 pieces a second for each before, 4.87 after, 1.01 times as many; nobody waited longer than 1.25 s
-    8 were there when it began, and had everything 350.1 s after that, the last one 350.2 s
-    4 came later: the first piece after 0.2 s, then 4.88 a second for each
-    one transaction was open before, by process 67; it was when all was done, by process 67, for 30 s; and it ended by process 67: 200 1 after 70.1 s
-    the database has 21601 rows of 21601, and 0 of them for the second time
-    PostgreSQL had 10 processes for the first 8 when it began: they wrote 12510 rows after it was done, and 0 rows of theirs came by another one
-    the copy mch_83cf38ac4bdb83d47895 of mch_7338cc07e429ca676c9c is switched off, and kept: what it has written the original does not have: /var/lib/virtax/written. `vx machine remove mch_83cf38ac4bdb83d47895 --disks all` removes it
-newer-1: FAILED: the server writes nothing, and its copy was kept
-sed: can't read /home/runner/.cleave-lab/replace/newer-1/said: No such file or directory
+│ Waiting for the disk dsk_24d1785debe6d0319525…
+-rw-------    1 root     root             0 Jan  2 11:00 /var/lib/virtax/written
+
+/var/lib/virtax:
+total 8
+drwxr-xr-x    2 root     root          4096 Jan  2 11:00 .
+drwxr-xr-x    4 root     root          4096 Jan  2 11:00 ..
+-rw-------    1 root     root             0 Jan  2 11:00 written
+0000000
+6142af52194f
+  worker 'worker-0' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[worker]: downloading virtax-host-dkms_0.1.30_all.deb
+  virtax-node[worker]: installing virtax-host-dkms_0.1.30_all.deb: DKMS builds the host module for kernel 7.0.0-1020-azure
+  virtax-node[worker]: stopping worker services to replace virtax_host
+  virtax-node[worker]: the host module DKMS built for kernel 7.0.0-1020-azure is loaded: ABI 2, source 3c837a3399a50fb7d1853b7eacb886941d5397dc1d56c750f46ae073357ed684
+  virtax-node[worker]: warning: kvm_amd has avic=N and CPU does not advertise avic/x2avic; skipping reload
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
+  virtax-node[worker]: virtax-storage and virtax-worker restarted
+  undrained worker 'worker-0'
+virtax-install: upgrading worker 'worker-1' on virtax-worker-1 (server release 0.1.26 -> 0.1.30, guest bundle 0.1.26 -> 0.1.30)...
+  draining worker 'worker-1' (1 machine(s): mch_1002079457e5cb0a4d9d)...
+  worker 'worker-1' is drained
+  worker 'worker-1' holds nothing of any machine
+  virtax-node[worker]: downloading manifest.json
+  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[worker]: downloading virtax-host-dkms_0.1.30_all.deb
+  virtax-node[worker]: the loaded host module is built from the release's source 3c837a3399a50fb7d1853b7eacb886941d5397dc1d56c750f46ae073357ed684: it stays loaded
+  virtax-node[worker]: warning: kvm_amd has avic=N and CPU does not advertise avic/x2avic; skipping reload
+  virtax-node[worker]: this host forwards packets already: left as it is
+  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
+  virtax-node[worker]: virtax-storage.service runs another program than the release's /usr/local/bin/virtax-worker
+  virtax-node[worker]: virtax-worker.service runs another program than the release's /usr/local/bin/virtax-worker
+  virtax-node[worker]: virtax-storage and virtax-worker restarted
+  undrained worker 'worker-1'
+virtax-install: converging ingress node 'ingress-0' on virtax-ingress-0 (server release 0.1.26 -> 0.1.30)...
+  virtax-node[ingress]: downloading virtax-server-linux-x86_64.tar.gz
+  virtax-node[ingress]: this host forwards packets already: left as it is
+  virtax-node[ingress]: virtax-ingress.service runs another program than the release's /usr/local/bin/virtax-ingress
+  virtax-node[ingress]: virtax-ingress.service restarted
+
+Virtax 0.1.30 is up!
+  control nodes: 1
+  joined learners: 3
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 192.168.77.2:7400
+  web console: http://192.168.77.2:7480
+NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        192.168.77.2                                 dba406df9d07b3d9  5-16
+ingress-0  ingress  x86-64        192.168.77.4  serving                alive   dba406df9d07b3d9  5-16
+worker-0   worker   x86-64        192.168.77.1  serving     included   alive   dba406df9d07b3d9  5-16
+worker-1   worker   x86-64        192.168.77.3  serving     included   alive   dba406df9d07b3d9  5-16
+vx 0.1.30, built from ffa62d95155b3dc170f036f0379750c07e4de904.
+115.10
+total 8
+drwxr-xr-x    2 root     root          4096 Jan  2 11:00 .
+drwxr-xr-x    4 root     root          4096 Jan  2 11:00 ..
+-rw-------    1 root     root             0 Jan  2 11:00 written
+6142af52194f
+NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        192.168.77.2                                 dba406df9d07b3d9  5-16
+ingress-0  ingress  x86-64        192.168.77.4  serving                alive   dba406df9d07b3d9  5-16
+worker-0   worker   x86-64        192.168.77.1  serving     included   alive   dba406df9d07b3d9  5-16
+worker-1   worker   x86-64        192.168.77.3  serving     included   alive   dba406df9d07b3d9  5-16
+ID                        NAME   KIND  PHASE    CPUS  MEMORY   WORKER
+mch_1002079457e5cb0a4d9d  probe  oci   running  1     512 MiB  worker-0
