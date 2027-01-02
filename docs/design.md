@@ -306,7 +306,11 @@ led elsewhere. With `--edge "ssh ingress-0"` he is:
   Virtax's own list of these ports first. Until that has the copy everybody goes on by way of the original's worker.
 - **The copy answers everybody by the way he has come last.** So nothing has to be changed over in steps. The far end
   knows both ways, and whoever comes by the new one is answered by it from then on. If the ingress node forgets
-  everything, they come by the original's worker again, and are answered there.
+  everything, they come by the original's worker again, and are answered there. But something may be on its way when he
+  is led over, and come by the old way after he has come by the new one. So for a second after that nothing leads him
+  back. And if the old way says then that it knows no such connection it is not he who says so: it is the kernel of an
+  original that has started again. Nobody had thought of these two before [every order had been
+  tried](../tests/README.md).
 - **New ones are divided there**, by the first segment, as the valve does it. The valve must not do it again: so the
   segment gets a bit that nobody uses if it is the original's, and the valve takes that away.
 - **If the original does not answer, the copy does.** Whoever gets no answer asks again after a second, as TCP does, and
