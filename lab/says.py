@@ -13,12 +13,16 @@ SAYS = {
         "With Cleave nobody needs that very machine any more after {FREE}",
         "after {LED}, {LED_MOST} s in the middle, and {LED_MANY} with 5,000 clients, neither the original nor its worker has a part in",
         "In {F_SPAN} PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0",
+        "{V_N} times, three with PostgREST, and three with HAProxy in front of two of them",
+        "| Virtax is 0.1.30, after {V_TOOK} | `{V_OLD}` still | the same |",
+        "| `cleave replace`, {V_ROWS_UP} later, or {V_FRONT_UP} | **`{V_NEW}`**, and the newer server |",
+        "| Its copy on the other worker | `{V_OLD}` |",
+        "nobody was refused, and nobody waited longer than {V_WAIT_MOST} s",
         "While {CLIENTS} clients had {ROWS} rows written, the server before their database got {VERSIONS} new versions, and Cleave was killed {KILLED} times",
         "With `cleave replace`, {P_N} times",
         "| {LB_FEW_BOTH} | {LB_FEW_HELD} | {LB_FEW_WAIT} | nobody |",
         "| 1,000, by TCP | {LB_MANY_BOTH} | {LB_MANY_HELD} | {LB_MANY_WAIT} | nobody |",
         "| 5,000, by TCP | {LB_MOST_BOTH} | {LB_MOST_HELD} | {LB_MOST_WAIT} | nobody |",
-        "10,000 are too many for it even so, with Cleave and without: in {LB_TWICE_OK} of {LB_TWICE_N} trials everybody got everything, and in the others up to {LB_TWICE_CUT} were cut off and up to {LB_TWICE_DEAF} got no answers any more. Without it that was so in {LB_TWICE_ALONE_BAD} of {LB_TWICE_ALONE_N}, with {LB_TWICE_ALONE_CUT} and {LB_TWICE_ALONE_DEAF} of them",
         "If each of them asks for two things in a second, and not as fast as it can, it was {LB_PACED_HELD}, and {LB_PACED_WAIT} the longest wait",
         "is committed {AFTER} s after the new version serves",
         "Nobody waited longer than {P_WAIT_MOST} s",
@@ -40,8 +44,10 @@ SAYS = {
         "{LB_DEAF_WITHOUT} of them got next to nothing any more without it, and {LB_DEAF} with it",
         "The new version comes {LATER} s later than if one just starts the machine again",
         "While there is a copy the original gives {C_LESS} fewer answers in a second",
-        "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
-        "after {B_LONG_ITSELF}, and with Cleave after {B_LONG_NEW}",
+        "whoever comes gets the new version from a second machine after {B_NEW}",
+        "[after {B_LONG_ITSELF}](docs/replace.md#beside-a-load-balancer) if somebody has a transaction open for five minutes",
+        "| `vx machine move` | waits for {B_MOVED_WAIT} |",
+        "| **`cleave replace`** | waits for {P_WAIT} | **what is new, and the newer kernel, after {B_LONG_NEW}**",
         "server has to live**, and {LED} longer, or {LED_MANY} with 5,000 clients: {FREE}",
         "makes {MISTAKES} small ones in the program, one at a time: {NOTICED} were noticed, and of the other {NOT}",
     ],
@@ -50,6 +56,17 @@ SAYS = {
         "{NOTICED} were noticed. Of the other {NOT} it says why not",
     ],
     "docs/replace.md": [
+        "| Virtax is 0.1.30 after | {V_ROWS_TOOK} | {V_FRONT_TOOK} |",
+        "| the longest that a client waited until then | {V_ROWS_MOVES} | {V_FRONT_MOVES} |",
+        "| the kernel after that | the older one still, `{V_OLD}` | the same |",
+        "| connections that one write gives to the copy | {V_ROWS_GIVEN} | {V_FRONT_GIVEN} |",
+        "| held for | {V_ROWS_HELD} | {V_FRONT_HELD} |",
+        "| the longest that one of them waited | {V_ROWS_WAIT} | {V_FRONT_WAIT} |",
+        "| nobody needs the original any more after | {V_ROWS_FREE} | {V_FRONT_FREE} |",
+        "| it serves, with what is new and with the newer kernel, `{V_NEW}`, after | {V_ROWS_UP} | {V_FRONT_UP} |",
+        "| rows | {V_ROWS_DONE}, each once | {V_FRONT_DONE}, each once |",
+        "| those who came one after the other, from before Virtax's new release on | {V_ROWS_CAME}, nobody was refused | {V_FRONT_CAME}, nobody was refused |",
+        "the transaction was lost, and {V_REFUSED} of those who came were refused",
         "| connections that one write gives to the copy | {LB_FEW_BOTH} | {LB_HUNDRED_BOTH} | {LB_MANY_BOTH} | {LB_MOST_BOTH} | {LB_TWICE_BOTH} |",
         "| held for | {LB_FEW_HELD} | {LB_HUNDRED_HELD} | {LB_MANY_HELD} | {LB_MOST_HELD} | {LB_TWICE_HELD} |",
         "| the longest that one of them waited | {LB_FEW_WAIT} | {LB_HUNDRED_WAIT} | {LB_MANY_WAIT} | {LB_MOST_WAIT} | {LB_TWICE_WAIT} |",
@@ -134,7 +151,7 @@ SAYS = {
         "| the longest wait on each of the runners | {G_LONGEST} |",
         "In half of all these minutes nobody waited longer than {G_HALF}",
         "So it was where somebody waited for {G_MOST}",
-        "on twelve runners for {H_MINUTES} minutes each",
+        "on {H_RUNNERS} runners for {H_MINUTES} minutes each",
         "| rounds | {H_ROUNDS} |",
         "| of these at one of the {H_STEPS} steps, in turn | {H_AT} |",
         "| and at one of the five between the decision and when nobody goes by way of the original any more | {H_MOVING} |",
@@ -463,7 +480,7 @@ for kind, all in (("G", bad), ("DL", lab_dies), ("H", big)):
     }
 # How often what was going on was ended at each of the steps, with a copy that is made beside the original and moves.
 at = re.findall(r"killed: \w+, at: (\w+)", "".join(big))
-N |= {"H_STEPS": len(set(at)), "H_AT": len(at), "H_MOVING": sum(one in ("understands", "understood", "far", "led", "moved") for one in at), "H_MINUTES": count(r"clients in (\d+) minutes", big) // len(big)}
+N |= {"H_STEPS": len(set(at)), "H_AT": len(at), "H_MOVING": sum(one in ("understands", "understood", "far", "led", "moved") for one in at), "H_MINUTES": count(r"clients in (\d+) minutes", big) // len(big), "H_RUNNERS": ("none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")[len(big)]}
 N["DL_DEATHS"] = sum(len(re.findall(r"(?m)^the worker, ", one)) for one in lab_dies)
 # On a network that is silent for long some are lost, with Cleave and without. But no row is, nor is any there twice.
 silent = re.split(r"(?m)^=== runner ", open(log(74), errors="replace").read())[1:]
@@ -573,6 +590,35 @@ N |= {
     "TWO_SHARED": f"{several(shared, r'(?m)^    ([0-9,]+) clients in '):,}",
     "TWO_ALONE": f"{several(alone, r'(?m)^    ([0-9,]+) clients in '):,}",
 }
+# Virtax gets a newer release while people are connected, and then the machine gets the kernel that came with it.
+floats_of = lambda parts, pattern: [float(one) for part in parts for one in re.findall(pattern, part)]
+newer = [part for part in re.split(r"(?m)^(?==== runner )", open(log(82), errors="replace").read()) if "NEWER=" in part]
+bare = [part for part in newer if "WITHOUT=1" in part]
+newer = [part for part in newer if part not in bare]
+V = {"ROWS": [part for part in newer if re.search(r"(?m)^## .* rows$", part)], "FRONT": [part for part in newer if re.search(r"(?m)^## .* fronts$", part)]}
+if sum(map(len, V.values())) != len(newer) or any(not re.search(r"(?m)^newer-[\w-]+: OK$", part) for part in newer + bare):
+    wrong.append("a newer Virtax: one was not right")
+kernels = lambda parts, pattern: {one for part in parts for one in re.findall(pattern, part)}
+older, later = kernels(newer, r"its kernel was (\w+), and is"), kernels(newer, r"its kernel is (\w+) now")
+if older != kernels(newer, r"its kernel was \w+, and is (\w+)") | kernels(newer, r"that of the copy is (\w+)") or len(older) != 1 or len(later) != 1 or older & later:
+    wrong.append("a newer Virtax: the kernels are not those that are told")
+N |= {"V_OLD": older.pop(), "V_NEW": later.pop(), "V_N": words_of(len(newer)), "V_TOOK": from_to(floats_of(newer + bare, r" after ([\d.]+) s, on the control node"), "{:.0f}")}
+N["V_REFUSED"] = several(bare, r"; (\d+) were refused")
+N["V_WAIT_MOST"] = f"{max(floats_of(newer, r'nobody waited longer than ([\d.]+) s') + floats_of(newer, r'the longest that one of them waited was ([\d.]+) s; nobody was refused')):.1f}"
+for kind, parts in V.items():
+    N |= {
+        f"V_{kind}_N": words_of(len(parts)),
+        f"V_{kind}_TOOK": from_to(floats_of(parts, r" after ([\d.]+) s, on the control node"), "{:.0f}"),
+        f"V_{kind}_HELD": from_to([number / 1000 for number in floats_of(parts, r"held for (\d+) ms")], "{:.2f}"),
+        f"V_{kind}_WAIT": from_to(floats_of(parts, r"nobody waited longer than ([\d.]+) s"), "{:.1f}"),
+        f"V_{kind}_MOVES": from_to([max(floats_of([part], r"longest wait ([\d.]+) s before")) for part in parts], "{:.1f}"),
+        f"V_{kind}_GIVEN": from_to([int(one) + int(other) for part in parts for one, other in re.findall(r"given to the copy \w+: (\d+) connections, and (\d+) beside", part)], "{}", ""),
+        f"V_{kind}_FREE": from_to(floats_of(parts, r"([\d.]+) s  nobody needs the original any more"), "{:.0f}"),
+        f"V_{kind}_UP": from_to(floats_of(parts, r"([\d.]+) s  it serves: whoever"), "{:.0f}"),
+        f"V_{kind}_DONE": f"{several(parts, r'the database has (\d+) rows of'):,}",
+        f"V_{kind}_CAME": f"{several(parts, r'(?m)^    (\d+) came one after the other'):,}",
+        f"V_{kind}_LATE": from_to(floats_of(parts, r"the longest that one of them waited was ([\d.]+) s; nobody was refused"), "{:.1f}"),
+    }
 # The load balancer, again and again. Once everything of Cleave was killed while all were held, and by then the balancer had given
 # its servers up: that is told, and anything else that is wrong is not.
 again = [part for part in re.split(r"(?m)^(?==== runner )", open(log(81), errors="replace").read()) if part.startswith("=== runner")]

@@ -30,26 +30,26 @@ instead](design.md#why-not-another-way).
 port. After twelve seconds it gets something new. One after the other comes all the while, four or five in a second, and
 asks what the server is. Four more come at the end. Each of these three times, and three times the machine is started
 again without Cleave. For OpenSSH alone one would not have to do that: its sessions go on when only the program is
-started again. Here it stands for a new kernel, or whatever else needs the whole machine:
+started again. What does need the whole machine is [a newer kernel](#a-newer-virtax-and-the-kernel-that-comes-with-it):
 
 | | llama.cpp gets a bigger model | OpenSSH gets other settings | ngircd gets another name | PostgREST 16.8 becomes 18.0 |
 | --- | --- | --- | --- | --- |
 | Connected are | 8 who read an answer of 900 words and parts of words | 8 who work in a terminal, in which 80 lines come | 30 who talk in one chat room, and each has to hear every word of all | 9 for whom rows are written into a PostgreSQL in another machine, one of them in a transaction of 70 s |
 | **`cleave replace`** | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, three times | nobody was cut off, six times, three of them with the database on the other worker, and every row is there once |
-| they were held for | 0.96 to 2.24 s | 1.34 to 1.71 s | 0.36 to 0.58 s | 0.37 to 0.60 s |
-| the longest that one of them waited | 1.3 to 3.0 s | 2.8 to 3.7 s | 0.6 to 1.0 s | 0.6 to 1.0 s |
-| the new version serves after | 45 to 66 s | 15 to 20 s | 11 to 20 s | 24 to 29 s |
-| those who came one after the other | 1,294, nobody was refused | 1,100, nobody was refused | 1,324, nobody was refused | 2,426, nobody was refused |
-| the longest that one of these waited | 1.1 to 2.1 s | 1.9 to 3.0 s | 1.0 s | 0.5 to 1.1 s |
+| they were held for | 0.84 to 1.19 s | 0.99 to 1.55 s | 0.39 to 0.61 s | 0.38 to 0.67 s |
+| the longest that one of them waited | 1.1 to 1.6 s | 2.1 to 3.2 s | 0.4 to 1.0 s | 0.6 to 1.1 s |
+| the new version serves after | 40 to 47 s | 12 to 20 s | 13 to 22 s | 22 to 32 s |
+| those who came one after the other | 1,303, nobody was refused | 1,139, nobody was refused | 1,323, nobody was refused | 2,447, nobody was refused |
+| the longest that one of these waited | 1.0 to 2.0 s | 1.2 to 2.5 s | 1.0 to 1.1 s | 0.4 to 1.1 s |
 | **The machine started again without Cleave** | all were cut off, three times | all were cut off, three times | all were cut off, three times | all were cut off, three times, and the transaction is lost |
-| the new version serves after | 5 to 6 s | 1 to 2 s | 1 s | 12 to 13 s |
-| those who came one after the other | 47 of 1,312 were refused | 0 of 1,205 were refused | 1 of 1,327 were refused | 151 of 1,236 were refused |
+| the new version serves after | 4 to 6 s | 1 s | 1 to 2 s | 12 to 13 s |
+| those who came one after the other | 46 of 1,316 were refused | 0 of 1,222 were refused | 1 of 1,325 were refused | 152 of 1,244 were refused |
 
 While nothing else goes on, a line comes to each terminal every 0.8 s. In the chat room each of the 30 says 450 words,
 five in a second, and hears the 13,050 of the others.
 
-The command, and what it says ([log](trials/67-release-0.2.5.log), `model-3`). This one is the picture in the
-[README](../README.md). In the other two with a model everybody was held for 0.96 and 2.24 s.
+The command, and what it says ([log](trials/67-release-0.2.6.log), `model-3`). This one is the picture in the
+[README](../README.md). In the other two with a model everybody was held for 0.84 and 1.03 s.
 
 ```
 $ cleave replace box --port 8080 --to worker-1 --edge "docker exec -i ingress-0" \
@@ -71,7 +71,7 @@ $ cleave replace box --port 8080 --to worker-1 --edge "docker exec -i ingress-0"
   45.601 s  it serves: whoever comes from now on goes to it
 ```
 
-**What one pays for it.** Without Cleave the new version is there 10 to 61 s sooner. Most of that is before anybody is
+**What one pays for it.** Without Cleave the new version is there 9 to 43 s sooner. Most of that is before anybody is
 held, and after they have left: nobody waits for it. For the machines with a model, which have the most memory, it is
 the longest. And there has to be room for a second machine, for as long as anybody is connected to it. Here the copy
 went by itself half a minute after the last one had, as the original has to have served for a minute first.
@@ -84,6 +84,47 @@ The answers come more slowly at the end than at the beginning, and that is not t
 for each word the longer the answer is. After the first twelve seconds we counted 8.8 pieces a second if nothing is
 done, and 8.1 with a copy on the other worker, once each ([log](trials/31-replace.log)).
 
+## A newer Virtax, and the kernel that comes with it
+
+Virtax starts a machine with a Linux of its own. When Virtax gets a new release each worker is emptied first, so the
+machines move to another one and run on. But [the new guest kernel is taken at a machine's next
+start](https://docs.virtax.dev/setup/upgrades), and that start is for whoever runs the machine to choose. Here it is
+chosen while people are connected.
+
+`NEWER=0.1.30 lab/replace.sh NAME rows` begins on a cluster with Virtax 0.1.25, the last release with the kernel before
+this one. Eight clients have rows written by PostgREST, in a machine with one processor. Then
+[`lab/newer.sh`](../lab/newer.sh) gives the cluster release 0.1.30, by Virtax's own installer: first the control node,
+then both workers, one after the other, and then the ingress node. Twelve seconds later a ninth opens a transaction, and
+then comes `cleave replace`, with PostgREST 18.0 in place of 16.8. With `fronts` it is HAProxy, which gets version 3.2,
+with 40 clients, two PostgREST behind it, and behind these one PostgreSQL. Each three times
+([log](trials/82-release-0.2.6-a-newer-virtax.log)):
+
+| | PostgREST | HAProxy in front of two |
+| --- | --- | --- |
+| Virtax is 0.1.30 after | 109 to 127 s | 118 to 143 s |
+| the longest that a client waited until then | 0.4 to 0.6 s | 0.8 to 1.0 s |
+| the kernel after that | the older one still, `f4a855878bf1` | the same |
+| connections that one write gives to the copy | 20 | 122 |
+| held for | 0.59 to 0.73 s | 0.53 to 0.84 s |
+| the longest that one of them waited | 0.8 to 1.1 s | 0.9 to 1.1 s |
+| nobody needs the original any more after | 10 to 11 s | 9 to 10 s |
+| it serves, with what is new and with the newer kernel, `6142af52194f`, after | 27 to 28 s | 36 to 38 s |
+| the copy's kernel, as long as those who were there are with it | the older one | the older one |
+| cut off | nobody | nobody |
+| rows | 64,803, each once | 295,203, each once |
+| those who came one after the other, from before Virtax's new release on | 5,787, nobody was refused | 5,400, nobody was refused |
+
+The transaction was open from before `cleave replace` until half a minute after it, and was committed each time by the
+process of PostgreSQL that had begun it. Once the machine was started again without Cleave instead: it had the newer
+kernel as well, all eight were cut off, the transaction was lost, and 52 of those who came were refused.
+
+Both kernels say that they are 6.18.66, of the same minute, so `uname` does not tell them apart. What is given here is
+the beginning of the SHA-256 of `/sys/kernel/notes`, where the linker has written down what it has built.
+
+Until 0.1.26 Virtax's own init writes an empty file into the machine, `/var/lib/virtax/written`. Cleave takes that for
+something of the server's. So a copy of a machine that was started by such a release is not removed at the end but
+switched off and kept, with its disk, until somebody says `vx machine remove`.
+
 ## A server that has its data elsewhere
 
 PostgREST answers by HTTP, and has what it is asked for done by a PostgreSQL in another machine, by ten connections or
@@ -93,11 +134,11 @@ and it is open all the while. The database writes down with each row by which of
 
 | | `cleave replace`, 6 times | The machine started again without it, three times |
 | --- | --- | --- |
-| the transaction | was committed after 70 s, 40 to 45 s after the new version served, by the PostgreSQL process that had begun it | was lost, and rolled back |
-| the eight | wrote on to the end, each by the same connections with the database. The longest that one of them waited was 0.6 to 1.0 s | were all cut off |
-| rows that were to come, 3,149 | all there, and each once | 852 to 860 of them |
-| those who came one after the other | 2,426, nobody was refused | 151 of 1,236 were refused |
-| the new version serves after | 24 to 29 s | 12 to 13 s |
+| the transaction | was committed after 70 s, 37 to 47 s after the new version served, by the PostgreSQL process that had begun it | was lost, and rolled back |
+| the eight | wrote on to the end, each by the same connections with the database. The longest that one of them waited was 0.6 to 1.1 s | were all cut off |
+| rows that were to come, 3,149 | all there, and each once | 846 to 860 of them |
+| those who came one after the other | 2,447, nobody was refused | 152 of 1,244 were refused |
+| the new version serves after | 22 to 32 s | 12 to 13 s |
 
 In three of the six the database is on the same worker as the server, and in the other three on the one to which the
 copy goes.
@@ -297,19 +338,19 @@ Some stay for hours, and the next version should not have to wait for them. So a
 copies of it are there: whoever is with an older one stays with it, whoever is with the machine goes to one more copy,
 and whoever comes goes to that and then to what is new. `TIMES=3 lab/replace.sh` does it with PostgREST, 14.0 to 16.0 to
 16.8 to 18.0, each as soon as the last one serves. With each version eight more clients come and stay, and a transaction
-is open from before the first to after the last. Three times ([log](trials/67-release-0.2.5.log), `rows-four`). With the
+is open from before the first to after the last. Three times ([log](trials/67-release-0.2.6.log), `rows-four`). With the
 releases 0.2.2 and 0.2.4 the third version was refused once, and nothing changed, [for a port was still in
 use](design.md#limits):
 
 | | |
 | --- | --- |
-| the three new versions served after | 24 to 27, 54 to 57, 85 to 87 s |
-| those who were connected were held for | 0.38 to 0.64 s, each of the three times |
-| the longest that one of them waited | 0.8 to 1.1 s |
+| the three new versions served after | 26, 55 to 56, 85 to 87 s |
+| those who were connected were held for | 0.38 to 0.73 s, each of the three times |
+| the longest that one of them waited | 0.8 to 1.3 s |
 | the transaction | was committed 200 s after it had been opened, by the process of the database that had begun it |
 | rows of the 96 clients | 67,503, all there, and each once |
-| those who came one after the other | 3,594, nobody was refused, and nobody got an older version than somebody before him |
-| the longest that one of these waited | 1.1 to 1.2 s |
+| those who came one after the other | 3,625, nobody was refused, and nobody got an older version than somebody before him |
+| the longest that one of these waited | 1.1 s |
 
 And again and again, killed at any moment or at each step, on nine of the twelve runners
 [above](#again-and-again-and-killed-at-any-moment): there the next round began while up to two older copies were still
@@ -381,15 +422,15 @@ On two of the four Virtax had started the original on the other worker meanwhile
 ### Bigger machines, and more clients
 
 All of the above have a small machine, most of them one of 512 MiB, and some dozen clients. What takes longer if there
-is more of it? `lab/short.sh 14` tries each of these twice, with a server of ours ([log](trials/67-release-0.2.5.log)):
+is more of it? `lab/short.sh 14` tries each of these twice, with a server of ours ([log](trials/67-release-0.2.6.log)):
 
 | The machine's memory | Clients | Ready to hold after | Held for | Longest wait | Nobody needs it after | The new version serves after |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 GiB, 0.6 of it in use | 100 | 15.9 to 17.2 s | 0.98 to 1.02 s | 1.9 s | 17.9 to 19.3 s | 49 to 50 s |
-| 2 GiB, 1.6 of it in use | 100 | 30.3 to 31.6 s | 1.24 to 1.28 s | 1.9 s | 32.6 to 34.1 s | 65 to 66 s |
-| 4 GiB, 3.3 of it in use | 100 | 19.0 to 19.9 s | 0.80 to 0.87 s | 2.1 to 2.2 s | 26.1 to 26.9 s | 58 to 59 s |
-| the same, and 100 MiB of it are written anew in each second | 100 | 23.2 to 25.4 s | 1.15 to 1.16 s | 2.3 to 2.4 s | 26.3 to 28.5 s, but for its worker | 60 s |
-| 1 GiB | 5,000 | 11.4 to 11.7 s | 2.16 to 2.21 s | 10.5 to 10.9 s | 22.4 to 23.3 s | 55 to 56 s |
+| 1 GiB, 0.6 of it in use | 100 | 8.2 to 16.7 s | 0.58 to 0.67 s | 1.0 to 1.1 s | 9.5 to 17.9 s | 39 to 47 s |
+| 2 GiB, 1.6 of it in use | 100 | 21.5 to 23.4 s | 0.81 to 0.82 s | 1.2 to 1.3 s | 22.8 to 25.7 s | 53 to 55 s |
+| 4 GiB, 3.3 of it in use | 100 | 16.8 to 17.4 s | 0.43 to 0.44 s | 1.0 s | 22.1 to 23.7 s | 53 to 54 s |
+| the same, and 100 MiB of it are written anew in each second | 100 | 21.2 to 21.3 s | 0.63 to 0.64 s | 1.0 to 1.1 s | 23.0 s, but for its worker | 55 s |
+| 1 GiB | 5,000 | 6.6 to 8.4 s | 1.15 to 1.31 s | 4.0 to 4.8 s | 11.8 to 12.5 s | 43 to 44 s |
 
 Everybody is held for as long as it takes to save what the server has written since the last time that its memory was
 saved. So that is done up to five times while everybody goes on, until it gets hardly any shorter. Only then is anybody
@@ -413,21 +454,21 @@ the original's worker is needed still, and moves the copy as soon as there is ro
 **Above 2 GiB the copy takes another way, and so that is tried as well.** It is made beside the original, behind a
 fence, everybody is given to it there, and then Virtax moves it to the other worker while it serves them. So there are
 steps that the trials above do not have. The same PostgREST as [above](#again-and-again-and-killed-at-any-moment), in a
-machine of 2.5 GiB, 1.8 of them full, got new versions on twelve runners for 50 minutes each
-([log](trials/75-release-0.2.5-above-2-gib.log)):
+machine of 2.5 GiB, 1.8 of them full, got new versions on six runners for 45 minutes each
+([log](trials/75-release-0.2.6-above-2-gib.log)):
 
 | | |
 | --- | --- |
-| rounds | 784 |
-| in so many something was killed | 720 |
-| of these at one of the 21 steps, in turn | 415 |
-| and at one of the five between the decision and when nobody goes by way of the original any more | 104 |
-| new versions that came | 522 |
-| clients | 43,401 |
-| rows that somebody was told of, and that are there once | 1,666,105 |
+| rounds | 347 |
+| in so many something was killed | 321 |
+| of these at one of the 21 steps, in turn | 182 |
+| and at one of the five between the decision and when nobody goes by way of the original any more | 50 |
+| new versions that came | 235 |
+| clients | 19,430 |
+| rows that somebody was told of, and that are there once | 751,734 |
 | rows that are missing, or there twice | 0 |
 | clients who lost their connection | 0 |
-| the longest wait on each of the runners | 1.1 to 13.6 s |
+| the longest wait on each of the runners | 1.7 to 13.2 s |
 
 The long ones are again those where all of Cleave was killed while everybody was held, and the kernel had to give them
 back. What this way does cost is time with the original's worker: [the table above](#bigger-machines-and-more-clients)
@@ -520,18 +561,18 @@ If everybody comes by way of a load balancer from the beginning there is another
 version, the balancer sends whoever comes there, and the old one runs empty. And Virtax moves a running machine to
 another worker, live, which is enough if it is only to be off this one. We have measured both with the same PostgREST,
 whose eight clients write one row after the other, while a ninth has a transaction open (`WITHOUT=beside` and
-`WITHOUT=move` of [lab/replace.sh](../lab/replace.sh), three times each, [log](trials/67-release-0.2.5.log)). The
+`WITHOUT=move` of [lab/replace.sh](../lab/replace.sh), three times each, [log](trials/67-release-0.2.6.log)). The
 balancer is HAProxy, in a machine of its own:
 
 | | HAProxy and a second machine | `cleave replace` | `vx machine move` |
 | --- | --- | --- | --- |
 | those who are connected | nobody was cut off | nobody was cut off | nobody was cut off |
-| the longest that one of them waited | 0.2 s | 0.67 to 0.88 s | 0.2 to 0.3 s |
-| the longest that somebody waited who came meanwhile | 0.1 s | 0.7 to 1.1 s | 0.2 s |
-| whoever comes gets what is new after | 3 s | 25 to 29 s | never |
-| nobody who is connected needs that machine's worker, if a transaction is open for 300 s, after | 300 s | 8 to 13 s | 1 s |
-| it serves with what is new after | 301 to 302 s | 25 to 29 s | never |
-| the same, if that transaction is open for 70 s | 72 s | 24 to 29 s | never |
+| the longest that one of them waited | 0.2 s | 0.67 to 0.88 s | 0.3 s |
+| the longest that somebody waited who came meanwhile | 0.1 s | 1.0 to 1.1 s | 0.2 to 0.3 s |
+| whoever comes gets what is new after | 3 s | 22 to 28 s | never |
+| nobody who is connected needs that machine's worker, if a transaction is open for 300 s, after | 300 s | 5 to 11 s | 1 s |
+| it serves with what is new after | 302 s | 22 to 28 s | never |
+| the same, if that transaction is open for 70 s | 72 s | 22 to 32 s | never |
 | there are two machines | until the last one has left | until the last one has left, and for a minute at least | for the time of the move |
 | what has to be there before anybody comes | the balancer. As we had it the server sees its address, and not the client's | nothing | nothing |
 
@@ -544,8 +585,9 @@ front of it.
 
 It is a machine too, and there is only one of it: a public port of Virtax's leads to one. HAProxy can start a new
 process of its own beside the old one, which goes on with its connections until the last of them has ended. That is
-simpler than Cleave, as long as it is only the program that is to be a newer one, and not the machine under it. If that
-has to start again everybody who is connected to anything behind it is cut off.
+simpler than Cleave, as long as it is only the program that is to be a newer one. For [a newer kernel under
+it](#a-newer-virtax-and-the-kernel-that-comes-with-it) its machine has to start again, and everybody who is connected to
+anything behind it is cut off.
 
 And for Cleave it is the hardest server of all. For everybody who is connected to it it has a second connection, with
 one of those behind it, and both have to change hands at once. So we gave a HAProxy 3.0 version 3.2, with everything
@@ -647,7 +689,7 @@ Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 15 
 ingress nodes](#with-two-ingress-nodes), and six with [the load balancer](#the-balancer-itself). All of them were right
 but one of these six. What else is told here is with 0.2.5, unless it says otherwise.
 
-With that there were 56 short trials of `replace` ([log](trials/67-release-0.2.5.log)): those above, one with PostgREST
+With that there were 52 short trials of `replace` ([log](trials/67-release-0.2.6.log)): those above, one with PostgREST
 and `--finish 0`, and the one of `try.sh`. There are 36 in [another log](trials/79-a-load-balancer.log): 33 of [the
 balancer itself](#the-balancer-itself), and three with 5,000 clients who ask at a pace. Beside these are the long ones,
 twelve for an hour, twelve for 50 minutes with a machine of 2.5 GiB, twelve for 40 on a bad network, and four for 40 in
