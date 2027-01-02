@@ -866,7 +866,7 @@
 +++ b/src/split/tend.rs
 @@ -259,2 +259,3 @@
          let is_time = asked.is_none_or(|at| at.elapsed() >= NOW_AND_THEN);
-+        let is_time = is_time && !ways::are_far(cut.number)?;
++        let is_time = is_time && !crate::valve::ways::are_far(cut.number)?;
          let is_urgent = away.next.as_deref().is_some_and(Next::is_about_to_stop);
 
 # A copy that has moved is sent there again
@@ -2467,7 +2467,7 @@
 @@ -763,3 +763,3 @@
          // Another version may be where this one was: this is still the same.
 -        "" => format!("/proc/{}/exe", std::process::id()),
-+        "" => format!("'{}'", std::env::current_exe()?.display()),
++        "" => format!("'{}'", std::env::current_exe().unwrap_or_default().display()),
          _ => PLACE.to_owned(),
 
 # What comes back to another port is heard as if it were for that one

@@ -4900,6 +4900,7 @@ def world_replace_begins_first():
     is_replaced(ended, said, clients, comers, "original")
     has("it goes along", said, "and 1 beside them with machines of the cluster")
     has("and the original starts afresh before it is given something new", said, "it has started afresh")
+    has("nor does this need the original any more", said, ", nor 1 with other machines")
     result("the copy goes on with it, and has an answer", wait(lambda: "begun answered" in log(copy())), log(copy()))
     os.unlink(f"{PLAY}/begins")
     ends_well(come, "other")
