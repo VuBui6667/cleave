@@ -4,6 +4,7 @@
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
 # 15 measures what a packet costs, and 16 to 23 are the trials of a load balancer: these only if they are asked for,
 # with -f numbers=16,17,18,19,20,21,22,23
+# 24 to 30 begin with an older Virtax, which gets a newer release while people are connected: -f virtax=0.1.25 for these
 set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
@@ -78,5 +79,8 @@ case $N in
 21 | 22 | 23) # again with 10,000, and first with nothing replaced
     t "FRONT=1 PACE=2 WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-alone-10000-$((N - 20)) sums"
     for n in 2 3; do t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-10000-$(((N - 21) * 2 + n)) sums"; done ;;
+24 | 25 | 26) t "NEWER=0.1.30 ./replace.sh newer-$((N - 23)) rows" ;; # and then the machine gets the newer kernel
+27 | 28 | 29) t "NEWER=0.1.30 ./replace.sh newer-front-$((N - 26)) fronts" ;;
+30) t "NEWER=0.1.30 WITHOUT=1 ./replace.sh newer-without-1 rows" ;;
 esac
 exit $BAD

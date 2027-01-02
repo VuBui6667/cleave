@@ -30,6 +30,10 @@
 # And with rows, what else one can do. WITHOUT=beside: HAProxy has stood in front from the beginning, in a machine of its
 # own. A second machine gets the new version, whoever comes is sent there, and when the last of the others has left the
 # first one is stopped, and gets it too. WITHOUT=move: vx moves the machine to the other worker, and that is all.
+#
+# NEWER=0.1.26, with rows or fronts: first Virtax itself gets that release, by newer.sh, while all of them are connected. Its
+# machines go on with the kernel that they have, until they start again. So it is looked which one the server's machine has
+# before, after that, and when it is done, and which its copy has.
 set -uo pipefail
 NAME=${1:?} KIND=${2:?} HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/here.sh"
@@ -53,6 +57,7 @@ cached() { [ -s "$LAB/${1##*/}" ] || curl -fsSL "$1" -o "$LAB/${1##*/}"; }
 
 NEXT=${NEXT:-4} TIMES=${TIMES:-1} ASKS=$KIND BACKS=()
 [ $KIND != fronts ] || APART=1 MANY=${MANY:-40}
+[ -z "${NEWER:-}" ] || EACH=${EACH:-2400} LASTS=${LASTS:-420}
 case $KIND in
 answers)
     MANY=${MANY:-8} EACH=${EACH:-900} PORT=8080 FROM=https://huggingface.co/bartowski
@@ -126,7 +131,18 @@ run "$SERVER" sh -c "$READY" >/dev/null 2>&1 || { fail "no server: $(vx machine 
 
 docker exec crowd rm -rf /seen
 there $KIND "$ADDRESS" /seen "$MANY" "$EACH" >"$R/crowd" 2>&1 & CROWD=($!)
-there asks "$ADDRESS" $ASKS $((90 * TIMES)) /asks $((TIMES + 1)) >"$R/asks" 2>&1 & CROWD+=($!)
+there asks "$ADDRESS" $ASKS ${LASTS:-$((90 * TIMES))} /asks $((TIMES + 1)) >"$R/asks" 2>&1 & CROWD+=($!)
+if [ -n "${NEWER:-}" ]; then
+    # Of each kernel that one has built, the notes in it are others.
+    kernel() { run "$1" sha256sum /sys/kernel/notes | cut -c1-12; }
+    sleep 6; WAS=$(kernel "$SERVER") OLDER=$(vx version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1) BEGAN=$(now)
+    echo "\$ lab/newer.sh $NEWER"
+    "$HERE/newer.sh" "$NEWER" >"$R/newer" 2>&1 || { fail "Virtax did not get $NEWER: $(tail -n 5 "$R/newer")"; exit 1; }
+    hash -r; STILL_HAS=$(kernel "$SERVER") TOOK=$(bc <<<"$(now) - $BEGAN")
+    echo "    Virtax $OLDER is $(vx version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1) after $TOOK s, on the control node, both workers and the ingress node; the machine has run all the while"
+    echo "    its kernel was $WAS, and is $STILL_HAS"
+    [ "$WAS" = "$STILL_HAS" ] || fail "it has another kernel already"
+fi
 sleep 12; BEGINS=$(now)
 if [ -n "${BEHIND:-}" ]; then
     there long "$ADDRESS" "$OPEN" >"$R/long" 2>&1 & LONG=$!; sleep 1
@@ -167,6 +183,12 @@ else
     [ "$TIMES" = 1 ] || echo "    after $(after) s there are $(vx machine list --json | grep -c '"name": "cleave-') copies beside it, each with those who came by its version"
 fi
 ENDS=$(now)
+if [ -n "${NEWER:-}" ]; then
+    HAS_NOW=$(kernel "$SERVER") COPY=$(vx machine list --json | jq -r '[.machines[] | select(.name | startswith("cleave-"))][0].id // empty')
+    echo "    its kernel is $HAS_NOW now, and it has run for $(run "$SERVER" cut -d. -f1 /proc/uptime) s${COPY:+; that of the copy is $(kernel "$COPY"), and it has run for $(run "$COPY" cut -d. -f1 /proc/uptime) s}"
+    [ "$HAS_NOW" != "$WAS" ] || fail "it has the older kernel still"
+    [ -n "${WITHOUT:-}" ] || [ "$(kernel "$COPY")" = "$WAS" ] || fail "the copy has another kernel"
+fi
 [ -z "${BACKS[*]}" ] || HAS=$(behind | comm -12 "$R/behind" - | wc -l)
 [ -z "${BEHIND:-}" ] || LAST=$(sql "select count(*) from rows") STILL=$(opened 5)
 there $KIND "$ADDRESS" /seen "$NEXT" $((EACH / 4)) $((MANY * TIMES)) 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
@@ -204,12 +226,13 @@ there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then
     # Nobody is with the copy any more, so it goes by itself.
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
-    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || fail "the server writes nothing, and its copy was kept"; } # a shell writes down what was said to it
+    # A shell writes down what was said to it. And Virtax's own init wrote an empty file into the machine, up to 0.1.26.
+    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || [[ ${NEWER:+$KEPT} = *"does not have: /var/lib/virtax/written. "* ]] || fail "the server writes nothing, and its copy was kept"; }
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $INGRESS ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
-[ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
+[ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said" 2>/dev/null; }
 for one in "$SERVER" ${BACKS[@]+"${BACKS[@]}"} ${BEHIND:-} ${SECOND_ONE:-} ${EMPTY:+"$DOOR"}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null
 [ -n "$BAD" ] || echo "$NAME: OK"
