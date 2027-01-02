@@ -111,12 +111,14 @@ def full(id, one):
     if os.path.exists(here("much-memory")):
         _, *more = open(here("much-memory")).read().split()
         memory = int(more[0] if more else 2) << 30
-    return {"id": id, **one, "shape": {"devices": [net], "memory": memory}}
+    blocks = [{"kind": "block", "name": name, "disk": disk} for name, disk in one.get("disks", {}).items()]
+    return {"id": id, **one, "shape": {"devices": [net, *blocks], "memory": memory}}
 
 
 match kind, what:
     case "node", "list":
         edge = [{"id": "nod_9", "name": "ingress-0", "kind": "ingress", "at": "10.7.0.1"}] * os.path.exists(here("edge"))
+        edge += [{"id": "nod_8", "name": "ingress-1", "kind": "ingress", "at": "10.7.1.1"}] * os.path.exists(here("other-edge"))
         workers = [{"id": f"nod_{1 + at}", "name": f"worker-{at}", "kind": "worker", "at": one} for at, one in enumerate(("10.9.0.1", "10.5.0.1"))]
         print(json.dumps({"members": [*workers, *edge]}))
     case "machine", "list":
@@ -235,7 +237,7 @@ match kind, what:
             if os.path.exists(here("same-again")):
                 has = [ipaddress.ip_address(one["address"]) for one in state["machine"].values()]
                 last = next(one for one in sorted(has) if one + 1 not in has)
-            id = new(state, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
+            id = new(state, disks=disks, address=str(last + 1), on=option("--on"), phase="running", network=network, egress={"silent": True} if sends == "eth0=silent" else False)
         if os.path.exists(here("much-memory")) and option("--on") == "worker-1":  # the other worker has to read it first
             time.sleep(float(open(here("much-memory")).read().split()[0]))
         play("create", id, str(last + 1), option("--on")) and sys.exit("error: no copy")
@@ -276,9 +278,13 @@ match kind, what:
         with State() as state:
             if state[kind].get(rest[0], {}).get("on") and kind == "point":
                 sys.exit("error: it is kept on a worker")
+            if kind == "disk" and any(rest[0] in one.get("disks", {}).values() for one in state["machine"].values()):
+                sys.exit("error: a machine has it")
         play("remove", rest[0]) and sys.exit("error: it is not removed")
         with State() as state:
-            state[kind].pop(rest[0]) or sys.exit("error: there is none")
+            gone = state[kind].pop(rest[0]) or sys.exit("error: there is none")
+            for disk in gone.get("disks", {}).values() if rest[1:] == ["--disks", "all"] else ():
+                state["disk"].pop(disk, None)
     case _, "wait":
         pass
     case _:

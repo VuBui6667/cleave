@@ -55,6 +55,10 @@
 # ASLEEP=1: five more have come whom the server accepts only once they are with the copy.
 # MEMORY=4G: so much its machine has, and not 512M. FILL=3000: so many MiB of that are full of random bytes, and CHURN=100:
 # so many MiB of them are written anew in each second.
+# FRONT=1, with REPLACE=1: what is replaced is the load balancer, a HAProxy that knows nothing but TCP. Two of our servers are
+# behind it, one on each worker, and it has a connection with one of them for each that a client has with it. It gets a newer
+# version, from 3.0 to 3.2, by which whoever comes is led to a third server. PACE=2: each
+# client asks for so many things in a second, and not for as many as it can: for that 5,000 are too many on our runner.
 # NARROW=1: they are in a network that takes packets of at most 1300 bytes.
 # EGRESS: a rule for what the server may send to the outside, and so the copy.
 set -uo pipefail
@@ -187,8 +191,20 @@ sums)
     [ "${THEN:-}" != ingress ] || LATER=0
     [ -z "${REPLACE:-}" ] || EACH=${EACH:-120}
     MANY=${MANY:-200} LATER=${LATER:-60} PORT=7000; case ${THEN:-} in off | ingress) EACH=${EACH:-75} ;; *) EACH=${EACH:-30} ;; esac
-    SERVER=$(machine box-$NAME docker.io/library/python:3-alpine ${MEMORY:-512M} sh -c 'until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve $(cat /version 2>/dev/null || hostname)')
-    give "$SERVER" /split.py <"$HERE/../tests/split.py"; give "$SERVER" /repair.py <"$HERE/../tests/repair.py"; 
+    sums() { # name, memory, and who it says it is, or else the word that is in /version
+        local one; one=$(machine "$1" docker.io/library/python:3-alpine "$2" sh -c "until [ -e /ready ]; do sleep 0.1; done; exec python3 /split.py serve ${3:-\$(cat /version 2>/dev/null || hostname)}")
+        give "$one" /split.py <"$HERE/../tests/split.py"; give "$one" /repair.py <"$HERE/../tests/repair.py"; echo "$one"
+    }
+    BACKS=(); if [ -n "${FRONT:-}" ]; then
+        BACKS=("$(sums "first-$NAME" 512M "box-$NAME")" "$(WORKER=$OTHER sums "other-$NAME" 512M "box-$NAME")" "$(WORKER=$OTHER sums "second-$NAME" 512M second)")
+        for one in "${BACKS[@]}"; do run "$one" touch /ready; done
+        SERVER=$(machine box-$NAME docker.io/library/python:3-alpine ${MEMORY:-512M} sh -c "$FRONTS") NEW="ln -sfn /haproxy-3.2 /front"
+        fronts() { # version, and who is behind it
+            { printf '%s\n' global ' maxconn 24000' defaults ' mode tcp' ' timeout connect 5s' ' timeout client 1d' ' timeout server 1d' 'listen all' " bind :$PORT" ' balance roundrobin'
+                for one in "${@:2}"; do echo " server $one $(address "$one"):$PORT"; done; } | haproxy "$SERVER" "$1" || fail "no HAProxy $1"
+        }
+        fronts 3.0 "${BACKS[@]:0:2}"; fronts 3.2 "${BACKS[2]}"; run "$SERVER" ln -s /haproxy-3.0 /front
+    else SERVER=$(sums "box-$NAME" "${MEMORY:-512M}"); fi
     [ -z "${FILL:-}" ] || {
         printf '%s\n' 'import os, sys, time' 'many, each, at = int(sys.argv[1]), int(sys.argv[2]), 0' 'all = [bytearray(os.urandom(1 << 20)) for _ in range(many)]' 'open("/full", "w").close()' \
             'while True:' '    begun = time.monotonic()' '    for _ in range(each):' '        all[at % many][:] = os.urandom(1 << 20); at += 1' '    time.sleep(max(0, 1 - time.monotonic() + begun))' | give "$SERVER" /fill.py
@@ -197,7 +213,9 @@ sums)
         echo "    its machine has $(run "$SERVER" awk '/MemTotal/ {t = $2} /MemAvailable/ {a = $2} END {printf "%d MiB of memory, and %d of them are in use", t / 1024, (t - a) / 1024}' /proc/meminfo), and ${CHURN:-0} MiB are written anew in each second"
     }
     run "$SERVER" touch /ready
-    ready() { run "$SERVER" test -e /tmp/play; } ;;
+    ready() { for one in "${BACKS[@]:-$SERVER}"; do run "$one" test -e /tmp/play || return; done; [ -z "${FRONT:-}" ] || run "$SERVER" nc -z 127.0.0.1 $PORT; }
+    # How many connections the balancer has with each of those behind it.
+    behind() { for one in "${BACKS[@]}"; do run "$one" cat /proc/net/tcp | awk -v at="$(printf %04X $PORT)" '$4 == "01" && $2 ~ ":" at "$"' | wc -l; done | paste -sd' ' | awk '{ print $1 ", " $2 " and " $3 }'; } ;;
 *) echo "what is $KIND?" >&2; exit 1 ;;
 esac
 for _ in $(seq 240); do ready >/dev/null 2>&1 && break; sleep 0.5; done
@@ -214,11 +232,12 @@ away() {
         echo "\$ cleave drain $cut"; as_root drain "$cut" --within 5 2>&1 | sed 's/^/    /'
     done
     for _ in $(seq 60); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 0.5; done
+    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || fail "the server writes nothing, and its copy was kept"; } # a shell writes down what was said to it
     LEFT=$(for k in machine disk point network; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     [ "${THEN:-}" = off ] || { LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave'); [ -z "$LEFT" ] || fail "left behind in the machine: $LEFT"; }
     [ -z "${EDGE:-}" ] || { LEFT="$(sudo $INGRESS ls /sys/fs/bpf/cleave 2>/dev/null)$(vx port list --json | grep '"name": "cleave-')"; [ -z "$LEFT" ] || fail "left behind at the edge: $LEFT"; }
-    for one in $SERVER ${SECOND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
+    for one in $SERVER ${BACKS[@]+"${BACKS[@]}"} ${SECOND:-}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null 2>&1
     [ -n "$BAD" ] || echo "$NAME: OK"
 }
 
@@ -262,7 +281,7 @@ for number in "${!CLIENTS[@]}"; do
     LATE=$(bc <<<"$(at) - $(at "$one")")
     case $KIND in
     sums)
-        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec "$WHO" python3 /split.py)
+        BY=(run "$one" ${NARROW:+nsenter -t "$(narrow "$one")" -n} python3 /crowd/split.py); [ -z "${OUTSIDE:-}" ] || BY=(docker exec "$WHO" env PACE="${PACE:-}" python3 /split.py)
         "${BY[@]}" crowd "$ADDRESS" "$MANY" "$EACH" "$LATER" $([ "${THEN:-}" != off ] || echo $((MANY / 2))) >"$R/crowd" 2>&1 & ;;
     *) run "$one" python3 /crowd/crowd.py "$KIND" "$ADDRESS${OF:+:$PORT}" "$W" "$MANY" "$EACH" $((number * MANY)) "$LATE" >>"$R/crowd" 2>&1 & ;;
     esac
@@ -292,6 +311,7 @@ BEGINS=$(at); [ -n "${WITHOUT:-}" ] || for time in $(seq "${TIMES:-1}"); do
     [ $KIND = notebooks ] || read -ra WORDS <<<"${SPLIT:-}"
     [ -z "${TO:-}" ] || WORDS+=(--to "$OTHER" ${THERE:+--there})
     [ -z "${EDGE:-}" ] || WORDS+=(--edge "$INGRESS")
+    [ -z "${FRONT:-}" ] || { WORDS+=(--worker "$SECOND"); echo "    the three behind the balancer have $(behind) connections with it"; }
     HOW=split; [ -z "${REPLACE:-}" ] || { HOW=replace; WORDS+=(--new "${NEW:-echo second >/version}${SICK:+; rm -f /ready}" ${SICK:+--within 20}); }
     echo "\$ cleave $HOW box-$NAME --port $PORT ${WORDS[*]}"
     if [ -n "${AFTER:-}" ]; then
@@ -330,6 +350,7 @@ if [ -n "${INSTEAD:-}" ]; then
     echo "    $INSTEAD, and no Cleave: done after $(bc <<<"$(at) - $BEGINS") s"
 fi
 sleep 1; ENDS=$(at)
+[ -z "${FRONT:-}" ] || echo "    now they have $(behind), and the balancer is HAProxy $(run "$SERVER" sh -c "chroot /front /usr/local/sbin/haproxy -v" | sed -n 's/^HAProxy version \([0-9.]*\).*/\1/p')"
 if [ -n "${NEXT:-}" ]; then
     run "$CLIENT" python3 /crowd/crowd.py "$KIND" "$(address "${SECOND:-$SERVER}")" "$W" "$NEXT" "$EACH" "$MANY" 0 >>"$R/crowd" 2>&1 & CROWD+=($!)
 fi
@@ -373,6 +394,11 @@ stop)
     grep -qE "(reset by peer|Broken pipe).* and $CAME in all" "$R/crowd" || fail "not the $CAME of the copy, and nobody else, hear that it is over" ;;
 esac
 for one in "${CROWD[@]}"; do wait "$one" || fail "the clients: $(tail -n 1 "$R/crowd")"; done
+# How often the kernel of a balancer had to say something again.
+[ -z "${FRONT:-}" ] || for one in $SERVER $COPY; do
+    echo "    $([ "$one" = "$SERVER" ] && echo the balancer || echo its copy): $(run "$one" cat /proc/net/netstat /proc/net/snmp |
+        awk '$1 != of { of = $1; split($0, name); next } { for (i = 2; i <= NF; i++) if ($i != 0 && name[i] ~ /MemoryPressures$|ListenDrops|TCPTimeouts|RetransSegs/) printf "%s %s ", name[i], $i }')"
+done
 if [ -n "$COPY" ] && [ "${THEN:-}" != stop ] && as_root show 2>/dev/null | grep -q "owned by the copy"; then # or it has been undone
     [ "$(sends "$COPY")" = "$(sends "$SERVER")" ] || fail "the copy may send $(sends "$COPY") to the outside"
     if [ "$KIND" = sums ]; then

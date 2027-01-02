@@ -3,6 +3,7 @@
 //! asked, and nothing is changed but that a connection which the other machine
 //! has is over in this one.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::env;
 use std::fmt;
@@ -21,6 +22,7 @@ use clap::{Args, Subcommand};
 use serde::{Deserialize, Serialize};
 
 use crate::far;
+use crate::files::Written;
 use crate::netlink::Netlink;
 use crate::sockets::{self, Last, Open};
 use crate::valve::Flow;
@@ -60,6 +62,17 @@ const NOW_AND_THEN: Duration = Duration::from_millis(250);
 const A_FEW: usize = 8;
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
+/// Written in the original just before it is copied: whatever is newer in the copy was written there.
+const MARK: &str = "mark";
+/// How much each server had written when they were looked at for the first time, by its number.
+const LOOKED: &str = "looked";
+/// What was found at the second look: who has written something, and below that what is new.
+const FOUND: &str = "found";
+/// How an errand goes before whatever else the machine has to do.
+pub const FIRST_OF_ALL: libc::c_int = -20;
+/// How long all files are looked at, while nobody is held, and in a copy that nobody needs any more.
+const TO_LOOK: Duration = Duration::from_secs(5);
+pub const TO_LOOK_LONG: Duration = Duration::from_secs(40);
 /// Since when the machine runs that was asked who leaves, as its kernel names that. A copy
 /// has it from the original.
 const BOOT: &str = "boot";
@@ -191,10 +204,16 @@ pub enum Errand {
     /// the other end hears it
     Part {
         place: PathBuf,
+        /// And all that it has by this address of its own, which its server has begun since
+        #[arg(long)]
+        own: Option<Ipv4Addr>,
         /// In the original: nobody hears it from there
         #[arg(long)]
         at_once: bool,
     },
+    /// In the copy, before it goes: the files that were written there, and that the original does
+    /// not have
+    Wrote { place: PathBuf },
     /// In the copy: all the connections that it has are over
     Close {
         #[command(flatten)]
@@ -364,6 +383,65 @@ pub struct Chosen {
     /// Other programs of the machine that have files open to write anywhere in
     /// them.
     pub others: BTreeSet<String>,
+    pub hops: Hops,
+}
+
+/// By which hardware address the machine reaches others, as its kernel knows that. A client and
+/// his server may both be silent from before the hold until the copy has something to say to him,
+/// and nobody has seen by then where that has to go.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Hops {
+    /// Each network and its mask, and who leads there, or nobody if it is here. The first that
+    /// fits is the right one.
+    ways: Vec<(Ipv4Addr, Ipv4Addr, Ipv4Addr)>,
+    near: BTreeMap<Ipv4Addr, [u8; 6]>,
+}
+
+impl Hops {
+    fn of(process: u32) -> Self {
+        let read = |what: &str| fs::read_to_string(format!("/proc/{process}/net/{what}"));
+        let (ways, near) = (read("route"), read("arp"));
+        Self::read(&ways.unwrap_or_default(), &near.unwrap_or_default())
+    }
+
+    /// From how the kernel writes them.
+    fn read(ways: &str, near: &str) -> Self {
+        const IS_UP: u32 = 1;
+        const IS_REFUSED: u32 = 0x200;
+        const IS_KNOWN: u32 = 2;
+        let address = |text: &str| Some(u32::from_str_radix(text, 16).ok()?.to_ne_bytes().into());
+        let way = |line: &str| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let flags = u32::from_str_radix(words.get(3)?, 16).ok()?;
+            let metric: u32 = words.get(6)?.parse().ok()?;
+            let mask: Ipv4Addr = address(words.get(7)?)?;
+            let way = (address(words[1])?, mask, address(words[2])?);
+            let is_one = flags & IS_UP != 0 && flags & IS_REFUSED == 0 && words[0] != "lo";
+            is_one.then_some((Reverse(u32::from(mask)), metric, way))
+        };
+        let neighbour = |line: &str| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let flags = u32::from_str_radix(words.get(2)?.strip_prefix("0x")?, 16).ok()?;
+            let parts = words.get(3)?.split(':');
+            let parts: Vec<u8> = parts.flat_map(|one| u8::from_str_radix(one, 16)).collect();
+            let hardware: [u8; 6] = parts.try_into().ok()?;
+            let is_known = flags & IS_KNOWN != 0 && hardware != [0; 6];
+            is_known.then_some((words[0].parse().ok()?, hardware))
+        };
+        let mut ways: Vec<_> = ways.lines().filter_map(way).collect();
+        ways.sort();
+        Self {
+            ways: ways.into_iter().map(|(.., way)| way).collect(),
+            near: near.lines().filter_map(neighbour).collect(),
+        }
+    }
+
+    pub fn to(&self, other: Ipv4Addr) -> Option<[u8; 6]> {
+        let fits = |(net, mask, _): &&(Ipv4Addr, Ipv4Addr, Ipv4Addr)| other & *mask == *net;
+        let (.., by) = self.ways.iter().find(fits)?;
+        let next = if by.is_unspecified() { &other } else { by };
+        self.near.get(next).copied()
+    }
 }
 
 /// The connections by the machine's address, except of the machine with itself.
@@ -581,8 +659,19 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
     let ours = ours(place);
-    let others = others.map(|one| Server::of(one, &[], &doors, &ours));
-    let others = others.filter(|one| {
+    let others: Vec<Server> = others
+        .map(|one| Server::of(one, &[], &doors, &ours))
+        .collect();
+    let servers = servers.into_iter();
+    let mut servers: Vec<Server> = servers
+        .map(|one| Server::of(one, &all, &doors, &ours))
+        .collect();
+    // That somebody only adds to a file is no reason to refuse.
+    let adds = servers.iter().chain(&others).flat_map(|one| &one.adds);
+    let adds: Vec<String> = adds.cloned().collect();
+    writes_at_times(place, &mut servers, &adds)?;
+    fs::write(place.join(MARK), "")?;
+    let others = others.iter().filter(|one| {
         let is_of_the_system = |file: &String| OF_THE_SYSTEM.iter().any(|of| file.starts_with(of));
         !one.writes.iter().all(is_of_the_system)
     });
@@ -594,14 +683,83 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         anywhere: at.port.iter().all(|port| sockets::is_open(FIRST, *port)),
         elsewhere: flows.into_iter().filter(by_these).collect(),
         beside: beside.iter().copied().collect(),
-        others: others.map(|one| one.name).collect(),
-        servers: servers
-            .into_iter()
-            .map(|one| Server::of(one, &all, &doors, &ours))
-            .collect(),
+        others: others.map(|one| one.name.clone()).collect(),
+        servers,
         leave,
         homes,
+        hops: Hops::of(FIRST),
     })
+}
+
+/// A server may open a file only for as long as it writes it, and then nobody sees it do so. But
+/// its kernel counts how much it writes. If that has become more at the second look, whatever
+/// has been written since the first one is named as if it was open. By the third one nobody may
+/// ask the server anything any more, and there is no time for that.
+fn writes_at_times(place: &Path, servers: &mut [Server], adds: &[String]) -> Result<()> {
+    let (looked, found) = (place.join(LOOKED), place.join(FOUND));
+    let Ok(before) = fs::read_to_string(&looked) else {
+        let now = servers
+            .iter()
+            .filter_map(|one| Some((one.process, has_written(one.process)?)));
+        let all: Vec<String> = now.map(|(who, much)| format!("{who} {much}")).collect();
+        fs::write(looked, all.join("\n"))?;
+        return Ok(());
+    };
+    if !found.exists() {
+        let of = |line: &str| {
+            let (who, much) = line.split_once(' ')?;
+            Some((who.parse::<u32>().ok()?, much.parse::<u64>().ok()?))
+        };
+        let before: BTreeMap<u32, u64> = before.lines().filter_map(of).collect();
+        // One that was not there has begun since then, and with nothing.
+        let more = servers
+            .iter()
+            .find(|one| has_written(one.process) > before.get(&one.process).copied().or(Some(0)));
+        // It may have more files than can be looked at now. In the copy there is time for that.
+        let all = more.and_then(|_| at_ease(|| Written::since(&looked, adds, TO_LOOK)).ok());
+        let who = more.map_or(0, |one| one.process).to_string();
+        let all = all.unwrap_or_default().some;
+        fs::write(&found, [&[who], &all[..]].concat().join("\n"))?;
+    }
+    let all = fs::read_to_string(found)?;
+    let (who, all) = all.split_once('\n').unwrap_or((&all, ""));
+    let at = servers
+        .iter()
+        .position(|one| one.process.to_string() == who);
+    if let Some(server) = servers.get_mut(at.unwrap_or(0)) {
+        server.writes.extend(all.lines().map(str::to_owned));
+        server.writes.sort_unstable();
+        server.writes.dedup();
+    }
+    Ok(())
+}
+
+/// What takes longer is not to keep the server from its work.
+fn at_ease<T>(does: impl FnOnce() -> T) -> T {
+    // SAFETY: setpriority has no conditions.
+    let goes = |how| unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, how) };
+    goes(10);
+    let done = does();
+    goes(FIRST_OF_ALL);
+    done
+}
+
+/// How many bytes a process has written to disks, and those whom it has begun and who have ended.
+fn has_written(process: u32) -> Option<u64> {
+    let all = fs::read_to_string(format!("/proc/{process}/io")).ok()?;
+    let line = all
+        .lines()
+        .find_map(|line| line.strip_prefix("write_bytes:"));
+    line?.trim().parse().ok()
+}
+
+fn wrote(place: &Path) -> Result<Written> {
+    let all = Written::since(&place.join(MARK), &[], TO_LOOK_LONG)?;
+    if all.many > 0 {
+        // SAFETY: sync has no conditions. The machine may be switched off after that.
+        unsafe { libc::sync() };
+    }
+    Ok(all)
 }
 
 /// A connection of the servers, and who was the last to say something on it.
@@ -675,6 +833,7 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
         leave.extend(given);
     }
     write(place, LEAVE, &leave)?;
+    fs::write(place.join(MARK), "")?;
     Ok(leave.into_iter().collect())
 }
 
@@ -889,22 +1048,26 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     Ok(left.into_iter().collect())
 }
 
-fn part(place: &Path, at_once: bool) -> Result<()> {
+fn part(place: &Path, own: Option<Ipv4Addr>, at_once: bool) -> Result<()> {
     let given = read(place, GIVEN).unwrap_or_default();
-    let mut all = sockets::open(|_, _| true);
-    all.retain(|one| given.contains(&one.flow));
-    if at_once {
-        // What it has begun since nobody hears it may be the copy's by now, and it would
-        // wait for an answer.
-        let ours = ours(place);
-        let begun = sockets::unanswered(|_, remote| ours.contains(&remote));
-        all.extend(begun);
+    let is_its = |flow: &Flow| given.contains(flow) || Some(*flow.machine.ip()) == own;
+    if let Some(own) = own {
+        // Or what is ended here is begun again at once. Without that the most of it is told all the same.
+        let _ = far::begin_no_more(own);
     }
+    let mut all = sockets::open(|_, _| true);
+    all.retain(|one| is_its(&one.flow));
+    // What the original has begun since nobody hears it may be the copy's by now, and it would
+    // wait for an answer. To the copy one may still come, after which nobody would end it.
+    let ours = ours(place);
+    let mut begun = sockets::unanswered(|_, remote| !at_once || ours.contains(&remote));
+    begun.retain(|one| at_once || is_its(&one.flow));
+    all.extend(begun);
     for one in all {
         let _ = one.end(); // or its holder has let go of it
     }
     let until = Instant::now() + TO_PART;
-    while !at_once && Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {
+    while !at_once && Instant::now() < until && sockets::unheard(FIRST).iter().any(is_its) {
         thread::sleep(TICK * 10);
     }
     Ok(())
@@ -1105,7 +1268,12 @@ pub fn run(errand: &Errand) -> Result<String> {
             given.as_deref(),
             but.as_deref(),
         )?)?),
-        Errand::Part { place, at_once } => part(place, *at_once).map(|()| String::new()),
+        Errand::Part {
+            place,
+            own,
+            at_once,
+        } => part(place, *own, *at_once).map(|()| String::new()),
+        Errand::Wrote { place } => Ok(serde_json::to_string(&wrote(place)?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {
@@ -1137,6 +1305,34 @@ mod tests {
         for wrong in ["0/2", "3/2", "1", "a/b"] {
             assert!(wrong.parse::<Part>().is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn who_leads_to_whom() {
+        let ways = "\
+Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT
+lo\t00000000\t00000000\t0001\t0\t0\t9\t00000000\t0\t0\t0
+eth0\t00000000\t0100400A\t0003\t0\t0\t0\t00000000\t0\t0\t0
+eth0\t0000400A\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0
+eth0\t0700400A\t0900400A\t0003\t0\t0\t0\tFFFFFFFF\t0\t0\t0
+";
+        let near = "\
+IP address       HW type     Flags       HW address            Mask     Device
+10.64.0.1        0x1         0x2         02:00:0a:40:00:01     *        eth0
+10.64.0.5        0x1         0x6         02:00:0a:40:00:05     *        eth0
+10.64.0.6        0x1         0x0         00:00:00:00:00:00     *        eth0
+10.64.0.9        0x1         0x2         02:00:0a:40:00:09     *        eth0
+";
+        let hops = Hops::read(ways, near);
+        let to = |d| hops.to(Ipv4Addr::new(10, 64, 0, d)).map(|hop| hop[5]);
+        assert_eq!(
+            hops.to(Ipv4Addr::new(9, 9, 9, 9)),
+            Some([2, 0, 10, 64, 0, 1])
+        );
+        assert_eq!(to(5), Some(5), "who is here is reached by himself");
+        assert_eq!(to(6), None, "he has not answered");
+        assert_eq!(to(7), Some(9), "the nearest way goes first");
+        assert_eq!(Hops::read("", "").to(Ipv4Addr::LOCALHOST), None);
     }
 
     #[test]

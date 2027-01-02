@@ -504,9 +504,10 @@ impl Goes {
 }
 
 /// Starts the original again. Whoever is connected to the copy from another machine
-/// still speaks to the original's address: its tap has the valve before it can say to
-/// them that it knows nothing of that. And what it begins itself is not to be taken for
-/// one of the copy's.
+/// still speaks to the original's address, and it is not to tell them that it knows nothing
+/// of that. So it is looked for its tap all the while, which gets the valve at once: that is
+/// there before the machine has booted. If it has said something by then all the same, that is
+/// said. And what it begins itself is not to be taken for one of the copy's.
 fn start(cut: &Cut, away: &Away) -> Result<()> {
     let (machine, worker) = (cut.machine.clone(), away.from.clone());
     let starts = move || {

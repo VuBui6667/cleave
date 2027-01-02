@@ -1,0 +1,868 @@
+=== f1f3a49, the program of release 0.2.3 with Virtax 0.1.30 and our change to it (patches/), on three runners
+=== Virtax's own tests, with the change (how often, and what cargo said)
+## cargo test -p virtax-cluster
+      1 test raft::machine::copies_tests::a_copy_that_ends_elsewhere_is_never_silent - should panic ... ok
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.13s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.48s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.72s
+      1 test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+      1 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.17s
+      1 test result: ok. 1266 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 568.38s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.57s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 547.18s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.00s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.33s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.75s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 66.53s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.63s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 82.67s
+      1 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 119.75s
+      1 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 66.15s
+      1 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.28s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.82s
+      1 test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 59.48s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.89s
+## cargo test -p virtax-control
+      1 test channels::tests::gone::a_call_to_a_worker_gone_silent_fails_within_seconds_and_the_next_is_answered ... ok
+      1 test machine::back_tests::a_worker_slow_to_answer_that_it_cannot_tell_is_not_settled_even_when_the_caller_says_silent ... ok
+      1 test machine::back_tests::a_worker_slow_to_say_it_does_not_run_the_machine_is_not_taken_as_silent ... ok
+      1 test machine::back_tests::a_worker_that_never_comes_up_is_silent_only_after_the_whole_patience ... ok
+      1 test machine::back_tests::a_worker_whose_program_comes_up_and_cannot_tell_is_not_settled_under_silent ... ok
+      1 test machine::back_tests::a_worker_whose_program_comes_up_during_a_silent_back_promises_and_is_not_taken_on_the_callers_word ... ok
+      1 test machine::back_tests::every_runs_control_sends_carries_its_applied_index_with_or_without_silent ... ok
+      1 test machine::silent_tests::a_silent_net_is_refused_until_every_node_knows_one_and_the_refusal_names_who_does_not ... ok
+      1 test operator::gone::a_command_to_a_control_node_gone_silent_ends_within_seconds ... ok
+      1 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      2 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+      2 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.06s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.90s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.66s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.45s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 333 filtered out; finished in 0.00s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.59s
+      1 test result: ok. 334 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.26s
+      1 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+      1 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.01s
+      1 test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 34.64s
+      1 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.29s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.21s
+## cargo test -p virtax-client
+      1 test a_leader_gone_silent_is_led_no_more ... ok
+      1 test a_node_gone_silent_is_called_no_more_and_another_answers ... ok
+      1 test one_silent_address_says_that_it_is_one_node ... ok
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.07s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+      1 test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+      1 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+## cargo test -p virtax-cli
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+      1 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+      1 test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.90s
+      1 test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+      1 test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.02s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+      1 test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s
+      1 test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.02s
+      1 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+      1 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+      1 test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+## cargo test -p virtax
+      1 test a_read_that_goes_silent_after_its_pieces_fails_as_its_connection_lost ... ok
+      2 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      3 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+      1 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+      1 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+      1 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+      1 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.61s
+      1 test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+      1 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+      5 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+      1 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+      4 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+      1 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+      1 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.21s
+      1 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+      2 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+      1 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+      1 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+## cargo test -p virtax-network
+      1 test a_silent_net_of_a_connected_network_says_nothing_to_it_either ... ignored, needs CAP_BPF: ./check runs it with sudo
+      1 test a_silent_net_says_nothing_to_its_own_network_either ... ignored, needs CAP_BPF: ./check runs it with sudo
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      4 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 137 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 16 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.00s
+      1 test result: ok. 40 passed; 0 failed; 154 ignored; 0 measured; 0 filtered out; finished in 0.23s
+## cargo test -p virtax-worker net
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+      1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+      1 test result: ok. 68 passed; 0 failed; 4 ignored; 0 measured; 1315 filtered out; finished in 11.21s
+## cargo clippy -p virtax-cluster -p virtax-control -p virtax-cli -p virtax-network --all-targets -- -D warnings
+## cargo fmt --all --check
+## sudo -n segments --ignored
+      1 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.18s
+## sudo -n answers --ignored
+      1 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.05s
+## sudo -n single_node_card --ignored
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+## sudo -n dhcp --ignored
+      1 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.91s
+## sudo -n programs --ignored
+      1 test a_silent_net_of_a_connected_network_says_nothing_to_it_either ... ok
+      1 test a_silent_net_says_nothing_to_its_own_network_either ... ok
+      1 test result: ok. 137 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 134.35s
+## sudo -n edge --ignored
+      1 test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+## sudo -n golden --ignored
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+## sudo -n loads --ignored
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+## sudo -n nodes --ignored
+      1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+## sudo -n virtax_network --ignored
+      1 test result: ok. 154 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 164.65s
+=== the changed programs are put into the place of the released ones, on each of the three runners, as on the first one
+here has another virtax-worker
+here has another virtax-control
+virtax-worker-1 has another virtax-worker
+virtax-ingress-0 has another virtax-ingress
+NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        192.168.77.2                                 638ce246be42c2d9  5-17
+ingress-0  ingress  x86-64        192.168.77.4  serving                alive   638ce246be42c2d9  5-17
+worker-0   worker   x86-64        192.168.77.1  serving     included   alive   638ce246be42c2d9  5-17
+worker-1   worker   x86-64        192.168.77.3  serving     included   alive   638ce246be42c2d9  5-17
+=== runner 1, 18:48 to 19:16: cleave 0.2.3, 82e8f84d4018
+## lab/silent.sh here-1
+    the neighbour has heard the machine 176 times
+    a copy with --egress eth0=none: he has heard it 397 times
+    a copy with --egress eth0=silent: it has said 600 things, and he has heard 0 of them ({"silent":true})
+    and after vx machine egress --none he hears it: 204 times in a second, the first 14 ms after the command began, which with a look at the clock took 31 ms
+here-1: OK the copy is silent until it may speak
+## TO=1 lab/silent.sh there-1
+    the neighbour has heard the machine 172 times
+    a copy with --egress eth0=none: he has heard it 397 times
+    a copy with --egress eth0=silent: it has said 596 things, and he has heard 0 of them ({"silent":true})
+    and after vx machine egress --none he hears it: 203 times in a second, the first 15 ms after the command began, which with a look at the clock took 29 ms
+there-1: OK the copy is silent until it may speak
+## lab/silent.sh here-2
+    the neighbour has heard the machine 176 times
+    a copy with --egress eth0=none: he has heard it 398 times
+    a copy with --egress eth0=silent: it has said 600 things, and he has heard 0 of them ({"silent":true})
+    and after vx machine egress --none he hears it: 203 times in a second, the first 16 ms after the command began, which with a look at the clock took 30 ms
+here-2: OK the copy is silent until it may speak
+## TO=1 lab/silent.sh there-2
+    the neighbour has heard the machine 173 times
+    a copy with --egress eth0=none: he has heard it 396 times
+    a copy with --egress eth0=silent: it has said 596 things, and he has heard 0 of them ({"silent":true})
+    and after vx machine egress --none he hears it: 203 times in a second, the first 15 ms after the command began, which with a look at the clock took 30 ms
+there-2: OK the copy is silent until it may speak
+## lab/silent.sh here-3
+    the neighbour has heard the machine 174 times
+    a copy with --egress eth0=none: he has heard it 395 times
+    a copy with --egress eth0=silent: it has said 595 things, and he has heard 0 of them ({"silent":true})
+    and after vx machine egress --none he hears it: 203 times in a second, the first 16 ms after the command began, which with a look at the clock took 31 ms
+here-3: OK the copy is silent until it may speak
+## TO=1 lab/silent.sh there-3
+    the neighbour has heard the machine 171 times
+    a copy with --egress eth0=none: he has heard it 397 times
+    a copy with --egress eth0=silent: it has said 597 things, and he has heard 0 of them ({"silent":true})
+    and after vx machine egress --none he hears it: 202 times in a second, the first 16 ms after the command began, which with a look at the clock took 31 ms
+there-3: OK the copy is silent until it may speak
+## TO=1 lab/split.sh sums-1 sums
+$ cleave split box-sums-1 --port 7000 --to worker-1
+       0.122 s  100 of 200 connections may leave
+       0.540 s  ready to hold
+       0.746 s  held: nobody speaks on 100 connections, the other 100 go on
+       1.419 s  given to the copy mch_9b28780661a9000258e8: 100 connections, held for 672 ms
+       2.431 s  the copy runs on worker-1
+       2.433 s  divided: whoever comes from now on goes to one of the two
+    it stays so until `cleave drain 1`, which removes the copy when nobody is connected to it
+    the copy is on worker-1
+    cut 1: owned by the copy, by the far way
+    10.64.0.3:7000: new ones go to the original and to [1]
+    the copy speaks to the outside
+    60 more came at once, and each was connected within 0.06 s
+    200 clients: 200 still connected, 200710 answers, 980 or more each, each with the right sum; the longest wait was 1.33 s
+    ok   everybody has got everything
+    60 clients: 60 still connected, 38491 answers, 632 or more each, each with the right sum; the longest wait was 0.23 s
+    ok   everybody has got everything
+    cut 1: the split of mch_e637a40a067f3e6fad36 stands, 126 connections at the copy mch_9b28780661a9000258e8; `cleave drain 1` ends it
+$ cleave drain 1
+       0.001 s  whoever comes from now on goes to the original
+       0.002 s  126 connections at the copy
+       2.009 s  2 connections at the copy
+       3.013 s  nobody at the copy
+      15.006 s  the copy is removed
+sums-1: OK
+## lab/replace.sh rows-1 rows
+$ cleave replace box-rows-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.229 s  10 of 10 connections may leave
+    server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+       8.783 s  ready to hold
+       9.007 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
+       9.525 s  given to the copy mch_4c9043f296fdbf8514e0: 10 connections, and 11 beside them with machines of the cluster, held for 563 ms
+       9.555 s  the copy runs on worker-1
+       9.564 s  led there directly: 21 connections
+       9.915 s  10 connections from outside need the original no more, nor 11 with other machines
+      10.215 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      22.233 s  it has started afresh
+      23.334 s  it is told to stop
+      23.535 s  it has stopped, and is started again
+      25.139 s  it runs, and is waited for
+      27.342 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    399 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 0.80 s; nobody was refused
+    port 48446: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.88 s while it divides
+    port 48468: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 48490: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 48460: whole, 350 pieces,  4.88 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.73 s while it divides
+    port 48500: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 48518: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 48474: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 48514: whole, 350 pieces,  4.89 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.88 s while it divides
+    port 33594: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 33580: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 33608: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 33606: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.88 pieces a second for each before, 4.86 after, 1.00 times as many; nobody waited longer than 0.91 s
+    8 were there when it began, and had everything 61.4 s after that, the last one 61.6 s
+    4 came later: the first piece after 0.3 s, then 4.86 a second for each
+    one transaction was open before, by process 64; it was when all was done, by process 64, for 28 s; and it ended by process 64: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1304 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 15 s after the last one
+rows-1: OK
+## APART=1 lab/replace.sh rows-apart-1 rows
+$ cleave replace box-rows-apart-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --worker "docker exec -i worker-1"
+       0.354 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+       6.041 s  ready to hold
+       6.236 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
+       6.764 s  given to the copy mch_2cb9df71e86d16a59a89: 10 connections, and 11 beside them with machines of the cluster, held for 572 ms
+       6.793 s  the copy runs on worker-1
+       6.803 s  led there directly: 21 connections
+       7.171 s  10 connections from outside need the original no more, nor 11 with other machines
+       7.572 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.390 s  it has started afresh
+      20.793 s  it is told to stop
+      20.994 s  it has stopped, and is started again
+      22.596 s  it runs, and is waited for
+      24.900 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    398 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 0.75 s; nobody was refused
+    port 44776: whole, 350 pieces,  4.85 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.66 s while it divides
+    port 44764: whole, 350 pieces,  4.85 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.74 s while it divides
+    port 44766: whole, 350 pieces,  4.85 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 44768: whole, 350 pieces,  4.87 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.73 s while it divides
+    port 44810: whole, 350 pieces,  4.87 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.71 s while it divides
+    port 44794: whole, 350 pieces,  4.87 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.65 s while it divides
+    port 44814: whole, 350 pieces,  4.86 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.65 s while it divides
+    port 44778: whole, 350 pieces,  4.87 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.87 s while it divides
+    port 48534: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 48526: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 48542: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 48530: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.86 pieces a second for each before, 4.86 after, 1.00 times as many; nobody waited longer than 0.89 s
+    8 were there when it began, and had everything 61.3 s after that, the last one 61.5 s
+    4 came later: the first piece after 0.2 s, then 4.87 a second for each
+    one transaction was open before, by process 73; it was when all was done, by process 73, for 26 s; and it ended by process 73: 200 1 after 70.0 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 9 processes for the first 8 when it began: they wrote 1376 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 13 s after the last one
+rows-apart-1: OK
+## lab/replace.sh rows-2 rows
+$ cleave replace box-rows-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.225 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+       5.791 s  ready to hold
+       5.998 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
+       6.548 s  given to the copy mch_8b9af76169bf4b999107: 9 connections, and 11 beside them with machines of the cluster, held for 589 ms
+       6.567 s  the copy runs on worker-1
+       6.576 s  led there directly: 21 connections
+       6.934 s  10 connections from outside need the original no more, nor 11 with other machines
+       7.234 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.255 s  it has started afresh
+      20.357 s  it is told to stop
+      20.557 s  it has stopped, and is started again
+      22.162 s  it runs, and is waited for
+      24.365 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    396 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.08 s; nobody was refused
+    port 38480: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.96 s while it divides
+    port 38468: whole, 350 pieces,  4.87 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.92 s while it divides
+    port 38472: whole, 350 pieces,  4.87 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.99 s while it divides
+    port 38492: whole, 350 pieces,  4.87 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.97 s while it divides
+    port 38504: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.96 s while it divides
+    port 38502: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.97 s while it divides
+    port 38524: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.95 s while it divides
+    port 38510: whole, 350 pieces,  4.88 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.98 s while it divides
+    port 38844: whole, 87 pieces,    -  pieces a second before,  4.81 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 38818: whole, 87 pieces,    -  pieces a second before,  4.81 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 38816: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 38804: whole, 87 pieces,    -  pieces a second before,  4.89 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.87 pieces a second for each before, 4.85 after, 1.00 times as many; nobody waited longer than 0.99 s
+    8 were there when it began, and had everything 61.3 s after that, the last one 61.4 s
+    4 came later: the first piece after 0.2 s, then 4.85 a second for each
+    one transaction was open before, by process 65; it was when all was done, by process 65, for 25 s; and it ended by process 65: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1399 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 12 s after the last one
+rows-2: OK
+## APART=1 lab/replace.sh rows-apart-2 rows
+$ cleave replace box-rows-apart-2 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --worker "docker exec -i worker-1"
+       0.343 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+       6.246 s  ready to hold
+       6.454 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+       7.006 s  given to the copy mch_db6c4275a5afe9978e87: 9 connections, and 11 beside them with machines of the cluster, held for 603 ms
+       7.029 s  the copy runs on worker-1
+       7.045 s  led there directly: 20 connections
+       7.399 s  9 connections from outside need the original no more, nor 11 with other machines
+       7.799 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.717 s  it has started afresh
+      21.019 s  it is told to stop
+      21.319 s  it has stopped, and is started again
+      22.922 s  it runs, and is waited for
+      27.528 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    398 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.11 s; nobody was refused
+    port 49236: whole, 350 pieces,  4.85 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 49234: whole, 350 pieces,  4.85 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.72 s while it divides
+    port 49244: whole, 350 pieces,  4.85 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.99 s while it divides
+    port 49238: whole, 350 pieces,  4.85 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.95 s while it divides
+    port 49222: whole, 350 pieces,  4.86 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.95 s while it divides
+    port 49216: whole, 350 pieces,  4.89 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.92 s while it divides
+    port 49200: whole, 350 pieces,  4.85 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.95 s while it divides
+    port 49196: whole, 350 pieces,  4.86 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.73 s while it divides
+    port 52128: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 52090: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 52102: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 52100: whole, 87 pieces,    -  pieces a second before,  4.86 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.86 pieces a second for each before, 4.86 after, 1.00 times as many; nobody waited longer than 0.99 s
+    8 were there when it began, and had everything 61.1 s after that, the last one 61.3 s
+    4 came later: the first piece after 0.2 s, then 4.86 a second for each
+    one transaction was open before, by process 66; it was when all was done, by process 66, for 29 s; and it ended by process 66: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1268 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 14 s after the last one
+rows-apart-2: OK
+## lab/replace.sh rows-3 rows
+$ cleave replace box-rows-3 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.227 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+       5.818 s  ready to hold
+       6.024 s  held: nobody speaks on 9 connections, and 11 beside them with machines of the cluster
+       6.598 s  given to the copy mch_1293d10692d0fa226361: 9 connections, and 11 beside them with machines of the cluster, held for 613 ms
+       6.615 s  the copy runs on worker-1
+       6.624 s  led there directly: 20 connections
+       7.019 s  9 connections from outside need the original no more, nor 11 with other machines
+       7.320 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.136 s  it has started afresh
+      20.438 s  it is told to stop
+      20.639 s  it has stopped, and is started again
+      22.243 s  it runs, and is waited for
+      24.547 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    397 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.05 s; nobody was refused
+    port 38708: whole, 350 pieces,  4.89 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 38734: whole, 350 pieces,  4.90 pieces a second before,  4.84 after, longest wait 0.21 s before, 0.90 s while it divides
+    port 38716: whole, 350 pieces,  4.89 pieces a second before,  4.85 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 38724: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 38768: whole, 350 pieces,  4.88 pieces a second before,  4.84 after, longest wait 0.21 s before, 0.93 s while it divides
+    port 38740: whole, 350 pieces,  4.89 pieces a second before,  4.84 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 38758: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 38742: whole, 350 pieces,  4.88 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.90 s while it divides
+    port 37708: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37710: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37728: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 37712: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.89 pieces a second for each before, 4.86 after, 0.99 times as many; nobody waited longer than 0.93 s
+    8 were there when it began, and had everything 61.2 s after that, the last one 61.4 s
+    4 came later: the first piece after 0.2 s, then 4.87 a second for each
+    one transaction was open before, by process 69; it was when all was done, by process 69, for 26 s; and it ended by process 69: 200 1 after 70.1 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1387 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 12 s after the last one
+rows-3: OK
+## APART=1 lab/replace.sh rows-apart-3 rows
+$ cleave replace box-rows-apart-3 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/" --worker "docker exec -i worker-1"
+       0.324 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.3:5432: that goes along, as it is
+       6.236 s  ready to hold
+       6.460 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
+       7.062 s  given to the copy mch_6f2ca028903a806f4129: 10 connections, and 11 beside them with machines of the cluster, held for 643 ms
+       7.079 s  the copy runs on worker-1
+       7.090 s  led there directly: 21 connections
+       7.485 s  10 connections from outside need the original no more, nor 11 with other machines
+       7.885 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      19.703 s  it has started afresh
+      21.008 s  it is told to stop
+      21.308 s  it has stopped, and is started again
+      22.811 s  it runs, and is waited for
+      25.115 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    399 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 0.84 s; nobody was refused
+    port 44792: whole, 350 pieces,  4.88 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.96 s while it divides
+    port 44824: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.90 s while it divides
+    port 44788: whole, 350 pieces,  4.90 pieces a second before,  4.88 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 44804: whole, 350 pieces,  4.88 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 44802: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.96 s while it divides
+    port 44810: whole, 350 pieces,  4.89 pieces a second before,  4.87 after, longest wait 0.21 s before, 0.89 s while it divides
+    port 44836: whole, 350 pieces,  4.89 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.90 s while it divides
+    port 44850: whole, 350 pieces,  4.90 pieces a second before,  4.86 after, longest wait 0.21 s before, 0.91 s while it divides
+    port 55972: whole, 87 pieces,    -  pieces a second before,  4.87 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 55986: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 56000: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 55984: whole, 87 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.89 pieces a second for each before, 4.87 after, 1.00 times as many; nobody waited longer than 0.96 s
+    8 were there when it began, and had everything 61.2 s after that, the last one 61.2 s
+    4 came later: the first piece after 0.2 s, then 4.87 a second for each
+    one transaction was open before, by process 69; it was when all was done, by process 69, for 26 s; and it ended by process 69: 200 1 after 70.0 s
+    the database has 3149 rows of 3149, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 1367 rows after it was done, and 0 rows of theirs came by another one
+    the copy has gone by itself, 14 s after the last one
+rows-apart-3: OK
+## lab/replace.sh ssh-1 shells
+$ cleave replace box-ssh-1 --port 22 --to worker-1 --edge "docker exec -i ingress-0" --new "echo VersionAddendum second >>/etc/ssh/sshd_config" --ready "pgrep sshd"
+       0.380 s  9 of 9 connections may leave
+      10.659 s  ready to hold
+      11.362 s  held: nobody speaks on 9 connections
+      12.902 s  given to the copy mch_f180b257032780848eeb: 9 connections, held for 1634 ms
+      12.943 s  the copy runs on worker-1
+      12.952 s  led there directly: 8 connections
+      13.849 s  8 connections from outside need the original no more
+      14.350 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      16.356 s  it has started afresh
+      17.457 s  it is told to stop
+      17.758 s  it has stopped, and is started again
+      19.361 s  it runs, and is waited for
+      21.564 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    352 came one after the other, and heard that it is SSH-2.0-OpenSSH_10.6, then SSH-2.0-OpenSSH_10.6 second
+    the longest that one of them waited was 2.20 s; nobody was refused
+    port 41648: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.17 s before, 3.70 s while it divides
+    port 41626: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.19 s before, 3.76 s while it divides
+    port 41704: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.18 s before, 3.61 s while it divides
+    port 41670: whole, 80 pieces,  0.86 pieces a second before,  0.90 after, longest wait 1.17 s before, 3.56 s while it divides
+    port 41690: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.16 s before, 3.55 s while it divides
+    port 41634: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.16 s before, 3.01 s while it divides
+    port 41680: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.19 s before, 3.53 s while it divides
+    port 41656: whole, 80 pieces,  0.87 pieces a second before,  0.90 after, longest wait 1.17 s before, 3.72 s while it divides
+    port 35196: whole, 20 pieces,    -  pieces a second before,  1.70 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 35200: whole, 20 pieces,    -  pieces a second before,  1.70 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 35172: whole, 20 pieces,    -  pieces a second before,  1.70 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 35180: whole, 20 pieces,    -  pieces a second before,  1.70 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 0.87 pieces a second for each before, 1.16 after, 1.34 times as many; nobody waited longer than 3.76 s
+    8 were there when it began, and had everything 81.7 s after that, the last one 81.9 s
+    4 came later: the first piece after 0.8 s, then 1.70 a second for each
+    the copy has gone by itself, 5 s after the last one
+ssh-1: OK
+## lab/replace.sh model-1 answers
+$ cleave replace box-model-1 --port 8080 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /SmolLM2-360M-Instruct-Q8_0.gguf /model" --ready "curl -sf http://127.0.0.1:8080/health"
+       0.416 s  8 of 8 connections may leave
+      18.074 s  a copy on worker-1 answers after 1.1 s, as one has shown that is gone again
+      18.182 s  ready to hold
+      18.438 s  held: nobody speaks on 8 connections
+      19.731 s  given to the copy mch_9bdaaab9b72367ec6815: 8 connections, held for 1358 ms
+      19.752 s  the copy runs on worker-1
+      19.767 s  led there directly: 8 connections
+      20.174 s  8 connections from outside need the original no more
+      20.475 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      23.993 s  it has started afresh
+      25.197 s  it is told to stop
+      35.713 s  it has stopped, and is started again
+      37.819 s  it runs, and is waited for
+      44.133 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    430 came one after the other, and heard that it is SmolLM2-135M-Instruct-Q8_0.gguf, then SmolLM2-360M-Instruct-Q8_0.gguf
+    the longest that one of them waited was 2.07 s; nobody was refused
+    port 51598: whole, 901 pieces, 16.27 pieces a second before,  6.15 after, longest wait 0.08 s before, 2.04 s while it divides
+    port 51564: whole, 901 pieces, 16.42 pieces a second before,  6.16 after, longest wait 0.08 s before, 1.85 s while it divides
+    port 51570: whole, 898 pieces, 16.27 pieces a second before,  6.10 after, longest wait 0.08 s before, 2.01 s while it divides
+    port 51584: whole, 901 pieces, 16.27 pieces a second before,  6.15 after, longest wait 0.08 s before, 2.04 s while it divides
+    port 51566: whole, 901 pieces, 16.27 pieces a second before,  6.15 after, longest wait 0.08 s before, 1.88 s while it divides
+    port 51610: whole, 901 pieces, 16.27 pieces a second before,  6.15 after, longest wait 0.08 s before, 2.04 s while it divides
+    port 51568: whole, 901 pieces, 16.27 pieces a second before,  6.15 after, longest wait 0.08 s before, 2.04 s while it divides
+    port 51600: whole, 901 pieces, 16.27 pieces a second before,  6.15 after, longest wait 0.08 s before, 2.07 s while it divides
+    port 53550: whole, 226 pieces,    -  pieces a second before, 11.35 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53544: whole, 226 pieces,    -  pieces a second before, 11.35 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53536: whole, 226 pieces,    -  pieces a second before, 11.54 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 53562: whole, 226 pieces,    -  pieces a second before, 11.54 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 16.29 pieces a second for each before, 7.91 after, 0.49 times as many; nobody waited longer than 2.07 s
+    8 were there when it began, and had everything 103.4 s after that, the last one 103.4 s
+    4 came later: the first piece after 0.6 s, then 11.44 a second for each
+    the copy has gone by itself, 9 s after the last one
+model-1: OK
+=== runner 2, 18:47 to 19:54: cleave 0.2.3, 82e8f84d4018
+## OF=rows REPLACE=1 APART=1 lab/long.sh rows-1 60
+    round 1: 16 went on with the copy, held for 591 ms; killed: second, after 21.83 s
+    minute 1: 16 are there, 84 have come, 2,711 rows; the longest wait of this minute 0.72 s
+    round 2: 16 went on with the copy, held for 596 ms; killed: all, after 21.73 s
+    minute 2: 16 are there, 150 have come, 5,365 rows; the longest wait of this minute 0.66 s
+    round 3: 16 went on with the copy, held for 573 ms; killed: command, after 0.09 s from the decision
+    round 4: nobody went on with the copy; killed: all, after 1.37 s
+    minute 3: 16 are there, 217 have come, 8,005 rows; the longest wait of this minute 0.66 s
+    round 5: 16 went on with the copy, held for 606 ms
+    minute 4: 16 are there, 295 have come, 10,789 rows; the longest wait of this minute 1.42 s
+    round 6: 16 went on with the copy, held for 729 ms; killed: command, after 0.64 s from the decision
+    minute 5: 16 are there, 363 have come, 13,722 rows; the longest wait of this minute 0.65 s
+    round 7: 16 went on with the copy, held for 588 ms; killed: second, after 29.93 s
+    round 8: nobody went on with the copy; killed: all, after 0.66 s
+    round 9: nobody went on with the copy; killed: command, after 0.94 s
+    round 10: nobody went on with the copy; killed: all, after 0.46 s
+    minute 6: 16 are there, 437 have come, 16,626 rows; the longest wait of this minute 1.44 s
+    round 11: 16 went on with the copy, held for 649 ms
+    round 12: nobody went on with the copy; killed: command, after 0.85 s
+    minute 7: 16 are there, 507 have come, 19,619 rows; the longest wait of this minute 0.24 s
+    round 13: 16 went on with the copy, held for 620 ms; killed: second, after 0.66 s from the decision
+    minute 8: 16 are there, 579 have come, 22,594 rows; the longest wait of this minute 0.67 s
+    round 14: nobody went on with the copy; killed: all, after 0.40 s
+    round 15: 16 went on with the copy, held for 597 ms; killed: command, after 20.53 s
+    minute 9: 16 are there, 651 have come, 25,286 rows; the longest wait of this minute 1.44 s
+    round 16: 16 went on with the copy, held for 651 ms; killed: all, after 0.32 s from the decision
+    minute 10: 16 are there, 727 have come, 28,441 rows; the longest wait of this minute 0.70 s
+    round 17: 16 went on with the copy, held for 601 ms
+    round 18: nobody went on with the copy; killed: command, after 0.26 s
+    minute 11: 16 are there, 794 have come, 31,321 rows; the longest wait of this minute 0.70 s
+    round 19: 16 went on with the copy, held for 633 ms; killed: second, after 10.74 s
+    minute 12: 16 are there, 865 have come, 34,260 rows; the longest wait of this minute 1.51 s
+    round 20: 16 went on with the copy, held for 677 ms; killed: all, after 0.63 s from the decision
+    round 21: nobody went on with the copy; killed: command, after 1.45 s
+    round 22: nobody went on with the copy; killed: all, after 0.85 s
+    minute 13: 16 are there, 938 have come, 36,947 rows; the longest wait of this minute 0.71 s
+    round 23: 16 went on with the copy, held for 619 ms
+    minute 14: 16 are there, 1,007 have come, 39,750 rows; the longest wait of this minute 1.48 s
+    round 24: 16 went on with the copy, held for 793 ms; killed: command, after 0.74 s from the decision
+    minute 15: 16 are there, 1,083 have come, 42,358 rows; the longest wait of this minute 0.70 s
+    round 25: 16 went on with the copy, held for 607 ms
+    round 26: nobody went on with the copy; killed: all, after 1.24 s
+    minute 16: 16 are there, 1,159 have come, 44,995 rows; the longest wait of this minute 0.71 s
+    round 27: 16 went on with the copy, held for 637 ms; killed: command, after 11.39 s
+    round 28: nobody went on with the copy; killed: all, after 0.88 s
+    minute 17: 16 are there, 1,236 have come, 48,158 rows; the longest wait of this minute 0.89 s
+    round 29: 16 went on with the copy, held for 656 ms
+    round 30: 16 went on with the copy, held for 643 ms; killed: command, after 18.03 s
+    minute 18: 16 are there, 1,313 have come, 50,972 rows; the longest wait of this minute 1.44 s
+    round 31: 16 went on with the copy, held for 646 ms
+    minute 19: 16 are there, 1,392 have come, 53,844 rows; the longest wait of this minute 1.46 s
+    round 32: 16 went on with the copy, held for 677 ms; killed: all, after 0.71 s from the decision
+    minute 20: 16 are there, 1,465 have come, 56,664 rows; the longest wait of this minute 0.74 s
+    round 33: 16 went on with the copy, held for 647 ms
+    round 34: nobody went on with the copy; killed: all, after 0.52 s
+    minute 21: 16 are there, 1,538 have come, 59,700 rows; the longest wait of this minute 0.21 s
+    round 35: 16 went on with the copy, held for 691 ms
+    round 36: nobody went on with the copy; killed: command, after 0.81 s
+    minute 22: 16 are there, 1,610 have come, 62,501 rows; the longest wait of this minute 1.52 s
+    minute 23: 16 are there, 1,678 have come, 64,969 rows; the longest wait of this minute 1.46 s
+    round 37: 16 went on with the copy, held for 684 ms; killed: second, after 0.54 s from the decision
+    round 38: nobody went on with the copy; killed: all, after 0.63 s
+    round 39: 16 went on with the copy, held for 671 ms; killed: command, after 0.50 s from the decision
+    minute 24: 16 are there, 1,747 have come, 67,827 rows; the longest wait of this minute 1.50 s
+    minute 25: 16 are there, 1,816 have come, 71,013 rows; the longest wait of this minute 1.50 s
+    round 40: 16 went on with the copy, held for 724 ms; killed: all, after 0.60 s from the decision
+    round 41: 16 went on with the copy, held for 668 ms
+    round 42: nobody went on with the copy; killed: command, after 1.45 s
+    minute 26: 16 are there, 1,890 have come, 73,859 rows; the longest wait of this minute 1.45 s
+    minute 27: 16 are there, 1,959 have come, 76,759 rows; the longest wait of this minute 1.57 s
+    round 43: 16 went on with the copy, held for 714 ms; killed: second, after 25.44 s
+    round 44: nobody went on with the copy; killed: all, after 1.08 s
+    minute 28: 16 are there, 2,026 have come, 79,771 rows; the longest wait of this minute 1.46 s
+    round 45: 16 went on with the copy, held for 659 ms; killed: command, after 17.52 s
+    minute 29: 16 are there, 2,091 have come, 82,343 rows; the longest wait of this minute 1.50 s
+    round 46: 16 went on with the copy, held for 706 ms; killed: all, after 18.94 s
+    minute 30: 16 are there, 2,165 have come, 85,403 rows; the longest wait of this minute 1.48 s
+    round 47: 16 went on with the copy, held for 639 ms
+    round 48: 16 went on with the copy, held for 642 ms; killed: command, after 7.37 s
+    minute 31: 16 are there, 2,238 have come, 88,227 rows; the longest wait of this minute 1.45 s
+    round 49: 16 went on with the copy, held for 731 ms; killed: second, after 0.30 s from the decision
+    minute 32: 16 are there, 2,312 have come, 91,119 rows; the longest wait of this minute 1.49 s
+    round 50: 16 went on with the copy, held for 697 ms; killed: all, after 14.97 s
+    minute 33: 16 are there, 2,385 have come, 94,113 rows; the longest wait of this minute 1.46 s
+    round 51: 16 went on with the copy, held for 725 ms; killed: command, after 0.50 s from the decision
+    round 52: nobody went on with the copy; killed: all, after 0.82 s
+    minute 34: 16 are there, 2,453 have come, 96,857 rows; the longest wait of this minute 1.47 s
+    round 53: 16 went on with the copy, held for 702 ms
+    minute 35: 16 are there, 2,532 have come, 99,527 rows; the longest wait of this minute 1.48 s
+    round 54: 16 went on with the copy, held for 674 ms; killed: command, after 0.67 s from the decision
+    minute 36: 16 are there, 2,604 have come, 102,359 rows; the longest wait of this minute 1.49 s
+    round 55: 16 went on with the copy, held for 712 ms; killed: second, after 0.39 s from the decision
+    round 56: nobody went on with the copy; killed: all, after 0.54 s
+    round 57: 16 went on with the copy, held for 759 ms; killed: command, after 5.74 s
+    minute 37: 16 are there, 2,678 have come, 105,334 rows; the longest wait of this minute 1.49 s
+    round 58: nobody went on with the copy; killed: all, after 0.06 s
+    minute 38: 16 are there, 2,751 have come, 108,407 rows; the longest wait of this minute 1.46 s
+    round 59: 16 went on with the copy, held for 890 ms
+    round 60: 16 went on with the copy, held for 686 ms; killed: command, after 12.14 s
+    minute 39: 16 are there, 2,827 have come, 111,174 rows; the longest wait of this minute 1.48 s
+    round 61: 16 went on with the copy, held for 762 ms; killed: second, after 0.32 s
+    minute 40: 16 are there, 2,892 have come, 114,117 rows; the longest wait of this minute 1.48 s
+    round 62: 16 went on with the copy, held for 772 ms; killed: all, after 0.70 s from the decision
+    round 63: nobody went on with the copy; killed: command, after 0.17 s
+    minute 41: 16 are there, 2,968 have come, 117,141 rows; the longest wait of this minute 0.15 s
+    round 64: nobody went on with the copy; killed: all, after 6.21 s
+    round 65: 16 went on with the copy, held for 762 ms
+    round 66: nobody went on with the copy; killed: command, after 5.70 s
+    minute 42: 16 are there, 3,050 have come, 119,831 rows; the longest wait of this minute 1.49 s
+    round 67: 16 went on with the copy, held for 713 ms; killed: second, after 0.50 s from the decision
+    minute 43: 16 are there, 3,118 have come, 122,643 rows; the longest wait of this minute 1.52 s
+    round 68: 16 went on with the copy, held for 689 ms; killed: all, after 23.70 s
+    minute 44: 16 are there, 3,191 have come, 125,583 rows; the longest wait of this minute 0.21 s
+    round 69: 16 went on with the copy, held for 707 ms; killed: command, after 0.73 s from the decision
+    minute 45: 16 are there, 3,260 have come, 128,347 rows; the longest wait of this minute 1.48 s
+    round 70: 16 went on with the copy, held for 706 ms; killed: all, after 18.18 s
+    minute 46: 16 are there, 3,335 have come, 131,166 rows; the longest wait of this minute 1.45 s
+    round 71: 16 went on with the copy, held for 744 ms
+    minute 47: 16 are there, 3,410 have come, 133,928 rows; the longest wait of this minute 1.51 s
+    round 72: 16 went on with the copy, held for 760 ms; killed: command, after 15.37 s
+    minute 48: 16 are there, 3,480 have come, 136,809 rows; the longest wait of this minute 1.51 s
+    round 73: 16 went on with the copy, held for 771 ms; killed: second, after 0.19 s from the decision
+    minute 49: 16 are there, 3,555 have come, 139,535 rows; the longest wait of this minute 1.51 s
+    round 74: 16 went on with the copy, held for 746 ms; killed: all, after 0.70 s from the decision
+    round 75: nobody went on with the copy; killed: command, after 6.75 s
+    round 76: nobody went on with the copy; killed: all, after 7.62 s
+    minute 50: 16 are there, 3,628 have come, 142,392 rows; the longest wait of this minute 1.48 s
+    round 77: 16 went on with the copy, held for 725 ms
+    round 78: nobody went on with the copy; killed: command, after 0.67 s
+    minute 51: 16 are there, 3,698 have come, 145,178 rows; the longest wait of this minute 1.56 s
+    round 79: 16 went on with the copy, held for 808 ms; killed: second, after 20.87 s
+    minute 52: 16 are there, 3,772 have come, 148,040 rows; the longest wait of this minute 1.50 s
+    round 80: 16 went on with the copy, held for 725 ms; killed: all, after 0.71 s from the decision
+    round 81: nobody went on with the copy; killed: command, after 0.46 s
+    minute 53: 16 are there, 3,841 have come, 150,712 rows; the longest wait of this minute 1.48 s
+    round 82: 16 went on with the copy, held for 853 ms; killed: all, after 0.57 s from the decision
+    minute 54: 16 are there, 3,910 have come, 153,333 rows; the longest wait of this minute 1.47 s
+    round 83: 16 went on with the copy, held for 702 ms
+    minute 55: 16 are there, 3,979 have come, 156,223 rows; the longest wait of this minute 1.25 s
+    round 84: 16 went on with the copy, held for 767 ms; killed: command, after 0.14 s from the decision
+    round 85: 16 went on with the copy, held for 804 ms; killed: second, after 0.21 s from the decision
+    minute 56: 16 are there, 4,047 have come, 158,684 rows; the longest wait of this minute 1.51 s
+    round 86: nobody went on with the copy; killed: all, after 1.05 s
+    round 87: 16 went on with the copy, held for 865 ms; killed: command, after 0.31 s from the decision
+    minute 57: 16 are there, 4,131 have come, 161,774 rows; the longest wait of this minute 1.44 s
+    round 88: 16 went on with the copy, held for 869 ms; killed: all, after 0.39 s from the decision
+    minute 58: 16 are there, 4,204 have come, 164,259 rows; the longest wait of this minute 1.50 s
+    round 89: 16 went on with the copy, held for 760 ms
+    round 90: nobody went on with the copy; killed: command, after 0.80 s
+    minute 59: 16 are there, 4,271 have come, 166,681 rows; the longest wait of this minute 1.45 s
+    minute 60: 7 are there, 4,341 have come, 169,518 rows; the longest wait of this minute 1.50 s
+    round 91: 16 went on with the copy, held for 760 ms; killed: second, after 1.25 s
+    64 versions of the server have answered, and nobody got an older one than somebody before him
+    4,341 clients in 60 minutes, 16 at a time: 169,524 rows, each of them said to be there, and nobody lost a connection; the longest wait was 1.57 s
+    the database has 169524 rows of 4341 clients, 0 of them twice, written by 64 versions of the server, by 1021 processes of the database; they are just those that somebody was told of
+    1 of these processes had a server that went by another port than it knew, and wrote 260 rows
+    in 0 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    91 rounds, in 73 of them the command was killed; 1008 clients went on with a copy, held for 573 to 890 ms, 702 in the middle
+rows-1: OK
+=== runner 3, 18:48 to 19:56: cleave 0.2.3, 82e8f84d4018
+## OF=rows REPLACE=1 LATE=1 EVERY=1 lab/long.sh rows-2 60
+ls: /var/lib/cleave: No such file or directory
+    round 1: nobody went on with the copy; killed: command, at: journal
+ls: /var/lib/cleave: No such file or directory
+    round 2: nobody went on with the copy; killed: all, at: journal
+    round 3: nobody went on with the copy; killed: command, at: ready
+    round 4: nobody went on with the copy; killed: all, at: ready
+    minute 1: 16 are there, 79 have come, 2,591 rows; the longest wait of this minute 0.24 s
+    round 5: nobody went on with the copy; killed: command, at: silent
+    round 6: nobody went on with the copy; killed: all, at: silent
+    round 7: nobody went on with the copy; killed: command, at: held
+    round 8: nobody went on with the copy; killed: all, at: held
+    minute 2: 16 are there, 152 have come, 5,275 rows; the longest wait of this minute 1.02 s
+    round 9: nobody went on with the copy; killed: command, at: captured
+    round 10: nobody went on with the copy; killed: all, at: captured
+    round 11: nobody went on with the copy; killed: command, at: created
+    minute 3: 16 are there, 227 have come, 8,170 rows; the longest wait of this minute 1.13 s
+    round 12: nobody went on with the copy; killed: all, at: created
+    round 13: nobody went on with the copy; killed: command, at: taught
+    minute 4: 16 are there, 306 have come, 10,822 rows; the longest wait of this minute 1.48 s
+    round 14: nobody went on with the copy; killed: all, at: taught
+    round 15: nobody went on with the copy; killed: command, at: checked
+    minute 5: 16 are there, 379 have come, 13,412 rows; the longest wait of this minute 1.46 s
+    round 16: nobody went on with the copy; killed: all, at: checked
+    minute 6: 16 are there, 448 have come, 16,058 rows; the longest wait of this minute 1.49 s
+    round 17: 16 went on with the copy, held for 679 ms; killed: command, at: given
+    minute 7: 16 are there, 524 have come, 19,058 rows; the longest wait of this minute 1.30 s
+    round 18: 16 went on with the copy, held for 592 ms; killed: all, at: given
+    minute 8: 16 are there, 590 have come, 21,795 rows; the longest wait of this minute 1.33 s
+    round 19: 16 went on with the copy, held for 578 ms; killed: command, at: speaks
+    minute 9: 16 are there, 666 have come, 24,619 rows; the longest wait of this minute 1.36 s
+    minute 10: 16 are there, 732 have come, 27,559 rows; the longest wait of this minute 0.29 s
+    round 20: 16 went on with the copy, held for 623 ms; killed: all, at: speaks
+    minute 11: 16 are there, 804 have come, 30,446 rows; the longest wait of this minute 1.33 s
+    round 21: 16 went on with the copy, held for 635 ms; killed: command, at: led
+    minute 12: 16 are there, 874 have come, 33,039 rows; the longest wait of this minute 1.39 s
+    round 22: 16 went on with the copy, held for 652 ms; killed: all, at: led
+    minute 13: 16 are there, 950 have come, 35,760 rows; the longest wait of this minute 0.24 s
+    minute 14: 16 are there, 1,021 have come, 38,259 rows; the longest wait of this minute 1.39 s
+    round 23: 16 went on with the copy, held for 582 ms; killed: command, at: direct
+    minute 15: 16 are there, 1,092 have come, 41,082 rows; the longest wait of this minute 1.32 s
+    round 24: 16 went on with the copy, held for 572 ms; killed: all, at: direct
+    minute 16: 16 are there, 1,167 have come, 43,738 rows; the longest wait of this minute 1.36 s
+    round 25: 16 went on with the copy, held for 610 ms; killed: second, at: left
+    minute 17: 16 are there, 1,235 have come, 46,286 rows; the longest wait of this minute 1.32 s
+    round 26: 16 went on with the copy, held for 595 ms; killed: all, at: left
+    minute 18: 16 are there, 1,307 have come, 49,118 rows; the longest wait of this minute 0.16 s
+    round 27: 16 went on with the copy, held for 543 ms; killed: second, at: stopped
+    minute 19: 16 are there, 1,377 have come, 52,072 rows; the longest wait of this minute 1.33 s
+    minute 20: 16 are there, 1,449 have come, 54,750 rows; the longest wait of this minute 1.31 s
+    round 28: 16 went on with the copy, held for 597 ms; killed: all, at: stopped
+    minute 21: 16 are there, 1,529 have come, 57,262 rows; the longest wait of this minute 1.43 s
+    round 29: 16 went on with the copy, held for 625 ms; killed: second, at: started
+    minute 22: 16 are there, 1,598 have come, 59,756 rows; the longest wait of this minute 1.34 s
+    round 30: 16 went on with the copy, held for 629 ms; killed: all, at: started
+    minute 23: 16 are there, 1,670 have come, 62,206 rows; the longest wait of this minute 0.20 s
+    minute 24: 16 are there, 1,743 have come, 64,804 rows; the longest wait of this minute 1.33 s
+    round 31: 16 went on with the copy, held for 603 ms; killed: second, at: guarded
+    minute 25: 16 are there, 1,813 have come, 67,345 rows; the longest wait of this minute 1.37 s
+    round 32: 16 went on with the copy, held for 609 ms; killed: all, at: guarded
+    minute 26: 16 are there, 1,882 have come, 69,755 rows; the longest wait of this minute 1.35 s
+    round 33: 16 went on with the copy, held for 626 ms; killed: second, at: new
+    minute 27: 16 are there, 1,955 have come, 72,551 rows; the longest wait of this minute 0.34 s
+    minute 28: 16 are there, 2,020 have come, 75,377 rows; the longest wait of this minute 1.43 s
+    round 34: 16 went on with the copy, held for 645 ms; killed: all, at: new
+    minute 29: 16 are there, 2,097 have come, 77,973 rows; the longest wait of this minute 0.77 s
+    round 35: 16 went on with the copy, held for 625 ms; killed: second, at: up
+    minute 30: 16 are there, 2,164 have come, 80,759 rows; the longest wait of this minute 1.48 s
+    minute 31: 16 are there, 2,239 have come, 83,448 rows; the longest wait of this minute 0.36 s
+    round 36: 16 went on with the copy, held for 695 ms; killed: all, at: up
+    round 37: nobody went on with the copy; killed: command, at: journal
+    round 38: nobody went on with the copy; killed: all, at: journal
+    round 39: nobody went on with the copy; killed: command, at: ready
+    round 40: nobody went on with the copy; killed: all, at: ready
+    minute 32: 16 are there, 2,311 have come, 86,449 rows; the longest wait of this minute 0.16 s
+    round 41: nobody went on with the copy; killed: command, at: silent
+    round 42: nobody went on with the copy; killed: all, at: silent
+    round 43: nobody went on with the copy; killed: command, at: held
+    round 44: nobody went on with the copy; killed: all, at: held
+    minute 33: 16 are there, 2,377 have come, 89,354 rows; the longest wait of this minute 1.08 s
+    round 45: nobody went on with the copy; killed: command, at: captured
+    round 46: nobody went on with the copy; killed: all, at: captured
+    round 47: nobody went on with the copy; killed: command, at: created
+    minute 34: 16 are there, 2,452 have come, 91,959 rows; the longest wait of this minute 1.16 s
+    minute 35: 16 are there, 2,517 have come, 94,822 rows; the longest wait of this minute 0.63 s
+    round 48: nobody went on with the copy; killed: all, at: created
+    round 49: nobody went on with the copy; killed: command, at: taught
+    minute 36: 16 are there, 2,600 have come, 97,367 rows; the longest wait of this minute 3.30 s
+    round 50: nobody went on with the copy; killed: all, at: taught
+    round 51: nobody went on with the copy; killed: command, at: checked
+    minute 37: 16 are there, 2,666 have come, 100,201 rows; the longest wait of this minute 1.51 s
+    round 52: nobody went on with the copy; killed: all, at: checked
+    minute 38: 16 are there, 2,741 have come, 102,914 rows; the longest wait of this minute 1.48 s
+    round 53: 16 went on with the copy, held for 649 ms; killed: command, at: given
+    minute 39: 16 are there, 2,813 have come, 105,570 rows; the longest wait of this minute 1.38 s
+    minute 40: 16 are there, 2,883 have come, 108,317 rows; the longest wait of this minute 0.14 s
+    round 54: 16 went on with the copy, held for 638 ms; killed: all, at: given
+    minute 41: 16 are there, 2,960 have come, 111,285 rows; the longest wait of this minute 1.48 s
+    round 55: 16 went on with the copy, held for 674 ms; killed: command, at: speaks
+    minute 42: 16 are there, 3,035 have come, 113,954 rows; the longest wait of this minute 1.34 s
+    round 56: 16 went on with the copy, held for 608 ms; killed: all, at: speaks
+    minute 43: 16 are there, 3,101 have come, 116,501 rows; the longest wait of this minute 1.36 s
+    round 57: 16 went on with the copy, held for 608 ms; killed: command, at: led
+    minute 44: 16 are there, 3,171 have come, 119,132 rows; the longest wait of this minute 0.74 s
+    minute 45: 16 are there, 3,240 have come, 121,697 rows; the longest wait of this minute 0.30 s
+    round 58: 16 went on with the copy, held for 616 ms; killed: all, at: led
+    minute 46: 16 are there, 3,316 have come, 124,444 rows; the longest wait of this minute 0.66 s
+    round 59: 16 went on with the copy, held for 611 ms; killed: command, at: direct
+    minute 47: 16 are there, 3,394 have come, 127,341 rows; the longest wait of this minute 1.49 s
+    round 60: 16 went on with the copy, held for 633 ms; killed: all, at: direct
+    minute 48: 16 are there, 3,464 have come, 129,825 rows; the longest wait of this minute 1.55 s
+    round 61: 16 went on with the copy, held for 656 ms; killed: second, at: left
+    minute 49: 16 are there, 3,541 have come, 132,464 rows; the longest wait of this minute 1.53 s
+    minute 50: 16 are there, 3,617 have come, 134,991 rows; the longest wait of this minute 0.12 s
+    round 62: 16 went on with the copy, held for 653 ms; killed: all, at: left
+    minute 51: 16 are there, 3,693 have come, 137,651 rows; the longest wait of this minute 1.48 s
+    round 63: 16 went on with the copy, held for 703 ms; killed: second, at: stopped
+    minute 52: 16 are there, 3,767 have come, 140,208 rows; the longest wait of this minute 1.52 s
+    round 64: 16 went on with the copy, held for 682 ms; killed: all, at: stopped
+    minute 53: 16 are there, 3,836 have come, 142,959 rows; the longest wait of this minute 1.48 s
+    round 65: 16 went on with the copy, held for 654 ms; killed: second, at: started
+    minute 54: 16 are there, 3,909 have come, 145,689 rows; the longest wait of this minute 1.01 s
+    minute 55: 16 are there, 3,987 have come, 148,601 rows; the longest wait of this minute 1.47 s
+    round 66: 16 went on with the copy, held for 713 ms; killed: all, at: started
+    minute 56: 16 are there, 4,060 have come, 151,227 rows; the longest wait of this minute 1.39 s
+    round 67: 16 went on with the copy, held for 642 ms; killed: second, at: guarded
+    minute 57: 16 are there, 4,133 have come, 154,140 rows; the longest wait of this minute 1.45 s
+    round 68: 16 went on with the copy, held for 697 ms; killed: all, at: guarded
+    minute 58: 16 are there, 4,201 have come, 156,990 rows; the longest wait of this minute 1.40 s
+    round 69: 16 went on with the copy, held for 633 ms; killed: second, at: new
+    minute 59: 16 are there, 4,270 have come, 159,873 rows; the longest wait of this minute 0.31 s
+    minute 60: 4 are there, 4,336 have come, 162,598 rows; the longest wait of this minute 1.50 s
+    39 versions of the server have answered, and nobody got an older one than somebody before him
+    4,336 clients in 60 minutes, 16 at a time: 162,602 rows, each of them said to be there, and nobody lost a connection; the longest wait was 3.30 s
+    round 70: 16 went on with the copy, held for 656 ms; killed: all, at: new
+    the database has 162602 rows of 4336 clients, 0 of them twice, written by 39 versions of the server, by 162602 processes of the database; they are just those that somebody was told of
+    0 of these processes had a server that went by another port than it knew, and wrote 0 rows
+    in 24 rounds it had begun something with the database just before its machine was copied, and that went along as well
+    0 times the database had no room for one more connection
+    70 rounds, in 70 of them the command was killed; 608 clients went on with a copy, held for 543 to 713 ms, 633 in the middle
+rows-2: OK

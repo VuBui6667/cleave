@@ -296,7 +296,7 @@ int edge_out(struct __sk_buff *skb)
 	// The valve at its tap lets it do that only once the copy has none there any more, and says so.
 	// Without that nobody has looked: Virtax may have started it where no valve is, or before one
 	// was there again.
-	if (with && !with->here && begins(headers)) {
+	if (with && !with->here && begins(headers) && headers->ip.id != THE_COPYS) {
 		with->begun = headers->tcp.seq;
 		with->again = headers->ip.id == NOBODY_ELSE ? IS_OVER : MAY_BE_OVER;
 	}

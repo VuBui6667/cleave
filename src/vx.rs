@@ -364,6 +364,16 @@ fn rule(rule: &Value) -> Result<String> {
     Ok(words.join(" "))
 }
 
+/// The disks of a machine.
+pub fn disks(machine: &str) -> Result<HashSet<String>> {
+    let machine = json(&["machine", "get", machine])?;
+    let all = machine["shape"]["devices"].as_array();
+    let all = all.context("no devices")?.iter();
+    Ok(all
+        .filter_map(|one| Some(one["disk"].as_str()?.to_owned()))
+        .collect())
+}
+
 /// Has all of a point brought to a worker, so that a machine starts there from it, and from a
 /// later one, as soon as where it was made. Virtax before 0.1.28 cannot.
 pub fn keep_on(point: &str, worker: &str, patience: Duration) -> Result<()> {

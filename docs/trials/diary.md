@@ -6,6 +6,97 @@ was, and what was changed. Most of it is from programs that had faults or that d
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
+Two faults were in release 0.2.5, and no trial with it had shown them. Release 0.2.6 is without them.
+
+- **With two ingress nodes it did not come to an end.** An address is served by one of them, and only that one is told
+  by Virtax where its public ports lead. Cleave waited at the other one as well, until that knew the copy's port, and
+  there it never does. So everybody was with the copy and was served, the command said that `the edge has not been
+  told`, and the original was not started again. It was so since release 0.2.2. All our trials had one ingress node. The
+  first with two ended like that in its seventeenth round, the first in which the command was not killed too early to
+  come so far.
+- **Somebody who hangs up, and begins again by the same port at once,** could be cut off by a copy that is made on the
+  original's worker, and then moves. It had to be within the milliseconds in which the copy is told of the ways of all
+  the others, an answer had to be lost, and the original had to say once more that it has hung up as well. Then the copy
+  answered him by its tap, and did not know the way by which he came. `tests/orders.py` has found it, when it got plays
+  with such a copy.
+
+Four faults were in release 0.2.4 and in those before it, and no trial had shown them. `tests/orders.py` found them,
+which runs the eBPF programs in every order in which things can happen. Release 0.2.5 is without them.
+
+- **Somebody begins just before everybody is held**, hears nothing, and says it again a second later. If that passed the
+  ingress node between the decision and the moment in which the node is told of him, it came to the copy by way of the
+  original's worker, and the copy took him for somebody new there. What he said next came directly, the copy knew nobody
+  who comes so, and broke it off. One such segment had to fall into some hundredths of a second.
+- **Something comes late by way of the original's worker** from somebody who already comes directly. The copy took that
+  for a sign that he is led by that way again, and answered by it. If that worker lost its power just then it was not
+  heard, and once the worker ran again its kernel, which knows nothing of him, could cut him off.
+- **The same word from that kernel** to somebody who had begun by that way, and came directly by then.
+- **The copy begins a connection with a database once more**, by way of the original's worker, as its first try was not
+  answered. The worker of the database took that for something that the original had begun itself, and sent the answer
+  there. If the original's worker had just lost its power it broke off the copy's connection.
+
+The last three need a power loss within a moment in which nobody would have noticed it otherwise.
+
+With release 0.2.5 somebody was cut off in three places. Two are as before: where the network was silent for long, [a
+little more often than with the one before](../replace.md#on-a-network-that-is-silent-for-long), and where the
+original's worker was ended while somebody still needed it. The third is the seventy-ninth, and what went wrong there is
+the lab's:
+
+- **`no: 360 get no answers any more`**, and up to 1,065, of 5,000 clients of a load balancer who all ask as fast as
+  they can. Nobody of them lost his connection, but one who came new did, in `balancer-5000-3`. The same without Cleave,
+  in the third part, ended with 30 and with 12 who got next to nothing any more, and with two who lost theirs. In all of
+  them the kernel counted more than a hundred thousand time-outs of TCP: the four processors of the runner have to carry
+  every packet four times through the same computer. More memory for TCP did not help. We take it for an overload, and
+  have not shown that Cleave has no part in it: with it there were more. Since then each asks twice a second, and all
+  5,000 got every answer.
+- **10,000 are too many even so.** The first such trial went well, and for some hours we wrote that it does. In four of
+  the six after it up to 127 were cut off, or up to 394 got no answers any more. In one of three without Cleave it was
+  163 and 258. We have not shown that Cleave has no part in it here either.
+- **HAProxy 3.2 ended at once** in the first try, which is in no log here. It wants a `/dev/null` where it runs, and our
+  script had not given it one. Then `replace` did what it should: whoever came went on getting the old one, and the
+  command said so.
+- **`nobody was killed at started`**, in the sixty-seventh: the script kills Cleave when it is at that step, and came
+  too late for it. Once more it did not.
+
+With release 0.2.4 it was as with the one before that: somebody was cut off only where the network was silent for long,
+and where the original's worker was ended while somebody still needed it. Beside that [the third version in a row was
+refused once](../replace.md#how-many-trials), in the sixty-seventh, and [the pool was full
+once](../replace.md#the-originals-server-loses-its-power), in the seventy-seventh.
+
+What follows is from the trials of what was to be release 0.2.3. They had the numbers sixty-seven to seventy-one and
+seventy-four, too, and [are in the history](https://github.com/VuBui6667/cleave/tree/3aa2982/docs/trials). These are not
+mended, or not explained:
+
+- **Seven clients were lost on a silent network**, in the seventy-fourth, and two without Cleave, who had more time and
+  were more. It is [half explained](../replace.md#on-a-network-that-is-silent-for-long): the time in which everybody is
+  held comes on top of such a silence. Nobody wrote down the segments of these seven.
+- **The original stays on the other worker**, in `rows-3` of the same. Virtax had started it there, and it did not get
+  back. Then `replace` has to be said there, and says so.
+- **Two whom the command does not count.** In `rows-5` of the seventieth 16 clients were connected, and the command said
+  of 14 that they need the original no more. The other two were cut off when the original's worker was ended in that
+  second, before the line that nobody needs it any more. That line comes later because of such clients: whoever begins
+  while the others are held, or until they are led, gets in by way of the original's worker, is not among those whom the
+  first line counts, and is led some seconds after them. We take the two for such. The log does not say when they had
+  begun.
+- **Led there, and cut off all the same**, in seven of the 30 times in the seventieth in which the worker was ended
+  between the decision and the line that those who were held need it no more. That is how it is made: the copy answers
+  somebody directly once it has heard him so. We had been about to write in the README that the original's worker is not
+  needed any more as soon as they are led, and that is wrong.
+- **27.7 s** for one of 34,574 clients on the bad network, in `rows-5` of the sixty-ninth, and 26.7 s or more for six
+  beside him. Everything of Cleave had been killed while they were held. The kernel gave them back after 11 s, and the
+  network was silent when they said it again. TCP waits twice as long each time.
+
+How the losses of the seventieth are counted was changed after those numbers had been seen. The ones with release 0.2.4
+are counted so from the beginning, and [docs/replace.md](../replace.md#the-originals-server-loses-its-power) has the
+other count as well.
+
+In those of release 0.2.2, which are in the tag `v0.2.2`, one was not mended yet:
+
+- **18.4 s** for one of 56,214 clients. It got its answer, and no row is wrong. It was a fault of ours, and
+  [docs/replace.md](../replace.md#again-and-again-and-killed-at-any-moment) says which. It may well be that of the 30 s
+  without a word below, too: what we mended there fitted, but it was never seen to happen. With release 0.2.3 nobody
+  waited longer than 1.7 s in the same trial, but where Cleave was killed while everybody was held.
+
 In the first two parts of the seventy-third three of 21 went wrong, on the last day before release 0.2.2. Two of them
 had the same settings: older copies stay while the next version comes, the server begins a new connection with its
 database at nearly any moment, and its machine has only a hundred ports for that.
@@ -67,7 +158,15 @@ address before it is decided that it has the clients. To tell it so is the next 
 left who could. Its clients went on meanwhile, and so did what its server had open with the database. But the server was
 just beginning more of that, and gave up before anybody came. We had written down that it waits then, and had not
 thought of a server that does not wait for so long. Now [the copy finds out by itself](../design.md#the-valve).
-`there_nobody_given` in `tests/split.py` plays it, and fails without that.
+`there_nobody_given` in `tests/split.py` plays it, and fails without that. We have also killed everything at just that
+step three times on each of three runners, with a server that begins another connection with its database at nearly any
+moment. Without the mend one of them told seventeen clients so. With it nobody was told.
+
+While we wrote that test its clients said nothing, and it went wrong in another way. The valve saw by whom a client is
+reached only when somebody spoke on his connection. If he and the server are both silent from the hold until the copy
+has something to say, that first word of it was sent to no address at all. Virtax led it on all the same when we tried,
+or had heard the original say something that came too late. Now [the machine tells](../design.md#the-valve) by whom it
+reaches each of them before anything is held.
 
 In the sixty-sixth, on a bad network, fifteen of the first twenty went wrong, by three faults of ours and one of the
 script's:

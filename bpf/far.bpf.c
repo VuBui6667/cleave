@@ -54,7 +54,14 @@ struct path {
 	__be16 way;
 	__u8 directly;
 	__u8 pad;
+	__u32 more;
+	__u64 last; // when he came directly for the last time
 };
+
+// What has been on its way for so long comes no more. Until then something that he said before he was
+// led here may still come by the way, and is no sign that he is led back: if the copy answered by that,
+// nobody would hear it once the original's worker is gone.
+#define TO_COME 1000000000ull
 
 struct {
 	__uint(type, BPF_MAP_TYPE_ARRAY);
@@ -79,6 +86,15 @@ struct {
 	__type(value, struct path);
 } WAYS SEC(".maps");
 
+// With whom the copy has begun something by its own address while not every worker knew where it
+// is: the other end, and the copy's port.
+struct {
+	__uint(type, BPF_MAP_TYPE_LRU_HASH);
+	__uint(max_entries, 4096);
+	__type(key, struct client);
+	__type(value, __u8);
+} BEGUN SEC(".maps");
+
 static __always_inline struct ends *ends(void)
 {
 	__u32 only = 0;
@@ -86,12 +102,24 @@ static __always_inline struct ends *ends(void)
 	return bpf_map_lookup_elem(&ENDS, &only);
 }
 
+// He has come by the way.
+static __always_inline void led_back(struct path *path)
+{
+	if (path->directly == DOES && bpf_ktime_get_ns() - path->last > TO_COME)
+		path->directly = MAY;
+}
+
 // From now on this way stands for this client, and for nobody before him.
 static __always_inline void learn(__be16 way, struct client *client)
 {
 	struct client *before = bpf_map_lookup_elem(&CLIENTS, &way);
-	struct path path = {.way = way}, *his;
+	struct path path = {.way = way}, *his = bpf_map_lookup_elem(&WAYS, client);
 
+	// He says once more that he begins, and may have been let come directly since the first time.
+	if (before && his && his->way == way && !__builtin_memcmp(before, client, sizeof(*client))) {
+		led_back(his);
+		return;
+	}
 	if (before) {
 		struct client old = *before;
 
@@ -116,6 +144,7 @@ static __always_inline int come_directly(struct __sk_buff *skb, struct headers *
 	if (headers->tcp.rst && !(flags_of(headers) & DECIDED))
 		return TCX_DROP;
 	path->directly = DOES;
+	path->last = bpf_ktime_get_ns();
 	between->heard = 1;
 	return other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ? TCX_DROP :
 													 TCX_NEXT;
@@ -168,8 +197,12 @@ int far_in(struct __sk_buff *skb)
 	if (!headers->tcp.rst)
 		between->heard = 1;
 	path = bpf_map_lookup_elem(&WAYS, &is);
-	if (path && path->directly == DOES)
-		path->directly = MAY;
+	if (path)
+		led_back(path);
+	// Whoever comes directly does not say that by the way. It is the original's kernel, which has started
+	// again and does not know what the copy still said to him by there.
+	if (path && path->directly == DOES && headers->tcp.rst)
+		return TCX_DROP;
 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), between->own, between->original) ||
 	    other_port(skb, offsetof(struct headers, tcp.source), way, is.port))
@@ -182,10 +215,20 @@ int far_in(struct __sk_buff *skb)
 // connection with that one, says so, and thereby breaks off what the copy has just begun.
 // So nothing of that kind is said at first by the copy's own address, and what has gone
 // astray is said again.
+//
+// But to whom it has begun something itself it is said. He may believe that he has a connection by
+// these very ports, with a machine that had the same address before and is gone: an earlier copy.
+// Only when that is broken off he listens to who begins now.
 static __always_inline int knows_nobody_yet(struct headers *headers, struct ends *between)
 {
-	return headers->ip.saddr == between->own && headers->tcp.rst && !headers->tcp.ack &&
-	       bpf_ktime_get_ns() < between->known;
+	struct client with = {.address = headers->ip.daddr, .port = headers->tcp.dest, .door = headers->tcp.source};
+	__u8 has = 1;
+
+	if (headers->ip.saddr != between->own || bpf_ktime_get_ns() >= between->known)
+		return 0;
+	if (begins(headers))
+		bpf_map_update_elem(&BEGUN, &with, &has, BPF_ANY);
+	return headers->tcp.rst && !headers->tcp.ack && !bpf_map_lookup_elem(&BEGUN, &with);
 }
 
 // The copy has this one until it is told of the ways, and that one looks after it as well.
@@ -259,7 +302,17 @@ int hush(struct __sk_buff *skb)
 	return is_plain(&says.ip, IPPROTO_ICMP) && says.type == ECHO_REPLY ? TCX_NEXT : TCX_DROP;
 }
 
-// Beside it from the same moment on. A copy on another worker is asked by the original's address
+// The copy is about to go, and what its server has with others is being ended, or they would believe
+// in it for hours. Its server may begin the same again at once, and nobody would hear the end of that.
+SEC("classifier")
+int last(struct __sk_buff *skb)
+{
+	struct headers *headers = segment(skb);
+
+	return headers && begins(headers) ? TCX_DROP : TCX_NEXT;
+}
+
+// Beside `hush` from the same moment on. A copy on another worker is asked by the original's address
 // whether it is reached. It has that address as well, so its kernel takes nothing that comes by
 // it, and the answer is given here. Nobody asks the original so.
 SEC("classifier")

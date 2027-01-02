@@ -155,10 +155,10 @@ index c8cbef3..1fed412 100644
              egress_word("eth0=deny 0.0.0.0/0 tcp 25"),
              Ok((net, EgressWord::Rule(_))) if net == "eth0"
 diff --git a/cli/tests/machine.rs b/cli/tests/machine.rs
-index 26650af..89419e6 100644
+index 417526a..31324f2 100644
 --- a/cli/tests/machine.rs
 +++ b/cli/tests/machine.rs
-@@ -1166,7 +1166,7 @@ fn egress_takes_exactly_one() {
+@@ -1171,7 +1171,7 @@ fn egress_takes_exactly_one() {
      assert_eq!(output.status.code(), Some(2));
      assert_eq!(
          text(&output.stderr),
@@ -167,7 +167,7 @@ index 26650af..89419e6 100644
      );
  }
  
-@@ -2468,7 +2468,7 @@ async fn egress_is_said_at_create_for_each_net_and_at_plug() {
+@@ -2500,7 +2500,7 @@ async fn egress_is_said_at_create_for_each_net_and_at_plug() {
          assert_eq!(output.status.code(), Some(2), "{}", text(&output.stderr));
          assert!(
              text(&output.stderr).starts_with(
@@ -177,10 +177,10 @@ index 26650af..89419e6 100644
              "{}",
              text(&output.stderr)
 diff --git a/client/src/shape.rs b/client/src/shape.rs
-index 419a419..b998da4 100644
+index d549bf4..d0c113e 100644
 --- a/client/src/shape.rs
 +++ b/client/src/shape.rs
-@@ -1766,6 +1766,10 @@ mod tests {
+@@ -1812,6 +1812,10 @@ mod tests {
              );
              assert_eq!(answer(&egress, "virtax.machine.Egress"), given);
          }
@@ -192,41 +192,41 @@ index 419a419..b998da4 100644
  
      #[test]
 diff --git a/cluster/src/lib.rs b/cluster/src/lib.rs
-index ec74155..42f7b2f 100644
+index 42f7b2f..5c49a9d 100644
 --- a/cluster/src/lib.rs
 +++ b/cluster/src/lib.rs
 @@ -1,7 +1,7 @@
  pub const BUILD: &str = env!("VIRTAX_CLUSTER_BUILD");
  
  /// The rules this build can apply changes by, oldest to newest.
--pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 15 };
-+pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 16 };
+-pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 16 };
++pub const APPLIES: proto::Applies = proto::Applies { from: 5, to: 17 };
  
  /// The rules `state` names; a state from before there were numbered rules
  /// names none, and is at the first.
 diff --git a/cluster/src/rules.rs b/cluster/src/rules.rs
-index 53b1746..9b00c65 100644
+index 8d4e686..7371ca0 100644
 --- a/cluster/src/rules.rs
 +++ b/cluster/src/rules.rs
-@@ -267,6 +267,23 @@ pub fn fifteenth_number(rules: u32) -> bool {
-     rules >= FIFTEENTH
+@@ -282,6 +282,23 @@ pub fn sixteenth_number(rules: u32) -> bool {
+     rules >= SIXTEENTH
  }
  
-+/// The sixteenth rules: a net can be silent. A worker of a build before reads
++/// The seventeenth rules: a net can be silent. A worker of a build before reads
 +/// such an egress as one that says nothing, which keeps the machine from the
 +/// outside and not from its own network, so nobody is told that a net is
 +/// silent before every worker can make it so.
-+pub const SIXTEENTH: u32 = 16;
++pub const SEVENTEENTH: u32 = 17;
 +
-+/// Whether `state` applies changes by the sixteenth rules or newer: only then
++/// Whether `state` applies changes by the seventeenth rules or newer: only then
 +/// can a net be silent.
-+pub fn sixteenth(state: &crate::state::State) -> bool {
-+    sixteenth_number(crate::rules_of(state))
++pub fn seventeenth(state: &crate::state::State) -> bool {
++    seventeenth_number(crate::rules_of(state))
 +}
 +
-+/// [`sixteenth`] for a number of rules that no state holds yet.
-+pub fn sixteenth_number(rules: u32) -> bool {
-+    rules >= SIXTEENTH
++/// [`seventeenth`] for a number of rules that no state holds yet.
++pub fn seventeenth_number(rules: u32) -> bool {
++    rules >= SEVENTEENTH
 +}
 +
  /// Whether a node whose build said `applies` can apply `rules`: one that
@@ -260,7 +260,7 @@ index 4bbde39..d57436d 100644
              read(&rules.rules)?;
              if virtax_machine::rules_counted(&rules.rules) > virtax_machine::MOST_RULES {
 diff --git a/control/bin/src/machine.rs b/control/bin/src/machine.rs
-index f9c97af..df28665 100644
+index f9c97af..691b7a6 100644
 --- a/control/bin/src/machine.rs
 +++ b/control/bin/src/machine.rs
 @@ -53,6 +53,41 @@ fn addresses(block: &str) -> Result<(Ipv4Addr, u32), Status> {
@@ -282,11 +282,11 @@ index f9c97af..df28665 100644
 +            Some(virtax_machine::proto::egress::Egress::Silent(_))
 +        )
 +    });
-+    if silent && !virtax_cluster::rules::sixteenth(state) {
++    if silent && !virtax_cluster::rules::seventeenth(state) {
 +        return Err(crate::api::rules_not_agreed(
 +            state,
 +            controls,
-+            virtax_cluster::rules::SIXTEENTH,
++            virtax_cluster::rules::SEVENTEENTH,
 +        ));
 +    }
 +    Ok(())
@@ -340,7 +340,7 @@ index f9c97af..df28665 100644
  mod capture_tests;
 diff --git a/control/bin/src/machine/silent_tests.rs b/control/bin/src/machine/silent_tests.rs
 new file mode 100644
-index 0000000..08882e8
+index 0000000..826f55d
 --- /dev/null
 +++ b/control/bin/src/machine/silent_tests.rs
 @@ -0,0 +1,72 @@
@@ -351,13 +351,13 @@ index 0000000..08882e8
 +use super::{egresses, silence_agreed};
 +
 +/// A cluster at `rules` with the control node ctl-0 and the worker w-new,
-+/// which can apply the sixteenth rules, and the worker w-old, which can not.
++/// which can apply the seventeenth rules, and the worker w-old, which can not.
 +fn at(rules: u32) -> virtax_cluster::state::State {
 +    let mut state = virtax_cluster::state::State::from(virtax_cluster::proto::State {
 +        rules,
 +        ..Default::default()
 +    });
-+    for (name, to) in [("w-new", 16), ("w-old", 15)] {
++    for (name, to) in [("w-new", 17), ("w-old", 16)] {
 +        let mut member = Member {
 +            node: Some(Learner {
 +                kind: Some(learner::Kind::Worker(Worker {
@@ -374,7 +374,7 @@ index 0000000..08882e8
 +    let _ = state.put::<ControlBuilds>(ControlBuild::new(String::from("ctl-0"), String::from("b")));
 +    let _ = state.put::<ControlApplies>(ControlApplied::new(
 +        String::from("ctl-0"),
-+        Applies { from: 5, to: 16 },
++        Applies { from: 5, to: 17 },
 +    ));
 +    state
 +}
@@ -398,33 +398,33 @@ index 0000000..08882e8
 +        net(egress::Egress::Everything(false)),
 +        net(egress::Egress::Silent(true)),
 +    ];
-+    let refused = silence_agreed(&at(15), &controls, egresses(&devices))
++    let refused = silence_agreed(&at(16), &controls, egresses(&devices))
 +        .expect_err("w-old lets a silent net speak to its own network");
 +    let expected = crate::failure::failure(
 +        tonic::Code::Unavailable,
 +        "the cluster's nodes do not all run a build that can do this yet",
 +        "virtax.control.machine.RulesNotAgreed",
 +        &virtax_control_api::machine::RulesNotAgreed {
-+            needs: 16,
-+            agreed: 15,
++            needs: 17,
++            agreed: 16,
 +            waits_for: vec![String::from("w-old")],
 +        },
 +    );
 +    assert_eq!(refused.code(), expected.code());
 +    assert_eq!(refused.message(), expected.message());
 +    assert_eq!(refused.details(), expected.details());
-+    silence_agreed(&at(16), &controls, egresses(&devices)).expect("every node knows one");
-+    silence_agreed(&at(15), &controls, egresses(&devices[..1])).expect("nothing here is silent");
++    silence_agreed(&at(17), &controls, egresses(&devices)).expect("every node knows one");
++    silence_agreed(&at(16), &controls, egresses(&devices[..1])).expect("nothing here is silent");
 +}
 diff --git a/machine/proto/virtax/machine/model.proto b/machine/proto/virtax/machine/model.proto
-index c4cfd62..ec052be 100644
+index c4cfd62..c94611f 100644
 --- a/machine/proto/virtax/machine/model.proto
 +++ b/machine/proto/virtax/machine/model.proto
 @@ -301,6 +301,9 @@ message Egress {
    oneof egress {
      bool everything = 1;
      Rules rules = 2;
-+    // From rules 16, and only ever true: nothing to anybody, the machines of
++    // From rules 17, and only ever true: nothing to anybody, the machines of
 +    // its own network among them. What is sent to the net still arrives.
 +    bool silent = 3;
    }
@@ -522,10 +522,10 @@ index 6eb90c9..72b19f3 100644
      let count = usize::from(egress.count);
      let mut at = 0;
 diff --git a/worker/ebpf/src/machine.rs b/worker/ebpf/src/machine.rs
-index 608ef91..7437316 100644
+index f710823..143f879 100644
 --- a/worker/ebpf/src/machine.rs
 +++ b/worker/ebpf/src/machine.rs
-@@ -126,6 +126,9 @@ fn route(
+@@ -129,6 +129,9 @@ fn route(
      if !same(&source, &own) || !same(&sender_hardware, &hardware(own)) {
          return Decision::Drop(Reason::Spoofed);
      }
@@ -588,10 +588,10 @@ index d4224b9..1f92772 100644
      /// Rules of which the one at `rule`, counted from 0, cannot be read:
      /// the net lets nothing out rather than carry out a part of them.
 diff --git a/worker/network/src/network.rs b/worker/network/src/network.rs
-index 89bcca6..cc3254a 100644
+index df46404..5767ee0 100644
 --- a/worker/network/src/network.rs
 +++ b/worker/network/src/network.rs
-@@ -1728,6 +1728,9 @@ impl Network {
+@@ -1763,6 +1763,9 @@ impl Network {
              .map(|address| (address.octets(), 1))
              .collect();
          self.forget_the_hosts_tracking(&routes.nets, &routes.held, &mut nets);
@@ -601,7 +601,7 @@ index 89bcca6..cc3254a 100644
          bring(&mut self.ebpf, names::NETS, &nets, entries::replaces)?;
          let own: Vec<NetRoute> = routes
              .nets
-@@ -1831,7 +1834,6 @@ impl Network {
+@@ -1866,7 +1869,6 @@ impl Network {
          {
              warn!(path = %path.display(), error = %error, "the last owner of each address is not kept for the next start: a change of owner while the program is not running would not be seen then");
          }
@@ -609,7 +609,7 @@ index 89bcca6..cc3254a 100644
          bring(&mut self.ebpf, names::HOSTS, &hosts, entries::always)?;
          bring(
              &mut self.ebpf,
-@@ -1958,18 +1960,19 @@ impl Network {
+@@ -1993,18 +1995,19 @@ impl Network {
              // The scopes before their nets: a net of a scope not yet known
              // is dropped as of no scope, by what comes from the fabric for it.
              bring(&mut self.ebpf, names::SCOPES, &scopes, entries::always)?;
