@@ -6,8 +6,8 @@
 # system of its own, and a copy of its own of Virtax's kernel module, so that no
 # byte of a machine's memory gets from one worker to the other but by the pool
 # or the network. The pool is one for both, which the host serves over NVMe/TCP.
-# One more container is the ingress node, by which clients from outside come in. With LAB_INGRESS=2 there are two of them, and both
-# have the public address, as behind a router that gives each connection to one of them: lab/outside.sh is that router.
+# One more container is the ingress node, by which clients from outside come in. With LAB_INGRESS=2 there are two of them, each
+# with a public address of its own, and a machine has a public port at both: see outside.sh.
 # For a host that is thrown away afterwards, and for no other: see below.
 set -euo pipefail
 [ "${THROWAWAY:-}" = yes ] || {
@@ -102,12 +102,12 @@ if [ "$WORKERS" = 2 ]; then
     host worker-1 192.168.77.3 'for one in control memory storage; do mknod -m 600 /dev/virtax-$one c $(tr : " " </sys/class/misc/virtax1-$one/dev); done'
     # Virtax wants the ingress node apart from the workers.
     known virtax-ingress-0 192.168.77.4 lab
-    host ingress-0 192.168.77.4 "$([ "${LAB_INGRESS:-1}" = 1 ] || echo "ip addr add 203.0.113.1/32 dev lo")"
-    DOORS=(ingress-0) PUBLIC=192.168.77.4
+    host ingress-0 192.168.77.4 ""
+    DOORS=(ingress-0)
     [ "${LAB_INGRESS:-1}" = 1 ] || {
-        DOORS+=(ingress-1) PUBLIC=203.0.113.1
+        DOORS+=(ingress-1)
         known virtax-ingress-1 192.168.77.5 lab
-        host ingress-1 192.168.77.5 "ip addr add 203.0.113.1/32 dev lo"
+        host ingress-1 192.168.77.5 ""
     }
 
     step "a pool for both, over NVMe/TCP"
@@ -185,9 +185,9 @@ TOML
 [[cluster.ranges]]
 name = "ports"
 use = "ports"
-blocks = ["$PUBLIC/32"]
+blocks = [$(for one in "${DOORS[@]}"; do printf '"192.168.77.%s/32", ' $((4 + ${one#ingress-})); done)]
 only = [{ from = 30000, to = 32767 }]
-$(for one in "${DOORS[@]}"; do printf '%s\n' "" "[[ingress]]" "name = \"$one\"" "ssh = \"virtax-$one\"" "at = \"192.168.77.$((4 + ${one#ingress-}))\"" "addresses = [\"$PUBLIC\"]" 'edge = ["eth0"]'; done)
+$(for one in "${DOORS[@]}"; do printf '%s\n' "" "[[ingress]]" "name = \"$one\"" "ssh = \"virtax-$one\"" "at = \"192.168.77.$((4 + ${one#ingress-}))\"" "addresses = [\"192.168.77.$((4 + ${one#ingress-}))\"]" 'edge = ["eth0"]'; done)
 
 [cluster.worker.storage.target]
 paths = ["192.168.77.1:4420"]

@@ -10,9 +10,13 @@ WHO=${3:-outside}
 NET=(); ! docker network inspect lab >/dev/null 2>&1 || NET=(--network lab --ip "192.168.77.${5:-50}")
 docker inspect "$WHO" >/dev/null 2>&1 ||
     docker run -d --name "$WHO" "${NET[@]}" "${4:-docker.io/library/python:3-alpine}" sleep 1000000 >/dev/null 2>&1
-# Both ingress nodes have the public address: each connection goes by one of them, and stays with it.
-! docker inspect ingress-1 >/dev/null 2>&1 || sudo nsenter -t "$(docker inspect -f '{{.State.Pid}}' "$WHO")" -n sh -c 'echo 1 >/proc/sys/net/ipv4/fib_multipath_hash_policy
-    ip route replace 203.0.113.1/32 nexthop via 192.168.77.4 nexthop via 192.168.77.5'
-door() { vx port list --json | jq -r --arg to "$1-$2" '.ports[] | select(.name == $to) | "\(.address) \(.port)"'; }
-[ -n "$(door "$1" "$2")" ] || vx port allocate ports tcp --to "$1:eth0:$2" --name "$1-$2" >/dev/null
-door "$1" "$2"
+door() { vx port list --json | jq -r --arg to "$1" '.ports[] | select(.name == $to) | "\(.address) \(.port)"'; }
+opens() { [ -n "$(door "$1")" ] || vx port allocate ports tcp --to "$2" --name "$1" "${@:3}" >/dev/null; }
+# An address is served by one ingress node. If there are two, the machine has a public port at each of them, and a comma is
+# between the two that are said.
+if docker inspect ingress-1 >/dev/null 2>&1; then
+    opens "$1-$2" "$1:eth0:$2" --address 192.168.77.4; opens "$1-$2-too" "$1:eth0:$2" --address 192.168.77.5
+    echo "$(door "$1-$2"),$(door "$1-$2-too")"
+else
+    opens "$1-$2" "$1:eth0:$2"; door "$1-$2"
+fi

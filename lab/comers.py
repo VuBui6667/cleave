@@ -23,7 +23,7 @@ got before he came, and the same for as long as he stays.
 import collections, hashlib, http.client, json, random, re, selectors, socket, struct, sys, threading, time
 
 KIND, ADDRESS, MINUTES, MANY = sys.argv[1], sys.argv[2], float(sys.argv[3]), int(sys.argv[4])
-HOST, _, DOOR = ADDRESS.partition(":")  # from outside one comes by another port than the server's own
+DOORS = [one.partition(":")[::2] for one in ADDRESS.split(",")]  # from outside one comes by another port than the server's own
 PATIENCE = 70 if "patient" in sys.argv[6:] else 30  # who waits longer than that for a connection or an answer has lost it
 came = left = answers = 0
 longest, waited, wrong = 0.0, 0.0, []
@@ -75,11 +75,12 @@ class Visit:
 
 def fetch(visit, until):
     global answers
-    line = http.client.HTTPConnection(HOST, timeout=PATIENCE)
+    host, door = random.choice(DOORS)
+    line = http.client.HTTPConnection(host, timeout=PATIENCE)
     line.sock = socket.socket()
     line.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 15)  # little waits here: a silence shall be heard
     line.sock.settimeout(PATIENCE)
-    line.sock.connect((HOST, int(DOOR or 80)))
+    line.sock.connect((host, int(door or 80)))
     visit.tell(by=line.sock.getsockname()[1])
     due = time.monotonic()
     while True:
@@ -118,7 +119,8 @@ def ask(visit, until):
 def put(visit, until):
     """Whoever is told that a row is there finds it there at the end, and once."""
     global answers, newest
-    line = http.client.HTTPConnection(HOST, int(DOOR or 3000), timeout=PATIENCE)
+    host, door = random.choice(DOORS)
+    line = http.client.HTTPConnection(host, int(door or 3000), timeout=PATIENCE)
     oldest, version, row = newest, None, 0  # before he asks for a connection: on a bad network it takes some seconds
     line.connect()
     line.auto_open = 0  # who is cut off does not come again
@@ -201,7 +203,8 @@ class Comer:
         came += 1
         self.sock = socket.socket()
         self.sock.setblocking(False)
-        self.sock.connect_ex((HOST, int(DOOR or PORT)))
+        host, door = random.choice(DOORS)
+        self.sock.connect_ex((host, int(door or PORT)))
         self.oldest, self.version = newest, None
         self.until, self.last = min(now + random.uniform(5, 60), END), now
         self.sent, self.total, self.ahead, self.got, self.unsaid = 0, 0, [], b"", b""
