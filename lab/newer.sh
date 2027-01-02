@@ -19,6 +19,8 @@ sed -i 's/virtax_host/virtax_host1/g' Kbuild
 sed -i 's/"virtax-\(control\|memory\|storage\)"/"virtax1-\1"/' c/*.c
 make >"$PLACE/make.log" 2>&1
 docker cp -q virtax_host1.ko worker-1:/root/virtax_host1.ko
+# The module that the installer finds loaded there is the first worker's, and it wants to know whose file that is.
+docker cp -q "$PLACE/$PACKAGE" worker-1:/root/; docker exec worker-1 sh -c "dpkg -i /root/$PACKAGE" >"$PLACE/dpkg.log" 2>&1
 docker exec -i worker-1 sh -c 'cat >/root/its-module && chmod +x /root/its-module' <<'IT'
 #!/bin/sh -e
 [ -e /root/virtax_host1.ko ] && [ -d "/usr/src/virtax-host-NEW" ] || exit 0
