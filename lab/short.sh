@@ -2,8 +2,8 @@
 # Every short trial there is, shared out over fourteen hosts that each have a Virtax of their own, with two workers and an
 # ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 14. One after the other
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
-# 15 measures what a packet costs, and 16 to 20 are the trials of a load balancer: these only if they are asked for,
-# with -f numbers=16,17,18,19,20
+# 15 measures what a packet costs, and 16 to 23 are the trials of a load balancer: these only if they are asked for,
+# with -f numbers=16,17,18,19,20,21,22,23
 set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
@@ -75,7 +75,8 @@ case $N in
     t "FRONT=1 PACE=2 WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=180 MANY=5000 MEMORY=1G ./split.sh balancer-alone-1 sums"
     t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-10000-1 sums"
     for n in 1 2 3; do t "PACE=2 $REPLACES EACH=180 MANY=5000 MEMORY=1G ./split.sh paced-5000-$n sums"; done ;;
-21 | 22 | 23) # again with 10,000
+21 | 22 | 23) # again with 10,000, and first with nothing replaced
+    t "FRONT=1 PACE=2 WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-alone-10000-$((N - 20)) sums"
     for n in 2 3; do t "FRONT=1 PACE=2 $REPLACES EACH=180 MANY=10000 MEMORY=1G ./split.sh balancer-10000-$(((N - 21) * 2 + n)) sums"; done ;;
 esac
 exit $BAD
