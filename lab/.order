@@ -1,1 +1,11 @@
-. ~/virtax/env; vx node list; cd ~/virtax; ./virtax-install up --help | head -60; docker exec worker-1 systemctl list-units 'virtax*' --no-pager | cat; docker exec worker-1 systemctl cat virtax-worker --no-pager | head -60; lsmod | grep virtax; docker exec worker-1 ls -l /dev | grep virtax; free -m | head -2; nproc
+cd lab; . ~/virtax/env; cp ../lab/clean.sh /dev/null
+( cd .. ; cargo build --release 2>&1 | tail -1; sudo install target/x86_64-unknown-linux-musl/release/cleave /usr/local/bin/cleave; cleave --version )
+d=$(vx disk from-image docker.io/library/python:3-alpine --name probe --json | jq -r .id); vx disk wait $d >/dev/null
+m=$(vx machine create $d --name probe --cpus 1 --memory 512M --wait --json --command sh -- -c 'while :; do sleep 1; done' | jq -r .id)
+k() { vx machine exec --no-terminal $m -- sh -c 'uname -a; sha256sum /sys/kernel/notes | cut -c1-16; ls /proc/config.gz /sys/kernel/btf/vmlinux 2>&1; cut -d" " -f1 /proc/uptime; wc -l </proc/kallsyms; cat /proc/version'; }
+k; vx machine get $m --json | jq -c '{node, state}'
+sha256sum /usr/share/virtax/guest/bzImage
+time ./newer.sh 0.1.26
+k; vx machine get $m --json | jq -c '{node, state}'
+sha256sum /usr/share/virtax/guest/bzImage
+vx machine stop $m; vx machine wait $m stopped; vx machine start $m; sleep 6; k
