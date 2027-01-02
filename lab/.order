@@ -1,7 +1,1 @@
-. ~/virtax/env; cd lab
-m=$(vx machine list --json | jq -r '.machines[]|select(.name=="probe").id')
-time ./newer.sh 0.1.26
-. ~/virtax/env; docker exec worker-1 journalctl -u virtax-storage -u virtax-worker --no-pager -n 12 | cut -c1-250; tail -5 ~/worker-1/0.1.26/dpkg.log
-docker exec worker-1 sh -c 'cat /sys/module/virtax_host1/srcversion; ls -l /dev/virtax*'; vx version; vx machine move --help | head -5
-time vx machine move $m --to worker-1 --wait; vx machine exec --no-terminal $m -- sh -c 'sha256sum /sys/kernel/notes | cut -c1-16; cut -d" " -f1 /proc/uptime'
-vx machine stop $m >/dev/null; vx machine wait $m stopped; vx machine remove $m --disks all
+echo bye
