@@ -2,8 +2,8 @@
 # Every short trial there is, shared out over fourteen hosts that each have a Virtax of their own, with two workers and an
 # ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 14. One after the other
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
-# 15 measures what a packet costs, and 16 to 18 are the trials of a load balancer: these only if they are asked for,
-# with -f numbers=16,17,18
+# 15 measures what a packet costs, and 16 to 19 are the trials of a load balancer: these only if they are asked for,
+# with -f numbers=16,17,18,19
 set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
@@ -63,6 +63,12 @@ case $N in
 15) for n in 1 2 3; do t "./cost.sh cost-$n"; done ;; # what a packet costs. Only if it is asked for: this is no trial of Cleave
 16 | 17 | 18) # the load balancer itself. Only if it is asked for, for it came after the others
     M=$((N - 15)); t "./replace.sh front-$M fronts"; t "WITHOUT=1 ./replace.sh front-without-$M fronts"; t "MANY=100 ./replace.sh front-many-$M fronts"
+    # The same with a balancer that knows nothing but TCP, and with our own clients, who check every answer: 1,000, and then 5,000
+    t "FRONT=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$M sums"
+    t "FRONT=1 $REPLACES EACH=240 MANY=5000 MEMORY=1G ./split.sh balancer-5000-$M sums"
     [ $N != 16 ] || { t "cd .. && ./try.sh"; t "cd .. && TO=1 ./try.sh terminal"; } ;;
+19) # and with the command killed at a step, or whoever stays with it
+    for step in held checked given direct; do t "FRONT=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$step sums $step"; done
+    for step in new started; do t "FRONT=1 AFTER=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$step sums $step"; done ;;
 esac
 exit $BAD

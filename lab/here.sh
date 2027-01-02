@@ -17,6 +17,17 @@ run() { local m=$1; shift; vx machine exec --no-terminal "$m" -- "$@"; }
 give() { vx machine exec --no-terminal --input "$1" -- sh -c "cat >$2"; }
 network() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .network'; }
 address() { vx machine get "$1" --json | jq -r '.shape.devices[] | select(.kind == "net") | .address'; }
+# A machine with HAProxy, in two versions, each with everything else that is in its image: /front says which of them runs.
+FRONTS='until [ -e /ready ]; do sleep 0.1; done
+    export FRONT=$(chroot /front /usr/local/sbin/haproxy -v | sed -n "s/^HAProxy version \([0-9.]*\).*/\1/p"); exec chroot /front /usr/local/sbin/haproxy -f /front.cfg'
+haproxy() { # machine, version: its configuration is what is said to this
+    local it where=/haproxy-$2
+    give "$1" $where.cfg || return
+    [ -s "$LAB/haproxy-$2.tar" ] || { it=$(docker create "haproxy:$2-alpine") && docker export "$it" >"$LAB/haproxy-$2.tar"; docker rm "$it"; } >/dev/null
+    give "$1" $where.tar <"$LAB/haproxy-$2.tar" || return
+    # 3.2 does not start without a /dev/null.
+    run "$1" sh -c "mkdir $where && tar -xf $where.tar -C $where && rm $where.tar && mv $where.cfg $where/front.cfg && mkdir -p $where/dev && { [ -e $where/dev/null ] || mknod -m 666 $where/dev/null c 1 3; }"
+}
 # Cleave works on the worker's network, and root knows neither where vx
 # is nor the key.
 CLEAVE_VX=$(command -v vx); export CLEAVE_VX
