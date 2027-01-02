@@ -118,6 +118,7 @@ def full(id, one):
 match kind, what:
     case "node", "list":
         edge = [{"id": "nod_9", "name": "ingress-0", "kind": "ingress", "at": "10.7.0.1"}] * os.path.exists(here("edge"))
+        edge += [{"id": "nod_8", "name": "ingress-1", "kind": "ingress", "at": "10.7.1.1"}] * os.path.exists(here("other-edge"))
         workers = [{"id": f"nod_{1 + at}", "name": f"worker-{at}", "kind": "worker", "at": one} for at, one in enumerate(("10.9.0.1", "10.5.0.1"))]
         print(json.dumps({"members": [*workers, *edge]}))
     case "machine", "list":

@@ -23,7 +23,7 @@ on:
         description: Another release of Virtax than the one that lab/up.sh takes, as in 0.1.28
         default: ""
       ingress:
-        description: 2 for a cluster with two ingress nodes that have the public address both
+        description: 2 for a cluster with two ingress nodes, each with a public address of its own
         default: "1"
 permissions:
   contents: read

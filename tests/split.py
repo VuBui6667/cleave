@@ -916,6 +916,23 @@ def edge():
     return clients
 
 
+def other_edge():
+    """Another ingress node, which does not serve that address, and knows none of its public ports. Gives how to run something
+    there."""
+    node = subprocess.Popen(["unshare", "--net", "--mount", "--propagation", "private", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    wait(lambda: os.stat(f"/proc/{node.pid}/ns/net").st_ino != os.stat("/proc/self/ns/net").st_ino)
+    wait(lambda: open(f"/proc/{node.pid}/comm").read() == "sleep\n")
+    there = ["nsenter", "--target", str(node.pid), "--net", "--mount", "--"]
+    for kind, where in (("sysfs", "/sys"), ("bpf", "/sys/fs/bpf"), ("tmpfs", JOURNALS)):
+        run(*there, "mount", "-t", kind, "none", where)
+    run(*there, "ip", "link", "add", "outside", "type", "dummy")
+    run(*there, "ip", "addr", "add", "10.7.1.1/24", "dev", "outside")
+    run(*there, "ip", "link", "set", "outside", "up")
+    os.makedirs(f"{PLAY}/public-there", exist_ok=True)
+    open(f"{PLAY}/other-edge", "w").close()
+    return there
+
+
 def cleave(*words, die_at=None, die_after=None, timeout=160):
     """It may be killed at a step, or the one who stays with what it has done."""
     env = os.environ | ({"CLEAVE_DIE_AT": die_at} if die_at else {}) | ({"CLEAVE_DIE_AFTER": die_after} if die_after else {})
@@ -4240,6 +4257,20 @@ def is_known_late(title, *before):
         ends_well(come)
 
     return late
+
+
+def world_replace_other_node():
+    print("== the cluster has another ingress node, with a public address of its own, by which nobody comes to this machine")
+    world(0)
+    come = edge()
+    there = other_edge()
+    clients, comers = come(6), Comers(come)
+    ended, said = replace(come)
+    same("that one has to be named as well", [ended, "those from outside may come by ingress-1 as well" in said], [1, True])
+    words = " ".join(["env", "CLEAVE_CARD=outside", f"CLEAVE_PUBLIC={PLAY}/public-there", *there])
+    is_replaced(*replace(come, words=("--edge", words)), clients, comers, "original")
+    ends_well(come)
+    same("nor at the other", run(*there, "sh", "-c", "ls /sys/fs/bpf/cleave 2>/dev/null || :").split(), [])
 
 
 def shares_its_port(process):
