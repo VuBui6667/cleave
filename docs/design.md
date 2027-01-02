@@ -608,6 +608,10 @@ There are other ways, and most of them are better where they fit.
   clients at the copy hear nothing more, but for those who come [by
   `--edge`](#who-comes-from-outside-needs-the-original-no-more). If its worker starts anew, the valve is gone, and
   without `--edge` a copy elsewhere runs on for nobody until `cleave settle` is said there.
+- If a copy is made beside the original there is a moment, before it moves, in which it has been told of the ways and
+  the valve does not take them yet. If the command and the one who stays with it are both killed just then, whoever is
+  there goes on. But if somebody hangs up, and comes again later by the same port of his, he is not heard until somebody
+  says `cleave settle`.
 - A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at

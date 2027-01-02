@@ -25,6 +25,7 @@ What one of them says and hears is counted as TCP does it. It goes wrong if
 Then the same with one line less in the programs, or one rule less in the command, for each of MISTAKES and RULES: that has
 to go wrong. What is not done here: the command's own code (that is what tests/split.py is for),
 several connections at once, and whoever begins again by the same port within the moment in which the edge is told who is there.
+And one of them is not asked to go well if nobody comes after the command: see NEEDS_SOMEBODY.
 """
 import ctypes, os, shutil, socket, struct, subprocess, sys, tempfile, time
 from array import array
@@ -438,6 +439,7 @@ class Plays:
 
     def __init__(self, kernel, play, air, without=()):
         self.kernel, self.air, self.without = kernel, air, without
+        self.needs_somebody = play == NEEDS_SOMEBODY
         self.is_inside, self.goes_again, self.is_beside = play.startswith("a database"), "hangs up" in play, play.endswith(BESIDE)
         machine, peer = {
             "a client who is connected": (((MACHINE, DOOR, CLIENT, 4000), IT_STANDS), (((CLIENT, 4000, PUBLIC, KNOWN), STANDS),)),
@@ -998,7 +1000,7 @@ def look(plays):
     # Backwards from where he is served, and nothing is left: whoever cannot get there is lost. Then the same without the command.
     for wrong, goal, mask in ("he is never served, whatever comes", ends, ~BY_THE_COMMAND), ("if nobody comes any more he is never served", served, ~0):
         lost = cannot_reach(goal, leads, first, mask)
-        if lost >= 0:
+        if lost >= 0 and not (goal is served and plays.needs_somebody and "the client hangs up" in way(lost)):
             return len(number), len(leads), wrong, way(lost)
     return len(number), len(leads), None, []
 
@@ -1039,6 +1041,13 @@ PLAYS = {"a client who is connected": 2, "somebody who begins": 2, "a database":
 # The same with a copy that is made on the original's worker, and moves to another one when it has everybody.
 BESIDE = ", and the copy is beside it at first"
 PLAYS |= {play + BESIDE: 2 if play in ("a client who is connected", "a database") else 1 for play in PLAYS}
+
+
+# Here he is not served from every state if nobody comes any more: the copy has been told of his way, he has hung up, and the
+# command and the one who stays with it are killed before they take the ways. Then he begins again by the same port, which comes
+# by the copy's tap, and what the copy answers goes by the way that he had, and that is no more. Until somebody says
+# `cleave settle`. It is in docs/design.md, under what has limits.
+NEEDS_SOMEBODY = "a client who hangs up and begins again by the same port" + BESIDE
 
 
 # What the programs are without, one line at a time, and what shows it: what it is, where, the line, what is there instead, in
@@ -1122,7 +1131,7 @@ def main():
     only = [play for play in PLAYS if any(word in play for word in sys.argv[2:])]
     for play, air in {play: PLAYS[play] for play in only or PLAYS}.items():
         states, steps, wrong, way = look(Plays(kernel, play, air))
-        print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps" + (f": {wrong}" if wrong else ", and nothing goes wrong"), flush=True)
+        print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps" + (f": {wrong}" if wrong else ", and nothing goes wrong" + ", if somebody comes after a command that is killed" * (play == NEEDS_SOMEBODY)), flush=True)
         for one in way:
             print(f"       {one}")
         is_bad, all = is_bad or bool(wrong), all + states
