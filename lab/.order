@@ -1,1 +1,1 @@
-stop
+. ~/virtax/env; vx node list; cd ~/virtax; ./virtax-install up --help | head -60; docker exec worker-1 systemctl list-units 'virtax*' --no-pager | cat; docker exec worker-1 systemctl cat virtax-worker --no-pager | head -60; lsmod | grep virtax; docker exec worker-1 ls -l /dev | grep virtax; free -m | head -2; nproc

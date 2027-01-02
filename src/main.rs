@@ -17,6 +17,7 @@ mod clients;
 mod cut;
 mod edge;
 mod far;
+mod files;
 mod held;
 mod netlink;
 mod pins;
@@ -137,7 +138,7 @@ fn answer(text: &str) -> Result<()> {
 /// that these errands do is little.
 fn go_first() {
     // SAFETY: setpriority has no conditions. If it may not, it takes longer.
-    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, -20) };
+    unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, clients::FIRST_OF_ALL) };
 }
 
 fn main() -> Result<()> {

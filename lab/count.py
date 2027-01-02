@@ -64,6 +64,7 @@ for path in sys.argv[1:]:
                 split["way"] = (way[1] if way else "nothing" if split["without"] else "split") + (", more threads" if "THREADS=" in line else "")
                 split["when"] = int(first[1]) if (first := re.search(r"FIRST=(\d+)", line)) else 12
                 split["replace"] = "REPLACE=1" in line or "./replace.sh" in line
+                split["times"] = int(found[1]) if (found := re.search(r"\bTIMES=(\d+)", line)) else 1
                 split |= {"comers": 0, "waited": "", "serves": []}
                 splits.append(split)
         if split:
@@ -92,7 +93,7 @@ for path in sys.argv[1:]:
             if found := re.match(r"    \d+ came later: the first piece after ([\d.]+) s, then ([\d.]+) a second", line):
                 split["later"] = [float(number) for number in found.groups()]
             # Whoever comes hears the old version first, and then what is new. For a while the script did not mind if not.
-            if not split["without"] and re.match(r"    \d+ came .*, and heard that it is .*(, then .*){2}", line):
+            if not split["without"] and re.match(r"    \d+ came .*, and heard that it is ", line) and line.count(", then ") > split["times"]:
                 split["said"] = "FAILED"
                 wrong.append(f"{path}:{number}: {split['name']}: FAILED: {line.strip()[:200]}")
             if found := re.match(rf"{re.escape(split['name'])}: (OK|FAILED|NO TRIAL)", line):

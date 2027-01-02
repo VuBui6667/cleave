@@ -22,6 +22,7 @@ use clap::{Args, Subcommand};
 use serde::{Deserialize, Serialize};
 
 use crate::far;
+use crate::files::Written;
 use crate::netlink::Netlink;
 use crate::sockets::{self, Last, Open};
 use crate::valve::Flow;
@@ -61,6 +62,17 @@ const NOW_AND_THEN: Duration = Duration::from_millis(250);
 const A_FEW: usize = 8;
 /// The addresses of which all connections leave.
 const HOMES: &str = "homes";
+/// Written in the original just before it is copied: whatever is newer in the copy was written there.
+const MARK: &str = "mark";
+/// How much each server had written when they were looked at for the first time, by its number.
+const LOOKED: &str = "looked";
+/// What was found at the second look: who has written something, and below that what is new.
+const FOUND: &str = "found";
+/// How an errand goes before whatever else the machine has to do.
+pub const FIRST_OF_ALL: libc::c_int = -20;
+/// How long all files are looked at, while nobody is held, and in a copy that nobody needs any more.
+const TO_LOOK: Duration = Duration::from_secs(5);
+pub const TO_LOOK_LONG: Duration = Duration::from_secs(40);
 /// Since when the machine runs that was asked who leaves, as its kernel names that. A copy
 /// has it from the original.
 const BOOT: &str = "boot";
@@ -192,10 +204,16 @@ pub enum Errand {
     /// the other end hears it
     Part {
         place: PathBuf,
+        /// And all that it has by this address of its own, which its server has begun since
+        #[arg(long)]
+        own: Option<Ipv4Addr>,
         /// In the original: nobody hears it from there
         #[arg(long)]
         at_once: bool,
     },
+    /// In the copy, before it goes: the files that were written there, and that the original does
+    /// not have
+    Wrote { place: PathBuf },
     /// In the copy: all the connections that it has are over
     Close {
         #[command(flatten)]
@@ -641,8 +659,19 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
     let others = sockets::processes().filter(|one| !servers.contains(one));
     let others = others.filter(|one| *one != std::process::id());
     let ours = ours(place);
-    let others = others.map(|one| Server::of(one, &[], &doors, &ours));
-    let others = others.filter(|one| {
+    let others: Vec<Server> = others
+        .map(|one| Server::of(one, &[], &doors, &ours))
+        .collect();
+    let servers = servers.into_iter();
+    let mut servers: Vec<Server> = servers
+        .map(|one| Server::of(one, &all, &doors, &ours))
+        .collect();
+    // That somebody only adds to a file is no reason to refuse.
+    let adds = servers.iter().chain(&others).flat_map(|one| &one.adds);
+    let adds: Vec<String> = adds.cloned().collect();
+    writes_at_times(place, &mut servers, &adds)?;
+    fs::write(place.join(MARK), "")?;
+    let others = others.iter().filter(|one| {
         let is_of_the_system = |file: &String| OF_THE_SYSTEM.iter().any(|of| file.starts_with(of));
         !one.writes.iter().all(is_of_the_system)
     });
@@ -654,15 +683,83 @@ fn choose(place: &Path, at: &At, who: &Who) -> Result<Chosen> {
         anywhere: at.port.iter().all(|port| sockets::is_open(FIRST, *port)),
         elsewhere: flows.into_iter().filter(by_these).collect(),
         beside: beside.iter().copied().collect(),
-        others: others.map(|one| one.name).collect(),
-        servers: servers
-            .into_iter()
-            .map(|one| Server::of(one, &all, &doors, &ours))
-            .collect(),
+        others: others.map(|one| one.name.clone()).collect(),
+        servers,
         leave,
         homes,
         hops: Hops::of(FIRST),
     })
+}
+
+/// A server may open a file only for as long as it writes it, and then nobody sees it do so. But
+/// its kernel counts how much it writes. If that has become more at the second look, whatever
+/// has been written since the first one is named as if it was open. By the third one nobody may
+/// ask the server anything any more, and there is no time for that.
+fn writes_at_times(place: &Path, servers: &mut [Server], adds: &[String]) -> Result<()> {
+    let (looked, found) = (place.join(LOOKED), place.join(FOUND));
+    let Ok(before) = fs::read_to_string(&looked) else {
+        let now = servers
+            .iter()
+            .filter_map(|one| Some((one.process, has_written(one.process)?)));
+        let all: Vec<String> = now.map(|(who, much)| format!("{who} {much}")).collect();
+        fs::write(looked, all.join("\n"))?;
+        return Ok(());
+    };
+    if !found.exists() {
+        let of = |line: &str| {
+            let (who, much) = line.split_once(' ')?;
+            Some((who.parse::<u32>().ok()?, much.parse::<u64>().ok()?))
+        };
+        let before: BTreeMap<u32, u64> = before.lines().filter_map(of).collect();
+        // One that was not there has begun since then, and with nothing.
+        let more = servers
+            .iter()
+            .find(|one| has_written(one.process) > before.get(&one.process).copied().or(Some(0)));
+        // It may have more files than can be looked at now. In the copy there is time for that.
+        let all = more.and_then(|_| at_ease(|| Written::since(&looked, adds, TO_LOOK)).ok());
+        let who = more.map_or(0, |one| one.process).to_string();
+        let all = all.unwrap_or_default().some;
+        fs::write(&found, [&[who], &all[..]].concat().join("\n"))?;
+    }
+    let all = fs::read_to_string(found)?;
+    let (who, all) = all.split_once('\n').unwrap_or((&all, ""));
+    let at = servers
+        .iter()
+        .position(|one| one.process.to_string() == who);
+    if let Some(server) = servers.get_mut(at.unwrap_or(0)) {
+        server.writes.extend(all.lines().map(str::to_owned));
+        server.writes.sort_unstable();
+        server.writes.dedup();
+    }
+    Ok(())
+}
+
+/// What takes longer is not to keep the server from its work.
+fn at_ease<T>(does: impl FnOnce() -> T) -> T {
+    // SAFETY: setpriority has no conditions.
+    let goes = |how| unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, how) };
+    goes(10);
+    let done = does();
+    goes(FIRST_OF_ALL);
+    done
+}
+
+/// How many bytes a process has written to disks, and those whom it has begun and who have ended.
+fn has_written(process: u32) -> Option<u64> {
+    let all = fs::read_to_string(format!("/proc/{process}/io")).ok()?;
+    let line = all
+        .lines()
+        .find_map(|line| line.strip_prefix("write_bytes:"));
+    line?.trim().parse().ok()
+}
+
+fn wrote(place: &Path) -> Result<Written> {
+    let all = Written::since(&place.join(MARK), &[], TO_LOOK_LONG)?;
+    if all.many > 0 {
+        // SAFETY: sync has no conditions. The machine may be switched off after that.
+        unsafe { libc::sync() };
+    }
+    Ok(all)
 }
 
 /// A connection of the servers, and who was the last to say something on it.
@@ -736,6 +833,7 @@ fn again(place: &Path, at: &At, all: bool) -> Result<Vec<Flow>> {
         leave.extend(given);
     }
     write(place, LEAVE, &leave)?;
+    fs::write(place.join(MARK), "")?;
     Ok(leave.into_iter().collect())
 }
 
@@ -950,22 +1048,26 @@ fn are_direct(place: &Path, once: bool) -> Result<Vec<Flow>> {
     Ok(left.into_iter().collect())
 }
 
-fn part(place: &Path, at_once: bool) -> Result<()> {
+fn part(place: &Path, own: Option<Ipv4Addr>, at_once: bool) -> Result<()> {
     let given = read(place, GIVEN).unwrap_or_default();
-    let mut all = sockets::open(|_, _| true);
-    all.retain(|one| given.contains(&one.flow));
-    if at_once {
-        // What it has begun since nobody hears it may be the copy's by now, and it would
-        // wait for an answer.
-        let ours = ours(place);
-        let begun = sockets::unanswered(|_, remote| ours.contains(&remote));
-        all.extend(begun);
+    let is_its = |flow: &Flow| given.contains(flow) || Some(*flow.machine.ip()) == own;
+    if let Some(own) = own {
+        // Or what is ended here is begun again at once. Without that the most of it is told all the same.
+        let _ = far::begin_no_more(own);
     }
+    let mut all = sockets::open(|_, _| true);
+    all.retain(|one| is_its(&one.flow));
+    // What the original has begun since nobody hears it may be the copy's by now, and it would
+    // wait for an answer. To the copy one may still come, after which nobody would end it.
+    let ours = ours(place);
+    let mut begun = sockets::unanswered(|_, remote| !at_once || ours.contains(&remote));
+    begun.retain(|one| at_once || is_its(&one.flow));
+    all.extend(begun);
     for one in all {
         let _ = one.end(); // or its holder has let go of it
     }
     let until = Instant::now() + TO_PART;
-    while !at_once && Instant::now() < until && !given.is_disjoint(&sockets::unheard(FIRST)) {
+    while !at_once && Instant::now() < until && sockets::unheard(FIRST).iter().any(is_its) {
         thread::sleep(TICK * 10);
     }
     Ok(())
@@ -1166,7 +1268,12 @@ pub fn run(errand: &Errand) -> Result<String> {
             given.as_deref(),
             but.as_deref(),
         )?)?),
-        Errand::Part { place, at_once } => part(place, *at_once).map(|()| String::new()),
+        Errand::Part {
+            place,
+            own,
+            at_once,
+        } => part(place, *own, *at_once).map(|()| String::new()),
+        Errand::Wrote { place } => Ok(serde_json::to_string(&wrote(place)?)?),
         Errand::Close { doors, own } => {
             for at in doors.and(*own) {
                 for one in at.clients()? {

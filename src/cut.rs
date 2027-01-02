@@ -4,6 +4,8 @@
 //! Everything made for a cut bears the cut's name, so it is found again
 //! without a list of what was made.
 
+use std::collections::HashSet;
+use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::ErrorKind;
 use std::net::Ipv4Addr;
@@ -17,6 +19,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Error, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
 
+use crate::files::Written;
 use crate::{split, valve, vx};
 
 pub struct Clock(Instant);
@@ -54,6 +57,72 @@ pub struct Cut {
 #[derive(Serialize, Deserialize)]
 pub struct Work {
     pub split: split::Away,
+}
+
+/// A copy that nobody needs any more, and that has written something that is nowhere else. It is
+/// switched off, and has its disks still.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Kept {
+    /// The original.
+    of: String,
+    pub copy: String,
+    /// What it has written, or why that is not known.
+    files: Result<Written, String>,
+}
+
+impl Kept {
+    /// Whether the copy has to be kept, from what it says of its files, if anybody can ask it.
+    pub fn of(machine: &str, copy: &str, files: Result<Written>) -> Option<Self> {
+        let files = files.map_err(|why| format!("{why:#}"));
+        let has_none = files.as_ref().is_ok_and(|files| files.many == 0);
+        (!has_none).then(|| Self {
+            of: machine.to_owned(),
+            copy: copy.to_owned(),
+            files,
+        })
+    }
+}
+
+impl fmt::Display for Kept {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { of, copy, files } = self;
+        write!(out, "the copy {copy} of {of} is switched off, and kept: ")?;
+        match files {
+            Ok(files) => write!(
+                out,
+                "what it has written the original does not have: {files}"
+            )?,
+            Err(why) => write!(out, "whether it has written something is not known: {why}")?,
+        }
+        write!(out, ". `vx machine remove {copy} --disks all` removes it")
+    }
+}
+
+/// What a cut of this name has left, if it has.
+pub fn kept(name: &str) -> Option<Kept> {
+    let text = fs::read(journals().join(name).with_extension("kept")).ok()?;
+    serde_json::from_slice(&text).ok()
+}
+
+/// Says which copies are kept, of this machine or of all. One that somebody has removed is
+/// forgotten.
+pub fn say_kept(machine: Option<&str>) -> Result<()> {
+    for entry in fs::read_dir(journals()).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let name = name.to_str().and_then(|name| name.strip_suffix(".kept"));
+        let Some(kept) = name.and_then(kept) else {
+            continue;
+        };
+        if machine.is_some_and(|machine| machine != kept.of) {
+            continue;
+        }
+        if vx::phase(&kept.copy)?.is_some() {
+            note!("{kept}");
+        } else {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 /// Whoever has this works on the cut; it is let go of when its holder dies.
@@ -217,8 +286,10 @@ impl Cut {
         Ok(())
     }
 
-    /// Removes everything that was made for the cut and still has its name.
-    pub fn clean(&self) -> Result<()> {
+    /// Removes everything that was made for the cut and still has its name, but a copy that is
+    /// kept, and its disks: that is switched off.
+    pub fn clean(&self, kept: Option<&Kept>) -> Result<()> {
+        let kept = kept.map(|kept| &*kept.copy);
         let long = Duration::from_secs(30);
         let pause = Duration::from_millis(300);
         // Twice: an order of a killed command may still have been on its way.
@@ -229,7 +300,13 @@ impl Cut {
             for port in vx::called("port", &self.name)? {
                 vx::until(long, pause, || vx::run(&["port", "release", &port]))?;
             }
+            let mut keeps = HashSet::new();
             for machine in vx::called("machine", &self.name)? {
+                if kept == Some(&*machine) {
+                    vx::halt(&machine).context("switching the copy off")?;
+                    keeps = vx::disks(&machine)?;
+                    continue;
+                }
                 vx::until(long, pause, || {
                     let _ = vx::run(&["machine", "stop", &machine]);
                     vx::run(&["machine", "remove", &machine, "--disks", "all"])
@@ -238,6 +315,9 @@ impl Cut {
             vx::keep_nowhere(&self.name)?;
             for kind in ["disk", "point", "network"] {
                 for id in vx::called(kind, &self.name)? {
+                    if keeps.contains(&id) {
+                        continue;
+                    }
                     vx::until(long, pause, || vx::run(&[kind, "remove", &id]))?;
                 }
             }
@@ -253,9 +333,14 @@ impl Cut {
         )
     }
 
-    /// Nothing is left to do.
-    pub fn end(&self) -> Result<()> {
+    /// Nothing is left to do, but for whoever wants to have what is kept.
+    pub fn end(&self, kept: Option<&Kept>) -> Result<()> {
         let _turn = turn()?;
+        if let Some(kept) = kept {
+            let file = File::create(journals().join(&self.name).with_extension("kept"))?;
+            serde_json::to_writer(&file, kept)?;
+            file.sync_all()?;
+        }
         let path = path(self.number);
         let _ = fs::remove_file(path.with_extension("log"));
         fs::remove_file(path)?;
@@ -312,6 +397,7 @@ pub fn settle(only: Option<u32>) -> Result<()> {
             _ => return settle_and_say(number, &hold(number)?),
         }
     }
+    say_kept(None)?;
     let numbers = numbers();
     if numbers.is_empty() {
         let at = journals();

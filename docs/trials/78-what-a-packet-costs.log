@@ -1,0 +1,452 @@
+=== two servers at AWS, m8i.large, each a rack of its own, with Virtax 0.1.30, as lab/servers.sh makes them with EDGE=here: 1 January 2027, 22:01 to 22:13
+=== the program of d2b0410, which is that of release 0.2.4. The clients, the ingress node and the first worker are one server, and the other worker is the other one
+ip-10-77-1-10: i-0d063edfce48e3298, kernel 7.0.0-1021-aws, start c9119fd4-97bd-45f0-bd0a-6c66caf0d9f5, since 2027-01-01 18:35:11, clock 22:00:52.541521059, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.10/24 metric 100 10.77.1.99/32 fe80::ff:dfff:fe2a:22b5/64
+docker0          DOWN           172.17.0.1/16 fe80::90e6:a1ff:fe68:c060/64
+lab0             UP             192.168.77.1/24 fe80::fc57:68ff:fe98:7c83/64
+veth6761908@if2  UP             fe80::e0d3:57ff:fe5b:3981/64
+vetha69a50b@if2  UP             fe80::e0be:28ff:fe9d:515d/64
+ip-10-77-1-11: i-03117394cfd08e001, kernel 7.0.0-1021-aws, start 7c97a149-1a0b-42b7-abe9-ca6a53902957, since 2027-01-01 21:56:42, clock 22:00:53.019142711, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp39s0          UP             10.77.1.11/24 metric 100 fe80::ff:dfff:fe2a:ba81/64
+ingress-0: i-0d063edfce48e3298, kernel 7.0.0-1021-aws, start c9119fd4-97bd-45f0-bd0a-6c66caf0d9f5, since 2027-01-01 18:35:11, clock 22:00:53.216499038, Intel(R) Xeon(R) 6975P-C
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0@if11        UP             192.168.77.4/24
+cleave 0.2.4
+ac3f67155696
+vx 0.1.30, built from ffa62d95155b3dc170f036f0379750c07e4de904.
+## ./cost.sh aws-cost-1
+    without Cleave, 29189 answers of 128 bytes a second, half of them within 508 us, and 99 of 100 within 1265 us
+        at_the_edge: 1173016 packets, 263 ns each
+        from_other_host: 586432 packets, 460 ns each
+        at_the_machine: 586402 packets, 280 ns each
+        back_out: 586400 packets, 452 ns each
+    without Cleave, 30.5 Gbit/s
+        at_the_edge: 867311 packets, 281 ns each
+        at_the_machine: 598259 packets, 361 ns each
+        back_out: 598257 packets, 507 ns each
+        from_other_host: 268873 packets, 540 ns each
+    without Cleave, 29986 answers of 128 bytes a second, half of them within 504 us, and 99 of 100 within 945 us
+        at_the_edge: 1205232 packets, 263 ns each
+        from_other_host: 602542 packets, 455 ns each
+        at_the_machine: 602511 packets, 280 ns each
+        back_out: 602510 packets, 453 ns each
+    without Cleave, 30.8 Gbit/s
+        at_the_edge: 879534 packets, 279 ns each
+        at_the_machine: 605450 packets, 364 ns each
+        back_out: 605449 packets, 510 ns each
+        from_other_host: 273900 packets, 540 ns each
+    without Cleave, 29957 answers of 128 bytes a second, half of them within 504 us, and 99 of 100 within 946 us
+        at_the_edge: 1203988 packets, 263 ns each
+        from_other_host: 601920 packets, 457 ns each
+        back_out: 601888 packets, 453 ns each
+        at_the_machine: 601888 packets, 285 ns each
+    without Cleave, 30.1 Gbit/s
+        at_the_edge: 864087 packets, 276 ns each
+        back_out: 590995 packets, 508 ns each
+        at_the_machine: 590995 packets, 365 ns each
+        from_other_host: 272904 packets, 538 ns each
+       0.160 s  16 of 16 connections may leave
+      11.119 s  ready to hold
+      11.217 s  held: nobody speaks on 16 connections
+      11.682 s  given to the copy mch_d7d2f627921e48e42e2a: 16 connections, held for 478 ms
+      11.693 s  the copy runs on worker-1
+      11.705 s  led there directly: 16 connections
+      11.983 s  16 connections from outside need the original no more
+      12.293 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      13.895 s  it has started afresh
+      14.996 s  it is told to stop
+      15.197 s  it has stopped, and is started again
+      16.498 s  it runs, and is waited for
+      18.701 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the original, behind the valve, 27973 answers of 128 bytes a second, half of them within 539 us, and 99 of 100 within 1136 us
+        edge_in: 1123920 packets, 71 ns each
+        at_the_edge: 1123920 packets, 259 ns each
+        edge_out: 1123836 packets, 93 ns each
+        original_in: 561885 packets, 195 ns each
+        from_other_host: 561884 packets, 462 ns each
+        original_out: 561851 packets, 176 ns each
+        at_the_machine: 561851 packets, 294 ns each
+        back_out: 561849 packets, 456 ns each
+    the original, behind the valve, 29.1 Gbit/s
+        edge_in: 831049 packets, 82 ns each
+        at_the_edge: 831049 packets, 274 ns each
+        edge_out: 830965 packets, 111 ns each
+        original_out: 570991 packets, 181 ns each
+        at_the_machine: 570991 packets, 356 ns each
+        back_out: 570990 packets, 507 ns each
+        original_in: 259875 packets, 290 ns each
+        from_other_host: 259875 packets, 540 ns each
+    the copy, on the other worker, 19804 answers of 128 bytes a second, half of them within 807 us, and 99 of 100 within 1091 us
+        edge_in: 794756 packets, 91 ns each
+        at_the_edge: 794756 packets, 218 ns each
+        edge_out: 794668 packets, 73 ns each
+        at_the_machine: 397288 packets, 313 ns each
+        back_out: 397287 packets, 368 ns each
+        from_other_host: 397278 packets, 371 ns each
+    the copy, on the other worker, 9.2 Gbit/s
+        edge_in: 1053545 packets, 63 ns each
+        at_the_edge: 1053545 packets, 151 ns each
+        edge_out: 337594 packets, 158 ns each
+        back_out: 209113 packets, 595 ns each
+        at_the_machine: 184317 packets, 341 ns each
+        from_other_host: 128380 packets, 451 ns each
+    the original, behind the valve, 28170 answers of 128 bytes a second, half of them within 537 us, and 99 of 100 within 1089 us
+        edge_in: 1131820 packets, 71 ns each
+        at_the_edge: 1131820 packets, 261 ns each
+        edge_out: 1131738 packets, 93 ns each
+        original_in: 565836 packets, 195 ns each
+        from_other_host: 565836 packets, 460 ns each
+        original_out: 565804 packets, 176 ns each
+        back_out: 565804 packets, 460 ns each
+        at_the_machine: 565804 packets, 289 ns each
+    the original, behind the valve, 28.6 Gbit/s
+        edge_in: 822531 packets, 84 ns each
+        at_the_edge: 822531 packets, 279 ns each
+        edge_out: 822450 packets, 116 ns each
+        original_out: 562805 packets, 183 ns each
+        at_the_machine: 562805 packets, 362 ns each
+        back_out: 562804 packets, 512 ns each
+        original_in: 259546 packets, 296 ns each
+        from_other_host: 259546 packets, 542 ns each
+    the copy, on the other worker, 19980 answers of 128 bytes a second, half of them within 803 us, and 99 of 100 within 1060 us
+        edge_in: 801824 packets, 80 ns each
+        at_the_edge: 801824 packets, 219 ns each
+        edge_out: 801742 packets, 73 ns each
+        from_other_host: 400822 packets, 368 ns each
+        back_out: 400822 packets, 372 ns each
+        at_the_machine: 400822 packets, 316 ns each
+    the copy, on the other worker, 9.3 Gbit/s
+        edge_in: 1081534 packets, 62 ns each
+        at_the_edge: 1081534 packets, 148 ns each
+        edge_out: 338992 packets, 151 ns each
+        back_out: 213867 packets, 587 ns each
+        at_the_machine: 187324 packets, 331 ns each
+        from_other_host: 125021 packets, 457 ns each
+    the original, behind the valve, 27662 answers of 128 bytes a second, half of them within 544 us, and 99 of 100 within 1221 us
+        edge_in: 1111650 packets, 72 ns each
+        at_the_edge: 1111650 packets, 261 ns each
+        edge_out: 1111567 packets, 100 ns each
+        original_in: 555750 packets, 193 ns each
+        from_other_host: 555750 packets, 465 ns each
+        original_out: 555718 packets, 168 ns each
+        back_out: 555718 packets, 460 ns each
+        at_the_machine: 555718 packets, 298 ns each
+    the original, behind the valve, 28.5 Gbit/s
+        edge_in: 829410 packets, 83 ns each
+        at_the_edge: 829410 packets, 278 ns each
+        edge_out: 829322 packets, 113 ns each
+        original_out: 561461 packets, 183 ns each
+        back_out: 561461 packets, 510 ns each
+        at_the_machine: 561461 packets, 359 ns each
+        original_in: 267756 packets, 287 ns each
+        from_other_host: 267756 packets, 535 ns each
+    the copy, on the other worker, 19840 answers of 128 bytes a second, half of them within 807 us, and 99 of 100 within 1061 us
+        edge_in: 796256 packets, 80 ns each
+        at_the_edge: 796256 packets, 216 ns each
+        edge_out: 796174 packets, 74 ns each
+        from_other_host: 398038 packets, 371 ns each
+        back_out: 398038 packets, 369 ns each
+        at_the_machine: 398038 packets, 314 ns each
+    the copy, on the other worker, 9.3 Gbit/s
+        edge_in: 1061620 packets, 63 ns each
+        at_the_edge: 1061620 packets, 153 ns each
+        edge_out: 335003 packets, 159 ns each
+        back_out: 212941 packets, 611 ns each
+        at_the_machine: 188177 packets, 335 ns each
+        from_other_host: 121962 packets, 459 ns each
+       1.005 s  whoever comes from now on goes to the original
+       1.010 s  nobody at the copy
+       3.585 s  the copy is removed
+    the original, once the copy has gone, 28885 answers of 128 bytes a second, half of them within 523 us, and 99 of 100 within 1035 us
+        at_the_edge: 1160760 packets, 265 ns each
+        original_in: 580304 packets, 175 ns each
+        from_other_host: 580304 packets, 459 ns each
+        original_out: 580272 packets, 169 ns each
+        back_out: 580272 packets, 455 ns each
+        at_the_machine: 580272 packets, 290 ns each
+    the original, once the copy has gone, 29.7 Gbit/s
+        at_the_edge: 859865 packets, 284 ns each
+        original_out: 583566 packets, 181 ns each
+        at_the_machine: 583566 packets, 355 ns each
+        back_out: 583565 packets, 508 ns each
+        original_in: 276117 packets, 267 ns each
+        from_other_host: 276117 packets, 520 ns each
+    the original, once the copy has gone, 28853 answers of 128 bytes a second, half of them within 523 us, and 99 of 100 within 1061 us
+        at_the_edge: 1159498 packets, 263 ns each
+        original_in: 579674 packets, 175 ns each
+        from_other_host: 579674 packets, 458 ns each
+        original_out: 579642 packets, 169 ns each
+        back_out: 579642 packets, 457 ns each
+        at_the_machine: 579642 packets, 295 ns each
+    the original, once the copy has gone, 29.4 Gbit/s
+        at_the_edge: 844790 packets, 287 ns each
+        original_out: 579559 packets, 183 ns each
+        back_out: 579559 packets, 511 ns each
+        at_the_machine: 579559 packets, 356 ns each
+        original_in: 265051 packets, 280 ns each
+        from_other_host: 265051 packets, 537 ns each
+    the original, once the copy has gone, 28535 answers of 128 bytes a second, half of them within 523 us, and 99 of 100 within 1363 us
+        at_the_edge: 1146596 packets, 264 ns each
+        original_in: 573224 packets, 171 ns each
+        from_other_host: 573224 packets, 458 ns each
+        original_out: 573192 packets, 171 ns each
+        back_out: 573192 packets, 461 ns each
+        at_the_machine: 573192 packets, 291 ns each
+    the original, once the copy has gone, 29.9 Gbit/s
+        at_the_edge: 853876 packets, 283 ns each
+        original_out: 587908 packets, 180 ns each
+        back_out: 587908 packets, 507 ns each
+        at_the_machine: 587908 packets, 350 ns each
+        original_in: 265783 packets, 275 ns each
+        from_other_host: 265783 packets, 535 ns each
+    without Cleave, moved to the other worker by vx, 19802 answers of 128 bytes a second, half of them within 790 us, and 99 of 100 within 1067 us
+        at_the_edge: 809010 packets, 204 ns each
+        from_other_host: 404436 packets, 361 ns each
+        back_out: 404373 packets, 345 ns each
+        at_the_machine: 404373 packets, 319 ns each
+    without Cleave, moved to the other worker by vx, 9.3 Gbit/s
+        at_the_edge: 1061603 packets, 143 ns each
+        back_out: 214080 packets, 590 ns each
+        at_the_machine: 189473 packets, 338 ns each
+        from_other_host: 126103 packets, 445 ns each
+    without Cleave, moved to the other worker by vx, 20911 answers of 128 bytes a second, half of them within 766 us, and 99 of 100 within 1037 us
+        at_the_edge: 839452 packets, 211 ns each
+        from_other_host: 419650 packets, 365 ns each
+        back_out: 419618 packets, 365 ns each
+        at_the_machine: 419618 packets, 320 ns each
+    without Cleave, moved to the other worker by vx, 9.3 Gbit/s
+        at_the_edge: 1172036 packets, 138 ns each
+        back_out: 221968 packets, 594 ns each
+        at_the_machine: 191486 packets, 334 ns each
+        from_other_host: 130503 packets, 429 ns each
+    without Cleave, moved to the other worker by vx, 20367 answers of 128 bytes a second, half of them within 789 us, and 99 of 100 within 1062 us
+        at_the_edge: 817580 packets, 200 ns each
+        from_other_host: 408716 packets, 360 ns each
+        back_out: 408684 packets, 341 ns each
+        at_the_machine: 408684 packets, 317 ns each
+    without Cleave, moved to the other worker by vx, 9.3 Gbit/s
+        at_the_edge: 1148748 packets, 135 ns each
+        back_out: 217954 packets, 591 ns each
+        at_the_machine: 188336 packets, 342 ns each
+        from_other_host: 127766 packets, 450 ns each
+aws-cost-1: OK
+## ./cost.sh aws-cost-2
+    without Cleave, 29501 answers of 128 bytes a second, half of them within 503 us, and 99 of 100 within 1220 us
+        at_the_edge: 1185684 packets, 261 ns each
+        from_other_host: 592764 packets, 454 ns each
+        at_the_machine: 592733 packets, 282 ns each
+        back_out: 592732 packets, 449 ns each
+    without Cleave, 29 Gbit/s
+        at_the_edge: 837936 packets, 282 ns each
+        at_the_machine: 570284 packets, 363 ns each
+        back_out: 570283 packets, 512 ns each
+        from_other_host: 267463 packets, 525 ns each
+    without Cleave, 29672 answers of 128 bytes a second, half of them within 503 us, and 99 of 100 within 1272 us
+        at_the_edge: 1192544 packets, 261 ns each
+        from_other_host: 596198 packets, 452 ns each
+        at_the_machine: 596167 packets, 286 ns each
+        back_out: 596166 packets, 454 ns each
+    without Cleave, 30.3 Gbit/s
+        at_the_edge: 866800 packets, 282 ns each
+        back_out: 595114 packets, 506 ns each
+        at_the_machine: 595114 packets, 363 ns each
+        from_other_host: 271503 packets, 519 ns each
+    without Cleave, 29852 answers of 128 bytes a second, half of them within 502 us, and 99 of 100 within 1042 us
+        at_the_edge: 1200128 packets, 262 ns each
+        from_other_host: 599990 packets, 451 ns each
+        back_out: 599958 packets, 450 ns each
+        at_the_machine: 599958 packets, 278 ns each
+    without Cleave, 29.5 Gbit/s
+        at_the_edge: 857463 packets, 284 ns each
+        back_out: 582637 packets, 508 ns each
+        at_the_machine: 582637 packets, 364 ns each
+        from_other_host: 274638 packets, 527 ns each
+       0.160 s  16 of 16 connections may leave
+      10.254 s  ready to hold
+      10.344 s  held: nobody speaks on 16 connections
+      10.771 s  given to the copy mch_299facbea76457331841: 16 connections, held for 436 ms
+      10.785 s  the copy runs on worker-1
+      10.794 s  led there directly: 16 connections
+      11.073 s  16 connections from outside need the original no more
+      11.273 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      12.775 s  it has started afresh
+      13.876 s  it is told to stop
+      14.077 s  it has stopped, and is started again
+      15.482 s  it runs, and is waited for
+      17.585 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    the original, behind the valve, 26819 answers of 128 bytes a second, half of them within 550 us, and 99 of 100 within 1246 us
+        edge_in: 1077430 packets, 73 ns each
+        at_the_edge: 1077430 packets, 262 ns each
+        edge_out: 1077342 packets, 98 ns each
+        original_in: 538651 packets, 193 ns each
+        from_other_host: 538650 packets, 461 ns each
+        original_out: 538587 packets, 173 ns each
+        at_the_machine: 538587 packets, 291 ns each
+        back_out: 538585 packets, 471 ns each
+    the original, behind the valve, 29.7 Gbit/s
+        edge_in: 844820 packets, 85 ns each
+        at_the_edge: 844820 packets, 274 ns each
+        edge_out: 844738 packets, 113 ns each
+        original_out: 582387 packets, 186 ns each
+        at_the_machine: 582387 packets, 357 ns each
+        back_out: 582386 packets, 513 ns each
+        original_in: 262254 packets, 296 ns each
+        from_other_host: 262254 packets, 542 ns each
+    the copy, on the other worker, 19544 answers of 128 bytes a second, half of them within 814 us, and 99 of 100 within 1100 us
+        edge_in: 784334 packets, 80 ns each
+        at_the_edge: 784334 packets, 217 ns each
+        edge_out: 784245 packets, 74 ns each
+        from_other_host: 392070 packets, 362 ns each
+        back_out: 392070 packets, 371 ns each
+        at_the_machine: 392070 packets, 312 ns each
+    the copy, on the other worker, 9.2 Gbit/s
+        edge_in: 1074802 packets, 62 ns each
+        at_the_edge: 1074802 packets, 150 ns each
+        edge_out: 337248 packets, 156 ns each
+        back_out: 211731 packets, 611 ns each
+        at_the_machine: 186264 packets, 343 ns each
+        from_other_host: 125410 packets, 454 ns each
+    the original, behind the valve, 27869 answers of 128 bytes a second, half of them within 544 us, and 99 of 100 within 1068 us
+        edge_in: 1119696 packets, 73 ns each
+        at_the_edge: 1119696 packets, 259 ns each
+        edge_out: 1119612 packets, 97 ns each
+        original_in: 559772 packets, 189 ns each
+        from_other_host: 559772 packets, 462 ns each
+        original_out: 559740 packets, 176 ns each
+        back_out: 559740 packets, 457 ns each
+        at_the_machine: 559740 packets, 293 ns each
+    the original, behind the valve, 29 Gbit/s
+        edge_in: 832596 packets, 84 ns each
+        at_the_edge: 832596 packets, 275 ns each
+        edge_out: 832514 packets, 113 ns each
+        original_out: 567765 packets, 187 ns each
+        at_the_machine: 567765 packets, 357 ns each
+        back_out: 567764 packets, 516 ns each
+        original_in: 264652 packets, 288 ns each
+        from_other_host: 264652 packets, 527 ns each
+    the copy, on the other worker, 19770 answers of 128 bytes a second, half of them within 809 us, and 99 of 100 within 1071 us
+        edge_in: 793342 packets, 79 ns each
+        at_the_edge: 793342 packets, 214 ns each
+        edge_out: 793259 packets, 72 ns each
+        from_other_host: 396580 packets, 361 ns each
+        back_out: 396580 packets, 359 ns each
+        at_the_machine: 396580 packets, 315 ns each
+    the copy, on the other worker, 9.3 Gbit/s
+        edge_in: 1097057 packets, 63 ns each
+        at_the_edge: 1097057 packets, 149 ns each
+        edge_out: 334405 packets, 156 ns each
+        back_out: 214906 packets, 603 ns each
+        at_the_machine: 188177 packets, 335 ns each
+        from_other_host: 119394 packets, 457 ns each
+    the original, behind the valve, 27547 answers of 128 bytes a second, half of them within 546 us, and 99 of 100 within 1252 us
+        edge_in: 1106846 packets, 74 ns each
+        at_the_edge: 1106846 packets, 259 ns each
+        edge_out: 1106763 packets, 99 ns each
+        original_in: 553348 packets, 193 ns each
+        from_other_host: 553348 packets, 463 ns each
+        original_out: 553316 packets, 173 ns each
+        back_out: 553316 packets, 456 ns each
+        at_the_machine: 553316 packets, 291 ns each
+    the original, behind the valve, 28.8 Gbit/s
+        edge_in: 834292 packets, 85 ns each
+        at_the_edge: 834292 packets, 280 ns each
+        edge_out: 834207 packets, 114 ns each
+        original_out: 564583 packets, 187 ns each
+        back_out: 564583 packets, 516 ns each
+        at_the_machine: 564583 packets, 359 ns each
+        original_in: 269523 packets, 290 ns each
+        from_other_host: 269523 packets, 531 ns each
+    the copy, on the other worker, 19554 answers of 128 bytes a second, half of them within 816 us, and 99 of 100 within 1088 us
+        edge_in: 784748 packets, 79 ns each
+        at_the_edge: 784748 packets, 215 ns each
+        edge_out: 784664 packets, 73 ns each
+        from_other_host: 392282 packets, 362 ns each
+        back_out: 392282 packets, 361 ns each
+        at_the_machine: 392282 packets, 314 ns each
+    the copy, on the other worker, 9.3 Gbit/s
+        edge_in: 1147235 packets, 61 ns each
+        at_the_edge: 1147235 packets, 146 ns each
+        edge_out: 337439 packets, 152 ns each
+        back_out: 217000 packets, 593 ns each
+        at_the_machine: 187136 packets, 333 ns each
+        from_other_host: 120334 packets, 466 ns each
+       0.805 s  whoever comes from now on goes to the original
+       0.809 s  nobody at the copy
+       3.391 s  the copy is removed
+    the original, once the copy has gone, 28652 answers of 128 bytes a second, half of them within 526 us, and 99 of 100 within 1199 us
+        at_the_edge: 1151433 packets, 263 ns each
+        original_in: 575640 packets, 166 ns each
+        from_other_host: 575640 packets, 457 ns each
+        original_out: 575608 packets, 179 ns each
+        back_out: 575608 packets, 453 ns each
+        at_the_machine: 575608 packets, 290 ns each
+    the original, once the copy has gone, 28.1 Gbit/s
+        at_the_edge: 817361 packets, 288 ns each
+        original_out: 551485 packets, 189 ns each
+        back_out: 551485 packets, 507 ns each
+        at_the_machine: 551485 packets, 350 ns each
+        original_in: 265687 packets, 275 ns each
+        from_other_host: 265687 packets, 527 ns each
+    the original, once the copy has gone, 28389 answers of 128 bytes a second, half of them within 530 us, and 99 of 100 within 1155 us
+        at_the_edge: 1140684 packets, 265 ns each
+        original_in: 570266 packets, 172 ns each
+        from_other_host: 570266 packets, 462 ns each
+        original_out: 570234 packets, 177 ns each
+        back_out: 570234 packets, 465 ns each
+        at_the_machine: 570234 packets, 287 ns each
+    the original, once the copy has gone, 27.7 Gbit/s
+        at_the_edge: 811253 packets, 289 ns each
+        original_out: 544052 packets, 191 ns each
+        at_the_machine: 544052 packets, 356 ns each
+        back_out: 544051 packets, 506 ns each
+        original_in: 267014 packets, 285 ns each
+        from_other_host: 267014 packets, 537 ns each
+    the original, once the copy has gone, 28895 answers of 128 bytes a second, half of them within 524 us, and 99 of 100 within 997 us
+        at_the_edge: 1161058 packets, 262 ns each
+        original_in: 580454 packets, 168 ns each
+        from_other_host: 580454 packets, 455 ns each
+        original_out: 580422 packets, 175 ns each
+        back_out: 580422 packets, 453 ns each
+        at_the_machine: 580422 packets, 285 ns each
+    the original, once the copy has gone, 28.7 Gbit/s
+        at_the_edge: 832418 packets, 284 ns each
+        original_out: 565953 packets, 190 ns each
+        back_out: 565953 packets, 507 ns each
+        at_the_machine: 565953 packets, 355 ns each
+        original_in: 266281 packets, 278 ns each
+        from_other_host: 266281 packets, 536 ns each
+    without Cleave, moved to the other worker by vx, 20547 answers of 128 bytes a second, half of them within 776 us, and 99 of 100 within 1038 us
+        at_the_edge: 824753 packets, 204 ns each
+        from_other_host: 412296 packets, 355 ns each
+        back_out: 412264 packets, 357 ns each
+        at_the_machine: 412264 packets, 313 ns each
+    without Cleave, moved to the other worker by vx, 9.2 Gbit/s
+        at_the_edge: 1102851 packets, 140 ns each
+        back_out: 214350 packets, 594 ns each
+        at_the_machine: 186344 packets, 344 ns each
+        from_other_host: 131900 packets, 454 ns each
+    without Cleave, moved to the other worker by vx, 20597 answers of 128 bytes a second, half of them within 775 us, and 99 of 100 within 1037 us
+        at_the_edge: 826803 packets, 208 ns each
+        from_other_host: 413324 packets, 367 ns each
+        back_out: 413292 packets, 380 ns each
+        at_the_machine: 413292 packets, 318 ns each
+    without Cleave, moved to the other worker by vx, 9.3 Gbit/s
+        at_the_edge: 1103570 packets, 142 ns each
+        back_out: 219295 packets, 593 ns each
+        at_the_machine: 192535 packets, 342 ns each
+        from_other_host: 131905 packets, 455 ns each
+    without Cleave, moved to the other worker by vx, 20325 answers of 128 bytes a second, half of them within 788 us, and 99 of 100 within 1059 us
+        at_the_edge: 815876 packets, 203 ns each
+        from_other_host: 407864 packets, 361 ns each
+        back_out: 407832 packets, 351 ns each
+        at_the_machine: 407832 packets, 315 ns each
+    without Cleave, moved to the other worker by vx, 9.3 Gbit/s
+        at_the_edge: 1067024 packets, 141 ns each
+        back_out: 212559 packets, 592 ns each
+        at_the_machine: 187310 packets, 340 ns each
+        from_other_host: 121508 packets, 453 ns each
+aws-cost-2: OK

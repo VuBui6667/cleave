@@ -1011,8 +1011,11 @@ pub fn weed(cut: u32, over: Duration) -> Result<usize> {
     let now = pins::now();
     let all: Vec<(FlowKey, Has)> = flows.iter().filter_map(Result::ok).collect();
     let (mut left, mut gone) = (0, vec![]);
+    let is_old =
+        |has: &Has| has.is_over() && u128::from(now.saturating_sub(has.last)) > over.as_nanos();
     for (flow, has) in all.into_iter().filter(|(_, has)| has.cut == cut) {
-        if has.is_over() && u128::from(now.saturating_sub(has.last)) > over.as_nanos() {
+        // By the same port he may have begun another one since all of them were read.
+        if is_old(&has) && flows.get(&flow, 0).is_ok_and(|has| is_old(&has)) {
             let _ = flows.remove(&flow);
             gone.push(Flow::from(flow));
         } else {

@@ -177,13 +177,17 @@ pub fn are_far(cut: u32) -> Result<bool> {
     Ok(table::<u32, CutValue>(CUTS)?.get(&cut, 0)?.how != NEAR)
 }
 
-/// These connections are over, and nothing stands for them any more.
+/// These connections are over, and nothing stands for them any more. Not so if somebody has begun
+/// another one with the same two ends by now: he has the way that was there.
 pub fn leave<'a>(over: impl IntoIterator<Item = &'a Flow>) {
-    let Ok(mut all) = Ways::all() else {
+    let (Ok(mut all), Ok(has)) = (Ways::all(), table::<FlowKey, Has>(FLOWS)) else {
         return; // the valve is of a version that knew none
     };
     for flow in over {
         let key = FlowKey::from(*flow);
+        if has.get(&key, 0).is_ok() {
+            continue;
+        }
         if let Ok(way) = all.ways.get(&key, 0) {
             let _ = all.fars.remove(&FarKey::of(*flow, way.port));
             let _ = all.ways.remove(&key);

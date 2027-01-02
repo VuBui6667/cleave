@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# One command, on a worker of your own Virtax: a machine divides while 32
-# clients read the answers of a language model, and you press the button.
+# One command, on a worker of your own Virtax: a server gets a new version while
+# people are connected to it, and nobody is cut off.
 #
-#   ./try.sh              a page in your browser
-#   ./try.sh terminal     no page: it divides by itself, and says what came of it
-#   TO=1 ./try.sh         the copy goes to another worker of the cluster
-#   ./try.sh replace      the server gets a bigger model while 8 people read, and
+#   ./try.sh              the server gets a bigger model while 8 people read, and
 #                         nobody is cut off. For this it takes two workers, an
 #                         ingress node, and docker, in which the people live, as
 #                         they have to come from outside. How to run something on
-#                         the ingress node: EDGE="ssh ingress-0" ./try.sh replace
+#                         the ingress node: EDGE="ssh ingress-0" ./try.sh
+#   ./try.sh split        a page in your browser: the machine divides while 32
+#                         clients read, and you press the button
+#   ./try.sh terminal     no page: it divides by itself, and says what came of it
+#   TO=1 ./try.sh split   the copy goes to another worker of the cluster
 #
 # It installs nothing. If there is no cleave in the PATH it takes the one that
 # was built here, or else the one of our release, and checks its sum. All that it
@@ -18,6 +19,7 @@
 # valve's maps, in /sys/fs/bpf/cleave until it starts again, and empty lock files
 # in /var/lib/cleave.
 set -uo pipefail
+WHAT=${1:-replace}
 cd "$(dirname "$0")" || exit
 FROM=${CLEAVE_RELEASE:-https://github.com/VuBui6667/cleave/releases/latest/download}
 stop() { echo "try.sh: $*" >&2; exit 1; }
@@ -44,26 +46,26 @@ if ! command -v cleave >/dev/null; then
 fi
 echo "with $(cleave --version), $(command -v cleave)"
 
-if [ "${1:-}" = replace ]; then
+if [ "$WHAT" = replace ]; then
     command -v docker >/dev/null || stop "this needs docker, for the clients"
     [ -n "${EDGE:-}" ] || EDGE="docker exec -i ingress-0" # as in our lab
     export INGRESS=$EDGE
-    [ -n "$(sudo $EDGE uname 2>/dev/null)" ] || stop "say how to run something on your ingress node, as root here and there: EDGE=\"ssh ingress-0\" ./try.sh replace"
+    [ -n "$(sudo $EDGE uname 2>/dev/null)" ] || stop "say how to run something on your ingress node, as root here and there: EDGE=\"ssh ingress-0\" ./try.sh"
 fi
-[ "${1:-}" = replace ] || [ "$(nproc)" -ge 4 ] || [ -n "${TO:-}" ] || echo "with $(nproc) processors here two machines get little more than one: it divides, but nobody is served faster"
+[ "$WHAT" = replace ] || [ "$(nproc)" -ge 4 ] || [ -n "${TO:-}" ] || echo "with $(nproc) processors here two machines get little more than one: it divides, but nobody is served faster"
 trap : INT # it ends with Ctrl-C, and then there is something to take away
 echo "Virtax gets the images, and a language model of 145 MB is fetched: some minutes, the first time"
-case ${1:-} in
+case $WHAT in
 terminal) lab/split.sh try answers ;;
 replace)
     echo "two models, of 145 and 386 MB: it begins with the small one, and gets the other"
     docker inspect crowd >/dev/null 2>&1 && MINE= || MINE=crowd
     lab/replace.sh try answers
     [ -z "$MINE" ] || docker rm -f "$MINE" >/dev/null ;;
-"")
+split)
     echo "then the page is at http://127.0.0.1:8300; from another computer: ssh -L 8300:127.0.0.1:8300 $(hostname)"
     echo "Ctrl-C ends it"
     lab/watch.sh ;;
-*) stop "what is $1?" ;;
+*) stop "what is $WHAT?" ;;
 esac
 lab/clean.sh crowd

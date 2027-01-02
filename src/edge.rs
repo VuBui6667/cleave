@@ -406,7 +406,8 @@ fn leads_to(card: &str, port: SocketAddrV4) -> Result<Option<Option<SocketAddrV4
 
 /// The copy has had its public port for a moment only. As long as Virtax has not told this
 /// node whoever is led there is refused by the node itself, or gets to the machine that had
-/// the port before.
+/// the port before. Each address is served by one node. The others know neither of the two
+/// ports, and nobody comes by them.
 fn are_known(order: &Order) -> Result<()> {
     let Some(copy) = order.to else {
         return Ok(());
@@ -421,8 +422,9 @@ fn are_known(order: &Order) -> Result<()> {
         let own = SocketAddrV4::new(copy, door.port);
         vx::until(TO_KNOW, Duration::from_millis(20), || {
             for card in &cards {
+                let is_served = leads_to(card, door.known)? != Some(None);
                 ensure!(
-                    leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
+                    !is_served || leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
                     "Virtax's ingress node does not know yet that {} leads to {own}",
                     door.copy
                 );
@@ -576,9 +578,13 @@ fn set(order: &Order) -> Result<Vec<Caller>> {
             address: who[0].into(),
             door: who[1].into(),
         };
-        let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
-        let is_gone = is.last <= asked && order.gone.contains(&caller);
-        if is.is_over() && is_old || is_gone {
+        let is_done = |is: &With| {
+            let is_old = u128::from(now.saturating_sub(is.last)) > LAST_WORDS.as_nanos();
+            let is_gone = is.last <= asked && order.gone.contains(&caller);
+            is.is_over() && is_old || is_gone
+        };
+        // By the same port he may have begun another one since all of them were read.
+        if is_done(&is) && with.get(&who, 0).is_ok_and(|is| is_done(&is)) {
             let _ = with.remove(&who);
             let _ = own.remove(&[who[0], is.copy]);
         } else if !is.is_over() && is_here(&caller) {

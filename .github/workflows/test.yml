@@ -14,11 +14,14 @@ on:
       mistakes:
         description: Only tests/broken.py, with these words, or with --new, or all
         default: ""
+      plays:
+        description: Only tests/orders.py, and only the plays with one of these words, as in beside
+        default: ""
 permissions:
   contents: read
 jobs:
   test:
-    if: ${{ !inputs.mistakes }}
+    if: ${{ !inputs.mistakes && !inputs.plays }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -43,6 +46,18 @@ jobs:
           WORLDS: ${{ inputs.worlds }}
       - run: lab/says.py
         if: ${{ !inputs.worlds }}
+  # The eBPF programs in every order in which things can happen.
+  orders:
+    if: ${{ !inputs.mistakes && !inputs.worlds }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev
+      - run: cargo build --release
+      - run: sudo tests/orders.py target/x86_64-unknown-linux-musl/release/cleave $PLAYS
+        env:
+          PLAYS: ${{ inputs.plays }}
   # Whether these tests would notice a mistake.
   mistakes:
     if: ${{ inputs.mistakes }}
@@ -50,8 +65,9 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      max-parallel: 10
       matrix:
-        part: ${{ fromJSON(contains(fromJSON('["all", "--new"]'), inputs.mistakes) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]' || '[1, 2, 3, 4, 5]') }}
+        part: ${{ fromJSON(contains(fromJSON('["all", "--new"]'), inputs.mistakes) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]' || '[1, 2, 3, 4, 5]') }}
     steps:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev jq nftables tcpdump

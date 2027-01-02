@@ -37,12 +37,12 @@ RULES = {
     "the original is silent once it is decided": "says_nothing() in bpf/valve.bpf.c",
     "it stays so until it has started again": "Next::is_first() in src/replace.rs",
     "the journal is written before anything is done": "Cut::begin() in src/cut.rs",
-    "whoever comes after asks who was decided for": "settle() in src/split.rs",
-    "the journal has the decision before the copy goes away": "after() in src/split.rs",
+    "whoever comes after asks who was decided for": "settle() in src/split/tend.rs",
+    "the journal has the decision before the copy goes away": "after() in src/split/after.rs",
     "the original is not stopped if the copy is gone": "Goes::on() in src/replace.rs",
-    "an original that stays after all gives up what it had with others": "begins_anew() in src/split.rs",
+    "an original that stays after all gives up what it had with others": "begins_anew() in src/split/tend.rs",
     "nobody new gets to the original before it serves": "Stage::Started in src/replace.rs",
-    "the copy stays until the last of them has left": "tend() in src/split.rs",
+    "the copy stays until the last of them has left": "tend() in src/split/tend.rs",
 }
 
 # owner: whose the connection is, for the kernel; "-" if that does not know any more. late: the time is over.
@@ -217,10 +217,10 @@ def after(s, rules):
 # --- three times, one after the other
 
 MANY = {
-    "an older copy gets nobody new": "after() in src/split.rs",
+    "an older copy gets nobody new": "after() in src/split/after.rs",
     "whether the original is there says only the one who gets them": "share() in src/edge.rs",
-    "the original starts when it is known what each copy has": "are_known() in src/split.rs",
-    "what is in the machine is taken away only while that runs": "starts_again() in src/split.rs",
+    "the original starts when it is known what each copy has": "are_known() in src/split/after.rs",
+    "what is in the machine is taken away only while that runs": "starts_again() in src/split/after.rs",
     "ports are left as they are if it has started again since": "has_forgotten() in src/clients.rs",
 }
 

@@ -443,21 +443,27 @@ static __always_inline struct cut *said_on(struct headers *headers, __u32 *id, s
 	return cut_of(id);
 }
 
-// A way for a connection, or not nothing if there is none.
+// What the kernel says if somebody else has written it down before.
+#define IS_THERE (-17)
+
+// A way for a connection, or not nothing if there is none. It may have one already: what begins it
+// has come twice, and is looked at on another processor just now.
 static __always_inline long make_way(struct flow *flow)
 {
 	struct far far = {.machine = flow->machine};
 	struct way way = {};
+	long failed;
 
 	for (int tries = 0; tries < 16; tries++) {
 		far.port = bpf_htons(FIRST_WAY + bpf_get_prandom_u32() % ALL_WAYS);
 		if (bpf_map_update_elem(&FARS, &far, flow, BPF_NOEXIST))
 			continue;
 		way.port = far.port;
-		if (!bpf_map_update_elem(&WAYS, flow, &way, BPF_ANY))
+		failed = bpf_map_update_elem(&WAYS, flow, &way, BPF_NOEXIST);
+		if (!failed)
 			return 0;
 		bpf_map_delete_elem(&FARS, &far);
-		return 1;
+		return failed != IS_THERE;
 	}
 	return 1;
 }
@@ -484,8 +490,10 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 	struct has has = {.begun = headers->tcp.seq, .young = 1, .last = bpf_ktime_get_ns()};
 	__u32 *known = bpf_map_lookup_elem(&HOMES, &home);
 	struct share *share = bpf_map_lookup_elem(&SHARES, &door);
+	struct has *other;
 	struct cut *cut;
 	__u32 what, whose, alone = share ? share->alone : 0;
+	long failed;
 
 	// If everybody goes to a copy nobody decides otherwise, and whoever says so has not
 	// come by the edge.
@@ -525,7 +533,14 @@ static __always_inline struct cut *begun(struct headers *headers, struct flow *f
 		return alone ? cut : NULL;
 	has.cut = *id;
 	__builtin_memcpy(has.hop, headers->ethernet.h_source, ETH_ALEN);
-	if (bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST)) {
+	failed = bpf_map_update_elem(&FLOWS, flow, &has, BPF_NOEXIST);
+	if (failed == IS_THERE) {
+		// What he says has come twice, and another processor has just written it down. Or a copy
+		// has one with the same two ends, which is known here by another port.
+		other = bpf_map_lookup_elem(&FLOWS, flow);
+		return alone || (other && other->cut == *id && !other->goes_by) ? cut : NULL;
+	}
+	if (failed) {
 		leave_way(flow);
 		return alone ? cut : NULL;
 	}
@@ -799,12 +814,19 @@ static __always_inline int is_too_early(struct headers *headers)
 	return cut && cut->owner != COPY && cut->how == FAR && headers->ip.saddr == cut->copy_address;
 }
 
+static __always_inline long other_number(struct __sk_buff *skb, __be16 was, __be16 is)
+{
+	return bpf_l3_csum_replace(skb, offsetof(struct headers, ip.check), was, is, sizeof(is)) ||
+	       bpf_skb_store_bytes(skb, offsetof(struct headers, ip.id), &is, sizeof(is), 0);
+}
+
 // The original knows nothing of it. It goes out from there with the addresses
 // that the client knows.
 static __always_inline int from_far(struct __sk_buff *skb, struct headers *headers, struct flow *flow, struct has *has)
 {
 	struct cut *cut = bpf_map_lookup_elem(&CUTS, &has->cut);
-	__be16 port, goes_by = has->goes_by;
+	__be16 port, goes_by = has->goes_by, number = headers->ip.id;
+	int is_first = begins(headers);
 	__u32 original_tap;
 	__be32 copy;
 
@@ -819,7 +841,8 @@ static __always_inline int from_far(struct __sk_buff *skb, struct headers *heade
 	if (other_address(skb, offsetof(struct headers, ip.saddr), copy, flow->machine) ||
 	    other_address(skb, offsetof(struct headers, ip.daddr), flow->machine, flow->peer) ||
 	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port) ||
-	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
+	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)) ||
+	    (is_first && other_number(skb, number, THE_COPYS)))
 		return TCX_DROP;
 	return as_the_original(skb, original_tap);
 }
@@ -860,12 +883,14 @@ static __always_inline int as_its_own(struct __sk_buff *skb, struct headers *hea
 	__be16 was = headers->ip.id, is = NOBODY_ELSE;
 	__u32 tap = skb->ifindex;
 
-	if (!begins(headers) || was == is || !bpf_map_lookup_elem(&KNOWS, &tap))
+	if (!begins(headers))
 		return TCX_NEXT;
-	return bpf_l3_csum_replace(skb, offsetof(struct headers, ip.check), was, is, sizeof(is)) ||
-			       bpf_skb_store_bytes(skb, offsetof(struct headers, ip.id), &is, sizeof(is), 0) ?
-		       TCX_DROP :
-		       TCX_NEXT;
+	// Or its kernel has just this number there by chance, and nobody knows yet.
+	if (!bpf_map_lookup_elem(&KNOWS, &tap))
+		is = was == NOBODY_ELSE ? 0 : was;
+	if (was == is)
+		return TCX_NEXT;
+	return other_number(skb, was, is) ? TCX_DROP : TCX_NEXT;
 }
 
 // The original has started again, and says something on a connection of its own. If
@@ -1035,8 +1060,11 @@ int original_in(struct __sk_buff *skb)
 }
 
 // What a copy sends: a fence. Out go the connections it owns, by the
-// original's tap, where Virtax judges and carries them as the original's. And
-// if it stays, what it says by the address that Virtax has given it.
+// original's tap, where Virtax judges and carries them as the original's. Not
+// once it is reached by the far way: of whom it speaks to by its tap even then
+// it was not told, and what he answers would be that of a stranger. He says
+// again that he begins, and so it learns his way. And if it stays, what it says
+// by the address that Virtax has given it.
 SEC("classifier")
 int copy_out(struct __sk_buff *skb)
 {
@@ -1052,7 +1080,7 @@ int copy_out(struct __sk_buff *skb)
 	headers = segment(skb);
 	if (headers) {
 		cut = said_on(headers, &id, &has);
-		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {
+		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex && cut->how != FAR) {
 			serves(has, skb, headers);
 			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
 			if (has->goes_by && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))
@@ -1093,7 +1121,8 @@ int decide(struct __sk_buff *skb)
 	cut = cut_of(&id);
 	if (!cut || cut->owner != NOBODY)
 		return 1;
-	// Nobody looks at these before the copy is the owner.
+	// Nobody is led by these before the copy is the owner. For a copy on another worker the address is
+	// there already, so that nothing it says too early gets any further.
 	cut->copy_tap = asked->copy_tap;
 	__builtin_memcpy(cut->copy_mac, asked->copy_mac, ETH_ALEN);
 	cut->copy_address = asked->copy_address;
