@@ -5,14 +5,16 @@ From the top of the repository:
 ```
 cargo test --release         # the small parts, each by itself
 tests/model.py               # every way in which a replacement can go, on paper
+sudo tests/orders.py         # the eBPF programs, in every order in which things can happen
 sudo tests/split.py          # all of split, also to another worker, killed at every step
 sudo tests/valve.py 500      # 500 real TCP connections, each handed over at a random moment
 sudo tests/broken.py         # would they notice a mistake? Takes hours
 ```
 
 They need no Virtax, only Linux 6.6 or later on x86-64, and root for all but the first two. On Ubuntu 24.04 they need
-`sudo apt-get install iproute2 psmisc python3 jq nftables tcpdump`. Network namespaces stand in for the machines, and a
-script that answers like `vx` stands in for Virtax. What only a copy of memory can show is tried in `lab/`.
+`sudo apt-get install iproute2 psmisc python3 jq nftables tcpdump libbpf-dev clang`. Network namespaces stand in for the
+machines, and a script that answers like `vx` stands in for Virtax. What only a copy of memory can show is tried in
+`lab/`.
 
 `split.py` runs as many tests at once as there are processors, and each of them is a small cluster. On a small machine
 one of them may get no processor for some seconds, and then says that something took too long. If up to twelve are not
@@ -36,6 +38,23 @@ come to its end, in any order, with nothing left. It has five rules more to leav
 that we thought of: the one between the copy and the fence around it was not among them until a trial had shown [what
 may happen there](../docs/trials/diary.md). Nor do they have a network that loses and delays what is said. What [that
 has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
+
+`orders.py` asks the same of the eBPF programs themselves. It takes the three out of the program as it is installed,
+gives them to the kernel, and has it run them on one segment after the other, with tables of its own
+(`BPF_PROG_TEST_RUN`). Around them it plays a client or a database, the machine, its copy on another worker, and what
+the command writes into the tables, step by step. In each state everything that can happen next is done: a segment
+arrives or is lost, somebody speaks or says it again, the time is over, the command goes on or is killed, the original's
+worker loses its power. That comes to 9.6 million states and 49 million steps in five plays, and takes ten minutes. In
+none of them somebody hears both machines, is told what is not so, or is cut off. And from each of them he can still be
+served, also if the command has just been killed and nobody comes after it.
+
+The programs of release 0.2.4 did not pass. There were four faults in them that no trial had shown, and release 0.2.5 is
+without them. [The diary](../docs/trials/diary.md) has them. What it does not know: the command is played and not run, a
+copy on the same worker is not among the plays, and there is one connection at a time, or one and the next by the same
+port. Then up to one segment is on its way at a time, and up to two in the other plays. Whoever begins again by the same
+port within the moment in which the ingress node is told who is there is left out as well. And what the machine had said
+before it was copied does not arrive after the decision any more. Then it makes 19 small mistakes in the programs, one
+at a time, and five in what the command does, and has to notice each. Four of them are those faults.
 
 `broken.py` makes 360 small mistakes in the program, one at a time, and runs the tests until one of them fails.
 [broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other seven it says why

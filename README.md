@@ -235,7 +235,10 @@ All of this goes through `vx`, with Virtax as it is released. Only the eBPF prog
 others yet: beside its own, with no change to them. Why there are never two that go on:
 [docs/design.md](docs/design.md). [tests/model.py](tests/model.py) goes through every state of two small models: one
 client and one piece of work, and a machine that is replaced again while older copies are there. They are written by
-hand, beside the program. Cleave may be killed between any two steps, and the original's worker may start again.
+hand, beside the program. [tests/orders.py](tests/orders.py) takes the eBPF programs themselves, and runs them in the
+kernel in every order in which segments can cross or get lost, somebody can begin, and Cleave or the original's worker
+can die: 9.6 million states. That found four faults that no trial had shown, [and they are
+mended](docs/trials/diary.md).
 
 The same hand-over can take half of those who are connected, and leave the others where they are: [`cleave
 split`](docs/split.md).

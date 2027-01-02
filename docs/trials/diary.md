@@ -6,6 +6,23 @@ was, and what was changed. Most of it is from programs that had faults or that d
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
+Four faults were in release 0.2.4 and in those before it, and no trial had shown them. `tests/orders.py` found them,
+which runs the eBPF programs in every order in which things can happen. Release 0.2.5 is without them.
+
+- **Somebody begins just before everybody is held**, hears nothing, and says it again a second later. If that passed the
+  ingress node between the decision and the moment in which the node is told of him, it came to the copy by way of the
+  original's worker, and the copy took him for somebody new there. What he said next came directly, the copy knew nobody
+  who comes so, and broke it off. One such segment had to fall into some hundredths of a second.
+- **Something comes late by way of the original's worker** from somebody who already comes directly. The copy took that
+  for a sign that he is led by that way again, and answered by it. If that worker lost its power just then it was not
+  heard, and once the worker ran again its kernel, which knows nothing of him, could cut him off.
+- **The same word from that kernel** to somebody who had begun by that way, and came directly by then.
+- **The copy begins a connection with a database once more**, by way of the original's worker, as its first try was not
+  answered. The worker of the database took that for something that the original had begun itself, and sent the answer
+  there. If the original's worker had just lost its power it broke off the copy's connection.
+
+The last three need a power loss within a moment in which nobody would have noticed it otherwise.
+
 With release 0.2.4 it was as with the one before: somebody was cut off only where the network was silent for long, and
 where the original's worker was ended while somebody still needed it. Beside that [the third version in a row was
 refused once](../replace.md#how-many-trials), in the sixty-seventh, and [the pool was full

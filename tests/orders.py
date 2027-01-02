@@ -22,14 +22,16 @@ What one of them says and hears is counted as TCP does it. It goes wrong if
   there is a state from which he cannot be served any more, whatever comes, and the original be stopped and started again
   the same, if the command is killed just then and nobody comes after it
 
-What is not done here: the command's own code (that is what tests/split.py is for), a copy beside the original, and several
-connections at once.
+Then the same with one line less in the programs, or one rule less in the command, for each of MISTAKES and RULES: that has
+to go wrong. What is not done here: the command's own code (that is what tests/split.py is for), a copy beside the original,
+several connections at once, and whoever begins again by the same port within the moment in which the edge is told who is there.
 """
-import ctypes, os, socket, struct, subprocess, sys, tempfile, time
+import ctypes, os, shutil, socket, struct, subprocess, sys, tempfile, time
 from array import array
 from collections import deque, namedtuple
 from functools import lru_cache
 
+TREE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MORE = 1  # so much each client still asks
 FIN, SYN, RST, ACK, DECIDED = 1, 2, 4, 16, 0x800
 NEXT, DROP, REDIRECT = 0xFFFFFFFF, 2, 7
@@ -123,7 +125,7 @@ class Kernel:
         self.lib = lib = ctypes.CDLL("libbpf.so.1", use_errno=True)
         for name in ("bpf_object__open_mem", "bpf_object__next_map", "bpf_object__find_program_by_name", "bpf_map__name"):
             getattr(lib, name).restype = ctypes.c_void_p
-        self.tables, self.programs, self.is_there, self.known = {}, {}, {}, {}
+        self.tables, self.programs, self.is_there, self.known, self.opened = {}, {}, {}, {}, []
         for which, object in objects.items():
             opened = ctypes.c_void_p(lib.bpf_object__open_mem(object, ctypes.c_size_t(len(object)), None))
             if not opened or lib.bpf_object__load(opened):
@@ -133,14 +135,20 @@ class Kernel:
                 name = ctypes.string_at(lib.bpf_map__name(one)).decode()
                 tables[name] = (lib.bpf_map__fd(one), lib.bpf_map__key_size(one), lib.bpf_map__value_size(one))
                 one = ctypes.c_void_p(lib.bpf_object__next_map(opened, one))
+            self.opened.append(opened)
             self.tables[which], self.is_there[which] = tables, frozenset()
             for name in SCENES[which]:
                 self.programs[name] = lib.bpf_program__fd(ctypes.c_void_p(lib.bpf_object__find_program_by_name(opened, name.encode())))
         self.taps = [self.device(f"tap{number}") for number in range(2)]
 
     def device(self, name):
-        subprocess.run(["ip", "link", "add", name, "type", "dummy"], check=True)
+        if name not in {there for _, there in socket.if_nameindex()}:
+            subprocess.run(["ip", "link", "add", name, "type", "dummy"], check=True)
         return socket.if_nametoindex(name)
+
+    def close(self):
+        for opened in self.opened:
+            self.lib.bpf_object__close(opened)
 
     def clock(self):
         return time.monotonic_ns()
@@ -600,7 +608,7 @@ class Plays:
             for flow in w.note:
                 caller = flow[4:8] + flow[10:12] + b"\0\0" + (end(MACHINE, 40000) if who == "inner" else known)
                 first = get(rows, "EDGE_FIRST", caller)
-                since = first and struct.unpack_from("Q", first, 8)[0] > OLD and "who has begun since is not meant" not in self.without
+                since = first and struct.unpack_from("Q", first, 8)[0] > OLD
                 if not since and get(rows, "EDGE_WITH", caller) is None:
                     with_it = end(COPY, 40000) if who == "inner" else own
                     rows = put(rows, "EDGE_WITH", caller, with_it + bytes(32))
@@ -692,7 +700,7 @@ class Plays:
                 yield "sees that nothing is held any more", w._replace(at="undo")
                 return
             for key, has in w.copy.has:
-                if has.state == "asks" and get(rows, "FLOWS", flow_of(key)) is None and "what the machine has begun since goes along" not in self.without:
+                if has.state == "asks" and get(rows, "FLOWS", flow_of(key)) is None:
                     rows = put(rows, "FLOWS", flow_of(key), has_by(flow_of(key)))
             yield "writes down what the machine has begun since", w._replace(valve=rows, at="looks")
         elif at == "looks":
@@ -871,7 +879,15 @@ class Plays:
         cut = cut_is(w.valve) if w.valve is not None else None
         who = w.peer if not self.is_inside else w.copy if w.copy and (not cut or cut["owner"] == COPYS) else w.machine
         asks = [has for _, has in who.has if has.asks] if who else []
-        return bool(asks) and all(has.state == "open" and has.said == has.sure == has.begun + 1 + MORE and has.heard % 100 == 1 + MORE and (has.begun == AGAIN_WITH or not self.goes_again) for has in asks)
+        return bool(asks) and all(self.has_all(has) and (has.begun == AGAIN_WITH or not self.goes_again) for has in asks)
+
+    def is_over(self, w):
+        """Nothing is left to be done, and whatever the original has begun since it has started again is served as well."""
+        begun = [has for _, has in w.machine.has if has.asks] if w.machine and w.machine.voice == AGAIN else []
+        return w.at in ("home", "undone") and all(map(self.has_all, begun))
+
+    def has_all(self, has):
+        return has.state == "open" and has.said == has.sure == has.begun + 1 + MORE and has.heard % 100 == 1 + MORE
 
 
 def look(plays):
@@ -900,7 +916,7 @@ def look(plays):
         first.append(len(leads))
         if plays.is_served(w):
             served.append(here)
-            if w.at in ("home", "undone"):
+            if plays.is_over(w):
                 ends.append(here)
                 how.add(w.at)
         try:
@@ -918,7 +934,8 @@ def look(plays):
             return len(number), len(leads), str(wrong), way(here, "and then")
     first.append(len(leads))
     if how != {"home", "undone"}:
-        return len(number), len(leads), f"of the two ends there is only {how or 'none'}", []
+        never = "it is never taken back" if "home" in how else "the original never serves new ones again"
+        return len(number), len(leads), never, []
     # Backwards from where he is served, and nothing is left: whoever cannot get there is lost. Then the same without the command.
     for wrong, goal, mask in ("he is never served, whatever comes", ends, ~BY_THE_COMMAND), ("if nobody comes any more he is never served", served, ~0):
         lost = cannot_reach(goal, leads, first, mask)
@@ -962,6 +979,57 @@ def cannot_reach(goal, leads, first, mask):
 PLAYS = {"a client who is connected": 2, "somebody who begins": 2, "a database": 2, "a database to which it connects": 2, "a client who hangs up and begins again by the same port": 1}
 
 
+# What the programs are without, one line at a time, and what shows it: what it is, where, the line, what is there instead, in
+# which play, and with how many segments on their way.
+CONNECTED, BEGINS, WITH_A_DATABASE, TO_A_DATABASE, AGAIN_BY_IT = PLAYS
+MISTAKES = [
+    ("what the machine says while it is held gets out", "valve", "saw(skb, id, HELD_SAID);\n\t\treturn not_now_here(skb, headers);", "saw(skb, id, HELD_SAID);\n\t\treturn TCX_NEXT;", CONNECTED, 1),
+    ("the original still speaks once it is decided for the copy", "valve", "saw(skb, id, LATE_SAID);\n\t\treturn TCX_DROP;", "saw(skb, id, LATE_SAID);\n\t\treturn TCX_NEXT;", CONNECTED, 1),
+    ("whoever is held is taken to the copy before that is decided", "valve", "if (cut && owner == NOBODY) {\n\t\tsaw(skb, id, HELD_HEARD);", "if (0) {\n\t\tsaw(skb, id, HELD_HEARD);", CONNECTED, 1),
+    ("nobody is let go when the time for it is over", "valve", "if (cut && cut->owner == NOBODY && cut->until && bpf_ktime_get_ns() > cut->until)", "if (0)", CONNECTED, 1),
+    ("the original, started again, begins by a port that its copy still has", "valve", "return has->goes_by ? TCX_NEXT : by_another_port(skb, headers, 1);", "return TCX_NEXT;", WITH_A_DATABASE, 1),
+    ("what is answered to such another port does not get there", "valve", "if (!cut && (other = bpf_map_lookup_elem(&OWNS, &flow)) && other->tap == skb->ifindex)", "if (0)", WITH_A_DATABASE, 1),
+    ("whoever begins meanwhile is not written down", "valve", "if (alone)\n\t\t\t*id = alone;", "", BEGINS, 1),
+    ("whoever only seems to have begun something new is the copy's", "valve", "if (cut && cut->owner == COPY && has->young && !begins(headers)) {", "if (0) {", BEGINS, 1),
+    ("the frames of the copy go to the hardware address of somebody else", "valve", "__builtin_memcpy(headers->ethernet.h_dest, has->hop, ETH_ALEN);", "", WITH_A_DATABASE, 1),
+    ("whoever begins while all are held is told that nobody is there", "valve", "if (headers->tcp.syn || headers->tcp.rst || next_after", "if (headers->tcp.rst || next_after", BEGINS, 1),
+    ("at the edge the frames keep the hardware address of the machine", "edge", "other_hardware(headers->ethernet.h_dest, caller.door.address, copy.address);", "", WITH_A_DATABASE, 1),
+    ("it is not written down who comes to the copy directly", "far", "path->directly = DOES;", "", CONNECTED, 1),
+    ("the copy does not learn who begins by way of the original", "far", "learn(headers->ip.id, &is);", "", BEGINS, 1),
+    ("whoever says once more that he begins is a new one", "far", "if (before && his && his->way == way &&", "if (0 &&", BEGINS, 1),
+    ("whoever begins again by the same port while all are held gets to the original", "valve", "if (cut->owner == NOBODY)\n\t\treturn cut;", "", AGAIN_BY_IT, 2),
+    ("the original still answers somebody who is the copy's", "edge", "if (with && with->here && (!with->young || is_answer(headers)))\n\t\treturn TCX_DROP;", "", BEGINS, 2),
+    ("what comes late by way of the original leads him back there", "far", " && bpf_ktime_get_ns() - path->last > TO_COME", "", CONNECTED, 2),
+    ("the original's kernel cuts off somebody who comes directly", "far", "if (path && path->directly == DOES && headers->tcp.rst)\n\t\treturn TCX_DROP;", "", BEGINS, 2),
+    ("what the copy begins once more is taken for the original's", "edge", " && headers->ip.id != THE_COPYS", "", TO_A_DATABASE, 2),
+]
+# And the command without one of its rules.
+RULES = [
+    ("who has come meanwhile is held as well", BEGINS),
+    ("the time is over by the kernel's clock", CONNECTED),
+    ("the original stops only when nobody needs it", BEGINS),
+    ("the valve is there before the original has started", BEGINS),
+    ("nobody new gets to the original before it serves", BEGINS),
+]
+
+
+def compiled(where, old, new):
+    """The three programs with one line changed, as build.rs compiles them."""
+    with tempfile.TemporaryDirectory(prefix="cleave-orders.") as place:
+        shutil.copytree(f"{TREE}/bpf", f"{place}/bpf")
+        path = f"{place}/bpf/{where}.bpf.c"
+        text = open(path).read()
+        if text.count(old) != 1:
+            raise SystemExit(f"{where}.bpf.c has this {text.count(old)} times, and not once: {old!r}")
+        open(path, "w").write(text.replace(old, new))
+        found = {}
+        for which in OBJECTS:
+            flags = f"-O2 -g -w -target bpf -mcpu=v3 -I/usr/include/{os.uname().machine}-linux-gnu".split()
+            subprocess.run([os.environ.get("CLANG", "clang"), *flags, "-c", f"{place}/bpf/{which}.bpf.c", "-o", f"{place}/{which}.o"], check=True)
+            found[which] = open(f"{place}/{which}.o", "rb").read()
+        return found
+
+
 def objects(program):
     """The three eBPF objects that are in the program."""
     all, at = open(program, "rb").read(), 0
@@ -978,20 +1046,31 @@ def objects(program):
 
 
 def main():
-    program = sys.argv[1] if len(sys.argv) > 1 else "target/x86_64-unknown-linux-musl/release/cleave"
+    program = sys.argv[1] if len(sys.argv) > 1 else f"{TREE}/target/x86_64-unknown-linux-musl/release/cleave"
     if ctypes.CDLL(None, use_errno=True).unshare(0x40000000):
         sys.exit("this needs root")
     kernel = Kernel(objects(program))
-    is_bad = False
+    is_bad, all, since = False, 0, time.monotonic()
     for play, air in PLAYS.items():
-        since = time.monotonic()
         states, steps, wrong, way = look(Plays(kernel, play, air))
-        print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps, {time.monotonic() - since:.0f} s" + (f": {wrong}" if wrong else ", and nothing goes wrong"))
+        print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps" + (f": {wrong}" if wrong else ", and nothing goes wrong"), flush=True)
         for one in way:
             print(f"       {one}")
-        is_bad |= bool(wrong)
-    print(f"the programs were run {len(kernel.known):,} times, each time with other tables or another segment")
+        is_bad, all = is_bad or bool(wrong), all + states
+    print(f"{all:,} states in {time.monotonic() - since:.0f} s. The programs were run {len(kernel.known):,} times, each time with other tables or another segment")
+    for what, where, old, new, play, air in MISTAKES:
+        other = Kernel(compiled(where, old, new))
+        is_bad |= not is_noticed(what, Plays(other, play, air))
+        other.close()
+    for rule, play in RULES:
+        is_bad |= not is_noticed(f"not so: {rule}", Plays(kernel, play, 1, (rule,)))
     sys.exit(is_bad)
+
+
+def is_noticed(what, plays):
+    states, _, wrong, way = look(plays)
+    print(f"{'ok  ' if wrong else 'BAD '} {what}: {f'noticed after {states:,} states: {wrong}' if wrong else 'nobody notices it'}", flush=True)
+    return bool(wrong)
 
 
 if __name__ == "__main__":

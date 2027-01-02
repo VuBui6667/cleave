@@ -1498,20 +1498,20 @@
 # noticed by direct: direct_again ended with 1: TimeoutError: timed out
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -126,3 +126,2 @@
+@@ -145,3 +145,2 @@
  		return TCX_DROP;
 -	path->directly = DOES;
- 	between->heard = 1;
+ 	path->last = bpf_ktime_get_ns();
 
 # Whoever has come directly once is answered so for ever
 # noticed by direct: whoever was there before goes on by way of the original's worker: ['10.7.0.2:60665', '10.7.0.2:52105', '10.7.0.2:56127', '10.7.0.2:49625', '10.7.0.2:44877', '10.7.0.2:55127'], not []
 --- a/bpf/far.bpf.c
 +++ b/bpf/far.bpf.c
-@@ -180,3 +180,3 @@
- 	if (path && path->directly == DOES)
+@@ -108,3 +108,3 @@
+ 	if (path->directly == DOES && bpf_ktime_get_ns() - path->last > TO_COME)
 -		path->directly = MAY;
 +		path->directly = DOES;
- 	if (other_address(skb, offsetof(struct headers, ip.saddr), between->original, is.address) ||
+ }
 
 # An old list leads somebody to the copy who has begun since
 # noticed by direct: whoever has begun since then is not led to the copy by it: [{'10.7.0.2:45509': 'over', '10.7.0.2:46349': 'over', '10.7.0.2:52245': 'mch_5', '10.7.0.2:37363': 'mch_5', '10.7.0.2:51961': 'mch_5', '10.7.
@@ -2523,11 +2523,11 @@
 # noticed by split: replace_keeps_again_elsewhere ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.99pufenn/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000',
 --- a/bpf/valve.bpf.c
 +++ b/bpf/valve.bpf.c
-@@ -836,3 +836,3 @@
+@@ -843,3 +843,3 @@
  	    other_port(skb, offsetof(struct headers, tcp.dest), port, flow->peer_port) ||
--	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
-+	    (goes_by && !skb->ifindex && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)))
- 		return TCX_DROP;
+-	    (goes_by && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)) ||
++	    (goes_by && !skb->ifindex && other_port(skb, offsetof(struct headers, tcp.source), flow->machine_port, goes_by)) ||
+ 	    (is_first && other_number(skb, number, THE_COPYS)))
 
 # What went by another port does so for whoever has the address next, too
 # noticed by split: replace_keeps ended with 1: subprocess.TimeoutExpired: Command '['/tmp/cleave-broken.bzpkehqi/tree/target/x86_64-unknown-linux-musl/release/cleave', 'replace', 'web', '--port', '7000', '--to', 'worker
