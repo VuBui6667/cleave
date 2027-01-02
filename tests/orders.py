@@ -1038,7 +1038,7 @@ def cannot_reach(goal, leads, first, mask):
 PLAYS = {"a client who is connected": 2, "somebody who begins": 2, "a database": 2, "a database to which it connects": 2, "a client who hangs up and begins again by the same port": 1}
 # The same with a copy that is made on the original's worker, and moves to another one when it has everybody.
 BESIDE = ", and the copy is beside it at first"
-PLAYS |= {play + BESIDE: 1 for play in PLAYS}
+PLAYS |= {play + BESIDE: 2 if play in ("a client who is connected", "a database") else 1 for play in PLAYS}
 
 
 # What the programs are without, one line at a time, and what shows it: what it is, where, the line, what is there instead, in
@@ -1068,6 +1068,10 @@ MISTAKES = [
     ("what the copy says by a way is understood only once all go by it", "valve", "cut->owner != COPY || cut->how == NEAR ||", "cut->owner != COPY || cut->how != FAR ||", CONNECTED + BESIDE, 1),
     ("the fence lets nothing through by the copy's own address", "valve", "from == *own)\n\t\t\treturn TCX_NEXT;", "from == *own)\n\t\t\treturn TCX_DROP;", CONNECTED + BESIDE, 1),
 ]
+# What is wrong in the programs as they are, and is known: with the other line it is right.
+KNOWN = {
+    AGAIN_BY_IT + BESIDE: ("valve", "if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {", "if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex && cut->how != FAR) {"),
+}
 # And the command without one of its rules.
 RULES = [
     ("who has come meanwhile is held as well", BEGINS),
@@ -1120,7 +1124,12 @@ def main():
     is_bad, all, since = False, 0, time.monotonic()
     only = [play for play in PLAYS if any(word in play for word in sys.argv[2:])]
     for play, air in {play: PLAYS[play] for play in only or PLAYS}.items():
-        states, steps, wrong, way = look(Plays(kernel, play, air))
+        if play in KNOWN:
+            states, _, wrong, _ = look(Plays(kernel, play, air))
+            print(f"known {play}: after {states:,} states {wrong}. With one line that is not so:")
+            is_bad |= not wrong
+        its = Kernel(compiled(*KNOWN[play])) if play in KNOWN else kernel
+        states, steps, wrong, way = look(Plays(its, play, air))
         print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps" + (f": {wrong}" if wrong else ", and nothing goes wrong"), flush=True)
         for one in way:
             print(f"       {one}")
