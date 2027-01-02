@@ -30,7 +30,7 @@
 # versions each time, 3.0 and 3.2. Two PostgREST are behind it, one on each worker. Each client has a connection of his own
 # through it, and who answers him says by which version of the balancer he came.
 # LOOK=1: as soon as somebody has lost his connection everything is written down that there is to see, and that is the end. The
-# last segments are kept for that on each of the three nodes.
+# last segments are kept for that on each of the three nodes. LOOK_FOR=WORD: only if that is in what he was told.
 # LATE=1: a small server of ours takes the place of PostgREST (late.py). It does its work first, and only then connects to the
 # database, anew for each row. So nobody sees by its connections that it is at work when its machine is copied.
 # EVERY=1: Cleave is not killed at any moment but at each of its steps in turn, there the command or whoever comes after it,
@@ -245,7 +245,7 @@ look() {
         into=(); [ $node = here ] || into=(nsenter -t "$(docker inspect -f '{{.State.Pid}}' $node)" -n)
         sudo "${into[@]}" /usr/local/bin/tcpdump.here -i any -nn -s 110 -B 16384 -U -Z root -C 60 -W 3 -w "$R/seen-$node" "tcp or ip proto 4" 2>"$R/$node.said" &
     done
-    until grep -q "^    LOST" "$R"/heard 2>/dev/null; do sleep 0.5; done; sleep 1
+    until grep -q "^    LOST.*${LOOK_FOR:-}" "$R"/heard 2>/dev/null; do sleep 0.5; done; sleep 1
     echo "=== LOST in round $(cat "$R/round")"; grep "^    LOST" "$R/heard" | head -n 3; cat "$R/$(cat "$R/round")" "$R/$(cat "$R/round").struck"; date -u +%T
     echo "--- journal"; home 'cat /var/lib/cleave/*.json; tail -n 40 /var/lib/cleave/*.log'
     echo "--- database"; sql "select client_addr, client_port, pid, backend_start, state, wait_event, state_change, left(query, 150) from pg_stat_activity where client_port is not null order by client_port"
@@ -255,7 +255,7 @@ look() {
     BPF=$(ls /usr/lib/linux-tools/*/bpftool /usr/sbin/bpftool 2>/dev/null | head -n 1)
     sudo cp "$BPF" /usr/local/bin/bpftool.here; $SECOND sh -c 'cat >/usr/local/bin/bpftool.here; chmod +x /usr/local/bin/bpftool.here' </usr/local/bin/bpftool.here
     for where in sudo "$SECOND"; do echo "--- maps at: $where"; $where sh -c 'for one in /sys/fs/bpf/cleave/[A-Z]*; do echo "== $one"; /usr/local/bin/bpftool.here -j map dump pinned "$one" | head -c 60000; echo; done; date -u +%T; cat /proc/uptime' 2>&1; done
-    local port since; port=$(sed -n 's/^    LOST at .* port \([0-9]*\):.*/\1/p' "$R/heard" | head -n 1) since=$(date -u -d '-100 seconds' +%T)
+    local port since; port=$(grep "^    LOST.*${LOOK_FOR:-}" "$R/heard" | sed -n 's/^    LOST at .* port \([0-9]*\):.*/\1/p' | head -n 1) since=$(date -u -d '-100 seconds' +%T)
     sudo pkill -f tcpdump.here; sleep 1; cat "$R"/*.said
     for node in here worker-1 ingress-0; do
         echo "--- segments at: $node, of port ${port:=1}"
