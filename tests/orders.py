@@ -1073,6 +1073,7 @@ MISTAKES = [
     ("what comes late by way of the original leads him back there", "far", " && bpf_ktime_get_ns() - path->last > TO_COME", "", CONNECTED, 2),
     ("the original's kernel cuts off somebody who comes directly", "far", "if (path && path->directly == DOES && headers->tcp.rst)\n\t\treturn TCX_DROP;", "", BEGINS, 2),
     ("what the copy begins once more is taken for the original's", "edge", " && headers->ip.id != THE_COPYS", "", TO_A_DATABASE, 2),
+    ("whoever has been answered, and asks again, is the original's, though everybody has left it", "edge", "if (before && before->answered && !share->alone)", "if (before && before->answered)", BEGINS, 2),
     ("whoever begins while the copy is told of the ways is let in", "valve", "if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)\n\t\treturn cut;", "", BEGINS + BESIDE, 1),
     ("what the copy says by a way is understood only once all go by it", "valve", "cut->owner != COPY || cut->how == NEAR ||", "cut->owner != COPY || cut->how != FAR ||", CONNECTED + BESIDE, 1),
     ("the fence lets nothing through by the copy's own address", "valve", "from == *own)\n\t\t\treturn TCX_NEXT;", "from == *own)\n\t\t\treturn TCX_DROP;", CONNECTED + BESIDE, 1),
