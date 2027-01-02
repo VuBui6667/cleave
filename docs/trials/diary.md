@@ -6,6 +6,19 @@ was, and what was changed. Most of it is from programs that had faults or that d
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
+With release 0.2.6 somebody was cut off in three places, as with the one before it:
+
+- **Eighteen at one moment**, in the seventy-fourth, on a network that is silent for up to twenty seconds at a time. All
+  the connections of PostgREST with the database had ended at once, and for a second it told everybody so: `no
+  connection to the server`. It was in round 41 of `rows-3`, in which nothing was killed, and all 16 who were connected
+  had gone on with the copy. We do not know why. Five more were lost there one by one, as [with the programs
+  before](../replace.md#on-a-network-that-is-silent-for-long).
+- **Where the original's worker was ended while somebody still needed it**, in the seventieth.
+- **With 10,000 clients**, in three of seven trials, and in two of three in which nothing was replaced, in the
+  seventy-ninth. Up to 606 were cut off in them, and up to 266 without Cleave.
+
+And [a load balancer took its servers for dead for 3 s](../replace.md#the-balancer-itself), in the eighty-first.
+
 Two faults were in release 0.2.5, and no trial with it had shown them. Release 0.2.6 is without them.
 
 - **With two ingress nodes it did not come to an end.** An address is served by one of them, and only that one is told

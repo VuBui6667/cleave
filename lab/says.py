@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Whether README.md and docs/replace.md say what the logs say: lab/says.py
 
-It counts what came of the trials with release 0.2.5 in docs/trials/*-release-0.2.5*.log, of some before that, and of the
+It counts what came of the trials with release 0.2.6 in docs/trials/*-release-0.2.6*.log, of some before that, and of the
 mistakes in tests/broken.patch, puts the numbers into the sentences below, and looks for each of these in the documents. It
 ends with 1 if one is not there, or if a trial was not right. With --say it only prints the numbers.
 """
@@ -32,11 +32,11 @@ SAYS = {
         "Of the {F_ROWS} rows of these {F_CLIENTS} clients none is missing",
         "{F_CAME} came one after the other meanwhile",
         "we have ended it {A_DEATHS} times at a random moment of the command's first 12 s",
-        "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | 0.2.5 | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
+        "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | 0.2.6 | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
         "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | 0.2.6 | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
         "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS) | 0.2.4 | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
-        "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | 0.2.5 | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection, nearly always before the decision: after it nobody was in {A_AFTER_NOBODY} of {A_AFTER} |",
+        "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | 0.2.6 | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection, nearly always before the decision: after it nobody was in {A_AFTER_NOBODY} of {A_AFTER} |",
         "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
         "and somebody waited for {LONGEST_MOST} s",
         "silent for up to 20 s at a time it is worse with Cleave than without: {T_LOST} of {T_CLIENTS} clients lost their connection, and {U_LOST} of {U_CLIENTS} without it",
@@ -79,7 +79,7 @@ SAYS = {
         "nothing was replaced {LB_DEAF_WITHOUT} of them got next to nothing any more at the end",
         "In five with Cleave it was {LB_DEAF}, while 30 more asked",
         "in {LB_TWICE_OK} of {LB_TWICE_N} trials everybody got everything. In the others up to {LB_TWICE_CUT} were cut off, and up to {LB_TWICE_DEAF} got no answers any more at the end",
-        "in {LB_TWICE_ALONE_OK} of {LB_TWICE_ALONE_N}, and in the other one {LB_TWICE_ALONE_CUT} were cut off and {LB_TWICE_ALONE_DEAF} got no answers any more",
+        "in {LB_TWICE_ALONE_OK} of {LB_TWICE_ALONE_N}, and in the others up to {LB_TWICE_ALONE_CUT} were cut off and up to {LB_TWICE_ALONE_DEAF} got no answers any more",
         "TCP waited in vain {LB_TWICE_VAIN} times",
         "asks for two things in a second it is {LB_PACED_HELD}, and the longest wait {LB_PACED_WAIT}",
         "{TWO_RUNNERS} runners did it {TWO_ROUNDS} times, and in {TWO_KILLED} of them Cleave was killed. {TWO_CLIENTS} clients had {TWO_ROWS} rows written by {TWO_VERSIONS} new versions",
@@ -126,7 +126,7 @@ SAYS = {
         "| decided for the copy | {A_DECIDED} |",
         "| the copy may speak, and nobody has been led there yet | {A_MOVED} |",
         "In the other two with a model everybody was held for {M_OTHERS}",
-        "With release 0.2.6 there were {SHORT} short trials of `replace`",
+        "{SHORT} are [in one log](trials/67-release-0.2.6.log)",
         "{A_AFTER} times it was decided already, and {A_AFTER_NOBODY} times of these nobody lost anything",
         "nobody in {A_AFTER_NOBODY_NEXT} of the {A_AFTER}",
         "| led there directly | {A_LED} |",
@@ -461,11 +461,12 @@ def runners(number, what):
     return all
 
 
-# One program did all of these, and another one all of those: the first twelve digits of its sum, as each runner has said it.
-for numbers in ((67, 71, 75, 82), (68, 69, 70, 74, 79)):
-    programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in numbers}
-    if len(set.union(*programs.values())) != 1:
-        wrong.append(f"not all of these logs are of one program: {programs}")
+# One program did all of these: the first twelve digits of its sum, as each runner has said it. In the log of the balancer it is the
+# first part, and what comes after that is with the release before.
+programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read().partition("\n=== from here on 850ab32")[0]))
+            for number in (67, 68, 69, 70, 71, 74, 75, 79, 81, 82)}
+if len(set.union(*programs.values())) != 1:
+    wrong.append(f"not all of these logs are of one program: {programs}")
 bad, lab_dies, big = runners(69, "the bad network"), runners(71, "the loss of power in the lab"), runners(75, "above 2 GiB")
 for kind, all in (("G", bad), ("DL", lab_dies), ("H", big)):
     N |= {
@@ -520,7 +521,7 @@ N |= {"EACH_ROWS": f"{counted:,}", "EACH_CLIENTS": f"{clients_counted:,}"}
 # with Cleave and without, and these are only told.
 parts = [part.partition("\n")[::2] for part in re.split(r"(?m)^## ", open(log(79), errors="replace").read())[1:]]
 STEPS = "held|checked|given|direct|new|started"
-OFTEN = {r"front-\d": 6, r"front-many-\d": 6, r"front-without-\d": 6, r"balancer-\d": 6, r"balancer-5000-\d": 3, rf"balancer-(?:{STEPS})": 6, r"balancer-alone-\d": 1, r"balancer-10000-\d": 7, r"balancer-alone-10000-\d": 3, r"paced-5000-\d": 3}
+OFTEN = {r"front-\d": 9, r"front-many-\d": 9, r"front-without-\d": 9, r"balancer-\d": 9, r"balancer-5000-\d": 6, rf"balancer-(?:{STEPS})": 12, r"balancer-alone-\d": 2, r"balancer-10000-\d": 14, r"balancer-alone-10000-\d": 6, r"paced-5000-\d": 6}
 too_fast = [(order, said) for order, said in parts if "MANY=5000 " in order and "PACE=" not in order]
 L = {name: [(order, said) for order, said in parts if (order, said) not in too_fast and re.search(rf"\.sh {name} ", order)] for name in OFTEN}
 for name, often in OFTEN.items():
@@ -548,7 +549,7 @@ rows = [re.search(r"has (\d+) rows of (\d+), and 0 of them for the second time",
 if any(one is None or one[1] != one[2] for one in rows):
     wrong.append("the load balancer: a row is missing, or there twice")
 deaf = {without: sorted(max(map(int, re.findall(r"no: (\d+) get no answers", said))) for order, said in too_fast if ("WITHOUT=" in order) == without) for without in (False, True)}
-NUMBERS = "none one two three four five six seven".split()
+NUMBERS = "none one two three four five six seven eight nine ten eleven twelve thirteen fourteen".split()
 for kind, name in {"TWICE": r"balancer-10000-\d", "TWICE_ALONE": r"balancer-alone-10000-\d"}.items():
     said = [said for _, said in L[name]]
     bad = [one for one in said if not re.search(r"(?m)^balancer-\S+: OK$", one)]

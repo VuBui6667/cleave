@@ -48,12 +48,12 @@ PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0. In the end four versio
 those who had come by it, and [the first still had the transaction
 open](#more-versions-at-once-other-servers-and-bigger-ones) that it had begun before all this.
 
-**Does it hold?** While 56,294 clients had 2,148,353 rows written, the server before their database got 749 new
-versions, and Cleave was killed 1,320 times on the way. [No row is missing, none is there twice, and nobody was cut
+**Does it hold?** While 56,194 clients had 2,158,705 rows written, the server before their database got 722 new
+versions, and Cleave was killed 1,328 times on the way. [No row is missing, none is there twice, and nobody was cut
 off](#again-and-again). **But that server has to live until the command says that nobody needs it any more.** If it dies
-before, those who are connected are cut off, as they are without Cleave: we have ended it 1,152 times at a random moment
+before, those who are connected are cut off, as they are without Cleave: we have ended it 1,089 times at a random moment
 of the command's first 12 s, and [tell what came of that](#again-and-again). And where the network is silent for up to
-20 s at a time it is worse with Cleave than without: 8 of 6,631 clients lost their connection, and 2 of 9,720 without
+20 s at a time it is worse with Cleave than without: 23 of 7,027 clients lost their connection, and 3 of 9,667 without
 it.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, [try
@@ -132,40 +132,41 @@ connection, with one of the servers behind it, and both have to change hands at 
 
 | Connected through it | Connections given to the copy by one write | Held for | Longest wait | Cut off |
 | --- | --- | --- | --- | --- |
-| 40, by HTTP, and a transaction is open through the balancer, the server behind it and the database | 122 | 0.43 to 0.68 s | 0.7 to 0.9 s | nobody |
-| 1,000, by TCP | 2,001 to 2,003 | 0.95 to 1.88 s | 2.1 to 5.9 s | nobody |
-| 5,000, by TCP | 10,001 to 10,002 | 1.92 to 2.60 s | 6.8 to 13.8 s | nobody |
+| 40, by HTTP, and a transaction is open through the balancer, the server behind it and the database | 122 | 0.43 to 0.73 s | 0.7 to 1.1 s | nobody |
+| 1,000, by TCP | 2,001 to 2,003 | 0.91 to 1.88 s | 2.1 to 8.8 s | nobody |
+| 5,000, by TCP | 10,001 to 10,003 | 1.92 to 3.37 s | 6.8 to 24.5 s | nobody |
 
 Started again without Cleave it cuts off all of them. HAProxy can start a new process beside its old one without our
 help, but that leaves [the kernel under it](#a-newer-virtax-and-the-kernel-that-comes-with-it) as it was. With 1,000
-clients Cleave was killed at six of its steps, one each time, and nobody was cut off. The 5,000 ask for two things in a
-second each. If they ask as fast as they can they are too many for this runner, and more so with Cleave: 12 and 30 of
-them got next to nothing any more without it, and 360 to 1,065 with it. 10,000 are too many for it even so: in some
-trials somebody was cut off, with Cleave and without ([all of it](docs/replace.md#the-balancer-itself)).
+clients Cleave was killed at six of its steps, two times at each, and nobody was cut off. The 5,000 ask for two things
+in a second each. If they ask as fast as they can they are too many for this runner, and more so with Cleave: 12 and 30
+of them got next to nothing any more without it, and 360 to 1,065 with it. 10,000 are too many for it even so: in half
+of the trials somebody was cut off, with Cleave and without ([all of it](docs/replace.md#the-balancer-itself)).
 
 ### Again and again
 
 PostgREST gets one new version after the other, on twelve of GitHub's runners at once, while 16 or 32 clients at a time
 come, have rows written, and leave. At the end the rows that somebody was told of are compared with those that the
-database has. In 1,320 of 1,568 rounds something is killed on the way: the command, the process that comes after it, or
+database has. In 1,328 of 1,579 rounds something is killed on the way: the command, the process that comes after it, or
 everything that belongs to Cleave, [at each of its steps in turn](docs/replace.md#killed-at-each-step) or at a random
 moment, most often within a second of the decision who goes on. On nine of the twelve older copies are still there when
 the next version comes.
 
 | | Release | New versions | Clients | Rows | Missing, or there twice | Cut off |
 | --- | --- | --- | --- | --- | --- | --- |
-| Cleave is killed 1,320 times, in 60 minutes on each runner | 0.2.5 | 749 | 56,294 | 2,148,353 | none | nobody |
-| the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 0.2.5 | 483 | 34,841 | 1,223,162 | none | nobody |
+| Cleave is killed 1,328 times, in 60 minutes on each runner | 0.2.6 | 722 | 56,194 | 2,158,705 | none | nobody |
+| the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 0.2.6 | 445 | 34,733 | 1,219,386 | none | nobody |
 | a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 321 times | 0.2.6 | 235 | 19,430 | 751,734 | none | nobody |
 | two ingress nodes, each with its own public address, half of the clients by each; killed 511 times | 0.2.6 | 339 | 47,490 | 1,832,072 | none | nobody |
 | not the server but [the load balancer](#the-load-balancer-itself) in front of two gets them; killed 344 times | 0.2.6 | 225 | 39,032 | 1,506,977 | none | nobody, but [once](docs/replace.md#the-balancer-itself) it took its two servers for dead for 3 s, and said so 82 times |
 | the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS) | 0.2.4 | 86 | 7,078 | 280,069 | none | nobody |
-| the same before that, 1,152 times in the lab, where a server is a container that is ended | 0.2.5 | 323 | 24,925 | 760,976 | none | 9,010 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 141 of 158 |
+| the same before that, 1,089 times in the lab, where a server is a container that is ended | 0.2.6 | 357 | 25,502 | 791,135 | none | 8,568 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 125 of 138 |
 
-Release 0.2.6 is 0.2.5 without [two faults](docs/trials/diary.md) that were found later.
+Release 0.2.6 is the one that you get. The two servers at AWS were rented when 0.2.4 was the newest, and [what was wrong
+in that](docs/trials/diary.md) was found later, by a test and not by these trials.
 
-Nobody waited longer than 2.1 s in the first of these, but where everything of Cleave is killed at just the wrong
-moment: then only the kernel is left to go on, and somebody waited for 13.5 s. Why more of them lose their connection
+Nobody waited longer than 2.4 s in the first of these, but where everything of Cleave is killed at just the wrong
+moment: then only the kernel is left to go on, and somebody waited for 13.4 s. Why more of them lose their connection
 with Cleave where the network is silent for long:
 [docs/replace.md](docs/replace.md#on-a-network-that-is-silent-for-long).
 
@@ -194,7 +195,7 @@ So that is saved again and again before anybody is held, and the size matters li
 0.67 s in a machine of 1 GiB, 0.43 to 0.44 s in one of 4 GiB, of which it used 3.3, and 0.63 to 0.64 s where the server
 wrote 100 MiB of that anew in each second. With 5,000 clients it was 1.15 to 1.31 s, and one of them waited for 4.8 s,
 on a runner with four processors for all of this. If each of them asks for two things in a second, and not as fast as it
-can, it was 1.25 to 1.32 s, and 3.6 to 3.8 s the longest wait ([all of
+can, it was 1.25 to 1.33 s, and 3.6 to 3.8 s the longest wait ([all of
 it](docs/replace.md#bigger-machines-and-more-clients)).
 
 ### What one pays for it, and who does not need it
@@ -298,7 +299,7 @@ split`](docs/split.md).
   is switched off and kept with its disk, and [the files are named](docs/commands.md#cleave-replace). What becomes of
   them is for you to say. But a copy that does not run any more by then cannot be asked, and is removed.
 - **Until it is decided the original's server has to live**, and 0.46 to 1.41 s longer, or 2.3 to 3.3 s with 5,000
-  clients: 6 to 34 s after the command was begun. Behind a balancer with 1,000 it is 2.0 to 4.3 s longer, and it was 16
+  clients: 6 to 34 s after the command was begun. Behind a balancer with 1,000 it is 1.9 to 4.3 s longer, and it was 16
   s once, when there were too many for the runner. If it dies by then those who are connected are cut off, as without
   Cleave. The command says when nobody needs the original any more. It waits for a machine of the cluster that says
   nothing at all for 20 s, and then goes on and names it: that one has been led to the copy, but nobody has seen it come
