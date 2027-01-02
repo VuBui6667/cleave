@@ -319,7 +319,7 @@ maker ships it, with the connections that the server has open itself ([who did w
 
 `sudo tests/split.py` is all of `split` and `replace` with a stand-in for Virtax, and with the command killed at every
 step ([tests/README.md](tests/README.md)). To see whether the tests would notice a mistake, `tests/broken.py` makes 361
-small ones in the program, one at a time: 354 were noticed, and of the other seven [it says why
+small ones in the program, one at a time: 353 were noticed, and of the other eight [it says why
 not](tests/broken.patch). Most of that was with programs from before; with that of release 0.2.5 all of them are being
 run again. `lab/says.py` counts the numbers above anew from the [logs](docs/trials).
 

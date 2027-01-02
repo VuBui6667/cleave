@@ -60,7 +60,7 @@ machine had said before it was copied does not arrive after the decision any mor
 the programs, one at a time, and seven in what the command does, and has to notice each. Five of them are those faults.
 
 `broken.py` makes 361 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 354 were noticed. Of the other seven it says why
+[broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other eight it says why
 not. The same tests run once more without any mistake, for one that fails by itself notices nothing. On 30 December 15
 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in
 the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has been run when

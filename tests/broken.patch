@@ -3188,7 +3188,7 @@
              return Ok(None);
 
 # Whoever has not heard that he may come is sent to the original when he asks again, though everybody has left it
-# noticed by replace: he is served by the copy: 'second', not 'mch_11'
+# noticed by nobody: the original's worker leads him to the copy all the same, since release 0.2.2, and the node is told of him a moment later
 --- a/bpf/edge.bpf.c
 +++ b/bpf/edge.bpf.c
 @@ -140,3 +140,3 @@
