@@ -485,6 +485,11 @@ same instruction. [valve.rs](../src/valve.rs) writes a cut as well, and never gi
   started again and has another tap. Both only when the copy has it, and from then on nobody else ever does.
 - `regain` writes what was decided and is in the journal, after a crash of the worker, when its kernel knows nothing.
 
+The journal learns of the decision only after the kernel has made it, and a little later still if there are older
+copies, whose journals are changed first. If the worker dies in between nothing of the decision is left. Then the copy
+is removed when the worker is back, although it had won, and those who were connected are lost with it, as they are for
+some moments more in any case.
+
 If the copy is made beside the original, as `split` does it, it dies with that worker until it has moved. Then three
 steps more are between `given` and `led` (`understands`, `understood`, `moved`), and the [tests](../tests/README.md)
 kill at each of them.
