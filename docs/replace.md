@@ -561,7 +561,6 @@ nothing but TCP, and servers of ours are behind it, for which every answer is ch
 | the longest that one of them waited | 0.7 to 0.9 s | 0.7 to 1.7 s | 2.1 to 5.9 s | 6.8 to 13.8 s | 14.2 to 45.6 s |
 | nobody needs the original or its worker any more after | 5 to 12 s | 5 to 16 s | 9 to 21 s | 12 to 29 s | 19 to 58 s |
 | that is so long after the decision | 0.6 to 1.0 s | 0.6 to 1.8 s | 2.0 to 4.3 s | 3.6 to 7.7 s | 6.4 to 29.2 s |
-
 | whoever comes gets to HAProxy 3.2 after | 33 to 40 s | 32 to 43 s | 39 to 54 s | 43 to 59 s | 53 to 105 s |
 | cut off | nobody | nobody | nobody | nobody | up to 127, and 163 where nothing was replaced |
 
@@ -572,20 +571,19 @@ connections that HAProxy had with the two behind it when it began it still had a
 machine was started again without Cleave: all 40 were cut off, and the transaction was lost.
 
 By TCP with 5,000 and 10,000 each client asks for two things in a second. If nobody replaces the balancer then the
-longest wait is 1.3 s. If they ask as fast as they can 5,000 are too many for this runner, with Cleave and without: in
-two such trials in which nothing was replaced 12 and 30 of them got next to nothing any more at the end, and two others
-lost their connection. In five with Cleave it was 360 to 1,065, while 30 more asked the new one just as fast. All 5,000
-stayed connected, but one of those who came new meanwhile was cut off. These seven are in the log, and not in the table.
-10,000 are too many for this runner even if they ask for two things in a second, with Cleave and without. With it, in
-three of seven trials everybody got everything. In the others up to 127 were cut off, and up to 394 got no answers any
-more at the end. Where nothing was replaced everybody got everything in two of three, and in the other one 163 were cut
-off and 258 got no answers any more. In all ten TCP waited in vain 32,271 to 99,120 times in some four minutes. So it is
-shown that one write gives 20,002 connections to the copy, and not that this goes well with so many. The first of the
-seven went well, and for some hours we had only that one. More than some 15,800 clients a balancer cannot have here, for
-with two connections each they take all [the ways that Cleave has for one machine](design.md#limits). And each version
-that still has its clients takes as many places again in the list that a worker has of them, which has 65,536. So if
-10,000 stay with each version it can be replaced three times, and the fourth time there is no room, and nothing changes.
-That is counted and not tried.
+longest wait is 1.3 s with 5,000, and 9 to 24 s with 10,000. If they ask as fast as they can 5,000 are too many for this
+runner, with Cleave and without: in two such trials in which nothing was replaced 12 and 30 of them got next to nothing
+any more at the end, and two others lost their connection. In five with Cleave it was 360 to 1,065, while 30 more asked
+the new one just as fast. All 5,000 stayed connected, but one of those who came new meanwhile was cut off. These seven
+are in the log, and not in the table. 10,000 are too many for this runner even if they ask for two things in a second,
+with Cleave and without. With it, in three of seven trials everybody got everything. In the others up to 127 were cut
+off, and up to 394 got no answers any more at the end. Where nothing was replaced everybody got everything in two of
+three, and in the other one 163 were cut off and 258 got no answers any more. In all ten TCP waited in vain 32,271 to
+99,120 times in some four minutes. So it is shown that one write gives 20,002 connections to the copy, and not that this
+goes well with so many. The first of the seven went well, and for some hours we had only that one. More than some 15,800
+clients a balancer cannot have here, for with two connections each they take all [the ways that Cleave has for one
+machine](design.md#limits), and those who are still with an older version have theirs too. So if 10,000 stay with a copy
+the next `replace` changes nothing. That is counted and not tried.
 
 **And again and again**, as [with PostgREST](#again-and-again-and-killed-at-any-moment): 32 clients at a time have rows
 written by way of it. Six runners did that 392 times, and in 344 of them Cleave was killed. 39,032 clients had 1,506,977

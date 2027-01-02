@@ -265,9 +265,10 @@ long or may go wrong comes before the hold, or at least before the decision:
   a process has put the programs where they belong, and waits for one line: who they are. It gets that as soon as it is
   decided. If the line never comes it takes away what it has brought.
 
-So after the decision the original's worker is needed for some hundredths of a second more by those who come from
-outside, and not for as long as a machine takes to move. If there is no room on the other worker, or the copy there is
-not reached within a second, one is made beside the original in the same pause, and the command says so.
+So after the decision the original's worker is needed for half a second to two seconds more by those who come from
+outside, or for eight with 5,000 clients, and not for as long as a machine takes to move. If there is no room on the
+other worker, or the copy there is not reached within a second, one is made beside the original in the same pause, and
+the command says so.
 
 **With `split` it is made beside the original, and then it moves.** That is ready at once. To make it ready on the other
 worker takes ten seconds and more, and of the clients who are to leave then nobody may be left: with some servers they
@@ -469,7 +470,7 @@ until the fifth line. After that it may die too, for as long as it likes.
 | nothing yet, or that it has begun | the original's | the original | what has been made is left, and the next `cleave settle` clears it away | they are lost, as without Cleave | `journal`, `ready` |
 | the same, and everybody is held | nobody's | nobody | the kernel gives them back to the original after `--patience` and a second | they are lost | `silent`, `held`, `captured`, `created`, `taught`, `checked` |
 | the same, and the copy has them | the copy's | the copy, by what it was given | they go on, by way of the original's worker, and the copy [finds out by itself](#the-valve) that it may begin something with the cluster's machines. With anybody outside it can only once somebody comes after | they are lost: nobody leads them past that worker yet | `given` |
-| `leaves`: everybody is led to it directly | the copy's | the copy | they go on, by way of the original's worker as long as they are not led | whoever still goes by that worker is lost: from outside nobody after some hundredths of a second | `speaks`, `led`, `direct` |
+| `leaves`: everybody is led to it directly | the copy's | the copy | they go on, by way of the original's worker as long as they are not led | whoever still goes by that worker is lost: from outside nobody after half a second to two seconds, or eight with 5,000 clients | `speaks`, `led`, `direct` |
 | `stops`, `starts`: nobody needs the original any more | the copy's | the copy | they go on, and whoever comes goes to the copy | they go on. When the worker is back `cleave settle` goes on there | `left`, `stopped`, `started` |
 | `new`: it has started afresh, and gets what is new | the copy's | the copy, and the original, which has nothing of it any more | the same | the same | `guarded`, `new` |
 | `stops`, `starts`, `started`: once more, with what is new | the copy's | both | the same | the same | `up` |
@@ -557,10 +558,10 @@ There are other ways, and most of them are better where they fit.
   *What Virtax's program on an ingress node is called*, and *its lists of the public ports*, where each leads and whose
   answers the workers send out: if one of them is not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
-  there is no room for those who are to leave, nothing changes. A load balancer with 10,000 clients takes 20,002 of them
-  each time that it is replaced, for as long as these clients stay: three times, and not a fourth. Whoever comes new
-  while a copy is there takes a place with his first segment. So somebody who begins that many and never goes on can
-  fill the table, and then whoever comes next is the original's.
+  there is no room for those who are to leave, nothing changes. Whoever comes new while a copy is there takes a place
+  with his first segment. So somebody who begins that many and never goes on can fill the table. After a `split` whoever
+  comes next is the original's then. While a `replace` is under way the original is nobody's any more: he hears nothing,
+  and comes in when he asks again and there is room.
 - If the command and its second process are both killed while connections are held, these are the original's again a
   second after the time that the command had for it (`--patience`), by the kernel's clock. What was made for the
   hand-over is left then, and `cleave settle` clears it away.
@@ -615,9 +616,11 @@ There are other ways, and most of them are better where they fit.
 - A copy cannot be divided, only the original, and that again: into eight at most.
 - With `--to` everything that these clients say and hear goes through the original's worker, twice through its network
   card. What moves away is the work, not the traffic. One machine has 31,744 ways, and so many connections at most at
-  copies elsewhere. A way is free again a minute after its connection has ended, so a copy can go on for long with some
-  500 new ones a second: of what comes beyond that the original has more than its part, and nobody says so. With
-  `--edge` neither is so for those who come from outside.
+  copies elsewhere, all of its copies taken together: if there are not enough for those who are to leave nothing
+  changes, and that is seen only while they are held. Whoever comes new gets one by chance, in 16 tries. So if nine of
+  ten are taken about one in five has to ask again. A way is free again a minute after its connection has ended, so a
+  copy can go on for long with some 500 new ones a second: of what comes beyond that the original has more than its
+  part, and nobody says so. With `--edge` neither is so for those who come from outside.
 - Docker in a machine has its own network inside it, and its containers' connections do not end at the machine's
   address. Cleave cannot divide those.
 - If the command is killed while `--then` runs, whoever comes after it runs it once more.
@@ -720,8 +723,8 @@ There are other ways, and most of them are better where they fit.
   back, and somebody there says `cleave settle` ([a unit for systemd](commands.md#cleave-settle-cleave-show) does). As
   soon as the command has said that nobody needs the original any more, everybody is served by the copy meanwhile.
   Before that they need that worker: then they are cut off, as they are without Cleave. Those who come from outside need
-  it until the hold is over, and some hundredths of a second more. If the copy had to be made beside the original it is
-  until that has moved.
+  it until the hold is over, and half a second to two seconds more, or eight with 5,000 clients. If the copy had to be
+  made beside the original it is until that has moved.
 - If an ingress node, or a worker that `--worker` has named, does not answer, Cleave cannot know who is led where. So
   the original is not stopped, and what has been made is not cleared away, until it answers. If it never comes back
   somebody has to decide that by hand.
