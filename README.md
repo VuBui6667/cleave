@@ -50,7 +50,8 @@ it.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, [try
 it](#try-it), or read [how it works](#how-it-works): one write in the kernel decides who goes on, and whatever is killed
-before it or after it, no client is ever with two.
+before it or after it, no client is with two. That holds as long as Virtax leaves the original on its worker: [the
+exceptions](#what-it-does-not-do).
 
 ## A new version, while people are connected
 
@@ -125,18 +126,17 @@ everything that belongs to Cleave, [at each of its steps in turn](docs/replace.m
 moment, most often within a second of the decision who goes on. On nine of the twelve older copies are still there when
 the next version comes.
 
-| | New versions | Clients | Rows | Missing, or there twice | Cut off |
-| --- | --- | --- | --- | --- | --- |
-| Cleave is killed 1,320 times, in 60 minutes on each runner | 749 | 56,294 | 2,148,353 | none | nobody |
-| the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 483 | 34,841 | 1,223,162 | none | nobody |
-| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 720 times | 522 | 43,401 | 1,666,105 | none | nobody |
-| two ingress nodes, each with its own public address, half of the clients by each; killed 511 times (release 0.2.6) | 339 | 47,490 | 1,832,072 | none | nobody |
-| not the server but [the load balancer](#the-load-balancer-itself) in front of two gets them; killed 344 times (release 0.2.6) | 225 | 39,032 | 1,506,977 | none | nobody, but [once](docs/replace.md#the-balancer-itself) it took its two servers for dead for 3 s, and said so 82 times |
-| the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS, with release 0.2.4) | 86 | 7,078 | 280,069 | none | nobody |
-| the same before that, 1,152 times in the lab, where a server is a container that is ended | 323 | 24,925 | 760,976 | none | 9,010 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 141 of 158 |
+| | Release | New versions | Clients | Rows | Missing, or there twice | Cut off |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cleave is killed 1,320 times, in 60 minutes on each runner | 0.2.5 | 749 | 56,294 | 2,148,353 | none | nobody |
+| the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 0.2.5 | 483 | 34,841 | 1,223,162 | none | nobody |
+| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 720 times | 0.2.5 | 522 | 43,401 | 1,666,105 | none | nobody |
+| two ingress nodes, each with its own public address, half of the clients by each; killed 511 times | 0.2.6 | 339 | 47,490 | 1,832,072 | none | nobody |
+| not the server but [the load balancer](#the-load-balancer-itself) in front of two gets them; killed 344 times | 0.2.6 | 225 | 39,032 | 1,506,977 | none | nobody, but [once](docs/replace.md#the-balancer-itself) it took its two servers for dead for 3 s, and said so 82 times |
+| the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS) | 0.2.4 | 86 | 7,078 | 280,069 | none | nobody |
+| the same before that, 1,152 times in the lab, where a server is a container that is ended | 0.2.5 | 323 | 24,925 | 760,976 | none | 9,010 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 141 of 158 |
 
-Where no release is named it was 0.2.5. Release 0.2.6 is that one without [two faults](docs/trials/diary.md) that were
-found later.
+Release 0.2.6 is 0.2.5 without [two faults](docs/trials/diary.md) that were found later.
 
 Nobody waited longer than 2.1 s in the first of these, but where everything of Cleave is killed at just the wrong
 moment: then only the kernel is left to go on, and somebody waited for 13.5 s. Why more of them lose their connection
@@ -255,13 +255,14 @@ decision are the same instruction, compare and swap, and whichever comes first c
 the connections, who may speak, and what happens if everything of Cleave is killed then, or the original's worker dies.
 
 All of this goes through `vx`, with Virtax as it is released. Only the eBPF programs go where it has no way in for
-others yet: beside its own, with no change to them. Why there are never two that go on:
-[docs/design.md](docs/design.md). [tests/model.py](tests/model.py) goes through every state of two small models: one
-client and one piece of work, and a machine that is replaced again while older copies are there. They are written by
-hand, beside the program. [tests/orders.py](tests/orders.py) takes the eBPF programs themselves, and runs them in the
-kernel, in ten small plays, in every order in which a segment or two can cross or get lost, somebody can begin, and
-Cleave or the original's worker can die: 22.9 million states. That found five faults that no trial had shown, [and they
-are mended](docs/trials/diary.md). [What these plays leave out](tests/README.md): the command is played and not run, and
+others yet: beside its own, with no change to them. And on an ingress node Cleave reads Virtax's own lists of who has
+which public port. Why there are never two that go on: [docs/design.md](docs/design.md).
+[tests/model.py](tests/model.py) goes through every state of two small models: one client and one piece of work, and a
+machine that is replaced again while older copies are there. They are written by hand, beside the program.
+[tests/orders.py](tests/orders.py) takes the eBPF programs themselves, and runs them in the kernel, in ten small plays,
+in every order in which a segment or two can cross or get lost, somebody can begin, and Cleave or the original's worker
+can die: 22.9 million states. That found five faults that no trial had shown, [and they are
+mended](docs/trials/diary.md). [What these plays leave out](tests/README.md): the command is played and not run, and
 there is one connection at a time.
 
 The same hand-over can take half of those who are connected, and leave the others where they are: [`cleave
@@ -273,7 +274,7 @@ split`](docs/split.md).
   that is seen writing files while the command gets ready is refused, unless you say that this is as it should be. If
   the copy has written something all the same when the last client has left it, such as an upload, it is not removed: it
   is switched off and kept with its disk, and [the files are named](docs/commands.md#cleave-replace). What becomes of
-  them is for you to say.
+  them is for you to say. But a copy that does not run any more by then cannot be asked, and is removed.
 - **Until it is decided the original's server has to live**, and 0.48 to 1.70 s longer, or 6.3 to 7.7 s with 5,000
   clients: 5 to 40 s after the command was begun. Behind a balancer with 1,000 it is 2.0 to 4.3 s longer, and it was 16
   s once, when there were too many for the runner. If it dies by then those who are connected are cut off, as without
@@ -284,9 +285,10 @@ split`](docs/split.md).
 - **All of the versions that somebody still uses write into the same database at once**, and each copy takes the memory
   of a machine. `cleave drain` gives those who are with one of them a time.
 - **Virtax may start the original on another worker**, where it has more room. There is no valve until Cleave has moved
-  it back, which it does at once. That was so in two of our earlier trials, and in one of them somebody lost his
-  connection by it. If something goes wrong before it has started again, [it may do work twice](docs/design.md#limits),
-  and the command says so.
+  it back, which it tries for 15 seconds. If that fails it says so, and the next `replace` may be refused until you have
+  moved it back. That was so in two of our earlier trials, and in one of them somebody lost his connection by it. If
+  something goes wrong before it has started again, [it may do work twice](docs/design.md#limits), and the command says
+  so.
 - **What the server has open to somebody outside the cluster** is over in the copy, and has to be made again. So that
   nothing is done twice there everybody has his answer first, and if that takes longer than three seconds nothing is
   changed.
