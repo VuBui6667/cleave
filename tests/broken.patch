@@ -3629,7 +3629,7 @@
 @@ -95,3 +95,3 @@
          let own = Given::of(cut.number).ok().map(|given| given.address);
 -        let own = own.filter(|own| !own.is_unspecified());
-+        let own = own.filter(Ipv4Addr::is_unspecified);
++        let own = own.filter(|own| own.is_unspecified());
          let own = own.map(|own| own.to_string());
 
 # While a copy goes its server begins the same again
