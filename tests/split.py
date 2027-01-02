@@ -6202,6 +6202,10 @@ def main():
     often = [(name, many or "1") for name, _, many in (word.partition("*") for word in sys.argv[2:])]
     worlds = [f"{name}*{one}" if one else name for name, many in often for one in range(int(many))] or WORLDS
     words = ["timeout", "-s", "KILL", "400", "unshare", "--net", "--mount", "--pid", "--fork", "--kill-child", "--mount-proc"]
+    # Who only asks whether anything goes wrong has his answer once one world does so, and again with nobody beside it.
+    while "FIRST" in os.environ and worlds:
+        if any(go([f"{name.partition('*')[0]}*{one}"], words, program, 1) for name in go(worlds, words, program, os.cpu_count(), True) for one in range(3)):
+            sys.exit(True)
     bad = go(worlds, words, program, os.cpu_count())
     # With hundreds of them on a small machine one may get no processor for seconds, and then it says nothing of the
     # program. So it has to be well three times with nobody beside it, and which ones these were is said.
@@ -6214,12 +6218,13 @@ def main():
     sys.exit(bool(bad))
 
 
-def go(worlds, words, program, most):
-    """So many of them at a time. Gives those that were not well."""
-    bad, running, begun, ahead = [], {}, {}, list(worlds)
+def go(ahead, words, program, most, first=False):
+    """So many of them at a time. Gives those that were not well. If it is only for the first of these, no more are begun after
+    it, and those that were not are left in the list."""
+    bad, running, begun = [], {}, {}
     with tempfile.TemporaryDirectory(prefix="cleave-split.") as base:
-        while ahead or running:
-            while ahead and len(running) < most:
+        while running or ahead and not (first and bad):
+            while ahead and len(running) < most and not (first and bad):
                 name = ahead.pop(0)
                 place = f"{base}/{name.replace('*', '-')}"
                 os.mkdir(place)

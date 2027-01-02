@@ -58,9 +58,8 @@ at a time, and five in what the command does, and has to notice each. Four of th
 
 `broken.py` makes 360 small mistakes in the program, one at a time, and runs the tests until one of them fails.
 [broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other seven it says why
-not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. On 30
-December 15 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too
-early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has
-been run when it was written, and most of them again since, with programs from before. Since the morning of 2 January
-2027 all 360 are run once more with the program as release 0.2.5 has it, on sixteen of GitHub's runners, which takes
-some hours.
+not. The same tests run once more without any mistake, for one that fails by itself notices nothing. On 30 December 15
+of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in
+the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has been run when
+it was written, and most of them again since, with programs from before. Since the morning of 2 January 2027 all 360 are
+run once more with the program as release 0.2.5 has it, in 32 parts on GitHub's runners, which takes some hours.

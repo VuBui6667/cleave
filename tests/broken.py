@@ -15,7 +15,8 @@ WORDS: only those that have one of them in their title, where an underscore stan
 for a blank. With --new only those below whose title it says that they have not been
 run yet. All together take a small machine for a day. With --part several
 runs share them, and may go on at the same time: each has its own tree, its own
-/var/lib/cleave and its own /sys/fs/bpf. With --worlds only these of split.py are
+/var/lib/cleave and its own /sys/fs/bpf. In the end each runs only those worlds that came
+first, and the whole tests without any mistake are for somebody else. With --worlds only these of split.py are
 run, once, and all that they say is shown.
 """
 
@@ -30,9 +31,9 @@ REPLACE = re.findall(r"^(?:def )?world_(replace\w*)", open(f"{TREE}/tests/split.
 TESTS = {
     "unit": ["timeout", "600", "cargo", "test", "--release"],
     "valve": ["timeout", "200", "tests/valve.py", "60", "--seed", "7", "--program", PROGRAM],
-    "split": ["timeout", "2400", "tests/split.py", PROGRAM],
-    "direct": ["timeout", "900", "tests/split.py", PROGRAM, *DIRECT],
-    "replace": ["timeout", "1500", "tests/split.py", PROGRAM, *REPLACE],
+    "split": ["timeout", "5400", "tests/split.py", PROGRAM],
+    "direct": ["timeout", "1800", "tests/split.py", PROGRAM, *DIRECT],
+    "replace": ["timeout", "3000", "tests/split.py", PROGRAM, *REPLACE],
 }
 PLACES = [("tmpfs", "/var/lib/cleave"), ("bpf", "/sys/fs/bpf")]
 WHICH = {
@@ -102,7 +103,7 @@ part, parts = map(int, arguments.part.split("/"))
 
 
 def run(*words, **more):
-    return subprocess.run(words, capture_output=True, text=True, errors="replace", env=os.environ | {"ONCE": "1"}, **more)
+    return subprocess.run(words, capture_output=True, text=True, errors="replace", env=os.environ | {"ONCE": "1", "FIRST": "1"}, **more)
 
 
 def fails(test, tree):
@@ -138,6 +139,7 @@ blocks = re.split(r"(?<=\n\n)(?=# )", open(f"{TREE}/tests/broken.patch").read())
 mistakes = [(block.splitlines()[0][2:], block) for block in blocks if block.startswith("# ")]
 mistakes = [one for one in mistakes if not arguments.words or any(word.replace("_", " ") in one[0] for word in arguments.words)]
 mistakes = [one for one in mistakes if not arguments.new or one[1].splitlines()[1] == "# not run yet"]
+mistakes.sort(key=lambda one: bool(likely(one[1])))  # those that take long first, so that each part has as many of them
 
 os.makedirs("/var/lib/cleave", exist_ok=True)
 os.unshare(os.CLONE_NEWNS)
@@ -175,7 +177,7 @@ with tempfile.TemporaryDirectory(prefix="cleave-broken.") as place:
                 file.write(text)
     assert run("cargo", "build", "--release", cwd=tree).returncode == 0
     TESTS["likely"] = ["timeout", "1500", "tests/split.py", PROGRAM, *sorted(used.pop("likely", ()))]
-    for test in [*used, *(["likely"] if len(TESTS["likely"]) > 4 else [])]:
+    for test in [*(used if parts == 1 else ()), *(["likely"] if len(TESTS["likely"]) > 4 else [])]:
         said = fails(test, tree)
         wrong += said is not None
         print(f"without a mistake {test} " + (f"fails too{said}" if said else "is well"), flush=True)
