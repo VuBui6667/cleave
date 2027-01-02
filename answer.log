@@ -1,67 +1,63 @@
-NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
-ctl-0      control  x86-64        192.168.77.2                                 8879778c328afbbf  5-14
-ingress-0  ingress  x86-64        192.168.77.4  serving                alive   14b855de77d891b0  5-13
-worker-0   worker   x86-64        192.168.77.1  serving     included   alive   8879778c328afbbf  5-14
-worker-1   worker   x86-64        192.168.77.3  drained     included   alive   14b855de77d891b0  5-13
-29:_Unwind_GetRegionStart
-292:regions in the host module: 
-767:machines in held.json: 
-2406:# line each: the machines its held.json names, the regions in the host module,
-2409:# read, which is never taken for nothing, as are held.json and the taps when
-2410:# there is no worker unit to say where they are; regions "-" is a host module
-2411:# too old to say how many it has, where held.json and the taps decide alone.
-2415:    local argv held taps machines regions found name
-2418:    held=${held:-/var/lib/virtax/worker/held.json}
-2429:    regions=$(python3 -c '
-2442:print(struct.unpack("<5Q", buf)[4])' 2>/dev/null) || regions="?"
-2448:        # No worker unit to say where its held.json is and how its taps are named: neither can be read.
-2452:    printf 'regions\t%s\n' "${regions:-?}"
-2471:# What the host module holds that unloading it would destroy, as "put_away layers regions": its put-away pages, its
-2472:# memory layers (a capture's or a hibernation's may not be in the pool yet) and its regions. Nothing ("0 0 0") when
-2484:in_memory, put_away, room, layers, regions = struct.unpack("<5Q", buf)
-2485:print(put_away, layers, regions)' 2>/dev/null || echo "?"
-2530:    echo "$(module_swap_why)the host module would be replaced, and the loaded one holds what unloading it destroys or cannot say (put-away pages, memory layers, regions: $held); ${2:-nothing on the worker is changed}" >&2
-2542:            echo "the worker did not drain within ${seconds}s: $(module_swap_why)the host module would be replaced, and the loaded one still holds what unloading it destroys or cannot say (put-away pages, memory layers, regions: $held); nothing on the worker is changed, and it stays draining" >&2
-2546:            say "the host module still holds put-away pages, memory layers, regions: $held; waiting up to $((deadline - SECONDS))s for the drained worker to give them up"
-{}
-/sys/module/virtax_host:
-coresize
-holders
-initsize
-initstate
-notes
-parameters
-refcnt
-sections
-srcversion
-taint
-uevent
-version
+f4a855878bf18c01
+574.27
+1f166826ccd1462a
+213406
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.26 (the host module built on each worker from virtax-host-dkms_0.1.26_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ingress-0 (virtax-ingress-0)
+  ok: ctl-0 (virtax-lab)
+  ok: worker-0 (virtax-lab)
+  ok: worker-1 (virtax-worker-1)
+virtax-install: control node 'ctl-0' is already up to date (release 0.1.26)
+virtax-install: connected to control plane leader ctl-0
+virtax-install: worker 'worker-0' is already up to date (release 0.1.26)
+virtax-install: upgrading worker 'worker-1' on virtax-worker-1 (server release 0.1.25 -> 0.1.26, guest bundle 0.1.25 -> 0.1.26)...
+  worker 'worker-1' holds nothing of any machine
+[2m2027-01-02T10:41:29.463669Z[0m [31mERROR[0m [2mvirtax_install[0m[2m:[0m install-node.sh (worker) failed on virtax-worker-1: ssh command on virtax-worker-1 failed (exit status: 1):
+stdout: virtax-node[worker]: downloading manifest.json
+virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
+stderr: the host module would be replaced, and the file of the loaded one cannot be told (the file modprobe resolves to, /lib/modules/7.0.0-1020-azure/updates/dkms/virtax_host.ko, is not the one loaded), so it could not be loaded again if the swap failed; nothing on the worker is changed
 
-/sys/module/virtax_host/parameters:
-abi
-copies_outside_locks
+real	0m31.401s
+user	0m7.965s
+sys	0m1.722s
+f4a855878bf18c01
+605.78
+1f166826ccd1462a
+213406
+Jan 02 10:38:24 worker-1 virtax-worker[875]: 2027-01-02T10:38:24.361206Z  INFO virtax_worker::link: ordering the storage server order=Local
+Jan 02 10:38:24 worker-1 virtax-worker[875]: 2027-01-02T10:38:24.361589Z  INFO virtax_worker::link: told the layers kept locally layers=0
+Jan 02 10:38:24 worker-1 virtax-worker[812]: 2027-01-02T10:38:24.361354Z  INFO virtax_storage::orders: ordered order=Local
+Jan 02 10:39:24 worker-1 virtax-worker[875]: 2027-01-02T10:39:24.389158Z  INFO virtax_worker::link: ordering the storage server order=Local
+Jan 02 10:39:24 worker-1 virtax-worker[875]: 2027-01-02T10:39:24.389543Z  INFO virtax_worker::link: told the layers kept locally layers=0
+Jan 02 10:39:24 worker-1 virtax-worker[812]: 2027-01-02T10:39:24.389289Z  INFO virtax_storage::orders: ordered order=Local
+Jan 02 10:40:24 worker-1 virtax-worker[875]: 2027-01-02T10:40:24.497904Z  INFO virtax_worker::link: ordering the storage server order=Local
+Jan 02 10:40:24 worker-1 virtax-worker[875]: 2027-01-02T10:40:24.498281Z  INFO virtax_worker::link: told the layers kept locally layers=0
+Jan 02 10:40:24 worker-1 virtax-worker[812]: 2027-01-02T10:40:24.498051Z  INFO virtax_storage::orders: ordered order=Local
+Jan 02 10:41:28 worker-1 virtax-worker[875]: 2027-01-02T10:41:28.918033Z  INFO virtax_worker::link: ordering the storage server order=Local
+Jan 02 10:41:28 worker-1 virtax-worker[812]: 2027-01-02T10:41:28.918767Z  INFO virtax_storage::orders: ordered order=Local
+Jan 02 10:41:28 worker-1 virtax-worker[875]: 2027-01-02T10:41:28.919126Z  INFO virtax_worker::link: told the layers kept locally layers=0
+{"name":"probe","node":null,"state":null,"worker":null}
+Stopping machine mch_9b25ec08d13a1cdb9582
+│ Waiting for the machine mch_9b25ec08d13a1cdb9582 to be stopped…
+          ID: mch_9b25ec08d13a1cdb9582
+        Name: probe
+        Kind: oci
+Architecture: x86-64
+       Phase: stopped
+  Processors: 1 of at most 1
+      Memory: 512 MiB of at most 512 MiB
+     Devices: boot  block  dsk_cedf1c40730c0fc7181d
+     Command: sh -c while :; do sleep 1; done
+     Workdir: /
+   Variables: LANG=C.UTF-8
+              PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+              PYTHON_SHA256=56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8
+              PYTHON_VERSION=3.15.3
 
-/sys/module/virtax_host1:
-coresize
-holders
-initsize
-initstate
-notes
-parameters
-refcnt
-sections
-srcversion
-taint
-uevent
-version
-ls: cannot access '/sys/kernel/debug/virtax*': No such file or directory
-ls: cannot access '/proc/virtax*': No such file or directory
-● virtax-worker.service - Virtax worker node
-     Loaded: loaded (/etc/systemd/system/virtax-worker.service; enabled; preset: enabled)
-     Active: active (running) since Sat 2027-01-02 10:29:17 UTC; 11min ago
-   Main PID: 875 (virtax-worker)
-      Tasks: 58 (limit: 2615)
-     Memory: 360.2M (peak: 420.9M)
-        CPU: 5.247s
-     CGroup: /system.slice/virtax-worker.service
+Starting machine mch_9b25ec08d13a1cdb9582
+6142af52194f091d
+5.58
+6aaa57f41f10646a
+213408
