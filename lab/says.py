@@ -34,7 +34,7 @@ SAYS = {
         "we have ended it {A_DEATHS} times at a random moment of the command's first 12 s",
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | 0.2.5 | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
-        "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | 0.2.5 | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
+        "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | 0.2.6 | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
         "loses its power {D_DEATHS} times, once nobody needs it any more (two servers at AWS) | 0.2.4 | {D_VERSIONS} | {D_CLIENTS} | {D_ROWS} | none | nobody |",
         "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | 0.2.5 | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection, nearly always before the decision: after it nobody was in {A_AFTER_NOBODY} of {A_AFTER} |",
         "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
@@ -126,7 +126,7 @@ SAYS = {
         "| decided for the copy | {A_DECIDED} |",
         "| the copy may speak, and nobody has been led there yet | {A_MOVED} |",
         "In the other two with a model everybody was held for {M_OTHERS}",
-        "With that there were {SHORT} short trials of `replace`",
+        "With release 0.2.6 there were {SHORT} short trials of `replace`",
         "{A_AFTER} times it was decided already, and {A_AFTER_NOBODY} times of these nobody lost anything",
         "nobody in {A_AFTER_NOBODY_NEXT} of the {A_AFTER}",
         "| led there directly | {A_LED} |",
@@ -461,10 +461,11 @@ def runners(number, what):
     return all
 
 
-# One program did all of these: the first twelve digits of its sum, as each runner has said it.
-programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in (67, 68, 69, 70, 71, 74, 75, 79)}
-if len(set.union(*programs.values())) != 1:
-    wrong.append(f"not all of the logs 67 to 71, 74, 75 and 79 are of one program: {programs}")
+# One program did all of these, and another one all of those: the first twelve digits of its sum, as each runner has said it.
+for numbers in ((67, 71, 75, 82), (68, 69, 70, 74, 79)):
+    programs = {number: set(re.findall(r"cleave [\d.]+, ([0-9a-f]{12}), vx", open(log(number), errors="replace").read())) for number in numbers}
+    if len(set.union(*programs.values())) != 1:
+        wrong.append(f"not all of these logs are of one program: {programs}")
 bad, lab_dies, big = runners(69, "the bad network"), runners(71, "the loss of power in the lab"), runners(75, "above 2 GiB")
 for kind, all in (("G", bad), ("DL", lab_dies), ("H", big)):
     N |= {

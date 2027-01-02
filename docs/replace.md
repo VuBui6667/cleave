@@ -685,22 +685,22 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 
 ## How many trials
 
-Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 15 long trials with it: nine [with two
-ingress nodes](#with-two-ingress-nodes), and six with [the load balancer](#the-balancer-itself). All of them were right
-but one of these six. What else is told here is with 0.2.5, unless it says otherwise.
+With release 0.2.6 there were 52 short trials of `replace` ([log](trials/67-release-0.2.6.log)): those above, one with
+PostgREST and `--finish 0`, and the one of `try.sh`. Six more begin with [an older
+Virtax](#a-newer-virtax-and-the-kernel-that-comes-with-it). And there were 25 long ones: six for 45 minutes with a
+machine of 2.5 GiB, four for 40 in which the original's worker loses its power, nine [with two ingress
+nodes](#with-two-ingress-nodes), and six with [the load balancer](#the-balancer-itself). All of them were right but one
+of these last six.
 
-With that there were 52 short trials of `replace` ([log](trials/67-release-0.2.6.log)): those above, one with PostgREST
-and `--finish 0`, and the one of `try.sh`. There are 36 in [another log](trials/79-a-load-balancer.log): 33 of [the
-balancer itself](#the-balancer-itself), and three with 5,000 clients who ask at a pace. Beside these are the long ones,
-twelve for an hour, twelve for 50 minutes with a machine of 2.5 GiB, twelve for 40 on a bad network, and four for 40 in
-which the original's worker loses its power. Nine on two servers at AWS are with release 0.2.4. All of them were right
-but seven. In five [the runner was overloaded](#the-balancer-itself), the first of those at AWS [has no
-end](#the-originals-server-loses-its-power), and in one of the short ones Cleave was to be killed at a step, and the
-script missed it. All that this runner does was done once more, and was right. Not among them are four where the network
-was silent for long, in each of which [somebody was cut off](#on-a-network-that-is-silent-for-long), and twelve where
-the worker was ended too early, in which [many were](#the-originals-server-loses-its-power). Before that there were
-1,169 long and short ones more ([all of them, in one table](trials/README.md#all-of-them-in-one-table)). What was wrong
-in those that were not right is [written down](trials/diary.md), and some of it here:
+It is release 0.2.5 without [two faults](trials/diary.md). With that there were twelve for an hour and twelve for 40
+minutes on a bad network, and 36 in [another log](trials/79-a-load-balancer.log): 33 of [the balancer
+itself](#the-balancer-itself), and three with 5,000 clients who ask at a pace. Nine on two servers at AWS are with
+release 0.2.4. All of them were right but six: in five [the runner was overloaded](#the-balancer-itself), and the first
+of those at AWS [has no end](#the-originals-server-loses-its-power). Not among them are four where the network was
+silent for long, in each of which [somebody was cut off](#on-a-network-that-is-silent-for-long), and twelve where the
+worker was ended too early, in which [many were](#the-originals-server-loses-its-power). Before that there were 1,169
+long and short ones more ([all of them, in one table](trials/README.md#all-of-them-in-one-table)). What was wrong in
+those that were not right is [written down](trials/diary.md), and some of it here:
 
 ## What was found before that
 

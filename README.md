@@ -11,7 +11,7 @@ server has open with other machines of the cluster goes on too, down to a transa
 machine that there is only one of, with its disk, its name and its address, and whose data is somewhere else: a server
 that has a database, or [the load balancer itself](#the-load-balancer-itself), through which all others are reached.
 
-![Two recordings, one above the other. With cleave replace eight people read on while the server gets its new version, and whoever comes is served by the old version until the new one is ready. Started again without Cleave all eight are cut off, and for five seconds whoever comes is refused](docs/replace.svg)
+![Two recordings, one above the other. With cleave replace eight people read on while the server gets its new version, and whoever comes is served by the old version until the new one is ready. Started again without Cleave all eight are cut off, and for four seconds whoever comes is refused](docs/replace.svg)
 
 Those who are connected finish with the old version, and whoever comes next gets the new one. They read an answer that
 takes a minute, work in a terminal, or talk in a chat room, and whoever starts the server again cuts all of them off.
@@ -156,7 +156,7 @@ the next version comes.
 | --- | --- | --- | --- | --- | --- | --- |
 | Cleave is killed 1,320 times, in 60 minutes on each runner | 0.2.5 | 749 | 56,294 | 2,148,353 | none | nobody |
 | the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 0.2.5 | 483 | 34,841 | 1,223,162 | none | nobody |
-| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 321 times | 0.2.5 | 235 | 19,430 | 751,734 | none | nobody |
+| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 321 times | 0.2.6 | 235 | 19,430 | 751,734 | none | nobody |
 | two ingress nodes, each with its own public address, half of the clients by each; killed 511 times | 0.2.6 | 339 | 47,490 | 1,832,072 | none | nobody |
 | not the server but [the load balancer](#the-load-balancer-itself) in front of two gets them; killed 344 times | 0.2.6 | 225 | 39,032 | 1,506,977 | none | nobody, but [once](docs/replace.md#the-balancer-itself) it took its two servers for dead for 3 s, and said so 82 times |
 | the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS) | 0.2.4 | 86 | 7,078 | 280,069 | none | nobody |
