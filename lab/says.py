@@ -65,6 +65,9 @@ SAYS = {
         "in {LB_TWICE_ALONE_OK} of {LB_TWICE_ALONE_N}, and in the other one {LB_TWICE_ALONE_CUT} were cut off and {LB_TWICE_ALONE_DEAF} got no answers any more",
         "TCP waited in vain {LB_TWICE_VAIN} times",
         "asks for two things in a second it is {LB_PACED_HELD}, and the longest wait {LB_PACED_WAIT}",
+        "{TWO_RUNNERS} runners did it {TWO_ROUNDS} times, and in {TWO_KILLED} of them Cleave was killed. {TWO_CLIENTS} clients had {TWO_ROWS} rows written by {TWO_VERSIONS} new versions",
+        "How often somebody still got the older version by one node when somebody else had got the newer one by the other: {TWO_OLDER}, and {TWO_LATER} s later at most",
+        "{TWO_LOST} of {TWO_ALONE} lost their connection where nothing was replaced, and {TWO_SHARED_LOST} of {TWO_SHARED} in two trials with Cleave",
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
         "| the longest that one of them waited | {M_WAIT} | {S_WAIT} | {R_WAIT} | {P_WAIT} |",
         "Without Cleave the new version is there {LATER} s sooner",
@@ -104,7 +107,7 @@ SAYS = {
         "| decided for the copy | {A_DECIDED} |",
         "| the copy may speak, and nobody has been led there yet | {A_MOVED} |",
         "In the other two with a model everybody was held for {M_OTHERS}",
-        "With the program as it is released there were {SHORT} short trials of `replace`",
+        "With that there were {SHORT} short trials of `replace`",
         "{A_AFTER} times it was decided already, and {A_AFTER_NOBODY} times of these nobody lost anything",
         "nobody in {A_AFTER_NOBODY_NEXT} of the {A_AFTER}",
         "| led there directly | {A_LED} |",
@@ -543,6 +546,29 @@ N |= {
     "LB_DEAF": from_to(deaf[False], "{:,}", ""),
     "LB_DEAF_LED": f"{max(float(need) - float(given) for _, said in too_fast for given, need in re.findall('(?s)' + decided, said)):.0f} s",
     "LB_DEAF_WITHOUT": " and ".join(map(str, deaf[True])),
+}
+# Two ingress nodes, each with an address of its own. Where two clients may come by the same port of theirs to both somebody is
+# lost with Cleave and without, and that is only told. The others had to be right.
+two = [part for part in re.split(r"(?m)^(?==== runner )", open(log(80), errors="replace").read()) if part.startswith("=== runner")]
+apart = [part for part in two if "got an older one than somebody else had got by the other address" in part]
+alone = [part for part in two if re.search(r"(?m)^## .*WITHOUT=1", part)]
+shared = [part for part in two if part not in apart and part not in alone]
+if any(not re.search(r"(?m)^rows-\d+: OK$", part) for part in apart):
+    wrong.append("two ingress nodes: one was not right")
+several = lambda parts, pattern: sum(int(number.replace(",", "")) for part in parts for number in re.findall(pattern, part))
+N |= {
+    "TWO_ROUNDS": several(apart, r"(?m)^    (\d+) rounds, in"),
+    "TWO_KILLED": several(apart, r"(?m)^    \d+ rounds, in (\d+) of them the command was killed"),
+    "TWO_VERSIONS": several(apart, r"(?m)^    (\d+) versions of the server have answered") - len(apart),
+    "TWO_CLIENTS": f"{several(apart, r'(?m)^    ([0-9,]+) clients in '):,}",
+    "TWO_ROWS": f"{several(apart, r'(?m)^    the database has ([0-9]+) rows'):,}",
+    "TWO_RUNNERS": len(apart),
+    "TWO_OLDER": several(apart, r"(?m)^    (\d+) times somebody got an older one"),
+    "TWO_LATER": f"{max([float(one) for part in apart for one in re.findall(r'by the other address before he came, up to ([0-9.]+) s later', part)], default=0):.2f}",
+    "TWO_LOST": len(re.findall(r"(?m)^    LOST at", "".join(alone))),
+    "TWO_SHARED_LOST": len(re.findall(r"(?m)^    LOST at .*broken off", "".join(shared))),
+    "TWO_SHARED": f"{several(shared, r'(?m)^    ([0-9,]+) clients in '):,}",
+    "TWO_ALONE": f"{several(alone, r'(?m)^    ([0-9,]+) clients in '):,}",
 }
 # What a packet costs: the same clients with nothing of Cleave there, with the valve and the edge, and at a copy. And how long
 # each of the programs took for one packet, by the kernel's own count: ours, and those of Virtax that were there as well.

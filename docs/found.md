@@ -76,6 +76,14 @@ may save somebody else's.
   does not hang up. The next machine gets the same address soon, and if its server connects to the same database by the
   same port the database takes it for the one that is gone. We saw that where one copy came after the other, and their
   servers had only a hundred ports to choose from.
+- **Two public addresses for one port of a machine may mix up two clients** (0.1.30). A client keeps his address and his
+  port on the way in. If one computer, or all that are behind one router, comes by the same port of its own to both
+  addresses, that is one connection for the machine, and one of the two hears nothing any more, or both. Nobody has to
+  do anything wrong for that: Linux may give the same port to one connection for each address. With 32 clients at a time
+  from one address 6 of 5,212 were lost in 36 minutes ([log](trials/80-release-0.2.6-two-ingress-nodes.log)). Twice both
+  who had the same port were among them.
+- **A public address is served by one ingress node** (0.1.30). We had given the same one to two nodes, and nothing
+  complained. But only one of them gets to know where its public ports lead.
 - `--timeout` takes whole units: `30s`, not `0.5s`.
 - **What has just been started may be stopped again** (0.1.28). On a bad network we had a machine stopped and started,
   and it ran. When we wanted to do something in it a moment later its phase was `stopped`, though nobody had asked for

@@ -633,6 +633,9 @@ There are other ways, and most of them are better where they fit.
   connection if he or the copy says something before that.
 - `--edge` has to be given for each ingress node, or `split` refuses. One that the cluster gets later is not known:
   whoever comes by it comes to the original.
+- If there are several they are told one after the other. So for some hundredths of a second, or for as long as the one
+  who comes after needs if Cleave is killed just then, somebody may get the older version by one of them when somebody
+  else has got the newer one by another.
 - If the machine has another copy, from a `split` without `--edge`, nobody new from outside gets to that one any more.
 - The one who stays with the split runs on the original's worker. While that is away nobody tells the ingress nodes
   anything. They go on dividing, and whoever falls to an original that is not there gets to the copy when he asks for

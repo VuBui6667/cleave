@@ -1,8 +1,8 @@
 # `cleave replace`, tried
 
-On Virtax 0.1.30, with release 0.2.5, on GitHub's runners, with two workers and an ingress node
-([lab/README.md](../lab/README.md)), and on [two servers](#the-originals-server-loses-its-power) at AWS. What the
-command does, and every option: [commands.md](commands.md#cleave-replace). Why nobody falls between the two:
+On Virtax 0.1.30, on GitHub's runners, with two workers and an ingress node ([lab/README.md](../lab/README.md)), and on
+[two servers](#the-originals-server-loses-its-power) at AWS. What the command does, and every option:
+[commands.md](commands.md#cleave-replace). Why nobody falls between the two:
 [design.md](design.md#the-original-starts-again). The logs are in [trials](trials).
 
 ## What it is for
@@ -433,6 +433,25 @@ The long ones are again those where all of Cleave was killed while everybody was
 back. What this way does cost is time with the original's worker: [the table above](#bigger-machines-and-more-clients)
 has it.
 
+### With two ingress nodes
+
+Until release 0.2.5 all our trials had one ingress node, and with two [it did not come to an end](trials/diary.md). Now
+a cluster has two, each with a public address of its own, and PostgREST has a public port at both. Half of the clients
+come by each. 3 runners did it 113 times, and in 98 of them Cleave was killed. 8,737 clients had 332,684 rows written by
+63 new versions: none is missing, none is there twice, and nobody lost a connection
+([log](trials/80-release-0.2.6-two-ingress-nodes.log)).
+
+Each node is told by itself who goes where. So it is not the same moment at both. How often somebody still got the older
+version by one node when somebody else had got the newer one by the other: 1, and 0.03 s later at most. If Cleave is
+killed between the two it may be as long as the one who comes after needs. Whoever comes by the same node never gets an
+older one than somebody before him.
+
+What did lose clients is two public addresses for one port of a machine, and it does so without Cleave. Virtax leaves
+each client his address and his port. So if one computer comes by the same port of its own to both addresses, the
+machine cannot tell these two apart. With 32 clients at a time, all from one address, 6 of 5,212 lost their connection
+where nothing was replaced, and 5 of 3,471 in two trials with Cleave. So in the three above each address has clients
+with other ports, and there nobody was lost.
+
 ### What a packet costs
 
 Everything that goes to the machine or comes from it passes a program of Cleave's, the valve, from the first copy on
@@ -612,19 +631,21 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 
 ## How many trials
 
-With the program as it is released there were 56 short trials of `replace` ([log](trials/67-release-0.2.5.log)): those
-above, one with PostgREST and `--finish 0`, and the one of `try.sh`. There are 36 in [another
-log](trials/79-a-load-balancer.log): 33 of [the balancer itself](#the-balancer-itself), and three with 5,000 clients who
-ask at a pace. Beside these are the long ones, twelve for an hour, twelve for 50 minutes with a machine of 2.5 GiB,
-twelve for 40 on a bad network, and four for 40 in which the original's worker loses its power. Nine on two servers at
-AWS are with release 0.2.4. All of them were right but seven. In five [the runner was overloaded](#the-balancer-itself),
-the first of those at AWS [has no end](#the-originals-server-loses-its-power), and in one of the short ones Cleave was
-to be killed at a step, and the script missed it. All that this runner does was done once more, and was right. Not among
-them are four where the network was silent for long, in each of which [somebody was cut
-off](#on-a-network-that-is-silent-for-long), and twelve where the worker was ended too early, in which [many
-were](#the-originals-server-loses-its-power). Before that there were 1,169 long and short ones more ([all of them, in
-one table](trials/README.md#all-of-them-in-one-table)). What was wrong in those that were not right is [written
-down](trials/diary.md), and some of it here:
+Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 3 long trials with it, [with two ingress
+nodes](#with-two-ingress-nodes). All of them were right. What else is told here is with 0.2.5, unless it says otherwise.
+
+With that there were 56 short trials of `replace` ([log](trials/67-release-0.2.5.log)): those above, one with PostgREST
+and `--finish 0`, and the one of `try.sh`. There are 36 in [another log](trials/79-a-load-balancer.log): 33 of [the
+balancer itself](#the-balancer-itself), and three with 5,000 clients who ask at a pace. Beside these are the long ones,
+twelve for an hour, twelve for 50 minutes with a machine of 2.5 GiB, twelve for 40 on a bad network, and four for 40 in
+which the original's worker loses its power. Nine on two servers at AWS are with release 0.2.4. All of them were right
+but seven. In five [the runner was overloaded](#the-balancer-itself), the first of those at AWS [has no
+end](#the-originals-server-loses-its-power), and in one of the short ones Cleave was to be killed at a step, and the
+script missed it. All that this runner does was done once more, and was right. Not among them are four where the network
+was silent for long, in each of which [somebody was cut off](#on-a-network-that-is-silent-for-long), and twelve where
+the worker was ended too early, in which [many were](#the-originals-server-loses-its-power). Before that there were
+1,169 long and short ones more ([all of them, in one table](trials/README.md#all-of-them-in-one-table)). What was wrong
+in those that were not right is [written down](trials/diary.md), and some of it here:
 
 ## What was found before that
 

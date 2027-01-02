@@ -130,8 +130,12 @@ the next version comes.
 | Cleave is killed 1,320 times, in 60 minutes on each runner | 749 | 56,294 | 2,148,353 | none | nobody |
 | the network is bad: one packet of 200 is lost, some overtake others, and every half minute a node hears nothing for up to 3 s | 483 | 34,841 | 1,223,162 | none | nobody |
 | a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed 720 times | 522 | 43,401 | 1,666,105 | none | nobody |
+| two ingress nodes, each with its own public address, half of the clients by each; killed 98 times (release 0.2.6) | 63 | 8,737 | 332,684 | none | nobody |
 | the original's server loses its power 87 times, once nobody needs it any more (two servers at AWS, with release 0.2.4) | 86 | 7,078 | 280,069 | none | nobody |
 | the same before that, 1,152 times in the lab, where a server is a container that is ended | 323 | 24,925 | 760,976 | none | 9,010 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 141 of 158 |
+
+Where no release is named it was 0.2.5. Release 0.2.6 is that one without [two faults](docs/trials/diary.md) that were
+found later.
 
 Nobody waited longer than 2.1 s in the first of these, but where everything of Cleave is killed at just the wrong
 moment: then only the kernel is left to go on, and somebody waited for 13.5 s. Why more of them lose their connection

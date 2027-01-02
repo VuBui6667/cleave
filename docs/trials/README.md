@@ -11,6 +11,7 @@ What the README says is counted from these:
 | the same before that | [70](70-release-0.2.5-early-power-loss.log), and at AWS in 77 |
 | a machine of 2.5 GiB, one new version after the other | [75](75-release-0.2.5-above-2-gib.log) |
 | the load balancer itself gets a new version | [79](79-a-load-balancer.log) |
+| a cluster with two ingress nodes | [80](80-release-0.2.6-two-ingress-nodes.log) |
 | what a packet costs that passes Cleave | [78](78-what-a-packet-costs.log) |
 | Cleave without one of its rules | [57](57-without-one-rule.log), [64](64-without-two-rules-more.log) |
 
@@ -45,6 +46,7 @@ lab/count.py docs/trials/5[89]-*.log docs/trials/6[0-5]-*.log # the last one of 
 lab/count.py docs/trials/66-*.log                             # before release 0.2.2, for the first time on a bad network
 lab/count.py docs/trials/6[7-9]-*.log docs/trials/7[01459]-*.log # release 0.2.5, with Virtax 0.1.30
 lab/count.py docs/trials/77-*.log                             # release 0.2.4, on two servers
+lab/count.py docs/trials/80-*.log                             # release 0.2.6, with two ingress nodes
 ```
 
 | File | When (UTC) | On | Cleave as of |
@@ -128,6 +130,7 @@ lab/count.py docs/trials/77-*.log                             # release 0.2.4, o
 | `77-release-0.2.4-two-servers.log` | 1 January 2027, 18:51 to 21:57 | two servers at AWS, `m8i.large`, in two racks, with Virtax 0.1.30 | release 0.2.4: [the original's server loses its power](../replace.md#the-originals-server-loses-its-power) once nobody needs it any more, in eight trials, and at any moment before that in one. And new versions again and again for 40 minutes. The first of the eight has no end: there was no more room in the pool |
 | `78-what-a-packet-costs.log` | 1 January 2027, 22:01 to 22:13 | the same two servers | release 0.2.4: [what a packet costs](../replace.md#what-a-packet-costs) that passes Cleave, twice. This is no trial of `replace` |
 | `79-a-load-balancer.log` | 2 January 2027, 04:59 to 05:35, 02:25 to 03:35, and 03:24 to 03:50 | four runners of GitHub's at once, each with two workers, an ingress node and Virtax 0.1.30, before that four, and one | the program of release 0.2.5: [a load balancer gets a new version](../replace.md#the-balancer-itself), with up to 10,000 clients, and the same without Cleave. In the second and the third part some of them ask as fast as they can, and 5,000 of these are too many for a runner |
+| `80-release-0.2.6-two-ingress-nodes.log` | 2 January 2027, 08:24 to 08:55, 08:15 to 08:43, and 07:54 to 08:13 | three runners of GitHub's at once, each with two workers, two ingress nodes and Virtax 0.1.30, and before that three, and two | the program of release 0.2.6: [new versions again and again with two ingress nodes](../replace.md#with-two-ingress-nodes). In the second part nothing is replaced. In the third it is almost the program of release 0.2.5. In both of these clients of two addresses could come by the same port, and some were lost |
 
 Between `6d5da0d` and that commit one thing has changed in what the program does: the original of an `off` trusts the
 page that counts only if it is of the version that we know. The trials of file 5 from 10:13 on ran with that. All else
