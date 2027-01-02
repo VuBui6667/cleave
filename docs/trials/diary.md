@@ -23,8 +23,26 @@ which runs the eBPF programs in every order in which things can happen. Release 
 
 The last three need a power loss within a moment in which nobody would have noticed it otherwise.
 
-With release 0.2.4 it was as with the one before: somebody was cut off only where the network was silent for long, and
-where the original's worker was ended while somebody still needed it. Beside that [the third version in a row was
+With release 0.2.5 somebody was cut off in three places. Two are as before: where the network was silent for long, [a
+little more often than with the one before](../replace.md#on-a-network-that-is-silent-for-long), and where the
+original's worker was ended while somebody still needed it. The third is the seventy-ninth, and what went wrong there is
+the lab's:
+
+- **`no: 360 get no answers any more`**, and up to 1,065, of 5,000 clients of a load balancer who all ask as fast as
+  they can. Nobody of them lost his connection, but one who came new did, in `balancer-5000-3`. The same without Cleave,
+  in the third part, ended with 30 and with 12 who got next to nothing any more, and with two who lost theirs. In all of
+  them the kernel counted more than a hundred thousand time-outs of TCP: the four processors of the runner have to carry
+  every packet four times through the same computer. More memory for TCP did not help. We take it for an overload, and
+  have not shown that Cleave has no part in it: with it there were more. Since then each asks twice a second, and
+  everybody got every answer, 10,000 of them as well.
+- **HAProxy 3.2 ended at once** in the first try, which is in no log here. It wants a `/dev/null` where it runs, and our
+  script had not given it one. Then `replace` did what it should: whoever came went on getting the old one, and the
+  command said so.
+- **`nobody was killed at started`**, in the sixty-seventh: the script kills Cleave when it is at that step, and came
+  too late for it. Once more it did not.
+
+With release 0.2.4 it was as with the one before that: somebody was cut off only where the network was silent for long,
+and where the original's worker was ended while somebody still needed it. Beside that [the third version in a row was
 refused once](../replace.md#how-many-trials), in the sixty-seventh, and [the pool was full
 once](../replace.md#the-originals-server-loses-its-power), in the seventy-seventh.
 

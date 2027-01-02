@@ -664,7 +664,8 @@ There are other ways, and most of them are better where they fit.
   one is over, or end that cut with `cleave drain`. It comes to that if the server, when it started again, had a
   connection with the same machine by the same port as the one before it. Linux chooses among 28,000, so it is rare,
   unless the server always takes the same one. In our short trials it was so twice, each time with a third version in a
-  row ([log](trials/67-release-0.2.4.log), the first `rows-four-2`).
+  row, with the releases 0.2.2 and 0.2.4
+  ([log](https://github.com/VuBui6667/cleave/blob/21c3cf2/docs/trials/67-release-0.2.4.log), the first `rows-four-2`).
 - If somebody removes the original just when it is to start again, Cleave goes on trying to start it, and `cleave drain`
   does not come to an end either. We met this when we tidied up after a trial. The process that stays with it (`cleave
   settle --until-done`) has to be ended by hand then, and its journal in `/var/lib/cleave` deleted.

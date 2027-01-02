@@ -44,9 +44,9 @@ gives them to the kernel, and has it run them on one segment after the other, wi
 (`BPF_PROG_TEST_RUN`). Around them it plays a client or a database, the machine, its copy on another worker, and what
 the command writes into the tables, step by step. In each state everything that can happen next is done: a segment
 arrives or is lost, somebody speaks or says it again, the time is over, the command goes on or is killed, the original's
-worker loses its power. That comes to 9.6 million states and 49 million steps in five plays, and takes ten minutes. In
-none of them somebody hears both machines, is told what is not so, or is cut off. And from each of them he can still be
-served, also if the command has just been killed and nobody comes after it.
+worker loses its power. That comes to 9.6 million states and 49 million steps in five plays, and takes a quarter of an
+hour. In none of them somebody hears both machines, is told what is not so, or is cut off. And from each of them he can
+still be served, also if the command has just been killed and nobody comes after it.
 
 The programs of release 0.2.4 did not pass. There were four faults in them that no trial had shown, and release 0.2.5 is
 without them. [The diary](../docs/trials/diary.md) has them. What it does not know: the command is played and not run, a
@@ -60,8 +60,7 @@ at a time, and five in what the command does, and has to notice each. Four of th
 [broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other seven it says why
 not. In the end the same tests run once more without any mistake, for one that fails by itself notices nothing. On 30
 December 15 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too
-early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended. Not all of
-them have been run with the program as release 0.2.4 has it. Each was when it was written, and most of them again since,
-with programs from before. On 1 January 2027 we began to run them all with that of release 0.2.2, half an hour for each,
-and stopped after 115, as there was no time for it. 112 of these were noticed. Two are of the seven. And "So is whoever
-only seems to begin by the original's worker" was not noticed this time, though a test had noticed it before.
+early, or in the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has
+been run when it was written, and most of them again since, with programs from before. Since the morning of 2 January
+2027 all 360 are run once more with the program as release 0.2.5 has it, on sixteen of GitHub's runners, which takes
+some hours.
