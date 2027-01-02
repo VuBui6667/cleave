@@ -437,9 +437,12 @@ has it.
 
 Until release 0.2.5 all our trials had one ingress node, and with two [it did not come to an end](trials/diary.md). Now
 a cluster has two, each with a public address of its own, and PostgREST has a public port at both. Half of the clients
-come by each. 3 runners did it 113 times, and in 98 of them Cleave was killed. 8,737 clients had 332,684 rows written by
-63 new versions: none is missing, none is there twice, and nobody lost a connection
+come by each. 9 runners did it 590 times, and in 511 of them Cleave was killed. 47,490 clients had 1,832,072 rows
+written by 339 new versions: none is missing, none is there twice, and nobody lost a connection
 ([log](trials/80-release-0.2.6-two-ingress-nodes.log)).
+
+On one of the nine everything became slow after 20 minutes, and we do not know why. There everybody was held for 2.5 to
+8.5 s, round after round, and somebody waited for 16.5 s. That ends well up to 10 s, and then nothing is changed.
 
 Each node is told by itself who goes where. So it is not the same moment at both. How often somebody still got the older
 version by one node when somebody else had got the newer one by the other: 1, and 0.03 s later at most. If Cleave is
@@ -449,8 +452,8 @@ older one than somebody before him.
 What did lose clients is two public addresses for one port of a machine, and it does so without Cleave. Virtax leaves
 each client his address and his port. So if one computer comes by the same port of its own to both addresses, the
 machine cannot tell these two apart. With 32 clients at a time, all from one address, 6 of 5,212 lost their connection
-where nothing was replaced, and 5 of 3,471 in two trials with Cleave. So in the three above each address has clients
-with other ports, and there nobody was lost.
+where nothing was replaced, and 5 of 3,471 in two trials with Cleave. So in the nine above each address has clients with
+other ports, and there nobody was lost.
 
 ### What a packet costs
 
@@ -642,7 +645,7 @@ after that has the twelve hours [above](#again-and-again-and-killed-at-any-momen
 
 ## How many trials
 
-Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 9 long trials with it: three [with two
+Release 0.2.6 is 0.2.5 without [two faults](trials/diary.md), and there were 15 long trials with it: nine [with two
 ingress nodes](#with-two-ingress-nodes), and six with [the load balancer](#the-balancer-itself). All of them were right
 but one of these six. What else is told here is with 0.2.5, unless it says otherwise.
 

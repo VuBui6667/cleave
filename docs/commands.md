@@ -71,6 +71,7 @@ cleave replace box --port 8080 --to worker-1 --edge "ssh ingress-0" \
 | `--ready COMMAND` | what has to succeed in the machine, twice in a row, before anybody new is sent there. That somebody listens on the ports is asked for in any case |
 | `--within SECONDS` | how long the command waits for that, 60 if you do not say it |
 | `--finish 3` | as with `split`: nobody is in the middle of a request when the machine is copied, or nothing is changed. It is so by itself only if the server is connected to somebody outside the cluster, for that does not go along. `--finish 0` is not to wait |
+| `--patience SECONDS` | how long everybody is held at most, 10 if you do not say it. After that they go on with the original, and nothing has changed. If all of Cleave is killed while they are held the kernel does that a second later. A load balancer that gives its servers up sooner than that [wants less](replace.md#the-balancer-itself) |
 | `--apart` | the server writes files, and what the copy writes may be lost: it is removed in any case. Without this such a server is refused |
 | `--without PORT` | whoever is connected by this other port of the machine may be cut off; several with commas |
 
