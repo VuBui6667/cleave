@@ -18,7 +18,7 @@ SAYS = {
         "| {LB_FEW_BOTH} | {LB_FEW_HELD} | {LB_FEW_WAIT} | nobody |",
         "| 1,000, by TCP | {LB_MANY_BOTH} | {LB_MANY_HELD} | {LB_MANY_WAIT} | nobody |",
         "| 5,000, by TCP | {LB_MOST_BOTH} | {LB_MOST_HELD} | {LB_MOST_WAIT} | nobody |",
-        "| 10,000, by TCP, once | {LB_TWICE_BOTH} | {LB_TWICE_HELD} | {LB_TWICE_WAIT} | nobody |",
+        "10,000 are too many for it even so, with Cleave and without: in {LB_TWICE_OK} of {LB_TWICE_N} trials everybody got everything, and in the others up to {LB_TWICE_CUT} were cut off and up to {LB_TWICE_DEAF} got no answers any more. Without it that was so in {LB_TWICE_ALONE_BAD} of {LB_TWICE_ALONE_N}, with {LB_TWICE_ALONE_CUT} and {LB_TWICE_ALONE_DEAF} of them",
         "If each of them asks for two things in a second, and not as fast as it can, it was {LB_PACED_HELD}, and {LB_PACED_WAIT} the longest wait",
         "is committed {AFTER} s after the new version serves",
         "Nobody waited longer than {P_WAIT_MOST} s",
@@ -55,11 +55,15 @@ SAYS = {
         "| the longest that one of them waited | {LB_FEW_WAIT} | {LB_HUNDRED_WAIT} | {LB_MANY_WAIT} | {LB_MOST_WAIT} | {LB_TWICE_WAIT} |",
         "| that is so long after the decision | {LB_FEW_LED} | {LB_HUNDRED_LED} | {LB_MANY_LED} | {LB_MOST_LED} | {LB_TWICE_LED} |",
         "| nobody needs the original or its worker any more after | {LB_FEW_FREE} | {LB_HUNDRED_FREE} | {LB_MANY_FREE} | {LB_MOST_FREE} | {LB_TWICE_FREE} |",
+        "| cut off | nobody | nobody | nobody | nobody | up to {LB_TWICE_CUT}, and {LB_TWICE_ALONE_CUT} where nothing was replaced |",
         "| whoever comes gets to HAProxy 3.2 after | {LB_FEW_UP} | {LB_HUNDRED_UP} | {LB_MANY_UP} | {LB_MOST_UP} | {LB_TWICE_UP} |",
         "Of {LB_ROWS} rows none is missing, and none is there twice",
         "the longest wait is {LB_ALONE_WAIT}",
         "nothing was replaced {LB_DEAF_WITHOUT} of them got next to nothing any more at the end",
         "In five with Cleave it was {LB_DEAF}, while 30 more asked",
+        "in {LB_TWICE_OK} of {LB_TWICE_N} trials everybody got everything. In the others up to {LB_TWICE_CUT} were cut off, and up to {LB_TWICE_DEAF} got no answers any more at the end",
+        "in {LB_TWICE_ALONE_OK} of {LB_TWICE_ALONE_N}, and in the other one {LB_TWICE_ALONE_CUT} were cut off and {LB_TWICE_ALONE_DEAF} got no answers any more",
+        "TCP waited in vain {LB_TWICE_VAIN} times",
         "asks for two things in a second it is {LB_PACED_HELD}, and the longest wait {LB_PACED_WAIT}",
         "| they were held for | {M_HELD} | {S_HELD} | {R_HELD} | {P_HELD} |",
         "| the longest that one of them waited | {M_WAIT} | {S_WAIT} | {R_WAIT} | {P_WAIT} |",
@@ -493,7 +497,7 @@ N |= {"EACH_ROWS": f"{counted:,}", "EACH_CLIENTS": f"{clients_counted:,}"}
 # with Cleave and without, and these are only told.
 parts = [part.partition("\n")[::2] for part in re.split(r"(?m)^## ", open(log(79), errors="replace").read())[1:]]
 STEPS = "held|checked|given|direct|new|started"
-OFTEN = {r"front-\d": 6, r"front-many-\d": 6, r"front-without-\d": 6, r"balancer-\d": 6, r"balancer-5000-\d": 3, rf"balancer-(?:{STEPS})": 6, r"balancer-alone-\d": 1, r"balancer-10000-\d": 1, r"paced-5000-\d": 3}
+OFTEN = {r"front-\d": 6, r"front-many-\d": 6, r"front-without-\d": 6, r"balancer-\d": 6, r"balancer-5000-\d": 3, rf"balancer-(?:{STEPS})": 6, r"balancer-alone-\d": 1, r"balancer-10000-\d": 7, r"balancer-alone-10000-\d": 3, r"paced-5000-\d": 3}
 too_fast = [(order, said) for order, said in parts if "MANY=5000 " in order and "PACE=" not in order]
 L = {name: [(order, said) for order, said in parts if (order, said) not in too_fast and re.search(rf"\.sh {name} ", order)] for name in OFTEN}
 for name, often in OFTEN.items():
@@ -501,7 +505,7 @@ for name, often in OFTEN.items():
         wrong.append(f"the load balancer: {len(L[name])} trials of {name}, not {often}")
     for order, said in L[name]:
         one = re.search(r"\.sh (\S+)", order)[1]
-        if not re.search(rf"(?m)^{one}: OK$", said):
+        if "-10000-" not in name and not re.search(rf"(?m)^{one}: OK$", said):  # so many are too many, and that is said
             wrong.append(f"{one} was not right")
         if "without" in one and len(re.findall(r"(?m)^    port \d+: (?!whole)", said)) < 40:
             wrong.append(f"{one}: not all were cut off")
@@ -512,7 +516,7 @@ for kind, name in {"FEW": r"front-\d", "HUNDRED": r"front-many-\d", "MANY": r"ba
     N |= {
         f"LB_{kind}_BOTH": from_to(both, "{:,.0f}", ""),
         f"LB_{kind}_HELD": from_to([ms / 1000 for ms in all(r"held for (\d+) ms")], "{:.2f}"),
-        f"LB_{kind}_WAIT": from_to([max(map(float, re.findall(r"(?:nobody waited longer than|the longest wait was) ([\d.]+) s", one)), default=0) for one in said], "{:.1f}"),
+        f"LB_{kind}_WAIT": from_to([max(map(float, re.findall(rf"(?:nobody waited longer than|the longest wait was{'|the longest that one of them waited was' * (kind == 'TWICE')}) ([\d.]+) s", one)), default=0) for one in said], "{:.1f}"),
         f"LB_{kind}_FREE": from_to(all(r"([\d.]+) s  nobody needs the original any more"), "{:.0f}"),
         f"LB_{kind}_UP": from_to(all(r"([\d.]+) s  it serves"), "{:.0f}"),
         f"LB_{kind}_LED": from_to([float(need) - float(given) for one in said for given, need in re.findall("(?s)" + decided, one)], "{:.1f}"),
@@ -521,6 +525,18 @@ rows = [re.search(r"has (\d+) rows of (\d+), and 0 of them for the second time",
 if any(one is None or one[1] != one[2] for one in rows):
     wrong.append("the load balancer: a row is missing, or there twice")
 deaf = {without: sorted(max(map(int, re.findall(r"no: (\d+) get no answers", said))) for order, said in too_fast if ("WITHOUT=" in order) == without) for without in (False, True)}
+NUMBERS = "none one two three four five six seven".split()
+for kind, name in {"TWICE": r"balancer-10000-\d", "TWICE_ALONE": r"balancer-alone-10000-\d"}.items():
+    said = [said for _, said in L[name]]
+    bad = [one for one in said if not re.search(r"(?m)^balancer-\S+: OK$", one)]
+    N |= {
+        f"LB_{kind}_N": NUMBERS[len(said)],
+        f"LB_{kind}_OK": NUMBERS[len(said) - len(bad)],
+        f"LB_{kind}_BAD": NUMBERS[len(bad)],
+        f"LB_{kind}_CUT": f"{max((int(number) for one in bad for number in re.findall(r"(?m)^    wrong: .* and (\d+) in all$", one)), default=0):,}",
+        f"LB_{kind}_DEAF": f"{max((int(number) for one in bad for number in re.findall(r"no: (\d+) get no answers", one)), default=0):,}",
+    }
+N["LB_TWICE_VAIN"] = from_to([int(number) for name in (r"balancer-10000-\d", r"balancer-alone-10000-\d") for _, said in L[name] for number in re.findall(r"TCPTimeouts (\d{3,})", said)], "{:,}", "")
 N |= {
     "LB_ROWS": f"{sum(int(one[1]) for one in rows if one):,}",
     "LB_CAME": f"{sum(int(number) for those in L.values() for order, said in those if 'WITHOUT=' not in order for number in re.findall(CAME, said)):,}",

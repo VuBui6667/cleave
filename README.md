@@ -99,7 +99,7 @@ and the one exception](docs/design.md#what-the-server-has-with-other-machines-go
 ### The load balancer itself
 
 Whoever has several servers has a balancer in front, and that is a machine that there is only one of. HAProxy gets
-version 3.2 in place of 3.0 while up to 10,000 clients are connected through it. For each of them it has a second
+version 3.2 in place of 3.0 while up to 5,000 clients are connected through it. For each of them it has a second
 connection, with one of the servers behind it, and both have to change hands at once, or an answer goes astray:
 
 | Connected through it | Connections given to the copy by one write | Held for | Longest wait | Cut off |
@@ -107,13 +107,14 @@ connection, with one of the servers behind it, and both have to change hands at 
 | 40, by HTTP, and a transaction is open through the balancer, the server behind it and the database | 122 | 0.43 to 0.68 s | 0.7 to 0.9 s | nobody |
 | 1,000, by TCP | 2,001 to 2,003 | 0.95 to 1.88 s | 2.1 to 5.9 s | nobody |
 | 5,000, by TCP | 10,001 to 10,002 | 1.92 to 2.60 s | 6.8 to 13.8 s | nobody |
-| 10,000, by TCP, once | 20,002 | 3.41 s | 15.7 s | nobody |
 
 Started again without Cleave it cuts off all of them. HAProxy can start a new process beside its old one without our
 help, but not the machine under it. With 1,000 clients Cleave was killed at six of its steps, one each time, and nobody
-was cut off. The 5,000 and 10,000 ask for two things in a second each. If 5,000 ask as fast as they can they are too
-many for this runner, and more so with Cleave: 12 and 30 of them got next to nothing any more without it, and 360 to
-1,065 with it ([all of it](docs/replace.md#the-balancer-itself)).
+was cut off. The 5,000 ask for two things in a second each. If they ask as fast as they can they are too many for this
+runner, and more so with Cleave: 12 and 30 of them got next to nothing any more without it, and 360 to 1,065 with it.
+10,000 are too many for it even so, with Cleave and without: in three of seven trials everybody got everything, and in
+the others up to 127 were cut off and up to 394 got no answers any more. Without it that was so in one of three, with
+163 and 258 of them ([all of it](docs/replace.md#the-balancer-itself)).
 
 ### Again and again
 
