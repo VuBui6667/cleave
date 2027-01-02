@@ -100,7 +100,7 @@ rows | fronts)
             export FRONT=$(chroot /front /usr/local/sbin/haproxy -v | sed -n "s/^HAProxy version \([0-9.]*\).*/\1/p"); exec chroot /front /usr/local/sbin/haproxy -f /front.cfg')
         for one in 3.0 3.2; do
             [ -s "$LAB/haproxy-$one.tar" ] || { it=$(docker create haproxy:$one-alpine) && docker export "$it" >"$LAB/haproxy-$one.tar"; docker rm "$it"; } >/dev/null
-            run "$SERVER" mkdir /haproxy-$one; give "$SERVER" /it.tar <"$LAB/haproxy-$one.tar"; run "$SERVER" sh -c "tar -xf /it.tar -C /haproxy-$one; rm /it.tar" || fail "no HAProxy $one"
+            run "$SERVER" mkdir /haproxy-$one; give "$SERVER" /it.tar <"$LAB/haproxy-$one.tar"; run "$SERVER" sh -c "tar -xf /it.tar -C /haproxy-$one; rm /it.tar; mkdir -p /haproxy-$one/dev; mknod -m 666 /haproxy-$one/dev/null c 1 3" || fail "no HAProxy $one" # 3.2 does not start without that
             printf '%s\n' global ' maxconn 2000' defaults ' mode http' ' timeout connect 5s' ' timeout client 1d' ' timeout server 1d' ' http-reuse never' 'listen all' " bind :$PORT" ' http-response set-header x-front "${FRONT}"' \
                 " server first $(address "${BACKS[0]}"):$PORT check" " server second $(address "${BACKS[1]}"):$PORT check" | give "$SERVER" /haproxy-$one/front.cfg
         done

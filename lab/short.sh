@@ -2,6 +2,8 @@
 # Every short trial there is, shared out over fourteen hosts that each have a Virtax of their own, with two workers and an
 # ingress node, as up.sh makes it: lab/short.sh NUMBER does the part of one of them, from 1 to 14. One after the other
 # they take nearly two hours. On GitHub's runners all at once: gh workflow run trials -f kind=short
+# 15 measures what a packet costs, and 16 to 18 are the trials of a load balancer: these only if they are asked for,
+# with -f numbers=16,17,18
 set -uo pipefail
 cd "$(dirname "$0")" || exit
 N=${1:?} BAD=0
