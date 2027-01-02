@@ -1,1 +1,83 @@
-the lab is ready
+NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        192.168.77.2                                 14b855de77d891b0  5-13
+ingress-0  ingress  x86-64        192.168.77.4  serving                alive   14b855de77d891b0  5-13
+worker-0   worker   x86-64        192.168.77.1  serving     included   alive   14b855de77d891b0  5-13
+worker-1   worker   x86-64        192.168.77.3  serving     included   alive   14b855de77d891b0  5-13
+Install or converge a Virtax cluster from cluster.toml (idempotent)
+
+Usage: virtax-install up [OPTIONS] <CLUSTER>
+
+Arguments:
+  <CLUSTER>  Path to the cluster specification TOML file, or - to read it from standard input (- is always standard input: give a file named - as ./-)
+
+Options:
+      --state <STATE>                  Directory for generated cluster secrets and operator API key (defaults to .virtax-state/ beside cluster.toml, or in the current directory when the file comes from standard input)
+      --dry-run                        Validate cluster.toml, initialize state, and render node configs without touching remote hosts
+      --drain-timeout <DRAIN_TIMEOUT>  Seconds to wait for each worker to finish draining before failing [default: 600]
+      --license <LICENSE>              License to install in the cluster, as the text boxd sent (virtax-lic1_...)
+      --let-go <NODE>                  A node the run names as holding addresses and being no member, whose addresses are to be held by none from rules 14, which the release raises the cluster to; give it once for each such node
+  -h, --help                           Print help
+
+Rollout sequence:
+  1. Validate cluster.toml and every rendered Virtax node config locally.
+  2. Preflight all hosts over SSH in parallel (OS, arch, sudo, KVM, worker kernel match).
+  3. Converge control nodes (skipping nodes that are already up to date) and mint an operator API key.
+  4. Tunnel to the Raft leader over SSH (works with private-network control planes).
+  5. Add and join new workers first (waiting until healthy), then upgrade existing workers that
+     changed one by one (draining VMs off each worker before updating worker, storage, or kmod,
+     then undraining), then drain and remove workers deleted from cluster.toml. A worker with
+     machines and no other worker to take them is refused at once: stop or hibernate them first.
+  6. Converge ingress nodes (joining new ones, skipping unchanged ones, and removing deleted ones).
+
+Re-running `up` is safe and idempotent: unchanged nodes are not restarted, upgraded workers are
+drained first, added nodes are joined, and removed nodes are drained and left cleanly.
+  UNIT                   LOAD   ACTIVE SUB     DESCRIPTION
+  virtax-storage.service loaded active running Virtax worker storage server
+  virtax-worker.service  loaded active running Virtax worker node
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+2 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.
+# /etc/systemd/system/virtax-worker.service
+[Unit]
+Description=Virtax worker node
+Wants=network-online.target virtax-storage.service
+After=network-online.target virtax-storage.service
+StartLimitIntervalSec=0
+
+[Service]
+# Ended by the kernel only when nothing else is left: a machine's vmm goes first (the worker sets it so).
+OOMScoreAdjust=-900
+Type=simple
+Environment=VIRTAX_LOG=info
+EnvironmentFile=/usr/share/virtax/guest/manifest
+EnvironmentFile=/etc/virtax/worker.env
+RuntimeDirectory=virtax/vmm
+RuntimeDirectoryPreserve=yes
+StateDirectory=virtax/worker
+# Waits for a live storage server: its unit active, not only its sockets, which a server killed hard leaves behind.
+ExecStartPre=/bin/sh -c 'for _ in $(seq 1 300); do systemctl is-active --quiet virtax-storage.service && [ -S /run/virtax/storage/link.sock ] && [ -S /run/virtax/storage/blocks.sock ] && exit 0; sleep 0.1; done; echo "the worker waits for its storage server, which has not made its sockets in 30 seconds: journalctl -u virtax-storage.service says why" >&2; exit 1'
+ExecStartPre=/sbin/modprobe virtax_host
+ExecStart=/usr/local/bin/virtax-worker --config /etc/virtax/worker.toml --pools /etc/virtax/storage.toml --link /run/virtax/storage/link.sock --blocks /run/virtax/storage/blocks.sock --vmm /usr/local/bin/virtax-vmm --vmms /run/virtax/vmm --held /var/lib/virtax/worker/held.json --kernel /usr/share/virtax/guest/bzImage --firmware /usr/share/virtax/guest/firmware.fd --assets /usr/share/virtax/guest/assets --library ${VIRTAX_GUEST_LIBRARY} --taps virtax-x --network $VIRTAX_WORKER_ARGS
+KillMode=process
+Restart=on-failure
+RestartSec=2s
+RestartSteps=10
+RestartMaxDelaySec=60s
+TimeoutStopSec=60s
+LimitNOFILE=1048576
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target
+virtax_host           294912  0
+virtax_host1          294912  0
+crw------- 1 root root     10, 264 Jan  2 10:27 virtax-control
+crw------- 1 root root     10, 265 Jan  2 10:27 virtax-memory
+crw------- 1 root root     10, 266 Jan  2 10:27 virtax-storage
+               total        used        free      shared  buff/cache   available
+Mem:           15983        2029       10876          46        3470       13953
+4
