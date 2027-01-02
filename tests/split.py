@@ -3698,6 +3698,8 @@ def crowd(address, many, seconds, later=0, left=None):
             if not clients.wrong()
             else f"wrong: {clients.wrong()[:5]} and {len(clients.wrong())} in all"
         )
+        if heard := sorted(one.last - since for one in is_there if one.name in deaf):
+            print(f"who gets no answers any more got the last one {heard[0]:.1f} to {heard[-1]:.1f} s after the first came, {heard[len(heard) // 2]:.1f} s in the middle")
         right = not clients.wrong() and len(is_there) == len(clients.all) and not deaf
         result("everybody has got everything", right, f"no: {len(deaf)} get no answers any more, {deaf[:5]}")
 

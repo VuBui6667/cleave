@@ -70,5 +70,9 @@ case $N in
 19) # and with the command killed at a step, or whoever stays with it
     for step in held checked given direct; do t "FRONT=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$step sums $step"; done
     for step in new started; do t "FRONT=1 AFTER=1 $REPLACES EACH=120 MANY=1000 MEMORY=1G ./split.sh balancer-$step sums $step"; done ;;
+20) # does everybody get his answers by way of such a balancer at all, if nobody replaces it?
+    ALONE="WITHOUT=1 OUTSIDE=1 TO=1 LATER=30 EACH=240 MANY=5000 MEMORY=1G FRONT=1" HERE="$REPLACES EACH=240 MANY=5000 MEMORY=1G FRONT=1"
+    t "$ALONE ./split.sh balancer-alone-1 sums"; t "$HERE ./split.sh balancer-room-1 sums"
+    t "ROOM=98304 $ALONE ./split.sh balancer-alone-2 sums"; t "ROOM=98304 $HERE ./split.sh balancer-room-2 sums" ;;
 esac
 exit $BAD
