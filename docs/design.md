@@ -550,9 +550,10 @@ There are other ways, and most of them are better where they fit.
   *What Virtax's program on an ingress node is called*, and *its lists of the public ports*, where each leads and whose
   answers the workers send out: if one of them is not there `--edge` refuses.
 - A worker knows 65,536 connections in all of those that its machines have given to copies or are about to give. If
-  there is no room for those who are to leave, nothing changes. Whoever comes new while a copy is there takes a place
-  with his first segment. So somebody who begins that many and never goes on can fill the table, and then whoever comes
-  next is the original's.
+  there is no room for those who are to leave, nothing changes. A load balancer with 10,000 clients takes 20,002 of them
+  each time that it is replaced, for as long as these clients stay: three times, and not a fourth. Whoever comes new
+  while a copy is there takes a place with his first segment. So somebody who begins that many and never goes on can
+  fill the table, and then whoever comes next is the original's.
 - If the command and its second process are both killed while connections are held, these are the original's again a
   second after the time that the command had for it (`--patience`), by the kernel's clock. What was made for the
   hand-over is left then, and `cleave settle` clears it away.

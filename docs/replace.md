@@ -201,18 +201,18 @@ each step why:
 | everybody is held (`held`) | 14: all with the original | 14: all with the original |
 | the machine is copied (`captured`) | 14: all with the original | 14: all with the original |
 | there is a copy (`created`) | 14: all with the original | 14: all with the original |
-| it knows by which ways everybody comes (`taught`) | 13: all with the original | 14: all with the original |
+| it knows by which ways everybody comes (`taught`) | 14: all with the original | 14: all with the original |
 | all of that is written down (`checked`) | 14: all with the original | 14: all with the original |
 | **it is decided for the copy** (`given`) | 14: all with the copy | 14: all with the copy |
 | it may speak by its own address, too (`speaks`) | 14: all with the copy | 14: all with the copy |
 | those from outside are told to be led to it directly (`led`) | 14: all with the copy | 14: all with the copy |
-| each of them has come so (`direct`) | 14: all with the copy | 13: all with the copy |
+| each of them has come so (`direct`) | 14: all with the copy | 14: all with the copy |
 | nobody needs the original any more (`left`) | 13: all with the copy | 13: all with the copy |
-| it is stopped (`stopped`) | 13: all with the copy | 11: all with the copy |
-| it is started (`started`) | 11: all with the copy | 11: all with the copy |
-| it is kept from what is the copy's (`guarded`) | 10: all with the copy | 10: all with the copy |
-| it has what is new (`new`) | 10: all with the copy | 11: all with the copy |
-| it is started with that (`up`) | 11: all with the copy | 11: all with the copy |
+| it is stopped (`stopped`) | 13: all with the copy | 13: all with the copy |
+| it is started (`started`) | 12: all with the copy | 12: all with the copy |
+| it is kept from what is the copy's (`guarded`) | 12: all with the copy | 11: all with the copy |
+| it has what is new (`new`) | 11: all with the copy | 10: all with the copy |
+| it is started with that (`up`) | 10: all with the copy | 10: all with the copy |
 
 ### The original's server loses its power
 
@@ -538,6 +538,8 @@ nothing but TCP, and servers of ours are behind it, for which every answer is ch
 | held for | 0.43 to 0.68 s | 0.46 to 1.02 s | 0.95 to 1.88 s | 1.92 to 2.60 s | 3.41 s |
 | the longest that one of them waited | 0.7 to 0.9 s | 0.7 to 1.7 s | 2.1 to 5.9 s | 6.8 to 13.8 s | 15.7 s |
 | nobody needs the original or its worker any more after | 5 to 12 s | 5 to 16 s | 9 to 21 s | 12 to 29 s | 27 s |
+| that is so long after the decision | 0.6 to 1.0 s | 0.6 to 1.8 s | 2.0 to 4.3 s | 3.6 to 7.7 s | 6.4 s |
+
 | whoever comes gets to HAProxy 3.2 after | 33 to 40 s | 32 to 43 s | 39 to 54 s | 43 to 59 s | 61 s |
 | cut off | nobody | nobody | nobody | nobody | nobody |
 
@@ -553,7 +555,9 @@ two such trials in which nothing was replaced 12 and 30 of them got next to noth
 lost their connection. In five with Cleave it was 360 to 1,065, while 30 more asked the new one just as fast. All 5,000
 stayed connected, but one of those who came new meanwhile was cut off. These seven are in the log, and not in the table.
 More than some 15,800 clients a balancer cannot have here, for with two connections each they take all [the ways that
-Cleave has for one machine](design.md#limits).
+Cleave has for one machine](design.md#limits). And each version that still has its clients takes as many places again in
+the list that a worker has of them, which has 65,536. So if 10,000 stay with each version it can be replaced three
+times, and the fourth time there is no room, and nothing changes. That is counted and not tried.
 
 ## One of ours, that is asked for every answer
 

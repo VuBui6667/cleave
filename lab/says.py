@@ -27,7 +27,7 @@ SAYS = {
         "committed when the fourth version served, {F_COMMIT} after it had been opened",
         "Of the {F_ROWS} rows of these {F_CLIENTS} clients none is missing",
         "{F_CAME} came one after the other meanwhile",
-        "We have ended it {A_DEATHS} times at a random moment of the command's first 12 s",
+        "we have ended it {A_DEATHS} times at a random moment of the command's first 12 s",
         "| Cleave is killed {KILLED} times, in {MINUTES} minutes on each runner | {VERSIONS} | {CLIENTS} | {ROWS} | none | nobody |",
         "| {G_VERSIONS} | {G_CLIENTS} | {G_ROWS} | none | nobody |",
         "| a machine of 2.5 GiB, whose copy takes [another way](docs/replace.md#bigger-machines-and-more-clients); killed {H_KILLED} times | {H_VERSIONS} | {H_CLIENTS} | {H_ROWS} | none | nobody |",
@@ -35,9 +35,10 @@ SAYS = {
         "| the same before that, {A_DEATHS} times in the lab, where a server is a container that is ended | {A_VERSIONS} | {A_CLIENTS} | {A_ROWS} | none | {A_LOST} times somebody was, or got no connection, nearly always before the decision: after it nobody was in {A_AFTER_NOBODY} of {A_AFTER} |",
         "Nobody waited longer than {WAIT_OTHERS} s in the first of these, but where everything of Cleave is killed",
         "and somebody waited for {LONGEST_MOST} s",
-        "silent for up to 20 s at a time {T_LOST} of {T_CLIENTS} clients lost their connection, and {U_LOST} of {U_CLIENTS} without Cleave",
-        "{OTHERS_CAME} came, and nobody was refused",
-        "{OTHERS_REFUSED} of {OTHERS_CAME_WITHOUT} were refused",
+        "silent for up to 20 s at a time it is worse with Cleave than without: {T_LOST} of {T_CLIENTS} clients lost their connection, and {U_LOST} of {U_CLIENTS} without it",
+        "Behind a balancer with 1,000 it is {LB_MANY_LED} longer, and it was {LB_DEAF_LED} once",
+        "{LB_DEAF_WITHOUT} of them got next to nothing any more without it, and {LB_DEAF} with it",
+        
         "The new version comes {LATER} s later than if one just starts the machine again",
         "While there is a copy the original gives {C_LESS} fewer answers in a second",
         "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",
@@ -53,6 +54,7 @@ SAYS = {
         "| connections that one write gives to the copy | {LB_FEW_BOTH} | {LB_HUNDRED_BOTH} | {LB_MANY_BOTH} | {LB_MOST_BOTH} | {LB_TWICE_BOTH} |",
         "| held for | {LB_FEW_HELD} | {LB_HUNDRED_HELD} | {LB_MANY_HELD} | {LB_MOST_HELD} | {LB_TWICE_HELD} |",
         "| the longest that one of them waited | {LB_FEW_WAIT} | {LB_HUNDRED_WAIT} | {LB_MANY_WAIT} | {LB_MOST_WAIT} | {LB_TWICE_WAIT} |",
+        "| that is so long after the decision | {LB_FEW_LED} | {LB_HUNDRED_LED} | {LB_MANY_LED} | {LB_MOST_LED} | {LB_TWICE_LED} |",
         "| nobody needs the original or its worker any more after | {LB_FEW_FREE} | {LB_HUNDRED_FREE} | {LB_MANY_FREE} | {LB_MOST_FREE} | {LB_TWICE_FREE} |",
         "| whoever comes gets to HAProxy 3.2 after | {LB_FEW_UP} | {LB_HUNDRED_UP} | {LB_MANY_UP} | {LB_MOST_UP} | {LB_TWICE_UP} |",
         "Of {LB_ROWS} rows none is missing, and none is there twice",
@@ -327,6 +329,12 @@ N |= {
     "E_MINUTES": count(r"clients in (\d+) minutes", early),
     "STEPS_ROUNDS": sum(len(re.findall(r"(?m)^    round \d+: .*; killed: \w+, at: \w+$", trials[name][1])) for name in rows if name.startswith("long rows-")),
 }
+# The same for each step, in the table of docs/replace.md: who was killed there, and how often.
+killed_at = [(step, who == "all") for name in rows if name.startswith("long rows-") for who, step in re.findall(r"(?m)^    round \d+: .*; killed: (\w+), at: (\w+)$", trials[name][1])]
+table = re.findall(r"(?m)^\| [^|\n]*\(`(\w+)`\)[^|\n]*\| (\d+): [^|\n]*\| (\d+): [^|\n]*\|$", open(os.path.join(TOP, "docs/replace.md")).read())
+wrong += [f"docs/replace.md: killed {one} and {all_of_it} times at {step}, not {killed_at.count((step, False))} and {killed_at.count((step, True))}" for step, one, all_of_it in table if (int(one), int(all_of_it)) != (killed_at.count((step, False)), killed_at.count((step, True)))]
+if {step for step, _ in killed_at} != {step for step, _, _ in table}:
+    wrong.append("docs/replace.md: the table of the steps has others than the log")
 # On twelve runners, and on two servers, of which one loses its power.
 long, dies = [name for name in rows if name.startswith("long rows-")], [name for name in rows if "DIES=1" in trials[name][0] and name not in late]
 for name in {name for name, (order, _) in trials.items() if "long.sh" in order} - {*long, *dies}:
@@ -508,6 +516,7 @@ for kind, name in {"FEW": r"front-\d", "HUNDRED": r"front-many-\d", "MANY": r"ba
         f"LB_{kind}_WAIT": from_to([max(map(float, re.findall(r"(?:nobody waited longer than|the longest wait was) ([\d.]+) s", one)), default=0) for one in said], "{:.1f}"),
         f"LB_{kind}_FREE": from_to(all(r"([\d.]+) s  nobody needs the original any more"), "{:.0f}"),
         f"LB_{kind}_UP": from_to(all(r"([\d.]+) s  it serves"), "{:.0f}"),
+        f"LB_{kind}_LED": from_to([float(need) - float(given) for one in said for given, need in re.findall("(?s)" + decided, one)], "{:.1f}"),
     }
 rows = [re.search(r"has (\d+) rows of (\d+), and 0 of them for the second time", said) for name in (r"front-\d", r"front-many-\d") for _, said in L[name]]
 if any(one is None or one[1] != one[2] for one in rows):
@@ -517,6 +526,7 @@ N |= {
     "LB_ROWS": f"{sum(int(one[1]) for one in rows if one):,}",
     "LB_CAME": f"{sum(int(number) for those in L.values() for order, said in those if 'WITHOUT=' not in order for number in re.findall(CAME, said)):,}",
     "LB_DEAF": from_to(deaf[False], "{:,}", ""),
+    "LB_DEAF_LED": f"{max(float(need) - float(given) for _, said in too_fast for given, need in re.findall('(?s)' + decided, said)):.0f} s",
     "LB_DEAF_WITHOUT": " and ".join(map(str, deaf[True])),
 }
 # What a packet costs: the same clients with nothing of Cleave there, with the valve and the edge, and at a copy. And how long

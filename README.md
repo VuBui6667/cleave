@@ -18,8 +18,9 @@ takes a minute, work in a terminal, or talk in a chat room, and whoever starts t
 **A second machine with the new version is for those who come next.** On Virtax a public port leads to one machine, and
 [to route it to another one breaks the connections open through it][switch]. A load balancer in front, if there is one
 already, lets the old machine run empty. That lasts until the last of them leaves, for hours perhaps, and until then
-nobody can start it again. **With Cleave nobody needs that very machine any more after 5 to 40 s**, and it starts again
-with the new version. It keeps its name, its address, its public port and its disk:
+nobody can start it again. `vx machine move` takes it to another worker in about a second, with everybody, but that is
+still the old version. **With Cleave nobody needs that very machine any more after 5 to 40 s**, and it starts again with
+the new version. It keeps its name, its address, its public port and its disk:
 
 ```
 before    box, the old version     eight people, and its connections with the database
@@ -36,18 +37,20 @@ them: Cleave brings a small program into the machine, and takes it away again.
 
 **And it can be done again while they are there.** Whoever is with an older version stays with it. In 85 to 87 s
 PostgREST went from 14.0 by way of 16.0 and 16.8 to 18.0. In the end four versions wrote into one database, each for
-those who had come by it, and [the first still had the transaction open](#four-versions-at-once) that it had begun
-before all this.
+those who had come by it, and [the first still had the transaction
+open](#more-versions-at-once-other-servers-and-bigger-ones) that it had begun before all this.
 
 **Does it hold?** While 56,294 clients had 2,148,353 rows written, the server before their database got 749 new
 versions, and Cleave was killed 1,320 times on the way. [No row is missing, none is there twice, and nobody was cut
-off](#again-and-again). **But until the command says that nobody needs that server any more it has to live.** If it dies
-before, those who are connected are cut off, as they are without Cleave. We have ended it 1,152 times at a random moment
-of the command's first 12 s, and [what came of that](#again-and-again) is told as well.
+off](#again-and-again). **But that server has to live until the command says that nobody needs it any more.** If it dies
+before, those who are connected are cut off, as they are without Cleave: we have ended it 1,152 times at a random moment
+of the command's first 12 s, and [tell what came of that](#again-and-again). And where the network is silent for up to
+20 s at a time it is worse with Cleave than without: 8 of 6,631 clients lost their connection, and 2 of 9,720 without
+it.
 
 An entry for the Virtax Holiday Hackathon 2026. **[See it in your browser](https://vubui6667.github.io/cleave/)**, [try
 it](#try-it), or read [how it works](#how-it-works): one write in the kernel decides who goes on, and whatever is killed
-before it or after it, nobody is ever with two.
+before it or after it, no client is ever with two.
 
 ## A new version, while people are connected
 
@@ -93,18 +96,24 @@ The original believes that it has the same connections and the same work, and wh
 the moment in which everybody is held nothing of what it says gets out until it has started again: [how that is done,
 and the one exception](docs/design.md#what-the-server-has-with-other-machines-goes-along).
 
-### Four versions at once
+### The load balancer itself
 
-Some stay for hours, and the next version does not wait for them. Three times the same server got three new versions,
-each as soon as the last one served, and with each eight more clients came and stayed. The transaction that was open
-before the first was committed when the fourth version served, 200 s after it had been opened, by the process that had
-begun it. Of the 67,503 rows of these 96 clients none is missing, and none is there twice. 3,594 came one after the
-other meanwhile. Nobody was refused, and nobody got an older version than somebody before him. With two earlier releases
-Cleave once refused the third version, for a port was still in use, and nothing changed ([all of
-it](docs/replace.md#replaced-again-while-older-copies-are-there)).
+Whoever has several servers has a balancer in front, and that is a machine that there is only one of. HAProxy gets
+version 3.2 in place of 3.0 while up to 10,000 clients are connected through it. For each of them it has a second
+connection, with one of the servers behind it, and both have to change hands at once, or an answer goes astray:
 
-Each copy goes by itself when the last of its clients has left, or when you say so with `cleave drain`. Nobody new gets
-to an older one, whatever becomes of the machine.
+| Connected through it | Connections given to the copy by one write | Held for | Longest wait | Cut off |
+| --- | --- | --- | --- | --- |
+| 40, by HTTP, and a transaction is open through the balancer, the server behind it and the database | 122 | 0.43 to 0.68 s | 0.7 to 0.9 s | nobody |
+| 1,000, by TCP | 2,001 to 2,003 | 0.95 to 1.88 s | 2.1 to 5.9 s | nobody |
+| 5,000, by TCP | 10,001 to 10,002 | 1.92 to 2.60 s | 6.8 to 13.8 s | nobody |
+| 10,000, by TCP, once | 20,002 | 3.41 s | 15.7 s | nobody |
+
+Started again without Cleave it cuts off all of them. HAProxy can start a new process beside its old one without our
+help, but not the machine under it. With 1,000 clients Cleave was killed at six of its steps, one each time, and nobody
+was cut off. The 5,000 and 10,000 ask for two things in a second each. If 5,000 ask as fast as they can they are too
+many for this runner, and more so with Cleave: 12 and 30 of them got next to nothing any more without it, and 360 to
+1,065 with it ([all of it](docs/replace.md#the-balancer-itself)).
 
 ### Again and again
 
@@ -124,26 +133,29 @@ the next version comes.
 | the same before that, 1,152 times in the lab, where a server is a container that is ended | 323 | 24,925 | 760,976 | none | 9,010 times somebody was, or got no connection, nearly always before the decision: after it nobody was in 141 of 158 |
 
 Nobody waited longer than 2.1 s in the first of these, but where everything of Cleave is killed at just the wrong
-moment: then only the kernel is left to go on, and somebody waited for 13.5 s. Where the network is silent for up to 20
-s at a time 8 of 6,631 clients lost their connection, and 2 of 9,720 without Cleave: [there it makes things
-worse](docs/replace.md#on-a-network-that-is-silent-for-long).
+moment: then only the kernel is left to go on, and somebody waited for 13.5 s. Why more of them lose their connection
+with Cleave where the network is silent for long:
+[docs/replace.md](docs/replace.md#on-a-network-that-is-silent-for-long).
 
-With one of Cleave's rules taken out the same trial does go wrong: without the original's silence 159 rows are there
-twice, and without its fresh start 372 ([every rule](docs/replace.md#with-one-of-its-rules-taken-out)). What each of
-these trials has shown, and [what was not well](docs/trials/diary.md) before it was mended:
+With one of Cleave's rules taken out the same trial does go wrong. So it was with the program of 30 December: without
+the original's silence 159 rows are there twice, and without its fresh start 372 ([every
+rule](docs/replace.md#with-one-of-its-rules-taken-out)). What each of these trials has shown, and [what was not
+well](docs/trials/diary.md) before it was mended:
 [docs/replace.md](docs/replace.md#again-and-again-and-killed-at-any-moment).
 
-### Other servers, and bigger ones
+### More versions at once, other servers, and bigger ones
 
-Each of these is the usual build as well, and got something new three times. Three times more the machine was started
-again without Cleave. Whoever is connected is a program of ours, which looks whether it gets everything:
+**Some stay for hours, and the next version does not wait for them.** Three times PostgREST got three new versions, each
+as soon as the last one served, and with each eight more clients came and stayed. The transaction that was open before
+the first was committed when the fourth version served, 200 s after it had been opened, by the process that had begun
+it. Of the 67,503 rows of these 96 clients none is missing, and none is there twice. 3,594 came one after the other
+meanwhile, and nobody got an older version than somebody before him ([all of
+it](docs/replace.md#replaced-again-while-older-copies-are-there)). Each copy goes by itself when the last of its clients
+has left, or when you say so with `cleave drain`.
 
-| Server | Connected to it | With `cleave replace` | The machine started again without it |
-| --- | --- | --- | --- |
-| llama.cpp | 8 read an answer | each has the whole answer | all broken off in the middle |
-| OpenSSH | 8 work in a terminal | all work on | all cut off |
-| ngircd | 30 talk in a chat room | everybody hears every word of everybody | all are out of the room |
-| all of them | whoever came meanwhile | 3,718 came, and nobody was refused | 48 of 3,844 were refused |
+**llama.cpp, OpenSSH and ngircd** got something new three times each, as their makers ship them: 8 went on reading, 8
+went on working in a terminal, and 30 went on talking in a chat room, where each heard every word of all. Started again
+without Cleave all of them were cut off ([the table](docs/replace.md#four-servers-as-their-makers-ship-them)).
 
 **Everybody is held for as long as it takes to save what the server has written into its memory since a moment before.**
 So that is saved again and again before anybody is held, and the size matters little. With 100 clients it was 0.98 to
@@ -152,24 +164,6 @@ wrote 100 MiB of that anew in each second. With 5,000 clients it was 2.16 to 2.2
 on a runner with four processors for all of this. If each of them asks for two things in a second, and not as fast as it
 can, it was 1.25 to 1.32 s, and 3.6 to 3.8 s the longest wait ([all of
 it](docs/replace.md#bigger-machines-and-more-clients)).
-
-### The load balancer itself
-
-Whoever has several servers has a balancer in front, and that is a machine that there is only one of. HAProxy gets
-version 3.2 in place of 3.0 while up to 10,000 clients are connected through it. For each of them it has a second
-connection, with one of the servers behind it, and both have to change hands at once, or an answer goes astray:
-
-| Connected through it | Connections given to the copy by one write | Held for | Longest wait | Cut off |
-| --- | --- | --- | --- | --- |
-| 40, by HTTP, and a transaction is open through the balancer, the server behind it and the database | 122 | 0.43 to 0.68 s | 0.7 to 0.9 s | nobody |
-| 1,000, by TCP | 2,001 to 2,003 | 0.95 to 1.88 s | 2.1 to 5.9 s | nobody |
-| 5,000, by TCP | 10,001 to 10,002 | 1.92 to 2.60 s | 6.8 to 13.8 s | nobody |
-| 10,000, by TCP, once | 20,002 | 3.41 s | 15.7 s | nobody |
-
-Started again without Cleave it cuts off all of them. HAProxy can start a new process beside its old one without our
-help, but not the machine under it. With 1,000 clients Cleave was killed at six of its steps, one each time, and nobody
-was cut off. The 5,000 and 10,000 ask for two things in a second each, for if they ask as fast as they can they are too
-many for this runner, without Cleave as well ([all of it](docs/replace.md#the-balancer-itself)).
 
 ### What one pays for it, and who does not need it
 
@@ -259,9 +253,10 @@ others yet: beside its own, with no change to them. Why there are never two that
 [docs/design.md](docs/design.md). [tests/model.py](tests/model.py) goes through every state of two small models: one
 client and one piece of work, and a machine that is replaced again while older copies are there. They are written by
 hand, beside the program. [tests/orders.py](tests/orders.py) takes the eBPF programs themselves, and runs them in the
-kernel in every order in which segments can cross or get lost, somebody can begin, and Cleave or the original's worker
-can die: 9.6 million states. That found four faults that no trial had shown, [and they are
-mended](docs/trials/diary.md).
+kernel, in five small plays, in every order in which a segment or two can cross or get lost, somebody can begin, and
+Cleave or the original's worker can die: 9.6 million states. That found four faults that no trial had shown, [and they
+are mended](docs/trials/diary.md). [What these plays leave out](tests/README.md): the command is played and not run,
+there is one connection at a time, and no copy beside the original.
 
 The same hand-over can take half of those who are connected, and leave the others where they are: [`cleave
 split`](docs/split.md).
@@ -274,9 +269,12 @@ split`](docs/split.md).
   is switched off and kept with its disk, and [the files are named](docs/commands.md#cleave-replace). What becomes of
   them is for you to say.
 - **Until it is decided the original's server has to live**, and 0.48 to 1.70 s longer, or 6.3 to 7.7 s with 5,000
-  clients: 5 to 40 s after the command was begun. If it dies by then those who are connected are cut off, as without
-  Cleave. The command says when nobody needs the original any more. If the machine has more than 2 GiB of memory the
-  copy is made beside the original, and moves: that takes some seconds more.
+  clients: 5 to 40 s after the command was begun. Behind a balancer with 1,000 it is 2.0 to 4.3 s longer, and it was 16
+  s once, when there were too many for the runner. If it dies by then those who are connected are cut off, as without
+  Cleave. The command says when nobody needs the original any more. It waits for a machine of the cluster that says
+  nothing at all for 20 s, and then goes on and names it: that one has been led to the copy, but nobody has seen it come
+  there. If the machine has more than 2 GiB of memory the copy is made beside the original, and moves: that takes some
+  seconds more.
 - **All of the versions that somebody still uses write into the same database at once**, and each copy takes the memory
   of a machine. `cleave drain` gives those who are with one of them a time.
 - **Virtax may start the original on another worker**, where it has more room. There is no valve until Cleave has moved
@@ -302,9 +300,8 @@ Machines have been copied to get more of them before. [Kaleidoscope][], of 2011,
 a busy server within seconds, for the clients that come next, and "does not attempt to hand these off to the clone" who
 are connected already. A [patent of VMware's](docs/design.md#earlier-work) of 2009 does that on paper, and does not say
 what happens if something fails on the way. To give a server a new version under its clients took [a changed Xen and a
-changed Linux][chang], or [a program that is prepared for it][Mvedsua]. **We have looked for a system that does this for
-a server as its maker ships it, with the connections that the server has open itself, and have found none** ([who did
-what](docs/design.md#earlier-work)).
+changed Linux][chang], or [a program that is prepared for it][Mvedsua]. We know of none that does it for a server as its
+maker ships it, with the connections that the server has open itself ([who did what](docs/design.md#earlier-work)).
 
 [chang]: https://doi.org/10.1002/spe.808
 [Mvedsua]: https://doi.org/10.1145/3297858.3304063
@@ -318,7 +315,8 @@ what](docs/design.md#earlier-work)).
 `sudo tests/split.py` is all of `split` and `replace` with a stand-in for Virtax, and with the command killed at every
 step ([tests/README.md](tests/README.md)). To see whether the tests would notice a mistake, `tests/broken.py` makes 360
 small ones in the program, one at a time: 353 were noticed, and of the other seven [it says why
-not](tests/broken.patch). `lab/says.py` counts the numbers above anew from the [logs](docs/trials).
+not](tests/broken.patch). Most of that was with programs from before; with that of release 0.2.5 all of them are being
+run again. `lab/says.py` counts the numbers above anew from the [logs](docs/trials).
 
 [![test](https://github.com/VuBui6667/cleave/actions/workflows/test.yml/badge.svg)](https://github.com/VuBui6667/cleave/actions/workflows/test.yml)
 
