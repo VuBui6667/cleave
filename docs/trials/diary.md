@@ -6,6 +6,20 @@ was, and what was changed. Most of it is from programs that had faults or that d
 `lab/count.py` lists each line that says `BAD`, `FAILED` or `NO TRIAL`, and where a program of ours ended with a
 `Traceback`. The one in the nineteenth is only how `watch.py` was stopped. In the thirty-seventh nothing went wrong.
 
+Two faults were in release 0.2.5, and no trial with it had shown them. Release 0.2.6 is without them.
+
+- **With two ingress nodes it did not come to an end.** An address is served by one of them, and only that one is told
+  by Virtax where its public ports lead. Cleave waited at the other one as well, until that knew the copy's port, and
+  there it never does. So everybody was with the copy and was served, the command said that `the edge has not been
+  told`, and the original was not started again. It was so since release 0.2.2. All our trials had one ingress node. The
+  first with two ended like that in its seventeenth round, the first in which the command was not killed too early to
+  come so far.
+- **Somebody who hangs up, and begins again by the same port at once,** could be cut off by a copy that is made on the
+  original's worker, and then moves. It had to be within the milliseconds in which the copy is told of the ways of all
+  the others, an answer had to be lost, and the original had to say once more that it has hung up as well. Then the copy
+  answered him by its tap, and did not know the way by which he came. `tests/orders.py` has found it, when it got plays
+  with such a copy.
+
 Four faults were in release 0.2.4 and in those before it, and no trial had shown them. `tests/orders.py` found them,
 which runs the eBPF programs in every order in which things can happen. Release 0.2.5 is without them.
 
@@ -33,8 +47,11 @@ the lab's:
   in the third part, ended with 30 and with 12 who got next to nothing any more, and with two who lost theirs. In all of
   them the kernel counted more than a hundred thousand time-outs of TCP: the four processors of the runner have to carry
   every packet four times through the same computer. More memory for TCP did not help. We take it for an overload, and
-  have not shown that Cleave has no part in it: with it there were more. Since then each asks twice a second, and
-  everybody got every answer, 10,000 of them as well.
+  have not shown that Cleave has no part in it: with it there were more. Since then each asks twice a second, and all
+  5,000 got every answer.
+- **10,000 are too many even so.** The first such trial went well, and for some hours we wrote that it does. In four of
+  the six after it up to 127 were cut off, or up to 394 got no answers any more. In one of three without Cleave it was
+  163 and 258. We have not shown that Cleave has no part in it here either.
 - **HAProxy 3.2 ended at once** in the first try, which is in no log here. It wants a `/dev/null` where it runs, and our
   script had not given it one. Then `replace` did what it should: whoever came went on getting the old one, and the
   command said so.

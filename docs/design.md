@@ -274,15 +274,16 @@ worker takes ten seconds and more, and of the clients who are to leave then nobo
 stay for less. `replace` does not mind, for with it everybody leaves who is there. It is done so as well when there is
 no room, and with a Virtax before 0.1.28, which cannot keep a point on another worker. The copy is given everybody by
 its tap. Then they change over to the far way while everybody speaks, in three steps: the valve understands both ways,
-the copy answers by the far one, the valve takes it too. Whoever begins a connection in that moment is not answered, and
-asks again a second later, as TCP does. As whoever does this may be killed in between, it has an end by the kernel's
-clock as well: after three seconds new ones come by the copy's tap again, and whoever goes on with it tells the copy
-anew. If three seconds were not enough the next try has twice as long. Now it does not matter any more where the copy
-is, and it moves, with Virtax's own live move. It does so once it has said something new to each of its clients who
-wants something, at the latest after five seconds: for the copy's memory comes from the disk when it wakes, and the live
-move reads all of it as well, so whoever waits for an answer would wait for both. If there is no room for it on the
-other worker it stays, and is reached all the same. The command says that this worker is needed still, and whoever stays
-with the split tries it again every 30 seconds.
+the copy answers by the far one, the valve takes it too. From then on the fence lets nothing of it through to them any
+more: whoever it still answers by its tap is somebody of whom it was not told. Whoever begins a connection in that
+moment is not answered, and asks again a second later, as TCP does. As whoever does this may be killed in between, it
+has an end by the kernel's clock as well: after three seconds new ones come by the copy's tap again, and whoever goes on
+with it tells the copy anew. If three seconds were not enough the next try has twice as long. Now it does not matter any
+more where the copy is, and it moves, with Virtax's own live move. It does so once it has said something new to each of
+its clients who wants something, at the latest after five seconds: for the copy's memory comes from the disk when it
+wakes, and the live move reads all of it as well, so whoever waits for an answer would wait for both. If there is no
+room for it on the other worker it stays, and is reached all the same. The command says that this worker is needed
+still, and whoever stays with the split tries it again every 30 seconds.
 
 ### Who comes from outside needs the original no more
 
@@ -303,7 +304,8 @@ led elsewhere. With `--edge "ssh ingress-0"` he is:
 - **Nobody is led to that port before the node knows it.** Virtax tells its ingress nodes over the network where a new
   public port leads. One that does not hear that for some seconds has its own kernel answer whoever comes by the port,
   and that refuses him. Or it leads him to the machine that had the port before. So the program there looks into
-  Virtax's own list of these ports first. Until that has the copy everybody goes on by way of the original's worker.
+  Virtax's own list of these ports first. Until that has the copy everybody goes on by way of the original's worker. An
+  address is served by one ingress node, and only that one has its ports. So the others are not waited for.
 - **The copy answers everybody by the way he has come last.** So nothing has to be changed over in steps. The far end
   knows both ways, and whoever comes by the new one is answered by it from then on. If the ingress node forgets
   everything, they come by the original's worker again, and are answered there. But something may be on its way when he
