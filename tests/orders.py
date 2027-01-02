@@ -1067,11 +1067,8 @@ MISTAKES = [
     ("whoever begins while the copy is told of the ways is let in", "valve", "if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)\n\t\treturn cut;", "", BEGINS + BESIDE, 1),
     ("what the copy says by a way is understood only once all go by it", "valve", "cut->owner != COPY || cut->how == NEAR ||", "cut->owner != COPY || cut->how != FAR ||", CONNECTED + BESIDE, 1),
     ("the fence lets nothing through by the copy's own address", "valve", "from == *own)\n\t\t\treturn TCX_NEXT;", "from == *own)\n\t\t\treturn TCX_DROP;", CONNECTED + BESIDE, 1),
+    ("the copy still answers by its tap once it is reached by the far way", "valve", " && cut->how != FAR) {", ") {", AGAIN_BY_IT + BESIDE, 1),
 ]
-# What is wrong in the programs as they are, and is known: with the other line it is right.
-FAULTS = {
-    AGAIN_BY_IT + BESIDE: ("valve", "if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {", "if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex && cut->how != FAR) {"),
-}
 # And the command without one of its rules.
 RULES = [
     ("who has come meanwhile is held as well", BEGINS),
@@ -1124,12 +1121,7 @@ def main():
     is_bad, all, since = False, 0, time.monotonic()
     only = [play for play in PLAYS if any(word in play for word in sys.argv[2:])]
     for play, air in {play: PLAYS[play] for play in only or PLAYS}.items():
-        if play in FAULTS:
-            states, _, wrong, _ = look(Plays(kernel, play, air))
-            print(f"known {play}: after {states:,} states {wrong}. With one line that is not so:")
-            is_bad |= not wrong
-        its = Kernel(compiled(*FAULTS[play])) if play in FAULTS else kernel
-        states, steps, wrong, way = look(Plays(its, play, air))
+        states, steps, wrong, way = look(Plays(kernel, play, air))
         print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps" + (f": {wrong}" if wrong else ", and nothing goes wrong"), flush=True)
         for one in way:
             print(f"       {one}")

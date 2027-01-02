@@ -1060,8 +1060,11 @@ int original_in(struct __sk_buff *skb)
 }
 
 // What a copy sends: a fence. Out go the connections it owns, by the
-// original's tap, where Virtax judges and carries them as the original's. And
-// if it stays, what it says by the address that Virtax has given it.
+// original's tap, where Virtax judges and carries them as the original's. Not
+// once it is reached by the far way: of whom it speaks to by its tap even then
+// it was not told, and what he answers would be that of a stranger. He says
+// again that he begins, and so it learns his way. And if it stays, what it says
+// by the address that Virtax has given it.
 SEC("classifier")
 int copy_out(struct __sk_buff *skb)
 {
@@ -1077,7 +1080,7 @@ int copy_out(struct __sk_buff *skb)
 	headers = segment(skb);
 	if (headers) {
 		cut = said_on(headers, &id, &has);
-		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {
+		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex && cut->how != FAR) {
 			serves(has, skb, headers);
 			__builtin_memcpy(headers->ethernet.h_source, cut->original_mac, ETH_ALEN);
 			if (has->goes_by && other_port(skb, offsetof(struct headers, tcp.source), headers->tcp.source, has->goes_by))

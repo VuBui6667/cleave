@@ -212,8 +212,8 @@
 +++ b/bpf/valve.bpf.c
 @@ -1074,3 +1074,3 @@
  		cut = said_on(headers, &id, &has);
--		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex) {
-+		if (cut && cut->owner == COPY) {
+-		if (cut && cut->owner == COPY && cut->copy_tap == skb->ifindex && cut->how != FAR) {
++		if (cut && cut->owner == COPY && cut->how != FAR) {
  			serves(has, skb, headers);
 
 # The original's hardware address is not put in
@@ -3148,9 +3148,19 @@
 +++ b/src/edge.rs
 @@ -424,3 +424,3 @@
                  ensure!(
--                    leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
-+                    leads_to(card, door.copy)?.is_none_or(|to| to.is_some()),
+-                    !is_served || leads_to(card, door.copy)?.is_none_or(|to| to == Some(own)),
++                    !is_served || leads_to(card, door.copy)?.is_none_or(|to| to.is_some()),
                      "Virtax's ingress node does not know yet that {} leads to {own}",
+
+# An ingress node is waited for until it knows a public port at an address that another one serves
+# not run yet
+--- a/src/edge.rs
++++ b/src/edge.rs
+@@ -424,3 +424,3 @@
+             for card in &cards {
+-                let is_served = leads_to(card, door.known)? != Some(None);
++                let is_served = true;
+                 ensure!(
 
 # Somebody who is asked something loses his connection if he does not answer nine times
 # noticed by split: nobody has answered at first: no 'and 6 go on by way of it for now' in '   0.729 s  6 of 6 connections may leave\n   1.514 s  ready to hold\n   1.877 s  held: nobody speaks on 6 connections\n   3.150 
