@@ -41,25 +41,28 @@ has shown](../docs/replace.md#on-a-bad-network) `split.py` plays.
 
 `orders.py` asks the same of the eBPF programs themselves. It takes the three out of the program as it is installed,
 gives them to the kernel, and has it run them on one segment after the other, with tables of its own
-(`BPF_PROG_TEST_RUN`). Around them it plays a client or a database, the machine, its copy on another worker, and what
-the command writes into the tables, step by step. In each state everything that can happen next is done: a segment
-arrives or is lost, somebody speaks or says it again, the time is over, the command goes on or is killed, the original's
-worker loses its power. That comes to 9.6 million states and 49 million steps in five plays, and takes a quarter of an
-hour. In none of them somebody hears both machines, is told what is not so, or is cut off. And from each of them he can
-still be served, also if the command has just been killed and nobody comes after it.
+(`BPF_PROG_TEST_RUN`). Around them it plays a client or a database, the machine, its copy, and what the command writes
+into the tables, step by step. In each state everything that can happen next is done: a segment arrives or is lost,
+somebody speaks or says it again, the time is over, the command goes on or is killed, the original's worker loses its
+power. There are five plays with a copy on another worker, and the same five with one that is made beside the original,
+and moves. That comes to 22.9 million states and 114 million steps, and takes some 25 minutes. In none of them somebody
+hears both machines, is told what is not so, or is cut off. And from each of them he can still be served, also if the
+command has just been killed and nobody comes after it. In one of the ten [somebody has to
+come](../docs/design.md#limits).
 
 The programs of release 0.2.4 did not pass. There were four faults in them that no trial had shown, and release 0.2.5 is
-without them. [The diary](../docs/trials/diary.md) has them. What it does not know: the command is played and not run, a
-copy on the same worker is not among the plays, and there is one connection at a time, or one and the next by the same
-port. Then up to one segment is on its way at a time, and up to two in the other plays. Whoever begins again by the same
-port within the moment in which the ingress node is told who is there is left out as well. And what the machine had said
-before it was copied does not arrive after the decision any more. Then it makes 19 small mistakes in the programs, one
-at a time, and five in what the command does, and has to notice each. Four of them are those faults.
+without them. Once there were plays with a copy beside the original it did not pass either, by one more, and release
+0.2.6 is without that. [The diary](../docs/trials/diary.md) has them. What it does not know: the command is played and
+not run, and there is one connection at a time, or one and the next by the same port. Then up to one segment is on its
+way at a time, and so in most plays with a copy beside the original. In the others it is up to two. Whoever begins again
+by the same port within the moment in which the ingress node is told who is there is left out as well. And what the
+machine had said before it was copied does not arrive after the decision any more. Then it makes 23 small mistakes in
+the programs, one at a time, and seven in what the command does, and has to notice each. Five of them are those faults.
 
-`broken.py` makes 360 small mistakes in the program, one at a time, and runs the tests until one of them fails.
-[broken.patch](broken.patch) has them all, and says which test noticed. 353 were noticed. Of the other seven it says why
+`broken.py` makes 361 small mistakes in the program, one at a time, and runs the tests until one of them fails.
+[broken.patch](broken.patch) has them all, and says which test noticed. 354 were noticed. Of the other seven it says why
 not. The same tests run once more without any mistake, for one that fails by itself notices nothing. On 30 December 15
 of the 290 that there were then went by at first. Nothing was wrong in the program. The tests looked too early, or in
 the wrong place, or were not run for that file, or there was none for it. They have been mended. Each has been run when
-it was written, and most of them again since, with programs from before. Since the morning of 2 January 2027 all 360 are
-run once more with the program as release 0.2.5 has it, in 32 parts on GitHub's runners, which takes some hours.
+it was written, and most of them again since, with programs from before. Since the morning of 2 January 2027 the 360
+that release 0.2.5 had are run once more with its program, in 32 parts on GitHub's runners, which takes some hours.

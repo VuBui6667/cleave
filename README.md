@@ -254,10 +254,10 @@ others yet: beside its own, with no change to them. Why there are never two that
 [docs/design.md](docs/design.md). [tests/model.py](tests/model.py) goes through every state of two small models: one
 client and one piece of work, and a machine that is replaced again while older copies are there. They are written by
 hand, beside the program. [tests/orders.py](tests/orders.py) takes the eBPF programs themselves, and runs them in the
-kernel, in five small plays, in every order in which a segment or two can cross or get lost, somebody can begin, and
-Cleave or the original's worker can die: 9.6 million states. That found four faults that no trial had shown, [and they
-are mended](docs/trials/diary.md). [What these plays leave out](tests/README.md): the command is played and not run,
-there is one connection at a time, and no copy beside the original.
+kernel, in ten small plays, in every order in which a segment or two can cross or get lost, somebody can begin, and
+Cleave or the original's worker can die: 22.9 million states. That found five faults that no trial had shown, [and they
+are mended](docs/trials/diary.md). [What these plays leave out](tests/README.md): the command is played and not run, and
+there is one connection at a time.
 
 The same hand-over can take half of those who are connected, and leave the others where they are: [`cleave
 split`](docs/split.md).
@@ -314,8 +314,8 @@ maker ships it, with the connections that the server has open itself ([who did w
 ## Tests
 
 `sudo tests/split.py` is all of `split` and `replace` with a stand-in for Virtax, and with the command killed at every
-step ([tests/README.md](tests/README.md)). To see whether the tests would notice a mistake, `tests/broken.py` makes 360
-small ones in the program, one at a time: 353 were noticed, and of the other seven [it says why
+step ([tests/README.md](tests/README.md)). To see whether the tests would notice a mistake, `tests/broken.py` makes 361
+small ones in the program, one at a time: 354 were noticed, and of the other seven [it says why
 not](tests/broken.patch). Most of that was with programs from before; with that of release 0.2.5 all of them are being
 run again. `lab/says.py` counts the numbers above anew from the [logs](docs/trials).
 

@@ -3153,7 +3153,7 @@
                      "Virtax's ingress node does not know yet that {} leads to {own}",
 
 # An ingress node is waited for until it knows a public port at an address that another one serves
-# not run yet
+# noticed by replace: it is done: [1, "ions, held for 1284 ms\n   3.061 s  the copy runs on worker-1\npython3 (process 1) adds to /tmp/cleave-split.94snl4ec/replace_other_node/said-mch_0: each machine has its own from now
 --- a/src/edge.rs
 +++ b/src/edge.rs
 @@ -424,3 +424,3 @@
