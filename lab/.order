@@ -1,7 +1,1 @@
-. ~/virtax/env; cd lab
-d=$(vx disk from-image docker.io/library/python:3-alpine --name probe --json | jq -r .id); vx disk wait $d >/dev/null
-m=$(vx machine create $d --name probe --cpus 1 --memory 512M --on worker-0 --wait --json --command sh -- -c 'while :; do sleep 1; done' 2>/dev/null | jq -r .id)
-vx machine exec --no-terminal $m -- sh -c 'ls -la /var/lib/virtax /var/lib/virtax/* 2>&1 | head; od -c /var/lib/virtax/written | head -5; sha256sum /sys/kernel/notes | cut -c1-12'
-./newer.sh 0.1.30 2>&1 | tail -45
-. ~/virtax/env; hash -r; vx version; vx machine exec --no-terminal $m -- sh -c 'cut -d" " -f1 /proc/uptime; ls -la /var/lib/virtax; sha256sum /sys/kernel/notes | cut -c1-12'
-vx node list; vx machine list
+stop

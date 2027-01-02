@@ -226,12 +226,13 @@ there told /seen /asks "$BEGINS" >"$R/told"
 if [ -z "${WITHOUT:-}" ]; then
     # Nobody is with the copy any more, so it goes by itself.
     BEGAN=$SECONDS; for _ in $(seq 150); do sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || break; sleep 1; done
-    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || fail "the server writes nothing, and its copy was kept"; } # a shell writes down what was said to it
+    # A shell writes down what was said to it. And Virtax's own init wrote an empty file into the machine, up to 0.1.26.
+    KEPT=$(kept); [ -z "$KEPT" ] || { echo "$KEPT"; [ $KIND = shells ] || [[ ${NEWER:+$KEPT} = *"does not have: /var/lib/virtax/written. "* ]] || fail "the server writes nothing, and its copy was kept"; }
     LEFT=$(for k in machine disk point network port; do vx $k list --json; done | grep -c '"name": "cleave-')
     [ "$LEFT" = 0 ] && ! sudo sh -c 'ls /var/lib/cleave/*.json' >/dev/null 2>&1 || fail "left behind: $LEFT, $(sudo sh -c 'cat /var/lib/cleave/*.log')"
     LEFT=$(run "$SERVER" sh -c 'ls /var/lib/cleave' 2>/dev/null; sudo $INGRESS ls /sys/fs/bpf/cleave 2>/dev/null); [ -z "$LEFT" ] || fail "left behind: $LEFT"
     [ -n "$BAD" ] || echo "    the copy has gone by itself, $((SECONDS - BEGAN)) s after the last one"
 fi
-[ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said"; }
+[ -z "${SAID:-}" ] || { kill "$SAID"; wait "$SAID" 2>/dev/null; [ -z "$BAD" ] || sed 's/^/    whoever stays with it: /' "$R/said" 2>/dev/null; }
 for one in "$SERVER" ${BACKS[@]+"${BACKS[@]}"} ${BEHIND:-} ${SECOND_ONE:-} ${EMPTY:+"$DOOR"}; do vx machine stop "$one"; vx machine wait "$one" stopped; vx machine remove "$one" --disks all; done >/dev/null
 [ -n "$BAD" ] || echo "$NAME: OK"
