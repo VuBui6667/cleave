@@ -1,46 +1,67 @@
-    Finished `release` profile [optimized] target(s) in 29.15s
-cleave 0.2.6
-│ Waiting for the disk dsk_cedf1c40730c0fc7181d…
-│ Creating machine mch_9b25ec08d13a1cdb9582
-Linux probe 6.18.66 #1 SMP PREEMPT_DYNAMIC Mon Nov 30 11:54:05 UTC 2026 x86_64 Linux
-f4a855878bf18c01
-ls: /sys/kernel/btf/vmlinux: No such file or directory
-/proc/config.gz
-0.50
-213406
-Linux version 6.18.66 (virtax@virtax) (gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #1 SMP PREEMPT_DYNAMIC Mon Nov 30 11:54:05 UTC 2026
-{"node":null,"state":null}
-083012a21897a720f8431fe8e37fca999cd57e200e3073668d339a76a21eae30  /usr/share/virtax/guest/bzImage
-virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
-virtax-install: target release 0.1.26 (the host module built on each worker from virtax-host-dkms_0.1.26_all.deb)
-virtax-install: running preflight checks over SSH...
-  ok: ingress-0 (virtax-ingress-0)
-  ok: ctl-0 (virtax-lab)
-  ok: worker-0 (virtax-lab)
-  ok: worker-1 (virtax-worker-1)
-virtax-install: converging control node 'ctl-0' on virtax-lab (server release 0.1.25 -> 0.1.26)...
-  virtax-node[control]: downloading virtax-server-linux-x86_64.tar.gz
-  virtax-node[control]: virtax-control.service runs another program than the release's /usr/local/bin/virtax-control
-  virtax-node[control]: virtax-console.service runs another program than the release's /usr/local/bin/virtax-console
-  virtax-node[control]: virtax-control.service restarted
-  virtax-node[control]: virtax-console.service restarted
-virtax-install: connected to control plane leader ctl-0
-virtax-install: upgrading worker 'worker-0' on virtax-lab (server release 0.1.25 -> 0.1.26, guest bundle 0.1.25 -> 0.1.26)...
-  draining worker 'worker-0' (1 machine(s): mch_9b25ec08d13a1cdb9582)...
-  worker 'worker-0' is drained
-  worker 'worker-0' holds nothing of any machine
-  virtax-node[worker]: downloading manifest.json
-  virtax-node[worker]: downloading virtax-server-linux-x86_64.tar.gz
-  virtax-node[worker]: downloading virtax-host-dkms_0.1.26_all.deb
-  virtax-node[worker]: installing virtax-host-dkms_0.1.26_all.deb: DKMS builds the host module for kernel 7.0.0-1020-azure
-  virtax-node[worker]: stopping worker services to replace virtax_host
-  virtax-node[worker]: the host module DKMS built for kernel 7.0.0-1020-azure is loaded: ABI 2, source 764da755900665f8acccff0466be21357ffd795ad8948896cb820418c5338882
-  virtax-node[worker]: warning: kvm_amd has avic=N and CPU does not advertise avic/x2avic; skipping reload
-  virtax-node[worker]: this host forwards packets already: left as it is
-  virtax-node[worker]: downloading virtax-guest-x86_64.tar.gz
-  virtax-node[worker]: virtax-storage and virtax-worker restarted
-  undrained worker 'worker-0'
-virtax-install: upgrading worker 'worker-1' on virtax-worker-1 (server release 0.1.25 -> 0.1.26, guest bundle 0.1.25 -> 0.1.26)...
-  draining worker 'worker-1' (1 machine(s): mch_9b25ec08d13a1cdb9582)...
-  worker 'worker-1' is drained
-  worker 'worker-1' is drained and still holds machines in held.json: ?; regions in the host module: ?; waiting for it to give that up
+NAME       KIND     ARCHITECTURE  ADDRESS       MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        192.168.77.2                                 8879778c328afbbf  5-14
+ingress-0  ingress  x86-64        192.168.77.4  serving                alive   14b855de77d891b0  5-13
+worker-0   worker   x86-64        192.168.77.1  serving     included   alive   8879778c328afbbf  5-14
+worker-1   worker   x86-64        192.168.77.3  drained     included   alive   14b855de77d891b0  5-13
+29:_Unwind_GetRegionStart
+292:regions in the host module: 
+767:machines in held.json: 
+2406:# line each: the machines its held.json names, the regions in the host module,
+2409:# read, which is never taken for nothing, as are held.json and the taps when
+2410:# there is no worker unit to say where they are; regions "-" is a host module
+2411:# too old to say how many it has, where held.json and the taps decide alone.
+2415:    local argv held taps machines regions found name
+2418:    held=${held:-/var/lib/virtax/worker/held.json}
+2429:    regions=$(python3 -c '
+2442:print(struct.unpack("<5Q", buf)[4])' 2>/dev/null) || regions="?"
+2448:        # No worker unit to say where its held.json is and how its taps are named: neither can be read.
+2452:    printf 'regions\t%s\n' "${regions:-?}"
+2471:# What the host module holds that unloading it would destroy, as "put_away layers regions": its put-away pages, its
+2472:# memory layers (a capture's or a hibernation's may not be in the pool yet) and its regions. Nothing ("0 0 0") when
+2484:in_memory, put_away, room, layers, regions = struct.unpack("<5Q", buf)
+2485:print(put_away, layers, regions)' 2>/dev/null || echo "?"
+2530:    echo "$(module_swap_why)the host module would be replaced, and the loaded one holds what unloading it destroys or cannot say (put-away pages, memory layers, regions: $held); ${2:-nothing on the worker is changed}" >&2
+2542:            echo "the worker did not drain within ${seconds}s: $(module_swap_why)the host module would be replaced, and the loaded one still holds what unloading it destroys or cannot say (put-away pages, memory layers, regions: $held); nothing on the worker is changed, and it stays draining" >&2
+2546:            say "the host module still holds put-away pages, memory layers, regions: $held; waiting up to $((deadline - SECONDS))s for the drained worker to give them up"
+{}
+/sys/module/virtax_host:
+coresize
+holders
+initsize
+initstate
+notes
+parameters
+refcnt
+sections
+srcversion
+taint
+uevent
+version
+
+/sys/module/virtax_host/parameters:
+abi
+copies_outside_locks
+
+/sys/module/virtax_host1:
+coresize
+holders
+initsize
+initstate
+notes
+parameters
+refcnt
+sections
+srcversion
+taint
+uevent
+version
+ls: cannot access '/sys/kernel/debug/virtax*': No such file or directory
+ls: cannot access '/proc/virtax*': No such file or directory
+● virtax-worker.service - Virtax worker node
+     Loaded: loaded (/etc/systemd/system/virtax-worker.service; enabled; preset: enabled)
+     Active: active (running) since Sat 2027-01-02 10:29:17 UTC; 11min ago
+   Main PID: 875 (virtax-worker)
+      Tasks: 58 (limit: 2615)
+     Memory: 360.2M (peak: 420.9M)
+        CPU: 5.247s
+     CGroup: /system.slice/virtax-worker.service
