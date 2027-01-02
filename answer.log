@@ -1,1 +1,45 @@
-the lab is ready
+    Finished `release` profile [optimized] target(s) in 35.80s
+cleave 0.2.6
+$ lab/newer.sh 0.1.26
+    Virtax 0.1.25 is 0.1.26 after 127.73 s, on the control node, both workers and the ingress node; the machine has run all the while
+    its kernel was f4a855878bf1, and is f4a855878bf1
+$ cleave replace box-newer-1 --port 3000 --to worker-1 --edge "docker exec -i ingress-0" --new "ln -sf /server-18.0 /server" --ready "wget -qO /dev/null http://127.0.0.1:3000/"
+       0.232 s  9 of 9 connections may leave
+    server (process 1) is itself connected to 10.64.0.2:5432: that goes along, as it is
+       8.067 s  ready to hold
+       8.420 s  held: nobody speaks on 10 connections, and 11 beside them with machines of the cluster
+       9.085 s  given to the copy mch_83cf38ac4bdb83d47895: 9 connections, and 11 beside them with machines of the cluster, held for 736 ms
+       9.110 s  the copy runs on worker-1
+       9.120 s  led there directly: 20 connections
+       9.553 s  9 connections from outside need the original no more, nor 11 with other machines
+       9.853 s  nobody needs the original any more, and the copy goes on with what it was doing: it starts afresh before it is given what is new
+      21.676 s  it has started afresh
+      22.977 s  it is told to stop
+      23.278 s  it has stopped, and is started again
+      24.780 s  it runs, and is waited for
+      29.086 s  it serves: whoever comes from now on goes to it
+    those who were there before stay with the copy, which is removed when they have gone; `cleave drain 1 --within SECONDS` does not wait longer
+    its kernel is 6142af52194f now, and it has run for 5 s; that of the copy is f4a855878bf1, and it has run for 179 s
+    1869 came one after the other, and heard that it is 16.8, then 18.0
+    the longest that one of them waited was 1.06 s; nobody was refused
+    port 60686: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.46 s before, 0.98 s while it divides
+    port 60674: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.46 s before, 1.12 s while it divides
+    port 60668: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.48 s before, 1.09 s while it divides
+    port 60708: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.47 s before, 1.10 s while it divides
+    port 60696: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.51 s before, 1.09 s while it divides
+    port 60728: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.46 s before, 1.12 s while it divides
+    port 60714: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.49 s before, 1.15 s while it divides
+    port 60710: whole, 2400 pieces,  4.84 pieces a second before,  4.87 after, longest wait 0.48 s before, 1.25 s while it divides
+    port 59228: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59212: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59230: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    port 59216: whole, 600 pieces,    -  pieces a second before,  4.88 after, longest wait 0.00 s before, 0.00 s while it divides
+    12 of them: 4.84 pieces a second for each before, 4.87 after, 1.01 times as many; nobody waited longer than 1.25 s
+    8 were there when it began, and had everything 350.1 s after that, the last one 350.2 s
+    4 came later: the first piece after 0.2 s, then 4.88 a second for each
+    one transaction was open before, by process 67; it was when all was done, by process 67, for 30 s; and it ended by process 67: 200 1 after 70.1 s
+    the database has 21601 rows of 21601, and 0 of them for the second time
+    PostgreSQL had 10 processes for the first 8 when it began: they wrote 12510 rows after it was done, and 0 rows of theirs came by another one
+    the copy mch_83cf38ac4bdb83d47895 of mch_7338cc07e429ca676c9c is switched off, and kept: what it has written the original does not have: /var/lib/virtax/written. `vx machine remove mch_83cf38ac4bdb83d47895 --disks all` removes it
+newer-1: FAILED: the server writes nothing, and its copy was kept
+sed: can't read /home/runner/.cleave-lab/replace/newer-1/said: No such file or directory
