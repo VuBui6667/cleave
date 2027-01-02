@@ -28,9 +28,38 @@ PATIENCE = 70 if "patient" in sys.argv[6:] else 30  # who waits longer than that
 came = left = answers = 0
 longest, waited, wrong = 0.0, 0.0, []
 lost = [] if "may-lose" in sys.argv[6:] else wrong
-newest, versions = 0, set()
+newest, versions = {host: 0 for host, _ in DOORS}, {}  # by each of these addresses, and when somebody got each version first
+late = []  # how long after that somebody has still got the one before it, by another address
 begun = said = time.monotonic()
 END = begun + MINUTES * 60
+
+
+def comes():
+    """By which address somebody comes, and by which port of his own. The server sees only his: if two come by the same port to two
+    public addresses of one machine they are one connection for it. So each address has every second port."""
+    at = random.randrange(len(DOORS))
+    if len(DOORS) == 1:
+        return *DOORS[at], None
+    while True:
+        port = random.randrange(32768, 61000, 2) + at
+        with socket.socket() as one:
+            try:
+                one.bind(("", port))
+                return *DOORS[at], ("", port)
+            except OSError:
+                pass  # somebody has it, or had it a moment ago
+
+
+def hears(who, host, oldest, begun):
+    """Whoever comes gets what is at least as new as what anybody had got by the same address before he came. Gives what is wrong."""
+    number, now = int(who[1:]), time.monotonic()
+    if number < oldest:
+        return f"{who} after {oldest}"
+    newer = [first for other, first in versions.items() if int(other[1:]) > number]
+    if newer and begun > min(newer):
+        late.append(begun - min(newer))
+    newest[host] = max(newest[host], number)
+    versions.setdefault(who, now)
 
 
 def minute(now, there):
@@ -42,7 +71,9 @@ def minute(now, there):
 
 def news():
     if versions and not wrong:
-        print(f"    {len(versions)} versions of the server have answered, and nobody got an older one than somebody before him")
+        print(f"    {len(versions)} versions of the server have answered, and nobody got an older one than somebody before him{' who came by the same address' * (len(DOORS) > 1)}")
+    if len(DOORS) > 1:
+        print(f"    {len(late)} times somebody got an older one than somebody else had got by the other address before he came" + (f", up to {max(late):.2f} s later" if late else ""))
 
 
 def total():
@@ -75,9 +106,10 @@ class Visit:
 
 def fetch(visit, until):
     global answers
-    host, door = random.choice(DOORS)
+    host, door, own = comes()
     line = http.client.HTTPConnection(host, timeout=PATIENCE)
     line.sock = socket.socket()
+    own and line.sock.bind(own)
     line.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 15)  # little waits here: a silence shall be heard
     line.sock.settimeout(PATIENCE)
     line.sock.connect((host, int(door or 80)))
@@ -118,10 +150,10 @@ def ask(visit, until):
 
 def put(visit, until):
     """Whoever is told that a row is there finds it there at the end, and once."""
-    global answers, newest
-    host, door = random.choice(DOORS)
-    line = http.client.HTTPConnection(host, int(door or 3000), timeout=PATIENCE)
-    oldest, version, row = newest, None, 0  # before he asks for a connection: on a bad network it takes some seconds
+    global answers
+    host, door, own = comes()
+    line = http.client.HTTPConnection(host, int(door or 3000), timeout=PATIENCE, source_address=own)
+    begun, oldest, version, row = time.monotonic(), newest[host], None, 0  # before he asks for a connection: on a bad network it takes some seconds
     line.connect()
     line.auto_open = 0  # who is cut off does not come again
     again = struct.unpack_from("I", line.sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 104), 100)[0]
@@ -141,10 +173,9 @@ def put(visit, until):
         with turn:
             answers += 1
             if who != version:
-                if version or int(who[1:]) < oldest:
-                    return f"{who} after {version or oldest}"
-                version, newest = who, max(newest, int(who[1:]))
-                versions.add(who)
+                if why := version and f"{who} after {version}" or hears(who, host, oldest, begun):
+                    return why
+                version = who
         time.sleep(random.uniform(0, 0.2))
     line.close()
 
@@ -203,9 +234,10 @@ class Comer:
         came += 1
         self.sock = socket.socket()
         self.sock.setblocking(False)
-        host, door = random.choice(DOORS)
-        self.sock.connect_ex((host, int(door or PORT)))
-        self.oldest, self.version = newest, None
+        self.host, door, own = comes()
+        own and self.sock.bind(own)
+        self.sock.connect_ex((self.host, int(door or PORT)))
+        self.begun, self.oldest, self.version = now, newest[self.host], None
         self.until, self.last = min(now + random.uniform(5, 60), END), now
         self.sent, self.total, self.ahead, self.got, self.unsaid = 0, 0, [], b"", b""
         select.register(self.sock, 3, self)
@@ -227,7 +259,7 @@ class Comer:
             return "?"
 
     def go(self, events, now):
-        global answers, longest, newest
+        global answers, longest
         try:
             if events & 1:
                 data = self.sock.recv(1 << 18)
@@ -238,11 +270,10 @@ class Comer:
                     number, total = self.ahead.pop(0)
                     if line + b"\n" != answer(line.split(b" ", 2)[1], number, total):
                         return self.over(f"{line[:60]!r}, not number {number} with {total}")
-                    if (who := line.split(b" ", 2)[1]) != self.version and who[:1] == b"v" and who[1:].isdigit():
-                        if self.version or int(who[1:]) < self.oldest:
-                            return self.over(f"{who!r} after {self.version or self.oldest!r}")
-                        self.version, newest = who, max(newest, int(who[1:]))
-                        versions.add(who)
+                    if (who := line.split(b" ", 2)[1].decode()) != self.version and who[:1] == "v" and who[1:].isdigit():
+                        if why := self.version and f"{who} after {self.version}" or hears(who, self.host, self.oldest, self.begun):
+                            return self.over(why)
+                        self.version = who
                     answers += 1
                     longest, self.last = max(longest, now - self.last), now
             while now < self.until and len(self.ahead) < 8:
