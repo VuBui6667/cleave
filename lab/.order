@@ -1,3 +1,8 @@
-cd ~/virtax; pgrep -af virtax-install; vx node list 2>/dev/null || { . ./env; vx node list; }
-strings -n 8 virtax-install | grep -n -iE "held\.json|regions" | cut -c1-900 | head -20
-docker exec worker-1 sh -c 'cat /var/lib/virtax/worker/held.json; echo; ls /sys/module/virtax_host /sys/module/virtax_host1 /sys/module/virtax_host/parameters 2>&1; ls -d /sys/kernel/debug/virtax* /proc/virtax* 2>&1; systemctl status virtax-worker --no-pager | head -8'
+. ~/virtax/env; cd lab
+m=$(vx machine list --json | jq -r '.machines[]|select(.name=="probe").id')
+k() { vx machine exec --no-terminal $m -- sh -c 'sha256sum /sys/kernel/notes | cut -c1-16; cut -d" " -f1 /proc/uptime; zcat /proc/config.gz | sha256sum | cut -c1-16; wc -l </proc/kallsyms'; }
+k
+time ./newer.sh 0.1.26
+. ~/virtax/env; k; docker exec worker-1 journalctl -u virtax-storage -u virtax-worker --no-pager -n 12 | cut -c1-250
+vx machine list --json | jq -c '.machines[]|{name,node,state,worker}' 
+vx machine stop $m; vx machine wait $m stopped; vx machine start $m; sleep 6; k

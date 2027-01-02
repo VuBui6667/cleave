@@ -9,7 +9,9 @@ NEW=${1:?}
 RELEASES=https://storage.googleapis.com/virtax-releases
 PACKAGE=virtax-host-dkms_${NEW}_all.deb PLACE=$HOME/worker-1/$NEW
 # The second worker has a kernel module of its own, which the installer does not know of: see up.sh. So it gets the newer
-# one by itself, when nothing of Virtax runs there any more and before anything of it starts again.
+# one by itself, when nothing of Virtax runs there any more and before anything of it starts again. And the installer asks
+# there with python3 what the module still has.
+docker exec worker-1 sh -c 'command -v python3 || { apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3; }' >/dev/null 2>&1
 rm -rf "$PLACE"; mkdir -p "$PLACE"; cd "$PLACE"
 curl -fsSLO "$RELEASES/releases/$NEW/$PACKAGE"; dpkg-deb -x "$PACKAGE" .
 cd "usr/src/virtax-host-$NEW"
