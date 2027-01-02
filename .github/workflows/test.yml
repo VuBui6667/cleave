@@ -14,11 +14,14 @@ on:
       mistakes:
         description: Only tests/broken.py, with these words, or with --new, or all
         default: ""
+      plays:
+        description: Only tests/orders.py, and only the plays with one of these words, as in beside
+        default: ""
 permissions:
   contents: read
 jobs:
   test:
-    if: ${{ !inputs.mistakes }}
+    if: ${{ !inputs.mistakes && !inputs.plays }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -52,7 +55,9 @@ jobs:
       - uses: actions/checkout@v5
       - run: sudo apt-get update -qq && sudo apt-get install -qq clang libbpf-dev
       - run: cargo build --release
-      - run: sudo tests/orders.py
+      - run: sudo tests/orders.py target/x86_64-unknown-linux-musl/release/cleave $PLAYS
+        env:
+          PLAYS: ${{ inputs.plays }}
   # Whether these tests would notice a mistake.
   mistakes:
     if: ${{ inputs.mistakes }}

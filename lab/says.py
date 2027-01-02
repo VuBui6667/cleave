@@ -38,7 +38,6 @@ SAYS = {
         "silent for up to 20 s at a time it is worse with Cleave than without: {T_LOST} of {T_CLIENTS} clients lost their connection, and {U_LOST} of {U_CLIENTS} without it",
         "Behind a balancer with 1,000 it is {LB_MANY_LED} longer, and it was {LB_DEAF_LED} once",
         "{LB_DEAF_WITHOUT} of them got next to nothing any more without it, and {LB_DEAF} with it",
-        
         "The new version comes {LATER} s later than if one just starts the machine again",
         "While there is a copy the original gives {C_LESS} fewer answers in a second",
         "whoever comes gets the new version after {B_NEW}, and nobody who is connected notices anything",

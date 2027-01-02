@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The eBPF programs themselves, in every order in which things can happen: sudo tests/orders.py [PROGRAM]
+"""The eBPF programs themselves, in every order in which things can happen: sudo tests/orders.py [PROGRAM [PLAY...]]
 
 tests/model.py goes through every state of a model. This goes through every state of the programs: the three that are in
 PROGRAM are taken out of it and given to the kernel, and whatever is said goes through them there, one segment after the
 other (BPF_PROG_TEST_RUN), with the kernel's own tables. Around them there is a small world: a client, the machine, its copy
-on another worker, what Virtax does between them, and the command, which writes into the tables what `src/` writes there, in
+on another worker, or beside it at first, what Virtax does between them, and the command, which writes into the tables what `src/` writes there, in
 the same order. In each state everything that can happen next is done, and each comes to a state of its own:
 
   the command does its next step, or is killed, and somebody comes who reads what was decided
@@ -23,7 +23,7 @@ What one of them says and hears is counted as TCP does it. It goes wrong if
   the same, if the command is killed just then and nobody comes after it
 
 Then the same with one line less in the programs, or one rule less in the command, for each of MISTAKES and RULES: that has
-to go wrong. What is not done here: the command's own code (that is what tests/split.py is for), a copy beside the original,
+to go wrong. What is not done here: the command's own code (that is what tests/split.py is for),
 several connections at once, and whoever begins again by the same port within the moment in which the edge is told who is there.
 """
 import ctypes, os, shutil, socket, struct, subprocess, sys, tempfile, time
@@ -104,7 +104,7 @@ def read(raw):
 # --- the programs, in the kernel
 
 OBJECTS = {"valve": b"FARS", "edge": b"EDGE_WITH", "far": b"CLIENTS"}
-SCENES = {"valve": ["original_in", "original_out", "decide"], "edge": ["edge_in", "edge_out"], "far": ["far_in", "far_out"]}
+SCENES = {"valve": ["original_in", "original_out", "copy_out", "decide"], "edge": ["edge_in", "edge_out"], "far": ["far_in", "far_out"]}
 COUNTS = {"SEEN"}  # nobody decides by it
 # Where a time is written down. All that is asked of it is whether that was before something else.
 TIMES = {"FLOWS": 32, "EDGE_WITH": 32, "EDGE_FIRST": 8, "WAYS": 8}
@@ -139,7 +139,7 @@ class Kernel:
             self.tables[which], self.is_there[which] = tables, frozenset()
             for name in SCENES[which]:
                 self.programs[name] = lib.bpf_program__fd(ctypes.c_void_p(lib.bpf_object__find_program_by_name(opened, name.encode())))
-        self.taps = [self.device(f"tap{number}") for number in range(2)]
+        self.taps = [self.device(f"tap{number}") for number in range(3)]
 
     def device(self, name):
         if name not in {there for _, there in socket.if_nameindex()}:
@@ -250,7 +250,8 @@ def first_of(taken, port):
 
 CUT = struct.pack("I", 1)
 ORIGINALS, NOBODYS, COPYS = range(3)
-IS_ANOTHER, FAR = 2, 2
+IS_ANOTHER = 2
+NEAR, BOTH, FAR = range(3)
 
 
 def get(rows, table, key):
@@ -411,8 +412,8 @@ def may_say(has, more):
 Machine = namedtuple("Machine", "voice runs serves has")
 # at: what the command does next. note: what it has read before. valve, edge, inner and far: the tables of the programs at the
 # machine's tap, at the ingress node, at the database's tap and in the copy, or nothing if they are not there. tap: the machine's.
-# air: what is on its way, and to where.
-World = namedtuple("World", "at note valve edge inner far guarded tap machine copy hushed peer air power leaves")
+# air: what is on its way, and to where. near: the copy is on the original's worker, with a fence at its tap.
+World = namedtuple("World", "at note valve edge inner far guarded tap machine copy hushed peer air power leaves near", defaults=(False,))
 NOWHERE = frozenset()
 # The original's worker: it may lose its power once, and then it starts again, and the original with it if nobody has stopped that.
 IS_ON, IS_LOST, WAS_LOST = range(3)
@@ -437,14 +438,14 @@ class Plays:
 
     def __init__(self, kernel, play, air, without=()):
         self.kernel, self.air, self.without = kernel, air, without
-        self.is_inside, self.goes_again = play.startswith("a database"), "hangs up" in play
+        self.is_inside, self.goes_again, self.is_beside = play.startswith("a database"), "hangs up" in play, play.endswith(BESIDE)
         machine, peer = {
             "a client who is connected": (((MACHINE, DOOR, CLIENT, 4000), IT_STANDS), (((CLIENT, 4000, PUBLIC, KNOWN), STANDS),)),
             "a client who hangs up and begins again by the same port": (((MACHINE, DOOR, CLIENT, 4000), IT_STANDS), (((CLIENT, 4000, PUBLIC, KNOWN), STANDS),)),
             "somebody who begins": (None, (((CLIENT, 4000, PUBLIC, KNOWN), begins_with(1000)),)),
             "a database": (((MACHINE, 40000, DATABASE, SERVES), STANDS), (((DATABASE, SERVES, MACHINE, 40000), IT_STANDS),)),
             "a database to which it connects": (((MACHINE, 40000, DATABASE, SERVES), begins_with(1000)), ()),
-        }[play]
+        }[play.removesuffix(BESIDE)]
         self.start = World("put", None, None, None, None, None, False, 0, Machine(BEFORE, True, True, (machine,) if machine else ()), None, True, Machine(OTHER, True, True, peer), (), IS_ON, ())
 
     # Where a frame goes.
@@ -485,7 +486,9 @@ class Plays:
             if raw[:6] != hardware(DATABASE):
                 raise Wrong("the database gets a frame with the hardware address of somebody else")
             return self.peer_hears(w, raw)
-        if at == "copy":
+        if at == "the copy's tap" and not w.near:
+            return w
+        if at in ("copy", "the copy's tap"):
             if not w.copy:
                 return w
             if w.far is not None:
@@ -501,6 +504,8 @@ class Plays:
             w = w._replace(valve=rows)
             if is_ == DROP:
                 return w
+            if is_ == REDIRECT and not mark and w.near:
+                return self.goes(w, raw, "the copy's tap")
             if is_ == REDIRECT:
                 if mark != OF_A_COPY:
                     raise Wrong("a frame is sent to a tap, and nobody knows whose it is")
@@ -571,6 +576,18 @@ class Plays:
                 is_, raw, _, rows = self.kernel.run("far", "far_out", w.far, raw)
                 w = w._replace(far=rows)
                 if is_ == DROP:
+                    return w
+            if w.near:
+                is_, raw, mark, rows = self.kernel.run("valve", "copy_out", w.valve, raw, self.kernel.taps[2])
+                w = w._replace(valve=rows)
+                if is_ == REDIRECT and mark == OF_A_COPY:
+                    is_, raw, mark, rows = self.kernel.run("valve", "original_out", w.valve, raw, self.kernel.taps[w.tap], mark)
+                    if is_ != NEXT or mark:
+                        raise Wrong("what the copy says does not get out by the original's tap")
+                    read(raw)
+                    return self.routed(w._replace(valve=rows), raw)
+                if is_ != NEXT:
+                    read(raw)  # it is told that nobody can be reached just now, or nothing
                     return w
             # By no address but its own does Virtax carry what a machine says.
             return self.routed(w, raw) if raw[26:30] == COPY else w
@@ -655,7 +672,7 @@ class Plays:
 
     def decides(self, w, owner):
         """The decision, which is a program as well."""
-        asked = struct.pack("=14xIII6s4s", 1, owner, 0, hardware(COPY) if owner == COPYS else bytes(6), COPY if owner == COPYS else bytes(4))
+        asked = struct.pack("=14xIII6s4s", 1, owner, self.kernel.taps[2] if w.near and owner == COPYS else 0, hardware(COPY) if owner == COPYS else bytes(6), COPY if owner == COPYS else bytes(4))
         is_, _, _, rows = self.kernel.run("valve", "decide", w.valve, asked)
         return is_ == 0, w._replace(valve=rows)
 
@@ -694,7 +711,8 @@ class Plays:
             yield "writes down who has come since", w._replace(valve=rows, leaves=leaves, note=None, at="copy")
         elif at == "copy":
             copy = w.machine._replace(voice=COPIED)
-            yield "has the machine copied", w._replace(copy=copy, machine=w.machine._replace(voice=AFTER), at="late")
+            # Beside the original there is a fence at once, and then it may say what the fence lets through.
+            yield "has the machine copied", w._replace(copy=copy, machine=w.machine._replace(voice=AFTER), at="late", near=self.is_beside, hushed=not self.is_beside)
         elif at == "late":
             if cut_is(rows)["owner"] != NOBODYS:
                 yield "sees that nothing is held any more", w._replace(at="undo")
@@ -702,7 +720,7 @@ class Plays:
             for key, has in w.copy.has:
                 if has.state == "asks" and get(rows, "FLOWS", flow_of(key)) is None:
                     rows = put(rows, "FLOWS", flow_of(key), has_by(flow_of(key)))
-            yield "writes down what the machine has begun since", w._replace(valve=rows, at="looks")
+            yield "writes down what the machine has begun since", w._replace(valve=rows, at="decide" if self.is_beside else "looks")
         elif at == "looks":
             value = cut_is(rows)
             if value["owner"] != NOBODYS:
@@ -727,7 +745,34 @@ class Plays:
             return  # that the machine is copied takes longer than anything is on its way that it had said before
         elif at == "decide":
             is_, w = self.decides(w, COPYS)
-            yield ("decides for the copy", w._replace(at="speak soon")) if is_ else ("is too late to decide", w._replace(at="undo", note=None))
+            yield ("decides for the copy", w._replace(at="own" if self.is_beside else "speak soon")) if is_ else ("is too late to decide", w._replace(at="undo", note=None))
+        elif at == "own":
+            value = cut_is(rows)
+            if w.near:
+                rows = put(rows, "OWN", struct.pack("I", value["copy_tap"]), COPY)
+            yield "lets the copy speak by its own address through the fence", w._replace(valve=rows, at="lead: asks" if value["how"] == FAR else "ways beside")
+        elif at == "ways beside":
+            yield "has a way for each", w._replace(valve=self.ways(rows), at="both")
+        elif at == "both":
+            if "the valve understands the ways before the copy answers by them" not in self.without:
+                rows = put(rows, "CUTS", CUT, cut_value(**cut_is(rows) | {"how": BOTH, "until": FUTURE}))
+            yield "has the valve understand what comes by the ways, and lets nobody new in", w._replace(valve=rows, at="once more")
+        elif at == "once more":
+            rows = self.ways(rows)
+            yield "has a way for whoever came just before", w._replace(valve=rows, note=tuple(all_of(rows, "WAYS")), at="teach beside")
+        elif at == "teach beside":
+            # What it has learned by itself goes with the program that did, and only who is told of now is known to the next one.
+            far = frozenset([("ENDS", bytes(4), MACHINE + COPY + hardware(MACHINE) + bytes(10))])
+            for flow, way in w.note:
+                client = flow[4:8] + flow[10:12] + flow[8:10]
+                far |= {("CLIENTS", way, client), ("WAYS", client, way + bytes(14))}
+            yield "tells the copy the ways", w._replace(far=far, note=None, at="take")
+        elif at == "take":
+            value = cut_is(rows)
+            if value["how"] == BOTH and value["until"] != FUTURE and "the ways are taken only if nobody new was let in" not in self.without:
+                yield "sees that somebody new may have been let in", w._replace(at="ways beside")
+            else:
+                yield "has the valve take the ways", w._replace(valve=put(rows, "CUTS", CUT, cut_value(**value | {"how": FAR, "until": 0})), at="lead: asks")
         elif at == "speak soon":
             note = tuple(flow for flow in w.note if flow in self.told(w))
             yield "lets the copy speak by its own address", w._replace(hushed=False, note=note, at="lead: doors")
@@ -782,6 +827,8 @@ class Plays:
                 yield "reads that it was decided for the copy, and that this worker has forgotten it", w._replace(at="regain")
             elif value and value["owner"] == COPYS and w.power != IS_ON and not started:
                 yield "reads that it was decided for the copy", w._replace(at="regain: guard" if w.machine else "regain: know")
+            elif value and value["owner"] == COPYS and w.copy and self.is_beside and not started and w.machine:
+                yield "reads that it was decided for the copy", w._replace(at="own")
             elif value and value["owner"] == COPYS:
                 yield "reads that it was decided for the copy", w._replace(at="up" if started else "stopped" if not w.machine else "speak")
             else:
@@ -793,11 +840,19 @@ class Plays:
         elif at == "undo: new":
             yield "sends new ones to the original, which may speak", w._replace(valve=rows and drop(drop(rows, "SHARES"), "LEAVES"), at="undo: copy")
         elif at == "undo: copy":
-            yield "removes the copy", w._replace(copy=None, far=None, edge=None, inner=None, at="undo: rest")
+            yield "removes the copy", w._replace(copy=None, far=None, edge=None, inner=None, near=False, at="undo: rest")
         elif at == "undo: rest":
             for table in ("FLOWS", "WAYS", "FARS", "CUTS"):
                 rows = rows and drop(rows, table)
             yield "forgets the hand-over", w._replace(valve=rows, at="undone")
+
+    def ways(self, rows):
+        """Each of them that has none gets one."""
+        for flow, _ in all_of(rows, "FLOWS"):
+            if get(rows, "WAYS", flow) is None:
+                way = first_of([key[4:6] for key, _ in all_of(rows, "FARS")], 1024)
+                rows = put(put(rows, "FARS", MACHINE + way + b"\0\0", flow), "WAYS", flow, way)
+        return rows
 
     def ended(self, w):
         """What has been started again and is stopped ends what it has with others, and nothing of that stays on its way."""
@@ -816,7 +871,11 @@ class Plays:
         cut = cut_is(w.valve) if w.valve is not None else None
         if cut and cut["owner"] == NOBODYS and cut["until"] == FUTURE:
             yield "the time for it is over", w._replace(valve=put(w.valve, "CUTS", CUT, cut_value(**cut | {"until": PAST})))
-        if w.power == IS_ON and w.copy and (not w.machine or w.machine.voice == AFTER) and w.at in ("again", "stopped") and not self.why_not(w):
+        if cut and cut["owner"] == COPYS and cut["how"] == BOTH and cut["until"] == FUTURE:
+            yield "the time in which nobody new is let in is over", w._replace(valve=put(w.valve, "CUTS", CUT, cut_value(**cut | {"until": PAST})))
+        if w.near and cut and cut["owner"] == COPYS and cut["how"] == FAR:
+            yield "the command has Virtax move the copy to another worker", w._replace(near=False)
+        if w.power == IS_ON and w.copy and not w.near and (not w.machine or w.machine.voice == AFTER) and w.at in ("again", "stopped") and not self.why_not(w):
             air = tuple(one for one in w.air if one[0] != "machine")
             yield "the original's worker loses its power", w._replace(power=IS_LOST, valve=None, guarded=False, machine=None, tap=1, note=None, leaves=(), at="regain", air=air)
         if w.power == IS_LOST:
@@ -870,7 +929,7 @@ class Plays:
         return "+".join(name for bit, name in ((SYN, "SYN"), (RST, "RST"), (ACK, "ACK")) if one.flags & bit)
 
     def where(self, at):
-        return {"machine": "the machine's tap", "copy": "the copy", "database": "the database", "out": "the ingress node"}[at]
+        return {"the copy's tap": "the copy, by its tap", "machine": "the machine's tap", "copy": "the copy", "database": "the database", "out": "the ingress node"}[at]
 
     def is_served(self, w):
         """Whoever asks has all his answers. Of a database that is the machine, and then the copy, and not what both have."""
@@ -977,11 +1036,14 @@ def cannot_reach(goal, leads, first, mask):
 
 # Each with how many segments are on their way at once.
 PLAYS = {"a client who is connected": 2, "somebody who begins": 2, "a database": 2, "a database to which it connects": 2, "a client who hangs up and begins again by the same port": 1}
+# The same with a copy that is made on the original's worker, and moves to another one when it has everybody.
+BESIDE = ", and the copy is beside it at first"
+PLAYS |= {play + BESIDE: 1 for play in PLAYS}
 
 
 # What the programs are without, one line at a time, and what shows it: what it is, where, the line, what is there instead, in
 # which play, and with how many segments on their way.
-CONNECTED, BEGINS, WITH_A_DATABASE, TO_A_DATABASE, AGAIN_BY_IT = PLAYS
+CONNECTED, BEGINS, WITH_A_DATABASE, TO_A_DATABASE, AGAIN_BY_IT = list(PLAYS)[:5]
 MISTAKES = [
     ("what the machine says while it is held gets out", "valve", "saw(skb, id, HELD_SAID);\n\t\treturn not_now_here(skb, headers);", "saw(skb, id, HELD_SAID);\n\t\treturn TCX_NEXT;", CONNECTED, 1),
     ("the original still speaks once it is decided for the copy", "valve", "saw(skb, id, LATE_SAID);\n\t\treturn TCX_DROP;", "saw(skb, id, LATE_SAID);\n\t\treturn TCX_NEXT;", CONNECTED, 1),
@@ -1002,6 +1064,9 @@ MISTAKES = [
     ("what comes late by way of the original leads him back there", "far", " && bpf_ktime_get_ns() - path->last > TO_COME", "", CONNECTED, 2),
     ("the original's kernel cuts off somebody who comes directly", "far", "if (path && path->directly == DOES && headers->tcp.rst)\n\t\treturn TCX_DROP;", "", BEGINS, 2),
     ("what the copy begins once more is taken for the original's", "edge", " && headers->ip.id != THE_COPYS", "", TO_A_DATABASE, 2),
+    ("whoever begins while the copy is told of the ways is let in", "valve", "if (cut->how == BOTH && bpf_ktime_get_ns() <= cut->until)\n\t\treturn cut;", "", BEGINS + BESIDE, 1),
+    ("what the copy says by a way is understood only once all go by it", "valve", "cut->owner != COPY || cut->how == NEAR ||", "cut->owner != COPY || cut->how != FAR ||", CONNECTED + BESIDE, 1),
+    ("the fence lets nothing through by the copy's own address", "valve", "from == *own)\n\t\t\treturn TCX_NEXT;", "from == *own)\n\t\t\treturn TCX_DROP;", CONNECTED + BESIDE, 1),
 ]
 # And the command without one of its rules.
 RULES = [
@@ -1010,6 +1075,8 @@ RULES = [
     ("the original stops only when nobody needs it", BEGINS),
     ("the valve is there before the original has started", BEGINS),
     ("nobody new gets to the original before it serves", BEGINS),
+    ("the valve understands the ways before the copy answers by them", CONNECTED + BESIDE),
+    ("the ways are taken only if nobody new was let in", BEGINS + BESIDE),
 ]
 
 
@@ -1051,7 +1118,8 @@ def main():
         sys.exit("this needs root")
     kernel = Kernel(objects(program))
     is_bad, all, since = False, 0, time.monotonic()
-    for play, air in PLAYS.items():
+    only = [play for play in PLAYS if any(word in play for word in sys.argv[2:])]
+    for play, air in {play: PLAYS[play] for play in only or PLAYS}.items():
         states, steps, wrong, way = look(Plays(kernel, play, air))
         print(f"{'BAD ' if wrong else 'ok  '} {play}: {states:,} states, {steps:,} steps" + (f": {wrong}" if wrong else ", and nothing goes wrong"), flush=True)
         for one in way:
@@ -1059,10 +1127,14 @@ def main():
         is_bad, all = is_bad or bool(wrong), all + states
     print(f"{all:,} states in {time.monotonic() - since:.0f} s. The programs were run {len(kernel.known):,} times, each time with other tables or another segment")
     for what, where, old, new, play, air in MISTAKES:
+        if only and play not in only:
+            continue
         other = Kernel(compiled(where, old, new))
         is_bad |= not is_noticed(what, Plays(other, play, air))
         other.close()
     for rule, play in RULES:
+        if only and play not in only:
+            continue
         is_bad |= not is_noticed(f"not so: {rule}", Plays(kernel, play, 1, (rule,)))
     sys.exit(is_bad)
 
